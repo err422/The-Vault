@@ -17,7 +17,7 @@ export const AppManifest = {
   name: 'Vault Browser',
   icon: '🌐',
   category: 'Utility',
-  version: '3.4.1',
+  version: '3.5.0',
   singleton: false,
   defaultSize: { width: 960, height: 640 },
   minSize: { width: 440, height: 320 },
