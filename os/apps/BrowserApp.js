@@ -49,8 +49,16 @@ export const AppManifest = {
 
   mount(containerEl, context) {
     // ---- Proxy configuration -------------------------------------------------
-    const PROXY_ORIGIN = 'https://proxy.thewebvault.org';
-    const EMBED_URL = `${PROXY_ORIGIN}/embed.html`;
+    const PRIMARY_PROXY_ORIGIN = 'https://proxy.thewebvault.org';
+    const BACKUP_PROXY_ORIGIN = 'https://classroom.the-game-vault.men';
+    const PROXY_ORIGINS = [PRIMARY_PROXY_ORIGIN, BACKUP_PROXY_ORIGIN];
+    const PROXY_STORAGE_KEY = 'vault_browser_proxy_origin_v1';
+    let defaultProxyOrigin = PRIMARY_PROXY_ORIGIN;
+    try {
+      const savedProxyOrigin = localStorage.getItem(PROXY_STORAGE_KEY);
+      if (PROXY_ORIGINS.includes(savedProxyOrigin)) defaultProxyOrigin = savedProxyOrigin;
+    } catch {}
+    const proxyLabel = (origin) => origin === BACKUP_PROXY_ORIGIN ? 'Backup' : 'Primary';
     const SEARCH_URL = 'https://duckduckgo.com/?q=';
     const FRAME_ALLOW =
       'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen; web-share';
@@ -68,6 +76,7 @@ export const AppManifest = {
         histIdx: 0,
         frameEl: null,
         frameMode: null,
+        proxyOrigin: defaultProxyOrigin,
         useProxy: true,
         ready: false,
         queued: null,
@@ -126,6 +135,7 @@ export const AppManifest = {
             </span>
             <span class="browser-mode-state">ON</span>
           </button>
+          <button id="browser-proxy-server-btn" type="button" title="Switch between the primary and backup proxy" style="height:30px; flex:0 0 auto; padding:0 9px; border-radius:8px; border:1px solid rgba(168,85,247,.3); background:rgba(168,85,247,.1); color:#d8b4fe; font-size:11px; font-weight:650; cursor:pointer; white-space:nowrap;">⇄ Primary</button>
 
           <!-- Utilities -->
           <button id="browser-popout-btn" title="Open current URL in an external browser tab" style="height:30px; padding:0 10px; border-radius:8px; border:1px solid rgba(168,85,247,.3); background:rgba(168,85,247,.1); color:#d8b4fe; font-size:12px; cursor:pointer; white-space:nowrap;">↗ Pop Out</button>
@@ -204,7 +214,7 @@ export const AppManifest = {
               <!-- Proxy Status Bar -->
               <div style="margin-top:24px; padding:8px 16px; border-radius:20px; background:rgba(139,92,246,0.1); border:1px solid rgba(168,85,247,0.25); display:flex; align-items:center; gap:8px; font-size:11.5px; color:#d8b4fe;">
                 <span style="width:7px; height:7px; border-radius:50%; background:#10b981; box-shadow:0 0 6px #10b981;"></span>
-                <span>Active Service: <strong>proxy.thewebvault.org</strong> (Scramjet + BareMux Wisp)</span>
+                <span>Active Service: <strong id="browser-active-service">proxy.thewebvault.org</strong> (Scramjet + BareMux Wisp)</span>
               </div>
             </div>
           </div>
@@ -278,6 +288,7 @@ export const AppManifest = {
     const reloadBtn = containerEl.querySelector('#browser-reload-btn');
     const homeBtn = containerEl.querySelector('#browser-home-btn');
     const modeBtn = containerEl.querySelector('#browser-mode-btn');
+    const proxyServerBtn = containerEl.querySelector('#browser-proxy-server-btn');
     const popoutBtn = containerEl.querySelector('#browser-popout-btn');
     const pinBtn = containerEl.querySelector('#browser-pin-btn');
     const helpBtn = containerEl.querySelector('#browser-help-btn');
@@ -297,8 +308,7 @@ export const AppManifest = {
     const publishBrowserActivity = (tab = getActiveTab()) => {
       if (!tab) return;
       let pageLabel = '';
-      if (!isHomeUrl(tab.url)) {
-        pageLabel = String(tab.title || hostOf(tab.url) || 'Website').trim().slice(0, 80);
+      if (!isHomeUrl(tab.url)) {        pageLabel = String(tab.title || hostOf(tab.url) || 'Website').trim().slice(0, 80);
       }
       window.dispatchEvent(new CustomEvent('vaultnet:browser-activity', {
         detail: { title: pageLabel || null, url: null }
@@ -366,7 +376,7 @@ export const AppManifest = {
 
     const sendToFrame = (tab, message) => {
       try {
-        tab.frameEl?.contentWindow?.postMessage(message, PROXY_ORIGIN);
+        tab.frameEl?.contentWindow?.postMessage(message, tab.proxyOrigin);
       } catch (err) {
         console.warn('[BrowserApp] postMessage failed:', err);
       }
@@ -401,7 +411,7 @@ export const AppManifest = {
           tab.frameMode = 'proxy';
           tab.ready = false;
           tab.queued = url;
-          tab.frameEl.src = EMBED_URL;
+          tab.frameEl.src = `${tab.proxyOrigin}/embed.html`;
         } else if (tab.ready) {
           sendToFrame(tab, { type: 'go', url });
         } else {
@@ -426,9 +436,9 @@ export const AppManifest = {
         return;
       }
 
-      if (e.origin !== PROXY_ORIGIN) return;
+      if (!PROXY_ORIGINS.includes(e.origin)) return;
       const tab = tabs.find(t => t.frameEl && t.frameEl.contentWindow === e.source);
-      if (!tab || !tab.useProxy) return;
+      if (!tab || !tab.useProxy || e.origin !== tab.proxyOrigin) return;
 
       const data = e.data;
       if (!data || typeof data !== 'object') return;
@@ -475,6 +485,14 @@ export const AppManifest = {
     window.addEventListener('message', onMessage);
 
     // ---- UI Rendering --------------------------------------------------------
+    const renderProxyServerToggle = (active) => {
+      const label = proxyLabel(active.proxyOrigin);
+      proxyServerBtn.textContent = `⇄ ${label}`;
+      proxyServerBtn.title = `Using ${label.toLowerCase()} proxy: ${active.proxyOrigin}. Click to switch proxy URLs.`;
+      const serviceLabel = homeEl.querySelector('#browser-active-service');
+      if (serviceLabel) serviceLabel.textContent = active.proxyOrigin.replace(/^https:\/\//, '');
+    };
+
     const renderModeToggle = (active) => {
       const label = modeBtn.querySelector('.browser-mode-label');
       const state = modeBtn.querySelector('.browser-mode-state');
@@ -563,6 +581,7 @@ export const AppManifest = {
       fwdBtn.style.opacity = fwdBtn.disabled ? '0.3' : '1';
 
       renderModeToggle(active);
+      renderProxyServerToggle(active);
 
       homeEl.style.display = home ? 'flex' : 'none';
       if (!home && !active.useProxy) {
@@ -597,8 +616,7 @@ export const AppManifest = {
         AppRegistry.launch('vault-hub');
         return;
       }
-      if (raw === 'vault:games') {
-        AppRegistry.launch('games');
+      if (raw === 'vault:games') {        AppRegistry.launch('games');
         return;
       }
 
@@ -668,6 +686,7 @@ export const AppManifest = {
         histIdx: 0,
         frameEl: null,
         frameMode: null,
+        proxyOrigin: defaultProxyOrigin,
         useProxy: defaultProxyState,
         ready: false,
         queued: null,
@@ -740,6 +759,26 @@ export const AppManifest = {
       }
       renderTabs();
       renderViewport();
+    });
+
+    // Switch the active tab between the primary and backup Scramjet origins.
+    proxyServerBtn.addEventListener('click', () => {
+      const active = getActiveTab();
+      const nextOrigin = active.proxyOrigin === PRIMARY_PROXY_ORIGIN
+        ? BACKUP_PROXY_ORIGIN
+        : PRIMARY_PROXY_ORIGIN;
+      active.proxyOrigin = nextOrigin;
+      defaultProxyOrigin = nextOrigin;
+      try { localStorage.setItem(PROXY_STORAGE_KEY, nextOrigin); } catch {}
+
+      if (active.useProxy && !isHomeUrl(active.url)) {
+        active.frameMode = null;
+        active.ready = false;
+        active.queued = active.url;
+        loadInTab(active, active.url);
+      }
+      renderViewport();
+      showBrowserNotice(`Proxy switched to the ${proxyLabel(nextOrigin).toLowerCase()} server.`);
     });
 
     // Pop out to native browser tab
@@ -897,8 +936,7 @@ export const AppManifest = {
       bellPopup.querySelector('#browser-bell-date').textContent = now.toLocaleDateString([], {weekday:'long',month:'short',day:'numeric'});
       let dayKey = bellOverride;
       if (dayKey === 'auto') { const wd=now.getDay(); dayKey=wd===1?'monday':(wd===2||wd===4)?'orange':(wd===3||wd===5)?'blue':'none'; }
-      const schedule = bellSchedules[dayKey];
-      bellPopup.querySelector('#browser-bell-type').textContent = schedule?.label || 'No school';
+      const schedule = bellSchedules[dayKey];      bellPopup.querySelector('#browser-bell-type').textContent = schedule?.label || 'No school';
       const status = bellPopup.querySelector('#browser-bell-status');
       const count = bellPopup.querySelector('#browser-bell-countdown');
       const caption = bellPopup.querySelector('#browser-bell-caption');
@@ -995,7 +1033,7 @@ export const AppManifest = {
       else if (key === 'w' && !e.shiftKey) closeTab(activeTabId);
       else if (key === 't' && e.shiftKey) {
         const previous = closedTabs.pop();
-        if (previous) { addTab(previous.url, previous.title || 'Reopened Tab'); getActiveTab().useProxy = previous.useProxy; renderTabs(); renderViewport(); if (!isHomeUrl(previous.url)) loadInTab(getActiveTab(), previous.url); }
+        if (previous) { addTab(previous.url, previous.title || 'Reopened Tab'); getActiveTab().useProxy = previous.useProxy; getActiveTab().proxyOrigin = previous.proxyOrigin || defaultProxyOrigin; renderTabs(); renderViewport(); if (!isHomeUrl(previous.url)) loadInTab(getActiveTab(), previous.url); }
       } else if (key === 'l' && !e.shiftKey) { urlInput.focus(); urlInput.select(); }
       else if (key === 'r' && !e.shiftKey) reloadBtn.click();
       else if (key === 'h' && !e.shiftKey) homeBtn.click();
@@ -1028,7 +1066,7 @@ export const AppManifest = {
     // The active tab is snapshotted immediately before closing via this wrapper.
     const closeTabWithRestore = (id) => {
       const tab = tabs.find(t => t.id === id);
-      if (tab) closedTabs.push({ url: tab.url, title: tab.title, useProxy: tab.useProxy });
+      if (tab) closedTabs.push({ url: tab.url, title: tab.title, useProxy: tab.useProxy, proxyOrigin: tab.proxyOrigin });
       originalCloseTab(id);
     };
 
