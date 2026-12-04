@@ -471,7 +471,7 @@
                     </div>
                     <label class="auth-modal-tos">
                         <input type="checkbox" id="auth-signup-tos">
-                        <span>I agree to the <a href="https://docs.google.com/document/d/1iEg2ysVHRlZni3fwQHKJUDzd3qKMmcW8FbB6CEl5L_Q/edit?tab=t.0" target="_blank" rel="noopener noreferrer">Terms of Service</a></span>
+                        <span>I agree to the <a href="terms.html" target="_blank" rel="noopener noreferrer">Terms of Service</a> and <a href="terms.html#privacy" target="_blank" rel="noopener noreferrer">Privacy Policy</a></span>
                     </label>
                     <div class="auth-modal-feedback" id="auth-signup-error" role="alert"></div>
                     <button class="auth-modal-btn" id="auth-signup-btn" type="button"><span>Create Vault Account</span><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17L17 7"/><path d="M9 7h8v8"/></svg></button>
@@ -479,7 +479,7 @@
 
                 <div class="auth-divider"><span>or</span></div>
                 <button class="auth-guest-btn" id="auth-continue-guest" type="button">Continue as guest</button>
-                <p class="auth-guest-note">Guest sessions stay on this device. Sign in to sync settings or publish bell schedules.</p>
+                <p class="auth-guest-note">Guest sessions stay on this device. By continuing, you agree to our <a href="terms.html" target="_blank" rel="noopener noreferrer" style="color:#c4b5fd;">Terms</a> and <a href="terms.html#privacy" target="_blank" rel="noopener noreferrer" style="color:#c4b5fd;">Privacy Policy</a>.</p>
             </div>
         `;
         document.body.appendChild(overlay);

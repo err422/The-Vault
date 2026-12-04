@@ -12,6 +12,7 @@
 
 import settingsManager, { WALLPAPERS, ACCENTS, sanitizeWallpaperUrl } from '../core/SettingsManager.js';
 import store from '../core/Store.js';
+import appRegistry from '../core/AppRegistry.js';
 import firebaseSync from '../services/FirebaseSync.js';
 import OnboardingTour from '../ui/OnboardingTour.js';
 import SetupWizard from '../ui/SetupWizard.js';
@@ -328,6 +329,16 @@ export const AppManifest = {
             <div id="set-rerun-setup-status" role="status" style="font-size:12px; color:#c4b5fd; margin-top:8px;"></div>
           </div>
 
+          <!-- Legal & Privacy -->
+          <div style="background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.08); border-radius:12px; padding:18px; margin-bottom:16px;">
+            <div style="font-size:14px; font-weight:600; color:#fff;">Legal &amp; Privacy</div>
+            <div style="font-size:12px; color:#a79bc8; margin:4px 0 12px;">Review how VaultOS stores local data, Firebase account sync, analytics, and your data deletion rights.</div>
+            <div style="display:flex; flex-wrap:wrap; align-items:center; gap:10px;">
+              <button id="set-open-legal-btn" type="button" style="padding:8px 14px; border:1px solid rgba(168,85,247,0.35); border-radius:8px; background:rgba(139,92,246,0.16); color:#f5f3ff; font-size:12px; font-weight:600; cursor:pointer;">View Terms &amp; Privacy</button>
+              <a href="terms.html" target="_blank" rel="noopener noreferrer" style="font-size:12px; color:#c4b5fd; text-decoration:underline; text-underline-offset:3px;">Open full page</a>
+            </div>
+          </div>
+
           <!-- Danger Zone: Reset -->
           <div style="border:1px solid rgba(239,68,68,0.3); background:rgba(239,68,68,0.05); border-radius:12px; padding:18px;">
             <div style="font-size:14px; font-weight:600; color:#f87171;">Factory Reset WebOS</div>
@@ -353,6 +364,10 @@ export const AppManifest = {
             renderSection();
           });
         }
+
+        contentEl.querySelector('#set-open-legal-btn')?.addEventListener('click', () => {
+          appRegistry.launch('about', { tab: 'legal' });
+        });
 
         contentEl.querySelector('#set-rerun-setup-btn').addEventListener('click', async () => {
           const button = contentEl.querySelector('#set-rerun-setup-btn');

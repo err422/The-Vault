@@ -1,32 +1,32 @@
 /**
- * @fileoverview Native What's New window for The Web Vault WebOS.
- * Keeps release notes inside the OS window manager instead of a legacy modal.
+ * @fileoverview Native What's New & Legal (Terms of Service / Privacy Policy) window for VaultOS.
+ * Keeps release notes and transparent data disclosures directly inside the OS window manager.
  *
  * @module os/apps/AboutApp
  */
 
-import appRegistry from '../core/AppRegistry.js';
 import { getAppIconSvg } from '../ui/IconRegistry.js';
 
 export const AppManifest = {
   id: 'about',
-  name: "What's New",
+  name: "About & Legal",
   icon: 'about',
   category: 'System',
-  version: '2.1.0',
+  version: '2.5.0',
   singleton: true,
-  defaultSize: { width: 500, height: 430 },
-  minSize: { width: 340, height: 300 },
+  defaultSize: { width: 580, height: 500 },
+  minSize: { width: 380, height: 340 },
 
   mount(containerEl, context) {
     const entries = [
+      { label: 'NEW', text: 'Dedicated Terms of Service & Privacy Policy page (terms.html) and in-OS Legal tab detailing data storage, analytics, and user privacy controls.' },
+      { label: 'NEW', text: 'Late-90s dial-up era CRT boot screen with Award BIOS POST, ticking memory counter, CMOS Hardware Diagnostics, LILO menu, and SysVinit console.' },
+      { label: 'NEW', text: 'Profiles & Friends app with mutual requests, Now Playing presence, privacy toggles, playtime tracking, badges, and weekly leaderboards.' },
+      { label: 'IMPROVED', text: 'Custom layered dark-glass vector icon suite across all system apps and profiles with zero emojis.' },
       { label: 'NEW', text: 'Customizable Bell Schedule browser extension: build schedules for any school, search the community directory, or import with a share code.' },
-      { label: 'NEW', text: 'Sign in with Google alongside Email & Password, plus built-in password reset.' },
-      { label: 'IMPROVED', text: 'Upgraded security across the OS: sandboxed Games catalog, stricter browser isolation, and private account records.' },
-      { label: 'IMPROVED', text: 'Vault Browser has a cleaner tab bar, navigation controls, and built-in Bell Schedule toolbar extension.' },
-      { label: 'REMOVED', text: 'Retired VaultNet Lounge, legacy custom entries, old playtime tracking, and standalone Bell desktop shortcuts.' },
       { label: 'IMPROVED', text: 'Streamlined ads to window-close smart links only for non-Vault+ users, with Sponsored buttons removed.' }
     ];
+
     const badgeColors = {
       NEW: 'background:#153d2a;color:#4ade80;border-color:#4ade8060',
       FIX: 'background:#3d1a1a;color:#f87171;border-color:#f8717160',
@@ -35,22 +35,67 @@ export const AppManifest = {
       NOTICE: 'background:#343014;color:#fff176;border-color:#fff17660'
     };
 
+    let activeTab = context?.launchOptions?.tab === 'legal' ? 'legal' : 'whats-new';
+
     containerEl.innerHTML = `
       <div style="height:100%;display:flex;flex-direction:column;overflow:hidden;background:linear-gradient(145deg,#100b1a,#090611);color:#e8e0f0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;">
-        <header style="padding:18px 20px 14px;border-bottom:1px solid rgba(168,85,247,.18);background:radial-gradient(ellipse at top left,rgba(139,92,246,.18),transparent 70%);">
+        <header style="padding:16px 20px 12px;border-bottom:1px solid rgba(168,85,247,.18);background:radial-gradient(ellipse at top left,rgba(139,92,246,.16),transparent 70%);display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
           <div style="display:flex;align-items:center;gap:12px;">
             <div style="display:flex;align-items:center;justify-content:center;">${getAppIconSvg('about', { size: 36, variant: 'tile' })}</div>
             <div>
-              <h2 style="margin:0;color:#fff;font-size:19px;letter-spacing:-.02em;">What's New</h2>
-              <span style="display:block;margin-top:4px;font-size:11px;color:#9c8bb9;">WebOS update · October 2026</span>
+              <h2 id="about-window-heading" style="margin:0;color:#fff;font-size:18px;letter-spacing:-.02em;">What's New</h2>
+              <span style="display:block;margin-top:3px;font-size:11px;color:#9c8bb9;">VaultOS 2.5 · December 2026</span>
             </div>
           </div>
+          <div role="tablist" aria-label="About sections" style="display:flex;gap:4px;padding:3px;border-radius:8px;background:rgba(255,255,255,.04);border:1px solid rgba(168,85,247,.2);">
+            <button id="about-tab-whatsnew" type="button" role="tab" style="padding:6px 12px;border:none;border-radius:6px;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap;">What's New</button>
+            <button id="about-tab-legal" type="button" role="tab" style="padding:6px 12px;border:none;border-radius:6px;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap;">Terms &amp; Privacy</button>
+          </div>
         </header>
-        <main style="flex:1;overflow:auto;padding:14px 20px;">
-          <ul id="whats-new-entry-list" style="list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:10px;"></ul>
+
+        <main style="flex:1;overflow:auto;padding:16px 20px;">
+          <div id="about-panel-whatsnew">
+            <ul id="whats-new-entry-list" style="list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:10px;"></ul>
+          </div>
+
+          <div id="about-panel-legal" style="display:none;font-size:13px;line-height:1.6;color:#d5cde2;">
+            <div style="padding:12px 14px;border-radius:10px;background:rgba(139,92,246,.08);border:1px solid rgba(168,85,247,.22);margin-bottom:14px;">
+              <div style="font-weight:700;color:#fff;margin-bottom:4px;">Privacy &amp; Data Summary (Effective Dec 4, 2026)</div>
+              <div>Guest sessions stay strictly in your browser (localStorage &amp; IndexedDB). Optional accounts sync only your username, email, profile, friends, playtime/presence (controlled by your privacy toggles), preferences, and bell schedules via Google Firebase.</div>
+            </div>
+
+            <div style="display:flex;flex-direction:column;gap:12px;">
+              <div>
+                <div style="font-weight:700;color:#f5f3ff;margin-bottom:3px;">1. Local Storage &amp; Hardware Diagnostics</div>
+                <div>Virtual files, desktop shortcuts, and guest preferences remain on your device. Hardware info shown during BIOS POST and CMOS Setup is read strictly in-memory and never sent to any server.</div>
+              </div>
+
+              <div>
+                <div style="font-weight:700;color:#f5f3ff;margin-bottom:3px;">2. Analytics, Ads &amp; Third-Party Content</div>
+                <div>We use cookieless Cloudflare Web Analytics and an anonymous global visit counter. Non-Vault+ users may see a window-close Adsterra smart link; no tracking ad scripts are injected. Websites loaded in Vault Browser and third-party games follow their own external privacy policies.</div>
+              </div>
+
+              <div>
+                <div style="font-weight:700;color:#f5f3ff;margin-bottom:3px;">3. Acceptable Use &amp; Network Rules</div>
+                <div>You are solely responsible for following applicable laws and any school or network acceptable-use rules. Harassment, impersonation, proxy abuse, or illegal activity may result in account removal.</div>
+              </div>
+
+              <div>
+                <div style="font-weight:700;color:#f5f3ff;margin-bottom:3px;">4. Privacy Controls, Under-13 &amp; Data Deletion</div>
+                <div>Adjust visibility anytime in Profile Privacy Settings, clear local data via Settings &rarr; Factory Reset, or email <a href="mailto:ashur.nichols@gmail.com" style="color:#c4b5fd;">ashur.nichols@gmail.com</a> to request full account deletion, data export, parent/guardian removal, or DMCA takedowns.</div>
+              </div>
+
+              <div>
+                <div style="font-weight:700;color:#f5f3ff;margin-bottom:3px;">5. Disclaimer &amp; Liability</div>
+                <div>The Web Vault and VaultOS are provided "AS IS" without warranties of uptime or persistence. We are not liable for third-party sites/games, data cleared by your browser, or third-party network policy violations.</div>
+              </div>
+            </div>
+          </div>
         </main>
-        <footer style="padding:12px 20px;border-top:1px solid rgba(168,85,247,.14);display:flex;justify-content:flex-end;">
-          <button id="whats-new-got-it" type="button" style="padding:8px 18px;background:rgba(139,92,246,.16);color:#eee7ff;border:1px solid rgba(168,85,247,.35);border-radius:8px;font-size:12px;font-weight:650;cursor:pointer;">Got it</button>
+
+        <footer style="padding:12px 20px;border-top:1px solid rgba(168,85,247,.14);display:flex;align-items:center;justify-content:space-between;gap:12px;">
+          <a href="terms.html" target="_blank" rel="noopener noreferrer" style="font-size:12px;color:#c4b5fd;text-decoration:underline;text-underline-offset:3px;">Open full Terms &amp; Privacy page</a>
+          <button id="whats-new-got-it" type="button" style="padding:8px 18px;background:rgba(139,92,246,.16);color:#eee7ff;border:1px solid rgba(168,85,247,.35);border-radius:8px;font-size:12px;font-weight:650;cursor:pointer;">Close</button>
         </footer>
       </div>
     `;
@@ -69,9 +114,50 @@ export const AppManifest = {
       list.appendChild(item);
     }
 
+    const headingEl = containerEl.querySelector('#about-window-heading');
+    const tabWhatsNew = containerEl.querySelector('#about-tab-whatsnew');
+    const tabLegal = containerEl.querySelector('#about-tab-legal');
+    const panelWhatsNew = containerEl.querySelector('#about-panel-whatsnew');
+    const panelLegal = containerEl.querySelector('#about-panel-legal');
+
+    const applyTab = (tab) => {
+      activeTab = tab === 'legal' ? 'legal' : 'whats-new';
+      const isLegal = activeTab === 'legal';
+
+      if (headingEl) headingEl.textContent = isLegal ? 'Terms & Privacy' : "What's New";
+      if (panelWhatsNew) panelWhatsNew.style.display = isLegal ? 'none' : 'block';
+      if (panelLegal) panelLegal.style.display = isLegal ? 'block' : 'none';
+
+      if (tabWhatsNew) {
+        tabWhatsNew.setAttribute('aria-selected', String(!isLegal));
+        tabWhatsNew.style.background = !isLegal ? 'rgba(139,92,246,.32)' : 'transparent';
+        tabWhatsNew.style.color = !isLegal ? '#ffffff' : '#a79bc8';
+      }
+      if (tabLegal) {
+        tabLegal.setAttribute('aria-selected', String(isLegal));
+        tabLegal.style.background = isLegal ? 'rgba(139,92,246,.32)' : 'transparent';
+        tabLegal.style.color = isLegal ? '#ffffff' : '#a79bc8';
+      }
+    };
+
+    tabWhatsNew?.addEventListener('click', () => applyTab('whats-new'));
+    tabLegal?.addEventListener('click', () => applyTab('legal'));
+    applyTab(activeTab);
+
+    const onRelaunch = ({ appId, options }) => {
+      if (appId === 'about' && options?.tab) {
+        applyTab(options.tab);
+      }
+    };
+    const unsubscribeRelaunch = context?.store?.on?.('app:relaunch', onRelaunch);
+
     containerEl.querySelector('#whats-new-got-it')?.addEventListener('click', () => {
       context?.close?.();
     });
+
+    return () => {
+      if (typeof unsubscribeRelaunch === 'function') unsubscribeRelaunch();
+    };
   }
 };
 
