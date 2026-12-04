@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>404 — The Web Vault</title>
+  <!--
+    ==========================================================================
+    404.html — The Web Vault Iconic "( ._.)" Error Screen
+    ==========================================================================
+    2AM DEV JOURNAL:
+    Inspired directly by your classic BSOD masterpiece, re-skinned from
+    Windows Blue into Vault Obsidian-Violet so even when someone types a
+    cursed URL, it still feels 100% VaultOS.
+
+    Zero external CSS/JS dependencies on purpose: if the CDN, fonts, or
+    scripts are all on fire, this page still loads instantaneously.
+    ==========================================================================
+  -->
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background:
+        radial-gradient(ellipse at 26% 18%, #26144d 0%, #130b27 46%, #08060e 100%);
+      color: #f4f4f7;
+      font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, 'Inter', Roboto, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Ultra-subtle CRT scanline echo connecting back to the dial-up boot screen */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background: repeating-linear-gradient(
+        to bottom,
+        rgba(255, 255, 255, 0.018) 0px,
+        rgba(255, 255, 255, 0.018) 1px,
+        transparent 1px,
+        transparent 4px
+      );
+      z-index: 1;
+    }
+
+    .vault-bsod {
+      position: relative;
+      z-index: 2;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: clamp(28px, 6vw, 72px);
+    }
+
+    .vault-bsod__inner {
+      width: min(100%, 660px);
+    }
+
+    .vault-bsod__tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 24px;
+      font-family: ui-monospace, 'SF Mono', 'JetBrains Mono', Menlo, Consolas, monospace;
+      font-size: 11px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: #a78bfa;
+      opacity: 0.88;
+    }
+
+    .vault-bsod__tag-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #8b5cf6;
+      box-shadow: 0 0 10px rgba(139, 92, 246, 0.8);
+    }
+
+    .vault-bsod__face {
+      margin: 0 0 28px 0;
+      font-size: clamp(54px, 9.5vw, 94px);
+      font-weight: 300;
+      line-height: 1;
+      letter-spacing: 0.03em;
+      color: #ffffff;
+      text-shadow: 0 8px 34px rgba(139, 92, 246, 0.35);
+      user-select: none;
+    }
+
+    .vault-bsod__headline {
+      margin: 0 0 26px 0;
+      font-size: clamp(26px, 4.2vw, 38px);
+      font-weight: 350;
+      line-height: 1.3;
+      letter-spacing: -0.015em;
+      color: #f4f4f7;
+    }
+
+    .vault-bsod__copy {
+      margin: 0 0 10px 0;
+      font-size: clamp(14px, 1.8vw, 16px);
+      font-weight: 400;
+      line-height: 1.55;
+      color: rgba(244, 244, 247, 0.80);
+    }
+
+    .vault-bsod__codebox {
+      margin-top: 26px;
+      padding: 12px 15px;
+      border-radius: 10px;
+      background: rgba(10, 10, 16, 0.65);
+      border: 1px solid rgba(255, 255, 255, 0.10);
+      font-family: ui-monospace, 'SF Mono', 'JetBrains Mono', Menlo, Consolas, monospace;
+      font-size: 12px;
+      line-height: 1.65;
+      color: #c4b5fd;
+    }
+
+    .vault-bsod__codebox-muted {
+      color: #8f8fa3;
+    }
+
+    .vault-bsod__actions {
+      margin-top: 28px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .vault-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 10px 18px;
+      border-radius: 9px;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      text-decoration: none;
+      cursor: pointer;
+      transition: background 150ms cubic-bezier(0.16, 1, 0.3, 1),
+                  border-color 150ms cubic-bezier(0.16, 1, 0.3, 1),
+                  transform 150ms cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .vault-btn:active {
+      transform: scale(0.98);
+    }
+
+    .vault-btn--primary {
+      border: 1px solid rgba(167, 139, 250, 0.55);
+      background: #8b5cf6;
+      color: #ffffff;
+    }
+
+    .vault-btn--primary:hover {
+      background: #7c3aed;
+    }
+
+    .vault-btn--ghost {
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: rgba(255, 255, 255, 0.05);
+      color: #e4e4ee;
+    }
+
+    .vault-btn--ghost:hover {
+      background: rgba(255, 255, 255, 0.10);
+      border-color: rgba(255, 255, 255, 0.22);
+      color: #ffffff;
+    }
+  </style>
+</head>
+<body>
+  <main class="vault-bsod" role="main">
+    <div class="vault-bsod__inner">
+      <div class="vault-bsod__tag">
+        <span class="vault-bsod__tag-dot"></span>
+        <span>THE WEB VAULT // KERNEL CONFUSION</span>
+      </div>
+
+      <h1 class="vault-bsod__face" aria-hidden="true">( ._.)</h1>
+
+      <p class="vault-bsod__headline">
+        I don&rsquo;t know WHAT<br>
+        the fuck is going on.
+      </p>
+
+      <p class="vault-bsod__copy">Good luck searching for it online though.</p>
+      <p class="vault-bsod__copy">Here&rsquo;s a useless number that Google has no results for. Try Bing. Just kidding.</p>
+
+      <div class="vault-bsod__codebox">
+        <div>STOP_CODE: <strong id="vault-stop-code">0x00404F_VAULT_CONFUSED_9B2A</strong></div>
+        <div class="vault-bsod__codebox-muted">
+          STATUS: HTTP 404 &middot; PATH: <span id="vault-req-path">/unknown</span>
+        </div>
+      </div>
+
+      <div class="vault-bsod__actions">
+        <a class="vault-btn vault-btn--primary" href="/">Return to VaultOS</a>
+        <button class="vault-btn vault-btn--ghost" type="button" id="vault-back-btn">Go Back</button>
+        <button class="vault-btn vault-btn--ghost" type="button" id="vault-copy-code">Copy Useless Number</button>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      const pathEl = document.getElementById('vault-req-path');
+      const codeEl = document.getElementById('vault-stop-code');
+      const backBtn = document.getElementById('vault-back-btn');
+      const copyBtn = document.getElementById('vault-copy-code');
+
+      const pathname = window.location.pathname || '/unknown';
+      if (pathEl) pathEl.textContent = pathname;
+
+      // Deterministic useless hex stop code based on the cursed URL they visited
+      let hash = 0x811c9dc5;
+      for (let i = 0; i < pathname.length; i++) {
+        hash ^= pathname.charCodeAt(i);
+        hash = Math.imul(hash, 0x01000193);
+      }
+      const hex = (hash >>> 0).toString(16).toUpperCase().padStart(8, '0');
+      const stopCode = '0x00404F_VAULT_' + hex;
+      if (codeEl) codeEl.textContent = stopCode;
+
+      if (backBtn) {
+        backBtn.addEventListener('click', function () {
+          if (window.history.length > 1) {
+            window.history.back();
+          } else {
+            window.location.href = '/';
+          }
+        });
+      }
+
+      if (copyBtn) {
+        copyBtn.addEventListener('click', function () {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(stopCode).then(function () {
+              copyBtn.textContent = 'Copied (still useless)';
+              setTimeout(function () { copyBtn.textContent = 'Copy Useless Number'; }, 2000);
+            }).catch(function () {});
+          }
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

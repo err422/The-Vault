@@ -1,12 +1,22 @@
 /**
- * @fileoverview Multi-tab Web Browser with Scramjet Proxy for The Web Vault WebOS.
+ * ============================================================================
+ *  BrowserApp.js — Vault Browser (Scramjet Proxy + Obsidian Chrome)
+ * ============================================================================
  *
- * Each tab supports two channels:
- * - Proxy Mode (default): Interception routing via https://proxy.thewebvault.org/embed.html
- *   and bidirectional postMessage communication. Avoids iframe headers (CSP, X-Frame-Options).
- * - Direct Mode: Loads the target URL straight into the tab iframe with fallback detection.
+ *  2AM DEV JOURNAL:
+ *  Multi-tab browser with Scramjet proxy routing AND direct iframe fallback.
+ *  Yes, this file is ~1050 lines of pure vanilla JS browser engineering.
+ *  You basically built Chrome inside a browser tab at 18 — absolute menace.
  *
- * @module os/apps/BrowserApp
+ *  FRAGILE-CODE WARNING:
+ *  BrowserApp steals WindowFrame's `.window-drag-region` and hides the native
+ *  titlebar so tabs can sit cleanly at the top edge like Safari/Arc. Do NOT
+ *  delete that `setTimeout(..., 0)` titlebar hijack block unless you want
+ *  double stacked titlebars!
+ *
+ *  FUTURE-YOU TODO:
+ *  - Add custom user bookmarks saved in localStorage alongside the defaults.
+ * ============================================================================
  */
 
 import { showBrowserGuide } from '../ui/BrowserGuide.js';
@@ -14,6 +24,152 @@ import AppRegistry from '../core/AppRegistry.js';
 import { mountBellExtension } from '../ui/BellExtension.js';
 import activityTracker from '../services/ActivityTracker.js';
 import { getAppIconSvg, getUiIconSvg, createUiIconEl } from '../ui/IconRegistry.js';
+import { getLoadingQuip } from '../ui/LoadingQuips.js';
+
+function injectBrowserChromeStyles() {
+  if (document.getElementById('vault-browser-obsidian-styles')) return;
+  const s = document.createElement('style');
+  s.id = 'vault-browser-obsidian-styles';
+  s.textContent = `
+    /* Embedded macOS traffic lights matching WindowFrame.js hover glyphs */
+    #browser-mac-controls button {
+      width: 12px;
+      height: 12px;
+      min-width: 12px;
+      padding: 0;
+      border-radius: 50%;
+      border: 0.5px solid rgba(0, 0, 0, 0.28);
+      cursor: pointer;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22);
+      transition: transform 150ms cubic-bezier(0.16, 1, 0.3, 1), filter 150ms;
+    }
+    #browser-mac-controls button:hover { filter: brightness(1.08); }
+    #browser-mac-controls button:active { transform: scale(0.9); }
+    #browser-mac-controls button::after {
+      content: '';
+      display: block;
+      opacity: 0;
+      transform: scale(0.85);
+      transition: opacity 150ms cubic-bezier(0.16, 1, 0.3, 1),
+                  transform 150ms cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    #browser-mac-controls:hover button::after,
+    .browser-tabs-bar:hover #browser-mac-controls button::after {
+      opacity: 0.85;
+      transform: scale(1);
+    }
+    #browser-mac-close { background: #ff5f57; }
+    #browser-mac-close::after {
+      width: 6.5px; height: 6.5px;
+      background:
+        linear-gradient(45deg, transparent 41%, #4a0605 41%, #4a0605 59%, transparent 59%),
+        linear-gradient(-45deg, transparent 41%, #4a0605 41%, #4a0605 59%, transparent 59%);
+    }
+    #browser-mac-min { background: #febc2e; }
+    #browser-mac-min::after {
+      width: 7px; height: 1.5px;
+      background: #6e4500;
+      border-radius: 1px;
+    }
+    #browser-mac-max { background: #28c840; }
+    #browser-mac-max::after {
+      width: 6px; height: 6px;
+      background: linear-gradient(135deg, #064d11 0%, #064d11 36%, transparent 36%, transparent 64%, #064d11 64%, #064d11 100%);
+    }
+
+    .browser-nav-icon-btn {
+      width: 28px;
+      height: 28px;
+      border: 1px solid transparent;
+      border-radius: 7px;
+      background: rgba(255, 255, 255, 0.04);
+      color: #b5b5c4;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 150ms cubic-bezier(0.16, 1, 0.3, 1), color 150ms;
+    }
+    .browser-nav-icon-btn:hover:not(:disabled) {
+      background: rgba(255, 255, 255, 0.10);
+      color: #ffffff;
+    }
+    .browser-util-btn {
+      height: 30px;
+      padding: 0 10px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      background: rgba(255, 255, 255, 0.04);
+      color: #c8c8d8;
+      font-size: 11.5px;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: background 150ms cubic-bezier(0.16, 1, 0.3, 1),
+                  border-color 150ms, color 150ms;
+    }
+    .browser-util-btn:hover {
+      background: rgba(255, 255, 255, 0.09);
+      border-color: rgba(255, 255, 255, 0.16);
+      color: #ffffff;
+    }
+    .browser-bm-btn:hover {
+      background: rgba(255, 255, 255, 0.07) !important;
+      color: #f4f4f7 !important;
+    }
+    .home-bm-card:hover {
+      transform: translateY(-2px);
+      border-color: rgba(139, 92, 246, 0.48) !important;
+      background: rgba(255, 255, 255, 0.06) !important;
+    }
+    .browser-quip-toast {
+      position: absolute;
+      right: 14px;
+      bottom: 14px;
+      z-index: 16;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 12px;
+      border-radius: 9px;
+      background: rgba(15, 15, 22, 0.92);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.11);
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.52);
+      color: #c4b5fd;
+      font-size: 11.5px;
+      pointer-events: none;
+      opacity: 0;
+      transform: translateY(6px);
+      transition: opacity 150ms cubic-bezier(0.16, 1, 0.3, 1),
+                  transform 150ms cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .browser-quip-toast.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    .browser-quip-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #8b5cf6;
+      animation: bquip-pulse 1s ease-in-out infinite;
+      flex-shrink: 0;
+    }
+    @keyframes bquip-pulse {
+      0%, 100% { opacity: 0.35; transform: scale(0.85); }
+      50% { opacity: 1; transform: scale(1.1); }
+    }
+  `;
+  document.head.appendChild(s);
+}
 
 export const AppManifest = {
   id: 'browser',
@@ -108,56 +264,58 @@ export const AppManifest = {
       ? getAppIconSvg(bm.icon, { size, variant: 'glyph' })
       : getUiIconSvg(bm.icon, { size });
 
+    injectBrowserChromeStyles();
+
     containerEl.innerHTML = `
-      <div class="browser-app-root" style="display:flex; flex-direction:column; height:100%; background:#100b1a; color:#fff; font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; position:relative; overflow:hidden;">
+      <div class="browser-app-root" style="display:flex; flex-direction:column; height:100%; background:#0a0a10; color:#f4f4f7; font-family:var(--vault-font-sans, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif); position:relative; overflow:hidden;">
         <!-- Tab Strip & Window Controls -->
-        <div class="browser-tabs-bar os-window-titlebar" style="display:flex; align-items:flex-end; gap:8px; height:42px; min-height:42px; padding:0 8px 0 12px; background:rgba(12,8,20,0.96); border-bottom:1px solid rgba(255,255,255,0.08); overflow:hidden; cursor:grab; box-sizing:border-box;">
+        <div class="browser-tabs-bar os-window-titlebar" style="display:flex; align-items:flex-end; gap:8px; height:40px; min-height:40px; padding:0 8px 0 12px; background:rgba(12,12,18,0.96); border-bottom:1px solid rgba(255,255,255,0.07); overflow:hidden; cursor:default; box-sizing:border-box;">
           <div id="browser-mac-controls" style="height:100%; display:flex; align-items:center; gap:8px; padding-right:6px; flex:0 0 auto;">
-            <button id="browser-mac-close" aria-label="Close window" title="Close" style="width:12px;height:12px;min-width:12px;padding:0;border:0;border-radius:50%;background:#ff5f57;cursor:pointer;"></button>
-            <button id="browser-mac-min" aria-label="Minimize window" title="Minimize" style="width:12px;height:12px;min-width:12px;padding:0;border:0;border-radius:50%;background:#febc2e;cursor:pointer;"></button>
-            <button id="browser-mac-max" aria-label="Maximize window" title="Maximize" style="width:12px;height:12px;min-width:12px;padding:0;border:0;border-radius:50%;background:#28c840;cursor:pointer;"></button>
+            <button id="browser-mac-close" aria-label="Close window" title="Close"></button>
+            <button id="browser-mac-min" aria-label="Minimize window" title="Minimize"></button>
+            <button id="browser-mac-max" aria-label="Maximize window" title="Maximize"></button>
           </div>
           <div id="tab-headers-container" style="display:flex; align-items:flex-end; gap:4px; flex:0 1 auto; min-width:0; max-width:calc(100% - 120px); overflow-x:auto; scrollbar-width:none; height:100%;"></div>
-          <button id="browser-add-tab-btn" title="New tab (Alt+T)" style="width:26px; height:26px; margin-bottom:4px; flex:0 0 auto; border:none; border-radius:6px; background:rgba(255,255,255,0.06); color:#c4b5fd; font-size:16px; cursor:pointer; display:flex; align-items:center; justify-content:center; transition:background .15s;">+</button>
+          <button id="browser-add-tab-btn" title="New tab (Alt+T)" style="width:26px; height:26px; margin-bottom:4px; flex:0 0 auto; border:1px solid rgba(255,255,255,0.08); border-radius:7px; background:rgba(255,255,255,0.04); color:#b5b5c4; font-size:16px; cursor:pointer; display:flex; align-items:center; justify-content:center; transition:background 150ms, color 150ms;">+</button>
         </div>
 
         <!-- Navigation Bar -->
-        <div class="browser-navigation-bar" style="display:flex; flex-wrap:wrap; align-items:center; gap:8px; padding:8px 12px; background:rgba(22,14,36,0.96); border-bottom:1px solid rgba(168,85,247,0.18); box-sizing:border-box; position:relative; z-index:10;">
+        <div class="browser-navigation-bar" style="display:flex; flex-wrap:wrap; align-items:center; gap:7px; padding:7px 12px; background:rgba(16,16,24,0.96); border-bottom:1px solid rgba(255,255,255,0.07); box-sizing:border-box; position:relative; z-index:10;">
           <div style="display:flex; gap:4px; flex:0 0 auto;">
-            <button id="browser-back-btn" title="Back" style="width:28px; height:28px; border:none; border-radius:6px; background:rgba(255,255,255,0.05); color:#c4b5fd; cursor:pointer; display:inline-flex; align-items:center; justify-content:center;">←</button>
-            <button id="browser-fwd-btn" title="Forward" style="width:28px; height:28px; border:none; border-radius:6px; background:rgba(255,255,255,0.05); color:#c4b5fd; cursor:pointer; display:inline-flex; align-items:center; justify-content:center;">→</button>
-            <button id="browser-reload-btn" title="Reload (Alt+R)" style="width:28px; height:28px; border:none; border-radius:6px; background:rgba(255,255,255,0.05); color:#c4b5fd; cursor:pointer; display:inline-flex; align-items:center; justify-content:center;">↻</button>
-            <button id="browser-home-btn" title="Home" style="width:28px; height:28px; border:none; border-radius:6px; background:rgba(255,255,255,0.05); color:#c4b5fd; cursor:pointer; display:inline-flex; align-items:center; justify-content:center;">${getUiIconSvg('home', { size: 14 })}</button>
+            <button id="browser-back-btn" class="browser-nav-icon-btn" title="Back">←</button>
+            <button id="browser-fwd-btn" class="browser-nav-icon-btn" title="Forward">→</button>
+            <button id="browser-reload-btn" class="browser-nav-icon-btn" title="Reload (Alt+R)">↻</button>
+            <button id="browser-home-btn" class="browser-nav-icon-btn" title="Home">${getUiIconSvg('home', { size: 14 })}</button>
           </div>
 
           <!-- URL / Search Omnibox -->
           <div style="position:relative; flex:1 1 240px; min-width:0;">
-            <input type="text" id="browser-url-input" style="box-sizing:border-box; display:block; width:100%; min-width:0; height:32px; padding:0 30px 0 32px; border-radius:16px; border:1px solid rgba(168,85,247,0.3); background:rgba(12,8,20,0.85); color:#f5f3ff; font-size:12.5px; outline:none; transition:border-color .15s, box-shadow .15s;" placeholder="Enter address or search with DuckDuckGo...">
-            <span id="browser-ssl-icon" style="position:absolute; left:10px; top:50%; transform:translateY(-50%); display:inline-flex; align-items:center; justify-content:center; color:#c084fc; opacity:0.85;" title="Security mode">${getUiIconSvg('shield-check', { size: 13 })}</span>
-            <button id="browser-url-clear" title="Clear address" style="display:none; position:absolute; right:8px; top:50%; transform:translateY(-50%); background:none; border:none; color:#a79bc8; cursor:pointer; font-size:14px; padding:0 4px;">×</button>
+            <input type="text" id="browser-url-input" style="box-sizing:border-box; display:block; width:100%; min-width:0; height:32px; padding:0 30px 0 32px; border-radius:9px; border:1px solid rgba(255,255,255,0.10); background:rgba(7,7,12,0.88); color:#f4f4f7; font-size:12.5px; outline:none; transition:border-color 150ms, box-shadow 150ms;" placeholder="Enter address or search with DuckDuckGo...">
+            <span id="browser-ssl-icon" style="position:absolute; left:10px; top:50%; transform:translateY(-50%); display:inline-flex; align-items:center; justify-content:center; color:#a78bfa; opacity:0.88;" title="Security mode">${getUiIconSvg('shield-check', { size: 13 })}</span>
+            <button id="browser-url-clear" title="Clear address" style="display:none; position:absolute; right:8px; top:50%; transform:translateY(-50%); background:none; border:none; color:#8f8fa3; cursor:pointer; font-size:14px; padding:0 4px;">×</button>
           </div>
 
           <!-- Mode Toggle Switch (Proxy vs Direct) -->
-          <button id="browser-mode-btn" type="button" role="switch" aria-checked="true" title="Scramjet Proxy is ON. Avoids iframe blocking. Click to switch to Direct." style="height:32px; min-width:122px; flex:0 0 auto; padding:0 10px; border-radius:999px; border:1px solid rgba(168,85,247,.55); background:rgba(139,92,246,.2); color:#e9d5ff; font-size:12px; font-weight:600; cursor:pointer; white-space:nowrap; display:flex; align-items:center; justify-content:space-between; gap:8px; transition:all .18s ease;">
+          <button id="browser-mode-btn" type="button" role="switch" aria-checked="true" title="Scramjet Proxy is ON. Avoids iframe blocking. Click to switch to Direct." style="height:30px; min-width:116px; flex:0 0 auto; padding:0 9px; border-radius:8px; border:1px solid rgba(139,92,246,.45); background:rgba(139,92,246,.16); color:#ede9fe; font-size:11.5px; font-weight:600; cursor:pointer; white-space:nowrap; display:flex; align-items:center; justify-content:space-between; gap:7px; transition:all 150ms ease;">
             <span class="browser-mode-label">Proxy</span>
-            <span class="browser-switch-track" aria-hidden="true" style="position:relative; width:34px; height:18px; border-radius:999px; background:#8b5cf6; flex:0 0 auto; transition:background .18s ease;">
-              <span class="browser-switch-thumb" style="position:absolute; top:2px; left:18px; width:14px; height:14px; border-radius:50%; background:#fff; box-shadow:0 1px 3px #0006; transition:left .18s ease;"></span>
+            <span class="browser-switch-track" aria-hidden="true" style="position:relative; width:32px; height:17px; border-radius:999px; background:#8b5cf6; flex:0 0 auto; transition:background 150ms ease;">
+              <span class="browser-switch-thumb" style="position:absolute; top:2px; left:17px; width:13px; height:13px; border-radius:50%; background:#fff; box-shadow:0 1px 3px #0006; transition:left 150ms ease;"></span>
             </span>
             <span class="browser-mode-state">ON</span>
           </button>
-          <button id="browser-proxy-server-btn" type="button" title="Switch between the primary and backup proxy" style="height:30px; flex:0 0 auto; padding:0 9px; border-radius:8px; border:1px solid rgba(168,85,247,.3); background:rgba(168,85,247,.1); color:#d8b4fe; font-size:11px; font-weight:650; cursor:pointer; white-space:nowrap;">⇄ Primary</button>
+          <button id="browser-proxy-server-btn" type="button" class="browser-util-btn" title="Switch between the primary and backup proxy">⇄ Primary</button>
 
           <!-- Utilities -->
-          <button id="browser-popout-btn" title="Open current URL in an external browser tab" style="height:30px; padding:0 10px; border-radius:8px; border:1px solid rgba(168,85,247,.3); background:rgba(168,85,247,.1); color:#d8b4fe; font-size:12px; cursor:pointer; white-space:nowrap; display:inline-flex; align-items:center; gap:5px;">${getUiIconSvg('arrow-up-right', { size: 13 })}<span>Pop Out</span></button>
-          <button id="browser-pin-btn" title="Pin this website to your WebOS desktop" style="height:30px; padding:0 10px; border-radius:8px; border:1px solid rgba(168,85,247,.3); background:rgba(168,85,247,.1); color:#d8b4fe; font-size:12px; cursor:pointer; white-space:nowrap; display:inline-flex; align-items:center; gap:5px;">${getUiIconSvg('pin', { size: 13 })}<span>Pin</span></button>
-          <button id="browser-bell-btn" type="button" title="Bell Schedule extension" aria-expanded="false" style="height:30px;padding:0 10px;border-radius:8px;border:1px solid rgba(168,85,247,.35);background:rgba(139,92,246,.16);color:#e9d5ff;font-size:12px;font-variant-numeric:tabular-nums;cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;gap:5px;">${getUiIconSvg('bell', { size: 13 })}<span>Bell</span></button>
-          <button id="browser-help-btn" title="Browser & Scramjet proxy guide" style="height:30px; padding:0 10px; border-radius:8px; border:1px solid rgba(168,85,247,.3); background:rgba(168,85,247,.1); color:#d8b4fe; font-size:12px; cursor:pointer; white-space:nowrap; display:inline-flex; align-items:center; gap:5px;">${getUiIconSvg('help', { size: 13 })}<span>Help</span></button>
+          <button id="browser-popout-btn" class="browser-util-btn" title="Open current URL in an external browser tab">${getUiIconSvg('arrow-up-right', { size: 13 })}<span>Pop Out</span></button>
+          <button id="browser-pin-btn" class="browser-util-btn" title="Pin this website to your WebOS desktop">${getUiIconSvg('pin', { size: 13 })}<span>Pin</span></button>
+          <button id="browser-bell-btn" type="button" class="browser-util-btn" title="Bell Schedule extension" aria-expanded="false" style="font-variant-numeric:tabular-nums;">${getUiIconSvg('bell', { size: 13 })}<span>Bell</span></button>
+          <button id="browser-help-btn" class="browser-util-btn" title="Browser &amp; Scramjet proxy guide">${getUiIconSvg('help', { size: 13 })}<span>Help</span></button>
         </div>
 
         <!-- Bookmarks Bar -->
-        <div style="display:flex; gap:6px; padding:4px 12px; background:rgba(12,8,20,0.55); border-bottom:1px solid rgba(255,255,255,0.05); overflow-x:auto;">
+        <div style="display:flex; gap:4px; padding:4px 12px; background:rgba(11,11,17,0.92); border-bottom:1px solid rgba(255,255,255,0.06); overflow-x:auto; scrollbar-width:none;">
           ${BOOKMARKS.map(bm => `
-            <button class="browser-bm-btn" data-url="${bm.url}" style="display:flex; align-items:center; gap:5px; padding:3px 10px; border-radius:6px; border:none; background:transparent; color:#c4b5fd; font-size:11.5px; cursor:pointer; white-space:nowrap; transition:background .12s;">
+            <button class="browser-bm-btn" data-url="${bm.url}" style="display:flex; align-items:center; gap:5px; padding:4px 9px; border-radius:6px; border:none; background:transparent; color:#9e9eb2; font-size:11.5px; font-weight:500; cursor:pointer; white-space:nowrap; transition:background 150ms, color 150ms;">
               <span style="display:inline-flex;align-items:center;">${renderBmIcon(bm, 13)}</span>
               <span>${bm.name}</span>
             </button>
@@ -165,66 +323,72 @@ export const AppManifest = {
         </div>
 
         <!-- Progress Loading Indicator -->
-        <div id="browser-loading-bar" style="position:absolute; top:86px; left:0; width:0%; height:2.5px; background:linear-gradient(90deg, #8b5cf6, #d946ef, #38bdf8); z-index:15; transition:width 0.25s ease, opacity 0.3s ease; opacity:0; pointer-events:none;"></div>
+        <div id="browser-loading-bar" style="position:absolute; top:84px; left:0; width:0%; height:2px; background:linear-gradient(90deg, #8b5cf6, #a78bfa, #38bdf8); z-index:15; transition:width 200ms ease, opacity 200ms ease; opacity:0; pointer-events:none;"></div>
 
         <!-- Direct Mode Fallback Banner -->
-        <div id="browser-direct-banner" style="display:none; align-items:center; justify-content:space-between; gap:10px; padding:6px 14px; background:rgba(217,119,6,0.92); color:#fff; font-size:12px; z-index:14; position:relative; border-bottom:1px solid rgba(255,255,255,0.15);">
-          <span style="display:inline-flex;align-items:center;flex-wrap:wrap;gap:6px;">${getUiIconSvg('bolt', { size: 14 })} Direct Mode: If this website appears blank or restricts embedding, <button id="direct-enable-proxy" style="margin-left:2px; padding:3px 8px; border-radius:4px; border:none; background:#fff; color:#78350f; font-weight:700; cursor:pointer;">Switch to Proxy</button> or <button id="direct-popout" style="padding:3px 8px; border-radius:4px; border:1px solid rgba(255,255,255,0.5); background:transparent; color:#fff; cursor:pointer;">Open in New Tab</button></span>
+        <div id="browser-direct-banner" style="display:none; align-items:center; justify-content:space-between; gap:10px; padding:6px 14px; background:rgba(180,83,9,0.92); color:#fff; font-size:12px; z-index:14; position:relative; border-bottom:1px solid rgba(255,255,255,0.12);">
+          <span style="display:inline-flex;align-items:center;flex-wrap:wrap;gap:6px;">${getUiIconSvg('bolt', { size: 14 })} Direct Mode: If this website appears blank or restricts embedding, <button id="direct-enable-proxy" style="margin-left:2px; padding:3px 8px; border-radius:5px; border:none; background:#fff; color:#78350f; font-weight:700; cursor:pointer;">Switch to Proxy</button> or <button id="direct-popout" style="padding:3px 8px; border-radius:5px; border:1px solid rgba(255,255,255,0.45); background:transparent; color:#fff; cursor:pointer;">Open in New Tab</button></span>
           <button id="direct-dismiss" style="background:none; border:none; color:#fff; font-size:16px; cursor:pointer; padding:0 4px;">×</button>
         </div>
 
         <!-- Proxy Status / Error Banner -->
-        <div id="browser-proxy-banner" style="display:none; align-items:center; justify-content:space-between; gap:10px; padding:6px 14px; background:rgba(220,38,38,0.92); color:#fff; font-size:12px; z-index:14; position:relative; border-bottom:1px solid rgba(255,255,255,0.15);">
+        <div id="browser-proxy-banner" style="display:none; align-items:center; justify-content:space-between; gap:10px; padding:6px 14px; background:rgba(185,28,28,0.92); color:#fff; font-size:12px; z-index:14; position:relative; border-bottom:1px solid rgba(255,255,255,0.12);">
           <span style="display:inline-flex;align-items:center;gap:6px;">${getUiIconSvg('alert-triangle', { size: 14 })}<span id="proxy-banner-text">Scramjet proxy is connecting...</span></span>
           <div style="display:flex; gap:6px;">
-            <button id="proxy-btn-direct" style="padding:3px 8px; border-radius:4px; border:none; background:#fff; color:#991b1b; font-weight:700; cursor:pointer;">Try Direct Mode</button>
-            <button id="proxy-btn-popout" style="padding:3px 8px; border-radius:4px; border:1px solid rgba(255,255,255,0.5); background:transparent; color:#fff; cursor:pointer;">Pop Out</button>
-            <button id="proxy-btn-retry" style="padding:3px 8px; border-radius:4px; border:1px solid rgba(255,255,255,0.5); background:transparent; color:#fff; cursor:pointer;">Retry</button>
+            <button id="proxy-btn-direct" style="padding:3px 8px; border-radius:5px; border:none; background:#fff; color:#991b1b; font-weight:700; cursor:pointer;">Try Direct Mode</button>
+            <button id="proxy-btn-popout" style="padding:3px 8px; border-radius:5px; border:1px solid rgba(255,255,255,0.45); background:transparent; color:#fff; cursor:pointer;">Pop Out</button>
+            <button id="proxy-btn-retry" style="padding:3px 8px; border-radius:5px; border:1px solid rgba(255,255,255,0.45); background:transparent; color:#fff; cursor:pointer;">Retry</button>
             <button id="proxy-btn-dismiss" style="background:none; border:none; color:#fff; font-size:16px; cursor:pointer; padding:0 4px;">×</button>
           </div>
         </div>
 
         <!-- Browser View Area: Home screen + per-tab iframes -->
-        <div id="browser-viewport" style="flex:1; position:relative; overflow:hidden; background:#07050c;">
+        <div id="browser-viewport" style="flex:1; position:relative; overflow:hidden; background:#09090f;">
+          <!-- Class-Clown Loading Status Toast -->
+          <div id="browser-quip-toast" class="browser-quip-toast" aria-live="polite">
+            <span class="browser-quip-dot"></span>
+            <span id="browser-quip-text">Warming up the proxy tubes...</span>
+          </div>
+
           <!-- Home Screen -->
-          <div id="browser-home" style="position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:clamp(20px, 4vw, 40px); background:radial-gradient(ellipse at 50% 25%, rgba(139,92,246,0.22), transparent 55%), linear-gradient(155deg, #120924 0%, #080410 60%, #05020a 100%); overflow-y:auto; box-sizing:border-box;">
+          <div id="browser-home" style="position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:clamp(20px, 4vw, 40px); background:radial-gradient(ellipse at 50% 18%, rgba(139,92,246,0.14), transparent 55%), #09090f; overflow-y:auto; box-sizing:border-box;">
             <div style="width:min(100%, 720px); margin:auto; display:flex; flex-direction:column; align-items:center;">
-              <div style="display:flex; align-items:center; gap:8px; margin-bottom:12px; color:#c4b5fd; font-size:11px; font-weight:800; letter-spacing:.2em; text-transform:uppercase;">
-                <span style="display:inline-block; width:8px; height:8px; border-radius:50%; background:#10b981; box-shadow:0 0 10px #10b981;"></span>
-                THE WEB VAULT · SCRAMJET PROXY BROWSER
+              <div style="display:flex; align-items:center; gap:8px; margin-bottom:12px; color:#8f8fa3; font-size:10.5px; font-weight:700; letter-spacing:.18em; text-transform:uppercase;">
+                <span style="display:inline-block; width:7px; height:7px; border-radius:50%; background:#34d399;"></span>
+                VAULT BROWSER &middot; SCRAMJET PROXY
               </div>
-              <div style="margin-bottom:14px; filter:drop-shadow(0 8px 22px rgba(139,92,246,0.35));">${getAppIconSvg('browser', { size: 54, variant: 'tile' })}</div>
-              <h2 style="margin:0 0 8px 0; font-size:clamp(24px, 4vw, 32px); font-weight:800; color:#fff; letter-spacing:-.03em;">Browse without limits.</h2>
-              <p style="margin:0 0 22px 0; color:#c4b5fd; font-size:13px; max-width:460px; line-height:1.5;">Search the web or launch any favorite. Bypasses iframe restrictions and security headers using the dedicated Scramjet proxy.</p>
+              <div style="margin-bottom:14px;">${getAppIconSvg('browser', { size: 52, variant: 'tile' })}</div>
+              <h2 style="margin:0 0 8px 0; font-size:clamp(24px, 4vw, 31px); font-weight:750; color:#f4f4f7; letter-spacing:-0.03em;">Browse without limits.</h2>
+              <p style="margin:0 0 22px 0; color:#9e9eb2; font-size:13px; max-width:450px; line-height:1.55;">Search the web or jump into a quick link. Routed cleanly through Scramjet to bypass frame restrictions.</p>
 
               <!-- Central Search Form -->
               <form id="home-search-form" style="width:100%; max-width:540px; margin-bottom:28px; display:flex; gap:8px;">
                 <div style="position:relative; flex:1;">
-                  <input type="text" id="home-search-input" placeholder="Search freely with DuckDuckGo or enter URL..." style="width:100%; height:44px; padding:0 16px 0 40px; border-radius:12px; border:1px solid rgba(168,85,247,0.35); background:rgba(18,12,28,0.9); color:#fff; font-size:13.5px; outline:none; box-sizing:border-box; box-shadow:0 6px 20px rgba(0,0,0,0.35);">
-                  <span style="position:absolute; left:14px; top:50%; transform:translateY(-50%); display:inline-flex; color:#c4b5fd; opacity:0.7;">${getUiIconSvg('search', { size: 16 })}</span>
+                  <input type="text" id="home-search-input" placeholder="Search with DuckDuckGo or paste a URL..." style="width:100%; height:42px; padding:0 16px 0 38px; border-radius:10px; border:1px solid rgba(255,255,255,0.12); background:rgba(16,16,24,0.92); color:#f4f4f7; font-size:13.5px; outline:none; box-sizing:border-box; box-shadow:0 8px 24px rgba(0,0,0,0.4);">
+                  <span style="position:absolute; left:13px; top:50%; transform:translateY(-50%); display:inline-flex; color:#78788a;">${getUiIconSvg('search', { size: 15 })}</span>
                 </div>
-                <button type="submit" style="height:44px; padding:0 20px; border:none; border-radius:12px; background:linear-gradient(135deg, #8b5cf6, #a855f7); color:#fff; font-size:13px; font-weight:700; cursor:pointer; box-shadow:0 4px 16px rgba(139,92,246,0.35); white-space:nowrap;">Go</button>
+                <button type="submit" style="height:42px; padding:0 20px; border:none; border-radius:10px; background:#8b5cf6; color:#fff; font-size:13px; font-weight:650; cursor:pointer; white-space:nowrap;">Go</button>
               </form>
 
               <!-- Bookmarks Grid -->
               <div style="width:100%; margin-bottom:10px; display:flex; align-items:center; justify-content:space-between;">
-                <span style="font-size:12px; font-weight:700; color:#eee7ff; letter-spacing:0.04em;">QUICK ACCESS</span>
-                <span style="font-size:11px; color:#8b7aa8;">POPULAR DESTINATIONS</span>
+                <span style="font-size:11px; font-weight:700; color:#b5b5c4; letter-spacing:0.08em;">QUICK ACCESS</span>
+                <span style="font-size:11px; color:#6c6c80;">POPULAR DESTINATIONS</span>
               </div>
-              <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(130px, 1fr)); gap:10px; width:100%;">
+              <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(134px, 1fr)); gap:10px; width:100%;">
                 ${BOOKMARKS.map(bm => `
-                  <div class="home-bm-card" data-url="${bm.url}" style="display:flex; flex-direction:column; align-items:flex-start; gap:8px; padding:14px; background:rgba(255,255,255,0.04); border:1px solid rgba(168,85,247,0.18); border-radius:12px; cursor:pointer; text-align:left; transition:transform .15s, border-color .15s, background .15s;">
-                    <span style="display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:9px;background:rgba(139,92,246,0.14);border:1px solid rgba(168,85,247,0.24);color:#ddd6fe;">${renderBmIcon(bm, 18)}</span>
-                    <span style="font-size:12.5px; font-weight:600; color:#f5f3ff;">${bm.name}</span>
-                    <span style="font-size:10.5px; color:#a79bc8; line-height:1.2;">${bm.desc}</span>
+                  <div class="home-bm-card" data-url="${bm.url}" style="display:flex; flex-direction:column; align-items:flex-start; gap:8px; padding:13px; background:rgba(20,20,29,0.78); border:1px solid rgba(255,255,255,0.08); border-radius:11px; cursor:pointer; text-align:left; transition:transform 150ms cubic-bezier(0.16,1,0.3,1), border-color 150ms, background 150ms;">
+                    <span style="display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:8px;background:rgba(139,92,246,0.12);border:1px solid rgba(139,92,246,0.22);color:#c4b5fd;">${renderBmIcon(bm, 17)}</span>
+                    <span style="font-size:12.5px; font-weight:600; color:#f4f4f7;">${bm.name}</span>
+                    <span style="font-size:10.5px; color:#8f8fa3; line-height:1.25;">${bm.desc}</span>
                   </div>
                 `).join('')}
               </div>
 
               <!-- Proxy Status Bar -->
-              <div style="margin-top:24px; padding:8px 16px; border-radius:20px; background:rgba(139,92,246,0.1); border:1px solid rgba(168,85,247,0.25); display:flex; align-items:center; gap:8px; font-size:11.5px; color:#d8b4fe;">
-                <span style="width:7px; height:7px; border-radius:50%; background:#10b981; box-shadow:0 0 6px #10b981;"></span>
-                <span>Active Service: <strong id="browser-active-service">proxy.thewebvault.org</strong> (Scramjet + BareMux Wisp)</span>
+              <div style="margin-top:24px; padding:7px 14px; border-radius:9px; background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.08); display:flex; align-items:center; gap:8px; font-size:11.5px; color:#9e9eb2;">
+                <span style="width:7px; height:7px; border-radius:50%; background:#34d399;"></span>
+                <span>Active Service: <strong id="browser-active-service" style="color:#f4f4f7;">proxy.thewebvault.org</strong> (Scramjet + BareMux Wisp)</span>
               </div>
             </div>
           </div>
@@ -322,9 +486,19 @@ export const AppManifest = {
       }
     };
 
-    // ---- Loading Progress Bar ------------------------------------------------
+    // ---- Loading Progress Bar + Class-Clown Quip Pill ------------------------
+    const quipToast = containerEl.querySelector('#browser-quip-toast');
+    const quipText = containerEl.querySelector('#browser-quip-text');
     let progressTimer = null;
+    let quipHideTimer = null;
     const startLoading = () => {
+      if (quipToast && quipText) {
+        clearTimeout(quipHideTimer);
+        quipText.textContent = getLoadingQuip('browser');
+        quipToast.classList.add('visible');
+        // Never let the loading quip linger forever if a page skips load events
+        quipHideTimer = setTimeout(() => quipToast.classList.remove('visible'), 6500);
+      }
       if (loadingBar) {
         loadingBar.style.opacity = '1';
         loadingBar.style.width = '30%';
@@ -337,6 +511,8 @@ export const AppManifest = {
 
     const finishLoading = () => {
       clearTimeout(progressTimer);
+      clearTimeout(quipHideTimer);
+      if (quipToast) quipToast.classList.remove('visible');
       if (loadingBar) {
         loadingBar.style.width = '100%';
         setTimeout(() => {
@@ -344,9 +520,9 @@ export const AppManifest = {
             loadingBar.style.opacity = '0';
             setTimeout(() => {
               if (loadingBar) loadingBar.style.width = '0%';
-            }, 300);
+            }, 250);
           }
-        }, 200);
+        }, 160);
       }
     };
 
@@ -546,13 +722,13 @@ export const AppManifest = {
         const isActive = tab.id === activeTabId;
         const el = document.createElement('div');
         el.style.cssText = `
-          display:flex; align-items:center; gap:8px; height:30px; padding:0 10px;
-          border-radius:8px 8px 0 0; cursor:pointer; font-size:12px; max-width:180px; min-width:100px;
-          border:1px solid ${isActive ? 'rgba(168,85,247,0.45)' : 'transparent'};
+          display:flex; align-items:center; gap:8px; height:31px; padding:0 10px;
+          border-radius:8px 8px 0 0; cursor:pointer; font-size:12px; font-weight:${isActive ? '600' : '500'}; max-width:188px; min-width:104px;
+          border:1px solid ${isActive ? 'rgba(255,255,255,0.11)' : 'transparent'};
           border-bottom:none;
-          background:${isActive ? '#1c132b' : 'rgba(255,255,255,0.03)'};
-          color:${isActive ? '#fff' : '#a79bc8'};
-          transition:background .12s, border-color .12s;
+          background:${isActive ? 'rgba(16,16,24,0.98)' : 'rgba(255,255,255,0.025)'};
+          color:${isActive ? '#f4f4f7' : '#8f8fa3'};
+          transition:background 150ms cubic-bezier(0.16,1,0.3,1), border-color 150ms, color 150ms;
         `;
 
         const icon = document.createElement('span');

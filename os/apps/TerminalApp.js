@@ -14,6 +14,7 @@ import virtualFS from '../core/VirtualFS.js';
 import store from '../core/Store.js';
 import appRegistry from '../core/AppRegistry.js';
 import { getChaosChance, setChaosChance, triggerChaos } from '../core/VaultChaos.js';
+import { triggerFullScreenPanic } from '../ui/VaultPanicScreen.js';
 
 export const AppManifest = {
   id: 'terminal',
@@ -40,7 +41,7 @@ export const AppManifest = {
     let histIdx = -1;
 
     containerEl.innerHTML = `
-      <div class="terminal-root" style="display:flex; flex-direction:column; height:100%; background:#07020d; color:#c4b5fd; font-family:'Menlo', 'Monaco', 'Courier New', monospace; font-size:12.5px; padding:12px; overflow-y:auto; line-height:1.45;">
+      <div class="terminal-root" style="display:flex; flex-direction:column; height:100%; background:#09090f; color:#d4d4e0; font-family:var(--vault-font-mono, 'Menlo', 'Monaco', 'Courier New', monospace); font-size:12.5px; padding:12px; overflow-y:auto; line-height:1.45;">
         <div id="term-output" style="display:flex; flex-direction:column; gap:4px; margin-bottom:8px;">
           <div style="color:#8b5cf6; font-weight:bold;">Welcome to The Web Vault OS Terminal [Version 2.0.0]</div>
           <div style="color:#7c6f9f;">Type <span style="color:#a855f7;">help</span> for a list of commands. Press <span style="color:#a855f7;">Tab</span> for path completion.</div>
@@ -143,9 +144,17 @@ export const AppManifest = {
           break;
         }
 
+        case 'bsod':
+        case 'panic': {
+          const reason = args.length ? args.join(' ') : 'User typed "' + cmd.toLowerCase() + '" and tempted fate.';
+          println('Triggering VaultOS panic screen... (press ESC to come back)', '#a78bfa');
+          triggerFullScreenPanic({ source: 'TERMINAL_' + cmd.toUpperCase(), reason });
+          break;
+        }
+
         case 'help':
           printSafeHtml(`
-            <div style="display:grid; grid-template-columns:120px 1fr; gap:6px; margin:4px 0;">
+            <div style="display:grid; grid-template-columns:130px 1fr; gap:6px; margin:4px 0;">
               <span style="color:#a855f7;">help</span><span>Show this command reference</span>
               <span style="color:#a855f7;">ls [path]</span><span>List files and directories</span>
               <span style="color:#a855f7;">cd [dir]</span><span>Change directory</span>
@@ -158,6 +167,7 @@ export const AppManifest = {
               <span style="color:#a855f7;">open &lt;appId&gt;</span><span>Launch an application</span>
               <span style="color:#a855f7;">whoami</span><span>Display active user status</span>
               <span style="color:#a855f7;">neofetch</span><span>Display system specs &amp; ASCII logo</span>
+              <span style="color:#a855f7;">bsod [msg]</span><span>Test-drive the Vault ( ._.) error screen</span>
               <span style="color:#a855f7;">clear</span><span>Clear the terminal screen</span>
               <span style="color:#a855f7;">chaos chance &lt;0-100&gt;</span><span>Set this computer's Easter egg trigger chance</span>
               <span style="color:#a855f7;">chaos status</span><span>Show the current local trigger chance</span>

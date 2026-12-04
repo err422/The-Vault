@@ -1,17 +1,37 @@
-// os/ui/StartLauncher.js — App launcher overlay
-// Slide-up panel triggered from TopMenuBar logo or Meta key.
-// Search, pinned apps grid, all-apps list, power/session area.
+/**
+ * ============================================================================
+ *  StartLauncher.js — Obsidian Command-Palette App Launcher for VaultOS
+ * ============================================================================
+ *
+ *  2AM DEV JOURNAL:
+ *  Opened via the TopMenuBar Vault logo or `Alt + Space`. Think macOS
+ *  Spotlight meets Windows Start menu, dressed in obsidian dark glass.
+ *  Type a couple letters and mash Enter to launch the top matching app!
+ *
+ *  PLAIN-ENGLISH WORKAROUND RECAP:
+ *  Why do we toggle `.open` with `display: flex` + `requestAnimationFrame`
+ *  before setting `.visible`? Because CSS transitions refuse to animate
+ *  from `display: none` directly — splitting them gives us a butter-smooth
+ *  150ms scale-and-fade entrance every single time.
+ *
+ *  FUTURE-YOU TODO:
+ *  - Add Up/Down arrow keyboard navigation through filtered app rows.
+ *  - Show quick math answers (e.g. typing `42 * 9`) right inside search!
+ * ============================================================================
+ */
 
 import Store from '../core/Store.js';
 import AppRegistry from '../core/AppRegistry.js';
-import { renderIconInto } from './IconRegistry.js';
+import { renderIconInto, createUiIconEl } from './IconRegistry.js';
 
 let _overlay = null;
 let _panel = null;
 let _searchInput = null;
+let _pinnedSection = null;
 let _pinnedGrid = null;
 let _allAppsList = null;
 let _open = false;
+let _topMatchApp = null;
 let _launcherKeydownHandler = null;
 let _unsubs = [];
 
@@ -30,67 +50,95 @@ function _injectStyles() {
       display: none;
       align-items: center;
       justify-content: center;
-      background: rgba(0, 0, 0, 0.35);
-      backdrop-filter: blur(4px);
-      -webkit-backdrop-filter: blur(4px);
+      background: rgba(4, 4, 8, 0.52);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      opacity: 0;
+      transition: opacity 150ms cubic-bezier(0.16, 1, 0.3, 1);
     }
     .vault-launcher-overlay.open {
       display: flex;
     }
-    .vault-launcher {
-      width: 500px;
-      max-width: 94vw;
-      max-height: 600px;
-      display: flex;
-      flex-direction: column;
-      background: rgba(18, 0, 36, 0.92);
-      backdrop-filter: blur(24px) saturate(1.6);
-      -webkit-backdrop-filter: blur(24px) saturate(1.6);
-      border: 1px solid rgba(255, 255, 255, 0.1);
-      border-radius: 18px;
-      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(255,255,255,0.05) inset;
-      overflow: hidden;
-      transform: translateY(24px);
-      opacity: 0;
-      transition: transform 0.25s cubic-bezier(.22,1,.36,1), opacity 0.2s ease;
-      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-      color: #e8e0f0;
-    }
-    .vault-launcher-overlay.open .vault-launcher {
-      transform: translateY(0);
+    .vault-launcher-overlay.visible {
       opacity: 1;
     }
 
-    /* Search */
+    .vault-launcher {
+      width: 520px;
+      max-width: 94vw;
+      max-height: min(620px, 84vh);
+      display: flex;
+      flex-direction: column;
+      background: rgba(13, 13, 20, 0.94);
+      backdrop-filter: blur(26px) saturate(150%);
+      -webkit-backdrop-filter: blur(26px) saturate(150%);
+      border: 1px solid rgba(255, 255, 255, 0.11);
+      border-radius: 16px;
+      box-shadow:
+        0 28px 72px rgba(0, 0, 0, 0.72),
+        0  0   0  1px rgba(139, 92, 246, 0.18),
+        inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      overflow: hidden;
+      transform: translateY(10px) scale(0.97);
+      opacity: 0;
+      transition: transform 150ms cubic-bezier(0.16, 1, 0.3, 1),
+                  opacity 150ms cubic-bezier(0.16, 1, 0.3, 1);
+      font-family: var(--vault-font-sans, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif);
+      color: #f4f4f7;
+    }
+    .vault-launcher-overlay.visible .vault-launcher {
+      transform: translateY(0) scale(1);
+      opacity: 1;
+    }
+
+    /* Search Header */
     .vault-launcher__search {
-      padding: 16px 18px 10px;
+      padding: 14px 16px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: rgba(255, 255, 255, 0.02);
+    }
+    .vault-launcher__search-ico {
+      display: inline-flex;
+      color: #78788a;
+      flex-shrink: 0;
     }
     .vault-launcher__search input {
-      width: 100%;
-      padding: 10px 14px;
-      border-radius: 10px;
-      border: 1px solid rgba(255,255,255,0.12);
-      background: rgba(255,255,255,0.06);
-      color: #e8e0f0;
-      font-size: 14px;
+      flex: 1;
+      border: none;
+      background: transparent;
+      color: #f4f4f7;
+      font-size: 14.5px;
+      font-weight: 500;
       outline: none;
-      transition: border-color 0.15s;
     }
-    .vault-launcher__search input::placeholder { color: rgba(255,255,255,0.4); }
-    .vault-launcher__search input:focus {
-      border-color: rgba(143, 104, 255, 0.5);
+    .vault-launcher__search input::placeholder {
+      color: #78788a;
+      font-weight: 400;
+    }
+    .vault-launcher__kbd {
+      font-family: var(--vault-font-mono, monospace);
+      font-size: 10px;
+      padding: 2px 6px;
+      border-radius: 5px;
+      border: 1px solid rgba(255, 255, 255, 0.10);
+      background: rgba(255, 255, 255, 0.04);
+      color: #8c8ca0;
+      flex-shrink: 0;
     }
 
     /* Sections */
     .vault-launcher__section {
-      padding: 4px 18px 8px;
+      padding: 12px 16px 6px;
     }
     .vault-launcher__heading {
-      font-size: 11px;
+      font-size: 10.5px;
       font-weight: 600;
       text-transform: uppercase;
-      letter-spacing: 0.06em;
-      opacity: 0.5;
+      letter-spacing: 0.08em;
+      color: #78788a;
       margin-bottom: 8px;
     }
 
@@ -104,80 +152,114 @@ function _injectStyles() {
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 4px;
-      padding: 10px 4px;
+      gap: 6px;
+      padding: 10px 6px;
       border-radius: 10px;
+      border: 1px solid transparent;
       cursor: pointer;
-      transition: background 0.12s;
+      transition: background 150ms cubic-bezier(0.16, 1, 0.3, 1),
+                  border-color 150ms cubic-bezier(0.16, 1, 0.3, 1),
+                  transform 150ms cubic-bezier(0.16, 1, 0.3, 1);
     }
     .vault-launcher__app:hover {
-      background: rgba(143, 104, 255, 0.18);
+      background: rgba(255, 255, 255, 0.06);
+      border-color: rgba(255, 255, 255, 0.08);
+      transform: translateY(-1px);
     }
     .vault-launcher__app-icon {
-      font-size: 30px;
       line-height: 1;
     }
     .vault-launcher__app-name {
-      font-size: 11px;
+      font-size: 11.5px;
+      font-weight: 500;
+      color: #d4d4e0;
       text-align: center;
-      max-width: 72px;
+      max-width: 84px;
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
-    }
-    .vault-launcher__app-badge {
-      font-size: 9px;
-      padding: 1px 6px;
-      border-radius: 4px;
-      background: rgba(143,104,255,0.18);
-      color: rgba(255,255,255,0.6);
     }
 
     /* All apps list */
     .vault-launcher__all {
       flex: 1;
       overflow-y: auto;
-      padding: 0 18px 8px;
+      padding: 4px 12px 10px;
       scrollbar-width: thin;
-      scrollbar-color: rgba(143,104,255,0.3) transparent;
+      scrollbar-color: rgba(255, 255, 255, 0.14) transparent;
     }
     .vault-launcher__all-item {
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 11px;
       padding: 8px 10px;
-      border-radius: 8px;
+      border-radius: 9px;
+      border: 1px solid transparent;
       cursor: pointer;
-      transition: background 0.12s;
+      transition: background 150ms cubic-bezier(0.16, 1, 0.3, 1),
+                  border-color 150ms cubic-bezier(0.16, 1, 0.3, 1);
     }
-    .vault-launcher__all-item:hover {
-      background: rgba(143, 104, 255, 0.15);
+    .vault-launcher__all-item:hover,
+    .vault-launcher__all-item.top-match {
+      background: rgba(139, 92, 246, 0.14);
+      border-color: rgba(139, 92, 246, 0.28);
     }
-    .vault-launcher__all-icon { font-size: 22px; }
-    .vault-launcher__all-info { flex: 1; display: flex; align-items: center; gap: 8px; }
-    .vault-launcher__all-name { font-size: 13px; }
+    .vault-launcher__all-info {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      min-width: 0;
+    }
+    .vault-launcher__all-name {
+      font-size: 13px;
+      font-weight: 500;
+      color: #f4f4f7;
+    }
+    .vault-launcher__app-cat {
+      font-size: 11px;
+      color: #78788a;
+      font-weight: 500;
+    }
+    .vault-launcher__empty {
+      padding: 28px 12px;
+      text-align: center;
+      color: #78788a;
+      font-size: 12.5px;
+    }
 
     /* Footer / session */
     .vault-launcher__footer {
       display: flex;
-      justify-content: center;
-      gap: 12px;
-      padding: 10px 18px 14px;
-      border-top: 1px solid rgba(255,255,255,0.06);
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 14px;
+      border-top: 1px solid rgba(255, 255, 255, 0.07);
+      background: rgba(0, 0, 0, 0.22);
+    }
+    .vault-launcher__footer-group {
+      display: flex;
+      gap: 6px;
     }
     .vault-launcher__footer-btn {
-      padding: 6px 14px;
-      border-radius: 8px;
+      padding: 6px 12px;
+      border-radius: 7px;
       font-size: 12px;
+      font-weight: 500;
       cursor: pointer;
-      border: none;
-      background: rgba(255,255,255,0.06);
-      color: #c0b4d8;
-      transition: background 0.12s;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      background: rgba(255, 255, 255, 0.04);
+      color: #c8c8d8;
+      transition: background 150ms cubic-bezier(0.16, 1, 0.3, 1),
+                  border-color 150ms cubic-bezier(0.16, 1, 0.3, 1),
+                  color 150ms cubic-bezier(0.16, 1, 0.3, 1);
     }
     .vault-launcher__footer-btn:hover {
-      background: rgba(143,104,255,0.22);
-      color: #e8e0f0;
+      background: rgba(139, 92, 246, 0.18);
+      border-color: rgba(139, 92, 246, 0.38);
+      color: #ffffff;
     }
   `;
   document.head.appendChild(s);
@@ -190,7 +272,7 @@ function _createAppTile(app) {
 
   const ico = document.createElement('span');
   ico.className = 'vault-launcher__app-icon';
-  renderIconInto(ico, app.icon || app.id, { size: 38, variant: 'tile' });
+  renderIconInto(ico, app.icon || app.id, { size: 36, variant: 'tile' });
 
   const name = document.createElement('span');
   name.className = 'vault-launcher__app-name';
@@ -206,13 +288,13 @@ function _createAppTile(app) {
   return el;
 }
 
-function _createAppRow(app) {
+function _createAppRow(app, highlightFirst) {
   const el = document.createElement('div');
-  el.className = 'vault-launcher__all-item';
+  el.className = 'vault-launcher__all-item' + (highlightFirst ? ' top-match' : '');
 
   const ico = document.createElement('span');
   ico.className = 'vault-launcher__all-icon';
-  renderIconInto(ico, app.icon || app.id, { size: 26, variant: 'tile' });
+  renderIconInto(ico, app.icon || app.id, { size: 24, variant: 'tile' });
 
   const info = document.createElement('div');
   info.className = 'vault-launcher__all-info';
@@ -221,12 +303,12 @@ function _createAppRow(app) {
   name.className = 'vault-launcher__all-name';
   name.textContent = app.name;
 
-  const badge = document.createElement('span');
-  badge.className = 'vault-launcher__app-badge';
-  badge.textContent = app.category || '';
+  const cat = document.createElement('span');
+  cat.className = 'vault-launcher__app-cat';
+  cat.textContent = app.category || '';
 
   info.appendChild(name);
-  info.appendChild(badge);
+  info.appendChild(cat);
 
   el.appendChild(ico);
   el.appendChild(info);
@@ -241,10 +323,17 @@ function _createAppRow(app) {
 function _renderApps(filter = '') {
   if (!_pinnedGrid || !_allAppsList) return;
   const all = AppRegistry.getAllApps();
-  const q = filter.toLowerCase();
-  const filtered = q ? all.filter(a => a.name.toLowerCase().includes(q)) : all;
+  const q = filter.trim().toLowerCase();
+  const filtered = q
+    ? all.filter(a =>
+        (a.name || '').toLowerCase().includes(q) ||
+        (a.category || '').toLowerCase().includes(q) ||
+        (a.id || '').toLowerCase().includes(q)
+      )
+    : all;
 
-  // Pinned
+  // Hide pinned grid when actively searching so results jump straight to the top
+  if (_pinnedSection) _pinnedSection.style.display = q ? 'none' : '';
   _pinnedGrid.textContent = '';
   if (!q) {
     for (const id of PINNED_IDS) {
@@ -253,12 +342,21 @@ function _renderApps(filter = '') {
     }
   }
 
-  // All apps (alphabetical)
   _allAppsList.textContent = '';
   const sorted = [...filtered].sort((a, b) => a.name.localeCompare(b.name));
-  for (const app of sorted) {
-    _allAppsList.appendChild(_createAppRow(app));
+  _topMatchApp = q && sorted.length ? sorted[0] : null;
+
+  if (sorted.length === 0) {
+    const empty = document.createElement('div');
+    empty.className = 'vault-launcher__empty';
+    empty.textContent = `No apps matched "${filter.trim()}". Maybe you need to build it next!`;
+    _allAppsList.appendChild(empty);
+    return;
   }
+
+  sorted.forEach((app, idx) => {
+    _allAppsList.appendChild(_createAppRow(app, Boolean(q && idx === 0)));
+  });
 }
 
 // ── Open / Close ───────────────────────────────────────────────────
@@ -267,14 +365,21 @@ function open() {
   _open = true;
   _overlay.classList.add('open');
   _renderApps();
-  requestAnimationFrame(() => _searchInput?.focus());
+  requestAnimationFrame(() => {
+    _overlay.classList.add('visible');
+    _searchInput?.focus();
+  });
 }
 
 function close() {
   if (!_open) return;
   _open = false;
-  _overlay.classList.remove('open');
+  _overlay.classList.remove('visible');
+  window.setTimeout(() => {
+    if (!_open) _overlay?.classList.remove('open');
+  }, 155);
   if (_searchInput) _searchInput.value = '';
+  _topMatchApp = null;
 }
 
 function toggle() {
@@ -300,29 +405,46 @@ export function init() {
   // Search
   const searchWrap = document.createElement('div');
   searchWrap.className = 'vault-launcher__search';
+
+  const searchIco = document.createElement('span');
+  searchIco.className = 'vault-launcher__search-ico';
+  searchIco.appendChild(createUiIconEl('search', { size: 16 }));
+
   _searchInput = document.createElement('input');
   _searchInput.type = 'text';
-  _searchInput.placeholder = 'Search apps…';
+  _searchInput.placeholder = 'Search VaultOS apps...';
   _searchInput.addEventListener('input', () => _renderApps(_searchInput.value));
-  searchWrap.appendChild(_searchInput);
+  _searchInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && _topMatchApp) {
+      e.preventDefault();
+      AppRegistry.launch(_topMatchApp.id);
+      close();
+    }
+  });
+
+  const escHint = document.createElement('span');
+  escHint.className = 'vault-launcher__kbd';
+  escHint.textContent = 'ESC';
+
+  searchWrap.append(searchIco, _searchInput, escHint);
 
   // Pinned section
-  const pinnedSection = document.createElement('div');
-  pinnedSection.className = 'vault-launcher__section';
+  _pinnedSection = document.createElement('div');
+  _pinnedSection.className = 'vault-launcher__section';
   const pinnedHeading = document.createElement('div');
   pinnedHeading.className = 'vault-launcher__heading';
   pinnedHeading.textContent = 'Pinned';
   _pinnedGrid = document.createElement('div');
   _pinnedGrid.className = 'vault-launcher__pinned';
-  pinnedSection.appendChild(pinnedHeading);
-  pinnedSection.appendChild(_pinnedGrid);
+  _pinnedSection.appendChild(pinnedHeading);
+  _pinnedSection.appendChild(_pinnedGrid);
 
   // All apps section
   const allSection = document.createElement('div');
   allSection.className = 'vault-launcher__section';
   const allHeading = document.createElement('div');
   allHeading.className = 'vault-launcher__heading';
-  allHeading.textContent = 'All Apps';
+  allHeading.textContent = 'All Applications';
   allSection.appendChild(allHeading);
 
   _allAppsList = document.createElement('div');
@@ -332,9 +454,12 @@ export function init() {
   const footer = document.createElement('div');
   footer.className = 'vault-launcher__footer';
 
+  const leftBtns = document.createElement('div');
+  leftBtns.className = 'vault-launcher__footer-group';
+
   const btnSignIn = document.createElement('button');
   btnSignIn.className = 'vault-launcher__footer-btn';
-  btnSignIn.textContent = window.AuthCore?.currentUser ? 'Sign Out' : 'Sign In / Out';
+  btnSignIn.textContent = window.AuthCore?.currentUser ? 'Account' : 'Sign In';
   btnSignIn.addEventListener('click', () => {
     if (window.AuthUI) window.AuthUI.showModal();
     close();
@@ -356,13 +481,17 @@ export function init() {
     close();
   });
 
-  footer.appendChild(btnSignIn);
-  footer.appendChild(btnAbout);
-  footer.appendChild(btnSettings);
+  leftBtns.append(btnSignIn, btnAbout, btnSettings);
+
+  const chordHint = document.createElement('span');
+  chordHint.className = 'vault-launcher__kbd';
+  chordHint.textContent = 'Alt + Space';
+
+  footer.append(leftBtns, chordHint);
 
   // Assemble
   _panel.appendChild(searchWrap);
-  _panel.appendChild(pinnedSection);
+  _panel.appendChild(_pinnedSection);
   _panel.appendChild(allSection);
   _panel.appendChild(_allAppsList);
   _panel.appendChild(footer);
@@ -370,8 +499,7 @@ export function init() {
   _overlay.appendChild(_panel);
   document.body.appendChild(_overlay);
 
-  // Global keyboard: Alt+Space (Option+Space on macOS) toggles the launcher.
-  // Keep Escape for dismissal and prevent the browser/system default for the chord.
+  // Global keyboard: Alt+Space toggles launcher; Escape closes.
   const handleLauncherKeydown = (e) => {
     if (e.key === 'Escape' && _open) {
       close();
@@ -388,10 +516,7 @@ export function init() {
   document.addEventListener('keydown', handleLauncherKeydown);
   _launcherKeydownHandler = handleLauncherKeydown;
 
-  // Store toggle event (from TopMenuBar logo click)
   _unsubs.push(Store.on('launcher:toggle', toggle));
-
-  // Keep admin-only apps in sync when the signed-in account changes.
   _unsubs.push(Store.on('user:changed', () => {
     if (_open) _renderApps(_searchInput?.value || '');
   }));

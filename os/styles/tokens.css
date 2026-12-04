@@ -1,56 +1,63 @@
 /* ==========================================================================
-   DESIGN TOKENS — The Web Vault WebOS
+   DESIGN TOKENS — The Web Vault WebOS (Obsidian Edition)
    ==========================================================================
-   Single source of truth for every visual value in the OS layer.
-   Import this file FIRST in every stylesheet via @import or <link>.
+   2AM DEV JOURNAL:
+   Single source of truth for every visual value in VaultOS.
+   Back in v1 everything was #1a0033 purple soup. Now we live in Refined
+   Dark Obsidian: deep neutral-black glass, crisp 1px borders, and Vault
+   violet strictly saved for the stuff you actually want eyes on.
 
-   Token naming convention:
-     --vault-{category}-{property}[-{variant}]
-
-   Categories: bg, surface, glass, accent, border, text, radius, shadow,
-               transition, z, spacing, font, icon
+   WARNING: Do NOT rename existing --vault-* keys without grepping first,
+   or half the legacy apps will suddenly revert to browser-default Times
+   New Roman and haunt your dreams.
    ========================================================================== */
 
 /* --------------------------------------------------------------------------
-   1. DARK THEME (default)
+   1. DARK OBSIDIAN THEME (default)
    -------------------------------------------------------------------------- */
 :root {
   /* --- Color: Backgrounds & Surfaces ------------------------------------ */
-  --vault-bg-deep:             #07050c;            /* Deepest shell background       */
-  --vault-bg-body:             #0b0714;            /* Body / wallpaper fallback       */
+  --vault-bg-deep:             #09090f;                  /* Deep obsidian canvas       */
+  --vault-bg-body:             #0b0b12;                  /* Desktop backdrop fallback  */
   --vault-bg-gradient:         linear-gradient(
                                  180deg,
-                                 #000000 0%,
-                                 #0d001a 40%,
-                                 #1a0033 100%
-                               );                  /* Legacy page gradient (ref only) */
+                                 #07070c 0%,
+                                 #0b0b13 55%,
+                                 #100e1a 100%
+                               );
 
-  --vault-surface-base:        rgba(15, 11, 26, 0.78);   /* Default panel bg          */
-  --vault-surface-elevated:    rgba(26, 18, 44, 0.85);   /* Raised cards, popovers    */
-  --vault-surface-active:      rgba(42, 28, 72, 0.92);   /* Hovered / pressed surface */
-  --vault-surface-sunken:      rgba(8, 5, 16, 0.60);     /* Inset wells, input bgs    */
-  --vault-surface-overlay:     rgba(0, 0, 0, 0.45);      /* Scrim behind modals       */
+  --vault-surface-base:        rgba(14, 14, 21, 0.86);   /* Default obsidian glass     */
+  --vault-surface-elevated:    rgba(21, 21, 31, 0.90);   /* Raised cards, popovers     */
+  --vault-surface-active:      rgba(32, 32, 46, 0.94);   /* Hovered / pressed surface  */
+  --vault-surface-sunken:      rgba(7, 7, 12, 0.72);     /* Inset wells, inputs        */
+  --vault-surface-overlay:     rgba(4, 4, 8, 0.56);      /* Scrim behind modals        */
+
+  /* WindowFrame-specific hooks (keeps WindowFrame + CSS in sync) */
+  --vault-window-bg:           rgba(13, 13, 19, 0.90);
+  --vault-window-content-bg:   #0a0a10;
+  --vault-titlebar-bg:         rgba(18, 18, 26, 0.92);
+  --vault-titlebar-bg-blur:    rgba(13, 13, 19, 0.86);
 
   /* --- Color: Glassmorphism --------------------------------------------- */
-  --vault-glass-blur:          blur(20px) saturate(160%);
-  --vault-glass-blur-heavy:    blur(32px) saturate(180%);
-  --vault-glass-blur-light:    blur(12px) saturate(140%);
-  --vault-glass-tint:          rgba(15, 11, 26, 0.55);   /* Extra tint layer          */
+  --vault-glass-blur:          blur(18px) saturate(140%);
+  --vault-glass-blur-heavy:    blur(26px) saturate(155%);
+  --vault-glass-blur-light:    blur(10px) saturate(130%);
+  --vault-glass-tint:          rgba(12, 12, 18, 0.62);
 
-  /* --- Color: Accent palette -------------------------------------------- */
-  --vault-accent-primary:      #8b5cf6;            /* Main purple                    */
-  --vault-accent-secondary:    #a855f7;            /* Lighter purple                 */
-  --vault-accent-tertiary:     #6366f1;            /* Indigo (from existing site)    */
-  --vault-accent-pink:         #fc72ff;            /* Pink highlight                 */
-  --vault-accent-blue:         #487bff;            /* Blue variant                   */
-  --vault-accent-glow:         rgba(139, 92, 246, 0.35); /* Glow / focus ring        */
-  --vault-accent-glow-strong:  rgba(139, 92, 246, 0.55); /* Intense glow             */
+  /* --- Color: Accent palette (Restrained Vault Violet) ------------------ */
+  --vault-accent-primary:      #8b5cf6;                  /* Primary Vault violet       */
+  --vault-accent-secondary:    #a78bfa;                  /* Crisp lavender highlight   */
+  --vault-accent-tertiary:     #6366f1;                  /* Indigo complement          */
+  --vault-accent-pink:         #e879f9;                  /* Subtle magenta spark       */
+  --vault-accent-blue:         #60a5fa;                  /* Cool blue accent           */
+  --vault-accent-glow:         rgba(139, 92, 246, 0.28); /* Restrained focus ring      */
+  --vault-accent-glow-strong:  rgba(139, 92, 246, 0.45);
   --vault-accent-gradient:     linear-gradient(
                                  135deg,
-                                 #fc72ff 0%,
-                                 #8f68ff 40%,
-                                 #487bff 100%
-                               );                  /* Hero / heading gradient         */
+                                 #a78bfa 0%,
+                                 #8b5cf6 52%,
+                                 #6366f1 100%
+                               );
 
   /* --- Color: Semantic -------------------------------------------------- */
   --vault-color-success:       #34d399;
@@ -58,29 +65,28 @@
   --vault-color-danger:        #f87171;
   --vault-color-info:          #60a5fa;
 
-  /* --- Color: Borders --------------------------------------------------- */
-  --vault-border-subtle:       rgba(168, 85, 247, 0.18);
-  --vault-border-default:      rgba(168, 85, 247, 0.28);
-  --vault-border-focused:      rgba(139, 92, 246, 0.55);
-  --vault-border-muted:        rgba(60, 60, 60, 0.50);   /* Neutral grey border       */
+  /* --- Color: Crisp 1px Obsidian Borders -------------------------------- */
+  --vault-border-subtle:       rgba(255, 255, 255, 0.08);
+  --vault-border-default:      rgba(255, 255, 255, 0.12);
+  --vault-border-focused:      rgba(139, 92, 246, 0.48);
+  --vault-border-muted:        rgba(255, 255, 255, 0.06);
 
-  /* --- Color: Text ------------------------------------------------------ */
-  --vault-text-primary:        #f5f3ff;
-  --vault-text-secondary:      #c4b5fd;
-  --vault-text-muted:          #7c6f9f;
-  --vault-text-disabled:       #4a4162;
-  --vault-text-inverse:        #1e1b2e;
+  /* --- Color: Text (High-contrast neutral obsidian ramp) ---------------- */
+  --vault-text-primary:        #f4f4f7;
+  --vault-text-secondary:      #b5b5c4;
+  --vault-text-muted:          #78788a;
+  --vault-text-disabled:       #4b4b5c;
+  --vault-text-inverse:        #0c0c12;
   --vault-text-link:           #a78bfa;
   --vault-text-on-accent:      #ffffff;
 
   /* --- Typography ------------------------------------------------------- */
-  --vault-font-sans:           -apple-system, BlinkMacSystemFont, 'Segoe UI',
+  --vault-font-sans:           'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI',
                                Roboto, Oxygen, Ubuntu, Cantarell,
                                'Helvetica Neue', sans-serif;
-  --vault-font-display:        'Poppins', var(--vault-font-sans);
-  --vault-font-mono:           'SF Mono', 'Fira Code', 'Cascadia Code',
-                               'JetBrains Mono', Menlo, Monaco, Consolas,
-                               'Liberation Mono', monospace;
+  --vault-font-display:        'Space Grotesk', 'Poppins', var(--vault-font-sans);
+  --vault-font-mono:           'JetBrains Mono', 'SF Mono', 'Fira Code', 'Cascadia Code',
+                               Menlo, Monaco, Consolas, 'Liberation Mono', monospace;
 
   --vault-text-xs:             0.6875rem;          /* 11px — tiny labels             */
   --vault-text-sm:             0.8125rem;          /* 13px — secondary / captions    */
@@ -92,7 +98,7 @@
 
   --vault-leading-tight:       1.2;
   --vault-leading-normal:      1.5;
-  --vault-leading-relaxed:     1.75;
+  --vault-leading-relaxed:     1.7;
 
   --vault-weight-normal:       400;
   --vault-weight-medium:       500;
@@ -126,43 +132,41 @@
   --vault-radius-xl:           20px;
   --vault-radius-full:         9999px;
 
-  /* --- Shadows ---------------------------------------------------------- */
-  --vault-shadow-sm:           0 1px 3px rgba(0, 0, 0, 0.30),
-                               0 1px 2px rgba(0, 0, 0, 0.20);
-  --vault-shadow-md:           0 4px 12px rgba(0, 0, 0, 0.35),
-                               0 2px 4px  rgba(0, 0, 0, 0.25);
-  --vault-shadow-lg:           0 8px 24px rgba(0, 0, 0, 0.40),
-                               0 4px 8px  rgba(0, 0, 0, 0.30);
-  --vault-shadow-window:       0 8px 32px rgba(0, 0, 0, 0.55),
-                               0 2px 8px  rgba(0, 0, 0, 0.35),
-                               inset 0 0.5px 0 rgba(255, 255, 255, 0.06);
-  --vault-shadow-focused:      0 12px 48px rgba(139, 92, 246, 0.25),
-                               0 8px 32px  rgba(0, 0, 0, 0.50),
-                               0 2px 8px   rgba(0, 0, 0, 0.30),
-                               inset 0 0.5px 0 rgba(255, 255, 255, 0.08);
-  --vault-shadow-dock:         0 -4px 24px rgba(0, 0, 0, 0.40),
-                               0 -1px 6px  rgba(0, 0, 0, 0.25);
-  --vault-shadow-menubar:      0 2px 12px rgba(0, 0, 0, 0.35);
-  --vault-shadow-notification: 0 6px 20px rgba(0, 0, 0, 0.45),
-                               0 2px 6px  rgba(0, 0, 0, 0.30);
-  --vault-shadow-glow:         0 0 16px rgba(139, 92, 246, 0.35),
-                               0 0 40px rgba(139, 92, 246, 0.15);
+  /* --- Shadows (Layered depth without muddy glow) ----------------------- */
+  --vault-shadow-sm:           0 1px 3px rgba(0, 0, 0, 0.35),
+                               0 1px 2px rgba(0, 0, 0, 0.24);
+  --vault-shadow-md:           0 6px 18px rgba(0, 0, 0, 0.42),
+                               0 2px 6px  rgba(0, 0, 0, 0.28);
+  --vault-shadow-lg:           0 12px 32px rgba(0, 0, 0, 0.50),
+                               0 4px 10px  rgba(0, 0, 0, 0.32);
+  --vault-shadow-window:       0 14px 40px rgba(0, 0, 0, 0.56),
+                               0 2px 8px   rgba(0, 0, 0, 0.36),
+                               inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  --vault-shadow-focused:      0 22px 60px rgba(0, 0, 0, 0.72),
+                               0 0 0 1px   rgba(139, 92, 246, 0.26),
+                               inset 0 1px 0 rgba(255, 255, 255, 0.09);
+  --vault-shadow-dock:         0 14px 36px rgba(0, 0, 0, 0.62),
+                               inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  --vault-shadow-menubar:      0 1px 0 rgba(255, 255, 255, 0.06);
+  --vault-shadow-notification: 0 10px 28px rgba(0, 0, 0, 0.52),
+                               0 2px 6px   rgba(0, 0, 0, 0.32);
+  --vault-shadow-glow:         0 0 18px rgba(139, 92, 246, 0.28);
 
-  /* --- Transitions & Easing -------------------------------------------- */
+  /* --- Transitions & Easing (Snappy 150ms micro-animations) ------------- */
   --vault-ease-out:            cubic-bezier(0.16, 1, 0.3, 1);
   --vault-ease-in-out:         cubic-bezier(0.4, 0, 0.2, 1);
-  --vault-ease-bounce:         cubic-bezier(0.2, 0.8, 0.2, 1);
-  --vault-ease-spring:         cubic-bezier(0.34, 1.56, 0.64, 1);
+  --vault-ease-bounce:         cubic-bezier(0.2, 0.85, 0.25, 1);
+  --vault-ease-spring:         cubic-bezier(0.34, 1.45, 0.64, 1);
 
   --vault-transition-instant:  80ms  var(--vault-ease-out);
-  --vault-transition-fast:     150ms var(--vault-ease-bounce);
-  --vault-transition-smooth:   260ms var(--vault-ease-out);
-  --vault-transition-gentle:   400ms var(--vault-ease-out);
-  --vault-transition-slow:     600ms var(--vault-ease-out);
+  --vault-transition-fast:     150ms var(--vault-ease-out);
+  --vault-transition-smooth:   150ms var(--vault-ease-out);
+  --vault-transition-gentle:   220ms var(--vault-ease-out);
+  --vault-transition-slow:     320ms var(--vault-ease-out);
 
   --vault-duration-fast:       150ms;
-  --vault-duration-smooth:     260ms;
-  --vault-duration-gentle:     400ms;
+  --vault-duration-smooth:     150ms;
+  --vault-duration-gentle:     220ms;
 
   /* --- Z-Index Layering System ------------------------------------------ */
   /* Each range is documented so modules stay in their lane.                */
@@ -191,17 +195,18 @@
   /* --- Shell geometry --------------------------------------------------- */
   --vault-menubar-height:      32px;
   --vault-dock-height:         60px;
-  --vault-dock-icon-size:      44px;
+  --vault-taskbar-height:      0px;     /* Auto-hiding dock reclaims screen */
+  --vault-dock-icon-size:      42px;
   --vault-dock-padding:        6px;
-  --vault-titlebar-height:     38px;
+  --vault-titlebar-height:     36px;
   --vault-desktop-padding-top: 40px;    /* = menubar + 8                    */
-  --vault-desktop-padding-bottom: 72px; /* = dock + 12                      */
+  --vault-desktop-padding-bottom: 24px; /* Auto-hide dock gives breathing room */
 
   /* --- Scrollbar styling ------------------------------------------------ */
-  --vault-scrollbar-size:      8px;
+  --vault-scrollbar-size:      6px;
   --vault-scrollbar-track:     transparent;
-  --vault-scrollbar-thumb:     rgba(168, 85, 247, 0.25);
-  --vault-scrollbar-thumb-hover: rgba(168, 85, 247, 0.40);
+  --vault-scrollbar-thumb:     rgba(255, 255, 255, 0.14);
+  --vault-scrollbar-thumb-hover: rgba(139, 92, 246, 0.45);
 }
 
 

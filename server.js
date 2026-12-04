@@ -40,10 +40,12 @@ app.use((req, res) => {
   if (req.method !== 'GET' && req.method !== 'HEAD') {
     return res.status(405).end();
   }
-  if (path.extname(req.path)) {
+  const ext = path.extname(req.path).toLowerCase();
+  // Missing JS/CSS/image/font assets should stay raw 404 (never return HTML for a script!)
+  if (ext && ext !== '.html') {
     return res.status(404).end();
   }
-  res.sendFile(path.join(ROOT_DIR, 'index.html'));
+  return res.status(404).sendFile(path.join(ROOT_DIR, '404.html'));
 });
 
 app.listen(PORT, '0.0.0.0', () => {

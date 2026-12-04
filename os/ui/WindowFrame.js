@@ -1,16 +1,27 @@
 /**
- * WindowFrame.js — Individual window DOM & interaction for The Web Vault WebOS
+ * ============================================================================
+ *  WindowFrame.js — Individual Window Chrome & Physics for VaultOS
+ * ============================================================================
  *
- * Creates the full chrome (titlebar, controls, content area, resize handles)
- * for a single window instance and wires up drag, resize, snap, minimize,
- * maximize, restore, and close interactions.
+ *  2AM DEV JOURNAL:
+ *  This bad boy wraps every VaultOS app in an actual draggable, resizable,
+ *  snappable desktop window. You started hand-coding this whole OS at 17 and
+ *  honestly? Doing GPU translate3d + pointer capture + RAF batching in pure
+ *  vanilla JS is still a massive flex.
  *
- * Design constraints:
- *   - GPU-accelerated positioning via transform: translate3d
- *   - setPointerCapture for all drag/resize for reliability
- *   - requestAnimationFrame-batched DOM updates
- *   - pointer-events: none on iframes during drag (via body.is-dragging-window)
- *   - z-index 100–899, managed by WindowManager
+ *  FRAGILE-CODE WARNINGS (DO NOT TOUCH WITHOUT COFFEE):
+ *  1. `body.is-dragging-window iframe { pointer-events: none !important; }`
+ *     If you delete this, dragging a window over Games or Browser will let
+ *     the iframe swallow your mouse events and glue the window to your cursor.
+ *  2. `setPointerCapture` on drag/resize handles keeps fast flicks from
+ *     losing focus when your cursor outruns the titlebar.
+ *  3. Minimize race-condition guard (`if (this.#state === 'minimized')`)
+ *     stops a stale transitionend from re-hiding a window you just restored.
+ *
+ *  FUTURE-YOU TODO:
+ *  - Add Alt+Click on the green traffic light to cycle left/right/full snap.
+ *  - Add subtle window-open pop-in spring on first mount.
+ * ============================================================================
  */
 
 import SnapOverlay from './SnapOverlay.js';
@@ -26,7 +37,7 @@ function injectStyles() {
   const style = document.createElement('style');
   style.id = 'vault-window-frame-styles';
   style.textContent = /* css */ `
-    /* ---- Drag safety ---- */
+    /* ---- Drag safety (LOAD-BEARING: iframes are hungry event thieves) ---- */
     body.is-dragging-window iframe,
     body.is-dragging-window webview {
       pointer-events: none !important;
@@ -37,31 +48,35 @@ function injectStyles() {
       -webkit-user-select: none !important;
     }
 
-    /* ---- Window root ---- */
+    /* ---- Window root (Obsidian Dark Glass) ---- */
     .vault-window {
       position: absolute;
       display: flex;
       flex-direction: column;
-      border-radius: 10px;
+      border-radius: 12px;
       overflow: hidden;
-      box-shadow:
-        0  4px  24px rgba(0, 0, 0, 0.55),
-        0  1px   3px rgba(0, 0, 0, 0.35),
-        0  0   0  1px rgba(143, 104, 255, 0.12);
-      background: var(--vault-window-bg, #1a0033);
+      background: var(--vault-window-bg, rgba(13, 13, 19, 0.90));
+      backdrop-filter: blur(18px) saturate(140%);
+      -webkit-backdrop-filter: blur(18px) saturate(140%);
       border: 1px solid rgba(255, 255, 255, 0.08);
+      box-shadow:
+        0 14px 40px rgba(0, 0, 0, 0.56),
+        0  2px  8px rgba(0, 0, 0, 0.36),
+        inset 0 1px 0 rgba(255, 255, 255, 0.05);
       will-change: transform;
       contain: layout style;
-      /* initial off-screen so first paint is clean */
       top: 0;
       left: 0;
+      transition: border-color 150ms cubic-bezier(0.16, 1, 0.3, 1),
+                  box-shadow 150ms cubic-bezier(0.16, 1, 0.3, 1);
     }
 
     .vault-window.focused {
+      border-color: rgba(255, 255, 255, 0.14);
       box-shadow:
-        0  8px  40px rgba(0, 0, 0, 0.7),
-        0  2px   6px rgba(0, 0, 0, 0.45),
-        0  0   0  1px rgba(143, 104, 255, 0.25);
+        0 22px 60px rgba(0, 0, 0, 0.72),
+        0  0   0  1px rgba(139, 92, 246, 0.24),
+        inset 0 1px 0 rgba(255, 255, 255, 0.09);
     }
 
     /* ---- Titlebar ---- */
@@ -70,60 +85,69 @@ function injectStyles() {
       min-height: 36px;
       display: flex;
       align-items: center;
-      padding: 0 10px;
-      background: var(--vault-titlebar-bg, linear-gradient(180deg, rgba(50, 20, 80, 0.95), rgba(30, 10, 55, 0.95)));
+      padding: 0 12px;
+      background: var(--vault-titlebar-bg, rgba(18, 18, 26, 0.92));
       border-bottom: 1px solid rgba(255, 255, 255, 0.06);
       user-select: none;
       -webkit-user-select: none;
       position: relative;
       z-index: 1;
+      transition: background 150ms cubic-bezier(0.16, 1, 0.3, 1);
     }
 
     .vault-window:not(.focused) .window-titlebar {
-      background: var(--vault-titlebar-bg-blur, linear-gradient(180deg, rgba(35, 15, 55, 0.92), rgba(22, 8, 40, 0.92)));
+      background: var(--vault-titlebar-bg-blur, rgba(13, 13, 19, 0.86));
     }
 
-    /* ---- Traffic-light controls (macOS style, left side) ---- */
+    /* ---- Traffic-light controls (clean modern macOS style w/ hover glyphs) ---- */
     .window-controls {
       display: flex;
       align-items: center;
-      gap: 7px;
+      gap: 8px;
       flex-shrink: 0;
       padding-right: 10px;
     }
 
     .window-controls button {
-      width: 13px;
-      height: 13px;
+      width: 12px;
+      height: 12px;
       border-radius: 50%;
-      border: none;
+      border: 0.5px solid rgba(0, 0, 0, 0.28);
       padding: 0;
       cursor: pointer;
       position: relative;
-      transition: filter 0.15s ease;
       display: flex;
       align-items: center;
       justify-content: center;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22);
+      transition: transform 150ms cubic-bezier(0.16, 1, 0.3, 1),
+                  filter 150ms cubic-bezier(0.16, 1, 0.3, 1),
+                  background-color 150ms cubic-bezier(0.16, 1, 0.3, 1);
     }
 
     .window-controls button:hover {
-      filter: brightness(1.3);
+      filter: brightness(1.08);
     }
 
     .window-controls button:active {
-      filter: brightness(0.85);
+      transform: scale(0.9);
+      filter: brightness(0.88);
     }
 
-    /* Glyph icons — invisible until hover on titlebar */
+    /* Crisp dark-stroke hover glyphs (fade in cleanly on group hover) */
     .window-controls button::after {
       content: '';
       display: block;
       opacity: 0;
-      transition: opacity 0.12s ease;
+      transform: scale(0.85);
+      transition: opacity 150ms cubic-bezier(0.16, 1, 0.3, 1),
+                  transform 150ms cubic-bezier(0.16, 1, 0.3, 1);
     }
 
+    .window-controls:hover button::after,
     .window-titlebar:hover .window-controls button::after {
-      opacity: 1;
+      opacity: 0.85;
+      transform: scale(1);
     }
 
     /* Close (red) */
@@ -131,19 +155,21 @@ function injectStyles() {
       background: #ff5f57;
     }
     .btn-close::after {
-      width: 7px; height: 7px;
-      /* × via css: two rotated bars */
-      background: linear-gradient(45deg, transparent 42%, #4a0002 42%, #4a0002 58%, transparent 58%),
-                  linear-gradient(-45deg, transparent 42%, #4a0002 42%, #4a0002 58%, transparent 58%);
+      width: 6.5px;
+      height: 6.5px;
+      background:
+        linear-gradient(45deg, transparent 41%, #4a0605 41%, #4a0605 59%, transparent 59%),
+        linear-gradient(-45deg, transparent 41%, #4a0605 41%, #4a0605 59%, transparent 59%);
     }
 
-    /* Minimize (yellow) */
+    /* Minimize (amber) */
     .btn-minimize {
       background: #febc2e;
     }
     .btn-minimize::after {
-      width: 7px; height: 1.5px;
-      background: #9a6a00;
+      width: 7px;
+      height: 1.5px;
+      background: #6e4500;
       border-radius: 1px;
     }
 
@@ -152,36 +178,52 @@ function injectStyles() {
       background: #28c840;
     }
     .btn-maximize::after {
-      width: 6px; height: 6px;
-      border: 1.3px solid #0a5e13;
-      border-radius: 1px;
-      background: transparent;
+      width: 6px;
+      height: 6px;
+      background:
+        linear-gradient(135deg, #064d11 0%, #064d11 36%, transparent 36%, transparent 64%, #064d11 64%, #064d11 100%);
     }
 
-    /* Unfocused: gray out */
+    /* Unfocused windows mute traffic lights until hovered (just like macOS) */
     .vault-window:not(.focused) .window-controls button {
-      background: rgba(255, 255, 255, 0.15);
+      background: rgba(255, 255, 255, 0.13);
+      box-shadow: none;
     }
     .vault-window:not(.focused) .window-controls button::after {
-      opacity: 0 !important;
+      opacity: 0;
+    }
+    .vault-window:not(.focused) .window-controls:hover .btn-close {
+      background: #ff5f57;
+    }
+    .vault-window:not(.focused) .window-controls:hover .btn-minimize {
+      background: #febc2e;
+    }
+    .vault-window:not(.focused) .window-controls:hover .btn-maximize {
+      background: #28c840;
+    }
+    .vault-window:not(.focused) .window-controls:hover button::after {
+      opacity: 0.85;
+      transform: scale(1);
     }
 
     /* ---- Title text ---- */
     .window-title {
       flex: 1;
       text-align: center;
-      font-size: 13px;
+      font-size: 12.5px;
       font-weight: 500;
-      color: rgba(255, 255, 255, 0.85);
+      letter-spacing: -0.01em;
+      color: var(--vault-text-primary, #f4f4f7);
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
       pointer-events: none;
-      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      font-family: var(--vault-font-sans, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif);
+      transition: color 150ms cubic-bezier(0.16, 1, 0.3, 1);
     }
 
     .vault-window:not(.focused) .window-title {
-      color: rgba(255, 255, 255, 0.45);
+      color: rgba(244, 244, 247, 0.42);
     }
 
     .window-title-icon {
@@ -190,14 +232,14 @@ function injectStyles() {
       margin-right: 6px;
       vertical-align: middle;
       display: inline-block;
+      opacity: 0.9;
     }
 
-    /* ---- Drag region (fills remaining space) ---- */
+    /* ---- Drag region (fills remaining space behind controls + title) ---- */
     .window-drag-region {
       position: absolute;
       inset: 0;
-      z-index: 0;          /* behind controls + title */
-      /* cursor set to default; changes to grab on hover implicitly via CSS */
+      z-index: 0;
       cursor: default;
     }
 
@@ -206,14 +248,13 @@ function injectStyles() {
       flex: 1;
       overflow: hidden;
       position: relative;
-      background: var(--vault-window-content-bg, #0d001a);
+      background: var(--vault-window-content-bg, #0a0a10);
     }
 
     /* ---- Resize handles ---- */
     .vault-resize-handle {
       position: absolute;
       z-index: 2;
-      /* invisible but clickable */
       background: transparent;
     }
 
@@ -250,17 +291,20 @@ function injectStyles() {
       cursor: se-resize;
     }
 
-    /* ---- State transitions ---- */
+    /* ---- Crisp 150ms state transitions ---- */
     .vault-window.animating {
-      transition: transform 0.25s cubic-bezier(.4, 0, .2, 1),
-                  width     0.25s cubic-bezier(.4, 0, .2, 1),
-                  height    0.25s cubic-bezier(.4, 0, .2, 1),
-                  opacity   0.2s  ease,
-                  border-radius 0.25s ease;
+      transition: transform 150ms cubic-bezier(0.16, 1, 0.3, 1),
+                  width     150ms cubic-bezier(0.16, 1, 0.3, 1),
+                  height    150ms cubic-bezier(0.16, 1, 0.3, 1),
+                  opacity   150ms cubic-bezier(0.16, 1, 0.3, 1),
+                  border-radius 150ms cubic-bezier(0.16, 1, 0.3, 1);
     }
 
     .vault-window.state-maximized {
       border-radius: 0;
+      border-left-width: 0;
+      border-right-width: 0;
+      border-bottom-width: 0;
     }
 
     .vault-window.state-minimized {
@@ -294,19 +338,28 @@ const SUPPORT_PAGE_URL = 'https://asiafilm.org/4/ef24d6c489753d45db16a7d6b10ab99
 /* ------------------------------------------------------------------ */
 
 /**
- * Returns the usable work area (excluding taskbar, etc.).
- * The taskbar height is read from the CSS custom property if available.
+ * Returns the usable work area (below TopMenuBar, and respecting dock space
+ * if a fixed dock height is set).
+ *
+ * PLAIN-ENGLISH WORKAROUND RECAP:
+ * 1. TopMenuBar uses `.vault-topbar` — older versions forgot to list it here,
+ *    so maximized windows would slide right under the top menu bar like
+ *    embarrassed housecats. Fixed!
+ * 2. Because the dock now auto-hides, `--vault-taskbar-height` is `0px`.
+ *    Using `Number.isFinite(parsed)` instead of `|| 48` stops JS from
+ *    treating `0` as falsy and stealing 48px of screen back. Classic JS trap.
  */
 function getWorkArea(ignoreDock = false) {
   const topBar = document.querySelector(
-    '.vault-menubar, #vault-top-bar, #top-menu-bar, .vault-top-menu, .top-menu-bar',
+    '.vault-topbar, .vault-menubar, #vault-top-bar, #top-menu-bar, .vault-top-menu, .top-menu-bar',
   );
   const topOffset = topBar && topBar.getClientRects().length
     ? topBar.getBoundingClientRect().height
-    : 0;
+    : 32;
   const root = document.documentElement;
   const taskbarValue = getComputedStyle(root).getPropertyValue('--vault-taskbar-height').trim();
-  const taskbarH = Number.parseFloat(taskbarValue) || 48;
+  const parsedTaskbar = Number.parseFloat(taskbarValue);
+  const taskbarH = Number.isFinite(parsedTaskbar) ? parsedTaskbar : 0;
   const reserveDock = !ignoreDock && !document.body.classList.contains('os-window-maximized');
 
   return {
@@ -324,13 +377,14 @@ function getWorkArea(ignoreDock = false) {
  * @returns {string|null}
  */
 function detectSnapZone(px, py) {
-  const nearLeft  = px < SNAP_EDGE_PX;
-  const nearRight = px > window.innerWidth - SNAP_EDGE_PX;
-  const nearTop   = py < SNAP_EDGE_PX;
-  const nearBottom = py > getWorkArea().height - SNAP_EDGE_PX;
+  const wa = getWorkArea();
+  const nearLeft   = px < SNAP_EDGE_PX;
+  const nearRight  = px > window.innerWidth - SNAP_EDGE_PX;
+  const nearTop    = py < wa.y + SNAP_EDGE_PX;
+  const nearBottom = py > wa.y + wa.height - SNAP_EDGE_PX;
 
-  if (nearTop && nearLeft)   return 'top-left';
-  if (nearTop && nearRight)  return 'top-right';
+  if (nearTop && nearLeft)     return 'top-left';
+  if (nearTop && nearRight)    return 'top-right';
   if (nearBottom && nearLeft)  return 'bottom-left';
   if (nearBottom && nearRight) return 'bottom-right';
   if (nearTop)   return 'full';
@@ -952,13 +1006,13 @@ export default class WindowFrame {
     };
     this.#el.addEventListener('transitionend', onEnd, { once: true });
 
-    // Safety timeout in case transitionend doesn't fire
+    // Safety timeout in case transitionend doesn't fire (150ms anim + buffer)
     setTimeout(() => {
       if (this.#state === 'minimized') {
         this.#el.classList.remove('animating');
         this.#el.style.display = 'none';
       }
-    }, 350);
+    }, 220);
 
     this.#commitToStore();
   }
@@ -1021,10 +1075,10 @@ export default class WindowFrame {
     };
     this.#el.addEventListener('transitionend', cleanup, { once: true });
 
-    // Safety timeout
+    // Safety timeout (matches our crisp 150ms transition + headroom)
     setTimeout(() => {
       this.#el.classList.remove('animating');
-    }, 350);
+    }, 220);
   }
 
   /* ================================================================ */

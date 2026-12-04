@@ -1,28 +1,43 @@
 /**
- * SnapOverlay.js — Snap preview overlay for WebOS window management
+ * ============================================================================
+ *  SnapOverlay.js — Precision Glass Snap Preview for VaultOS
+ * ============================================================================
  *
- * Shows a translucent purple overlay indicating where a window will snap
- * when released. Supports full-screen maximize, left/right halves, and
- * four quarter-screen zones.
+ *  2AM DEV JOURNAL:
+ *  When you yeet a window toward the edge of the screen, this draws the
+ *  translucent preview rectangle showing where it is about to land.
  *
- * Usage:
- *   import SnapOverlay from './SnapOverlay.js';
- *   const overlay = new SnapOverlay();
- *   overlay.show('left');   // preview left-half snap
- *   overlay.hide();         // dismiss
+ *  PLAIN-ENGLISH WORKAROUND RECAP:
+ *  Older SnapOverlay hardcoded `top: 0` and subtracted a fake 48px dock,
+ *  which meant the preview box lied to your face about where the window
+ *  would actually snap. Now we measure the real `.vault-topbar` height and
+ *  read `--vault-taskbar-height` cleanly so preview === final snap bounds.
+ *
+ *  FUTURE-YOU TODO:
+ *  - Add thirds snapping (1/3 + 2/3) for ultrawide monitors.
+ * ============================================================================
  */
 
-const SNAP_ZONES = {
-  full:         { top: '0',   left: '0',   width: '100%', height: '100%' },
-  left:         { top: '0',   left: '0',   width: '50%',  height: '100%' },
-  right:        { top: '0',   left: '50%', width: '50%',  height: '100%' },
-  'top-left':   { top: '0',   left: '0',   width: '50%',  height: '50%' },
-  'top-right':  { top: '0',   left: '50%', width: '50%',  height: '50%' },
-  'bottom-left':    { top: '50%', left: '0',   width: '50%',  height: '50%' },
-  'bottom-right':   { top: '50%', left: '50%', width: '50%',  height: '50%' },
-};
+function getSnapWorkArea() {
+  const topBar = document.querySelector('.vault-topbar, .vault-menubar');
+  const topOffset = topBar && topBar.getClientRects().length
+    ? topBar.getBoundingClientRect().height
+    : 32;
+  const rawTaskbar = getComputedStyle(document.documentElement)
+    .getPropertyValue('--vault-taskbar-height')
+    .trim();
+  const parsedTaskbar = Number.parseFloat(rawTaskbar);
+  const taskbarH = Number.isFinite(parsedTaskbar) ? parsedTaskbar : 0;
 
-/** Injects scoped styles once per document */
+  return {
+    x: 0,
+    y: topOffset,
+    width: window.innerWidth,
+    height: Math.max(0, window.innerHeight - topOffset - taskbarH),
+  };
+}
+
+/** Injects scoped obsidian snap styles once per document */
 function injectStyles() {
   if (document.getElementById('vault-snap-overlay-styles')) return;
 
@@ -31,45 +46,31 @@ function injectStyles() {
   style.textContent = /* css */ `
     .vault-snap-overlay {
       position: fixed;
-      z-index: 99;                        /* just below windows (100-899) */
+      z-index: 99; /* Sits right below active windows (100-899) */
       pointer-events: none;
-      background: var(--vault-accent-primary, #8f68ff);
+      background: rgba(139, 92, 246, 0.13);
       opacity: 0;
-      border-radius: 12px;
-      border: 2px solid rgba(143, 104, 255, 0.45);
-      box-shadow: 0 0 40px rgba(143, 104, 255, 0.15),
-                  inset 0 0 60px rgba(143, 104, 255, 0.08);
-      backdrop-filter: blur(4px);
-      transition: opacity 0.18s ease,
-                  top 0.22s cubic-bezier(.4,0,.2,1),
-                  left 0.22s cubic-bezier(.4,0,.2,1),
-                  width 0.22s cubic-bezier(.4,0,.2,1),
-                  height 0.22s cubic-bezier(.4,0,.2,1);
-      /* account for taskbar */
-      --vault-taskbar-height: 48px;
+      transform: scale(0.985);
+      border-radius: 11px;
+      border: 1px solid rgba(167, 139, 250, 0.52);
+      box-shadow:
+        0 12px 32px rgba(0, 0, 0, 0.42),
+        inset 0 1px 0 rgba(255, 255, 255, 0.12),
+        inset 0 0 40px rgba(139, 92, 246, 0.08);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      transition:
+        opacity 150ms cubic-bezier(0.16, 1, 0.3, 1),
+        transform 150ms cubic-bezier(0.16, 1, 0.3, 1),
+        top 150ms cubic-bezier(0.16, 1, 0.3, 1),
+        left 150ms cubic-bezier(0.16, 1, 0.3, 1),
+        width 150ms cubic-bezier(0.16, 1, 0.3, 1),
+        height 150ms cubic-bezier(0.16, 1, 0.3, 1);
     }
 
     .vault-snap-overlay.visible {
-      opacity: 0.2;
-    }
-
-    /* subtle pulsing glow while visible */
-    .vault-snap-overlay.visible::after {
-      content: '';
-      position: absolute;
-      inset: 0;
-      border-radius: inherit;
-      background: radial-gradient(
-        ellipse at center,
-        rgba(143, 104, 255, 0.12) 0%,
-        transparent 70%
-      );
-      animation: vault-snap-pulse 2s ease-in-out infinite;
-    }
-
-    @keyframes vault-snap-pulse {
-      0%, 100% { opacity: 0.6; }
-      50%      { opacity: 1; }
+      opacity: 1;
+      transform: scale(1);
     }
   `;
   document.head.appendChild(style);
@@ -97,33 +98,38 @@ export default class SnapOverlay {
    * @param {'full'|'left'|'right'|'top-left'|'top-right'|'bottom-left'|'bottom-right'} zone
    */
   show(zone) {
-    const rect = SNAP_ZONES[zone];
-    if (!rect) return;
+    if (this.#currentZone === zone) return;
 
-    if (this.#currentZone === zone) return; // already showing this zone
+    const wa = getSnapWorkArea();
+    const halfW = Math.round(wa.width / 2);
+    const halfH = Math.round(wa.height / 2);
+    const margin = 8;
+
+    const map = {
+      full:           { x: wa.x,         y: wa.y,         w: wa.width,        h: wa.height },
+      left:           { x: wa.x,         y: wa.y,         w: halfW,           h: wa.height },
+      right:          { x: wa.x + halfW, y: wa.y,         w: wa.width - halfW, h: wa.height },
+      'top-left':     { x: wa.x,         y: wa.y,         w: halfW,           h: halfH },
+      'top-right':    { x: wa.x + halfW, y: wa.y,         w: wa.width - halfW, h: halfH },
+      'bottom-left':  { x: wa.x,         y: wa.y + halfH, w: halfW,           h: wa.height - halfH },
+      'bottom-right': { x: wa.x + halfW, y: wa.y + halfH, w: wa.width - halfW, h: wa.height - halfH },
+    };
+
+    const rect = map[zone];
+    if (!rect) return;
     this.#currentZone = zone;
 
-    // Margin inset so the overlay doesn't touch screen edges
-    const margin = 6; // px
-
     Object.assign(this.#el.style, {
-      top:    `calc(${rect.top}  + ${margin}px)`,
-      left:   `calc(${rect.left} + ${margin}px)`,
-      width:  `calc(${rect.width}  - ${margin * 2}px)`,
-      height: `calc(${rect.height} - ${margin * 2}px - var(--vault-taskbar-height, 48px) * ${rect.top === '0' && rect.height === '100%' ? 1 : rect.top !== '0' ? 1 : 0})`,
+      left:   `${rect.x + margin}px`,
+      top:    `${rect.y + margin}px`,
+      width:  `${Math.max(0, rect.w - margin * 2)}px`,
+      height: `${Math.max(0, rect.h - margin * 2)}px`,
     });
-
-    // If the zone sits in the bottom half, we need to subtract taskbar from height
-    // If height is 100%, always subtract taskbar
-    // If height is 50% and top is 50%, subtract taskbar
-    if (rect.height === '100%' || rect.top === '50%') {
-      this.#el.style.height = `calc(${rect.height} - ${margin * 2}px - var(--vault-taskbar-height, 48px))`;
-    }
 
     this.#el.classList.add('visible');
   }
 
-  /** Hide the overlay with a smooth fade-out. */
+  /** Hide the overlay with a crisp 150ms fade-out. */
   hide() {
     this.#currentZone = null;
     this.#el.classList.remove('visible');

@@ -1,5 +1,22 @@
-// os/ui/TopMenuBar.js — macOS-style top menu bar
-// Fixed 32px bar with app menus (left) and system status tray (right).
+/**
+ * ============================================================================
+ *  TopMenuBar.js — Obsidian macOS-Style Top Menu Bar for VaultOS
+ * ============================================================================
+ *
+ *  2AM DEV JOURNAL:
+ *  Fixed 32px command strip pinned to the roof of VaultOS. Holds the Vault
+ *  launcher mark + focused app's menus on the left, and notifications,
+ *  Control Center, Now Playing, user pill, and clock on the right.
+ *
+ *  PLAIN-ENGLISH WORKAROUND RECAP:
+ *  New windows fire `window:created` BEFORE `window:focused`, so we listen
+ *  to BOTH events (and run once on init). Without that, the first app you
+ *  open after boot shows a mysteriously blank menu bar until you click it.
+ *
+ *  FUTURE-YOU TODO:
+ *  - Clicking the clock could pop open a mini calendar / bell countdown.
+ * ============================================================================
+ */
 
 import Store from '../core/Store.js';
 import WindowManager from '../core/WindowManager.js';
@@ -31,13 +48,14 @@ function _injectStyles() {
       align-items: center;
       justify-content: space-between;
       padding: 0 10px;
-      background: rgba(13, 0, 26, 0.78);
-      backdrop-filter: blur(22px) saturate(1.5);
-      -webkit-backdrop-filter: blur(22px) saturate(1.5);
+      background: rgba(10, 10, 16, 0.82);
+      backdrop-filter: blur(20px) saturate(140%);
+      -webkit-backdrop-filter: blur(20px) saturate(140%);
       border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-      font-size: 13px;
-      color: #e8e0f0;
+      box-shadow: 0 1px 0 rgba(0, 0, 0, 0.35);
+      font-family: var(--vault-font-sans, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif);
+      font-size: 12.5px;
+      color: var(--vault-text-primary, #f4f4f7);
       user-select: none;
     }
     .vault-topbar__left {
@@ -45,50 +63,88 @@ function _injectStyles() {
       align-items: center;
       gap: 2px;
       height: 100%;
+      min-width: 0;
     }
     .vault-topbar__logo {
       display: flex;
       align-items: center;
       justify-content: center;
-      width: 32px;
-      height: 32px;
-      font-size: 18px;
+      width: 28px;
+      height: 24px;
+      margin-right: 2px;
       cursor: pointer;
       border-radius: 6px;
-      transition: background 0.15s;
+      color: #c4b5fd;
+      transition: background 150ms cubic-bezier(0.16, 1, 0.3, 1),
+                  color 150ms cubic-bezier(0.16, 1, 0.3, 1),
+                  transform 150ms cubic-bezier(0.16, 1, 0.3, 1);
     }
     .vault-topbar__logo:hover {
-      background: rgba(143, 104, 255, 0.2);
+      background: rgba(255, 255, 255, 0.08);
+      color: #ffffff;
+    }
+    .vault-topbar__logo:active {
+      transform: scale(0.94);
+    }
+    .vault-topbar__active-app {
+      padding: 3px 8px;
+      border-radius: 5px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      color: #f4f4f7;
+      white-space: nowrap;
     }
     .vault-topbar__menu-item {
-      padding: 3px 10px;
+      padding: 3px 9px;
       border-radius: 5px;
       cursor: default;
       font-weight: 500;
-      transition: background 0.12s;
+      color: rgba(244, 244, 247, 0.78);
+      transition: background 150ms cubic-bezier(0.16, 1, 0.3, 1),
+                  color 150ms cubic-bezier(0.16, 1, 0.3, 1);
     }
     .vault-topbar__menu-item:hover {
-      background: rgba(143, 104, 255, 0.22);
+      background: rgba(255, 255, 255, 0.09);
+      color: #ffffff;
     }
     .vault-topbar__right {
       display: flex;
       align-items: center;
-      gap: 12px;
+      gap: 6px;
       height: 100%;
-      padding-right: 4px;
+      padding-right: 2px;
+    }
+    .vault-topbar__divider {
+      width: 1px;
+      height: 13px;
+      background: rgba(255, 255, 255, 0.10);
+      margin: 0 3px;
     }
     .vault-topbar__clock {
       font-variant-numeric: tabular-nums;
-      opacity: 0.85;
-      font-size: 12.5px;
+      color: rgba(244, 244, 247, 0.88);
+      font-size: 12px;
+      font-weight: 500;
+      padding: 3px 6px;
+      border-radius: 5px;
+      letter-spacing: -0.01em;
     }
     .vault-topbar__user {
-      font-size: 12.5px;
-      opacity: 0.75;
-      max-width: 110px;
+      font-size: 12px;
+      font-weight: 500;
+      color: rgba(244, 244, 247, 0.78);
+      max-width: 118px;
+      padding: 3px 8px;
+      border-radius: 5px;
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
+      transition: background 150ms cubic-bezier(0.16, 1, 0.3, 1),
+                  color 150ms cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .vault-topbar__user:hover {
+      background: rgba(255, 255, 255, 0.08);
+      color: #ffffff;
     }
     .vault-topbar__bell {
       display: inline-flex;
@@ -96,13 +152,16 @@ function _injectStyles() {
       justify-content: center;
       width: 24px;
       height: 24px;
-      border-radius: 5px;
+      border-radius: 6px;
       cursor: pointer;
-      color: #d4cce8;
-      opacity: 0.78;
-      transition: opacity 0.15s, background 0.15s;
+      color: rgba(244, 244, 247, 0.72);
+      transition: color 150ms cubic-bezier(0.16, 1, 0.3, 1),
+                  background 150ms cubic-bezier(0.16, 1, 0.3, 1);
     }
-    .vault-topbar__bell:hover { opacity: 1; background: rgba(255, 255, 255, 0.08); }
+    .vault-topbar__bell:hover {
+      color: #ffffff;
+      background: rgba(255, 255, 255, 0.09);
+    }
   `;
   document.head.appendChild(s);
 }
@@ -130,24 +189,36 @@ function _updateUser() {
 // ── App menus (from focused window's manifest) ─────────────────────
 function _updateMenus(data) {
   if (!_menuArea) return;
-  // Clear existing menu items (keep logo)
+  // Clear existing menu items (keep the Vault logo at index 0)
   while (_menuArea.children.length > 1) {
     _menuArea.removeChild(_menuArea.lastChild);
   }
 
   const win = data?.instanceId ? WindowManager.getWindow(data.instanceId) : data;
-  if (!win?.appId) return;
+  if (!win?.appId) {
+    const desktopTag = document.createElement('span');
+    desktopTag.className = 'vault-topbar__active-app';
+    desktopTag.textContent = 'VaultOS';
+    _menuArea.appendChild(desktopTag);
+    return;
+  }
   const app = AppRegistry.getApp(win.appId);
-  if (!app?.menus) return;
+  if (!app) return;
 
+  const appName = document.createElement('span');
+  appName.className = 'vault-topbar__active-app';
+  appName.textContent = app.name || win.appId;
+  _menuArea.appendChild(appName);
+
+  if (!app.menus) return;
   for (const menu of app.menus) {
     const btn = document.createElement('div');
     btn.className = 'vault-topbar__menu-item';
     btn.textContent = menu.label || '';
-    btn.addEventListener('click', (e) => {
+    btn.addEventListener('click', () => {
       if (menu.items) {
         const r = btn.getBoundingClientRect();
-        showContextMenu(r.left, r.bottom, menu.items);
+        showContextMenu(r.left, r.bottom + 4, menu.items);
       }
     });
     _menuArea.appendChild(btn);
@@ -161,15 +232,14 @@ export function init() {
   _bar = document.createElement('div');
   _bar.className = 'vault-topbar';
 
-  // Left: logo + app menus
+  // Left: logo + active app + menus
   _menuArea = document.createElement('div');
   _menuArea.className = 'vault-topbar__left';
 
   const logo = document.createElement('div');
   logo.className = 'vault-topbar__logo';
-  logo.appendChild(createAppIconEl('vault-logo', { size: 20, variant: 'glyph' }));
-  logo.style.color = '#d8b4fe';
-  logo.title = 'The Web Vault';
+  logo.appendChild(createAppIconEl('vault-logo', { size: 18, variant: 'glyph' }));
+  logo.title = 'Vault Launcher (Alt+Space)';
   logo.addEventListener('click', () => {
     Store.emit('launcher:toggle');
   });
@@ -181,7 +251,7 @@ export function init() {
 
   const bell = document.createElement('span');
   bell.className = 'vault-topbar__bell';
-  bell.appendChild(createUiIconEl('bell', { size: 15 }));
+  bell.appendChild(createUiIconEl('bell', { size: 14 }));
   bell.title = 'Notifications';
   bell.setAttribute('aria-label', 'Notifications');
   bell.addEventListener('click', () => {
@@ -190,7 +260,7 @@ export function init() {
 
   const controlCenter = document.createElement('span');
   controlCenter.className = 'vault-topbar__bell vault-topbar__control-center-trigger';
-  controlCenter.appendChild(createUiIconEl('sliders', { size: 15 }));
+  controlCenter.appendChild(createUiIconEl('sliders', { size: 14 }));
   controlCenter.title = 'Control Center';
   controlCenter.setAttribute('aria-label', 'Control Center');
   controlCenter.addEventListener('click', () => {
@@ -211,12 +281,16 @@ export function init() {
     }
   });
 
+  const divider = document.createElement('span');
+  divider.className = 'vault-topbar__divider';
+
   _clockEl = document.createElement('span');
   _clockEl.className = 'vault-topbar__clock';
 
   right.appendChild(bell);
   right.appendChild(controlCenter);
   _nowPlayingCleanup = mountNowPlayingTrigger(right);
+  right.appendChild(divider);
   right.appendChild(_userEl);
   right.appendChild(_clockEl);
 
@@ -226,15 +300,13 @@ export function init() {
 
   // Clock
   _updateClock();
-  _clockInterval = setInterval(_updateClock, 30_000); // every 30s
+  _clockInterval = setInterval(_updateClock, 30_000);
 
   // User
   _updateUser();
   window.addEventListener('authProfileReady', _updateUser);
 
   // Menus from the active app window.
-  // New windows emit "window:created" before they emit a focus event, so
-  // listening only to "window:focused" leaves the top bar empty on first launch.
   _unsubs.push(Store.on('window:created', (data) => {
     const win = data?.instanceId ? WindowManager.getWindow(data.instanceId) : WindowManager.getFocusedWindow();
     _updateMenus(win || WindowManager.getFocusedWindow());
@@ -243,8 +315,6 @@ export function init() {
   _unsubs.push(Store.on('window:closed', () => {
     _updateMenus(WindowManager.getFocusedWindow());
   }));
-  // Populate menus immediately as well; the top bar can mount after a window
-  // was created, in which case it would otherwise wait for the next focus event.
   _updateMenus(WindowManager.getFocusedWindow());
 }
 

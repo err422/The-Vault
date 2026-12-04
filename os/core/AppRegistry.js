@@ -9,6 +9,7 @@
 
 import store from './Store.js';
 import windowManager from './WindowManager.js';
+import { renderAppCrash } from '../ui/VaultPanicScreen.js';
 
 /* ------------------------------------------------------------------ */
 /*  Manifest schema (JSDoc only)                                       */
@@ -245,10 +246,23 @@ class AppRegistry {
       windowManager,
     };
 
-    try {
-      manifest.mount(containerEl, context);
-    } catch (err) {
+    const showCrash = (err) => {
       console.error(`[AppRegistry] Error mounting "${manifest.id}":`, err);
+      renderAppCrash(containerEl, {
+        appName: manifest.name || manifest.id,
+        error: err,
+        onReload: () => this._mountApp(instanceId, manifest, launchOptions),
+        onClose: () => windowManager.closeWindow(instanceId),
+      });
+    };
+
+    try {
+      const result = manifest.mount(containerEl, context);
+      if (result && typeof result.catch === 'function') {
+        result.catch(showCrash);
+      }
+    } catch (err) {
+      showCrash(err);
     }
 
     this._mountedInstances.set(instanceId, { manifest, containerEl });
