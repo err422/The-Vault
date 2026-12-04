@@ -1,20 +1,8 @@
-// AuthUI.js - Account nav button + mandatory auth modal
-(function() {
+// AuthUI.js - Account nav button + Email/Password & Google Sign-In session modal
+(function () {
     const GATED_PAGES = ['index.html', 'games.html', 'websites.html', ''];
 
     function injectStyles() {
-        const guestStyle = document.createElement('style');
-        guestStyle.textContent = `
-            .auth-guest-btn {
-                display: block; width: 100%; margin-top: 14px; padding: 12px 16px;
-                border: 1px solid rgba(168, 85, 247, .7); border-radius: 10px;
-                background: rgba(124, 58, 237, .14); color: inherit; font: inherit;
-                font-weight: 600; cursor: pointer; transition: background .15s ease;
-            }
-            .auth-guest-btn:hover { background: rgba(124, 58, 237, .28); }
-            .auth-guest-note { margin: 8px 0 0; font-size: 12px; opacity: .72; text-align: center; }
-        `;
-        document.head.appendChild(guestStyle);
         if (document.getElementById('auth-ui-styles')) return;
         const style = document.createElement('style');
         style.id = 'auth-ui-styles';
@@ -34,8 +22,6 @@
             #auth-required-overlay {
                 position: fixed;
                 inset: 0;
-                background: rgba(0, 0, 0, 0.75);
-                backdrop-filter: blur(4px);
                 z-index: 99998;
                 display: flex;
                 align-items: center;
@@ -43,7 +29,13 @@
                 padding: 20px;
                 opacity: 0;
                 pointer-events: none;
-                transition: opacity 0.3s ease;
+                transition: opacity 0.25s ease;
+                background:
+                    radial-gradient(ellipse at 18% 12%, rgba(139,92,246,.20), transparent 42%),
+                    radial-gradient(ellipse at 85% 90%, rgba(88,28,135,.22), transparent 40%),
+                    rgba(3,2,9,.88);
+                backdrop-filter: blur(22px) saturate(125%);
+                font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
             }
 
             #auth-required-overlay.visible {
@@ -52,185 +44,40 @@
             }
 
             #auth-required-modal {
+                position: relative;
                 width: 100%;
                 max-width: 480px;
-                background: rgba(20, 20, 30, 0.98);
-                border: 1px solid rgba(255, 255, 255, 0.12);
-                border-radius: 20px;
-                padding: 36px 32px;
-                box-shadow: 0 25px 80px rgba(0, 0, 0, 0.6);
-                transform: translateY(16px) scale(0.97);
-                transition: transform 0.3s ease;
+                max-height: calc(100vh - 32px);
+                overflow-y: auto;
+                padding: 0 32px 28px;
+                border-radius: 16px;
+                background: linear-gradient(155deg, rgba(25,20,38,.98), rgba(10,9,17,.99));
+                border: 1px solid rgba(196,181,253,.22);
+                box-shadow: 0 32px 110px rgba(0,0,0,.72), inset 0 1px rgba(255,255,255,.06);
+                color: #f5f3ff;
+                transform: translateY(14px) scale(0.98);
+                transition: transform 0.25s ease;
+                box-sizing: border-box;
             }
 
             #auth-required-overlay.visible #auth-required-modal {
                 transform: translateY(0) scale(1);
             }
 
-            .auth-modal-header {
-                text-align: center;
-                margin-bottom: 28px;
-            }
-
-            .auth-modal-title {
-                font-size: 1.75rem;
-                font-weight: 700;
-                margin-bottom: 8px;
-                background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-                -webkit-background-clip: text;
-                -webkit-text-fill-color: transparent;
-                background-clip: text;
-            }
-
-            .auth-modal-subtitle {
-                color: #888;
-                font-size: 0.95rem;
-                line-height: 1.5;
-            }
-
-            .auth-modal-tabs {
-                display: flex;
-                gap: 10px;
-                margin-bottom: 24px;
-            }
-
-            .auth-modal-tab {
-                flex: 1;
-                padding: 12px;
-                background: rgba(255, 255, 255, 0.05);
-                border: 1px solid rgba(255, 255, 255, 0.1);
-                color: #888;
-                border-radius: 10px;
-                cursor: pointer;
-                font-weight: 600;
-                font-size: 0.95rem;
-                transition: all 0.2s;
-            }
-
-            .auth-modal-tab.active {
-                background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-                border-color: transparent;
-                color: white;
-            }
-
-            .auth-modal-tab:hover:not(.active) {
-                background: rgba(255, 255, 255, 0.08);
-            }
-
-            .auth-modal-group {
-                margin-bottom: 16px;
-            }
-
-            .auth-modal-label {
-                display: block;
-                margin-bottom: 6px;
-                font-size: 0.85rem;
-                color: #888;
-            }
-
-            .auth-modal-input {
-                width: 100%;
-                padding: 14px 16px;
-                background: rgba(0, 0, 0, 0.35);
-                border: 1px solid rgba(255, 255, 255, 0.1);
-                border-radius: 10px;
-                color: white;
-                font-size: 1rem;
-                transition: border-color 0.2s;
-            }
-
-            .auth-modal-input:focus {
-                outline: none;
-                border-color: #667eea;
-                box-shadow: 0 0 16px rgba(102, 126, 234, 0.2);
-            }
-
-            .auth-modal-input::placeholder {
-                color: #555;
-            }
-
-            .auth-modal-error {
-                color: #ef4444;
-                font-size: 0.88rem;
-                min-height: 20px;
-                margin-bottom: 12px;
-            }
-
-            .auth-modal-btn {
-                width: 100%;
-                padding: 16px;
-                background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-                border: none;
-                border-radius: 10px;
-                color: white;
-                font-size: 1rem;
-                font-weight: 600;
-                cursor: pointer;
-                transition: opacity 0.2s, transform 0.1s;
-            }
-
-            .auth-modal-btn:hover:not(:disabled) {
-                opacity: 0.92;
-            }
-
-            .auth-modal-btn:active:not(:disabled) {
-                transform: scale(0.98);
-            }
-
-            .auth-modal-btn:disabled {
-                opacity: 0.6;
-                cursor: not-allowed;
-            }
-
-            .auth-modal-tos {
-                display: flex;
-                align-items: flex-start;
-                gap: 10px;
-                font-size: 0.85rem;
-                color: #aaa;
-                cursor: pointer;
-                margin-bottom: 4px;
-            }
-
-            .auth-modal-tos input {
-                margin-top: 3px;
-            }
-
-            .auth-modal-tos a {
-                color: #667eea;
-            }
-
-            /* Desktop-style lock screen window */
-            #auth-required-overlay {
-                background:
-                    radial-gradient(ellipse at 18% 12%, rgba(139,92,246,.20), transparent 42%),
-                    radial-gradient(ellipse at 85% 90%, rgba(88,28,135,.22), transparent 40%),
-                    rgba(3,2,9,.88);
-                backdrop-filter: blur(22px) saturate(125%);
-            }
-            #auth-required-modal {
-                position: relative;
-                max-width: 480px;
-                padding: 0 30px 30px;
-                overflow: hidden;
-                border-radius: 16px;
-                background: linear-gradient(155deg, rgba(29,23,43,.98), rgba(10,9,17,.99));
-                border: 1px solid rgba(196,181,253,.28);
-                box-shadow: 0 32px 110px rgba(0,0,0,.72), inset 0 1px rgba(255,255,255,.07);
-            }
             .auth-window-bar {
                 height: 42px;
                 display: flex;
                 align-items: center;
                 justify-content: space-between;
-                margin: 0 -30px 28px;
-                padding: 0 15px;
-                background: rgba(7,5,13,.58);
-                border-bottom: 1px solid rgba(196,181,253,.13);
+                margin: 0 -32px 22px;
+                padding: 0 16px;
+                background: rgba(7,5,13,.62);
+                border-bottom: 1px solid rgba(255,255,255,.08);
                 color: #aaa2bd;
                 font-size: 11px;
                 letter-spacing: .04em;
             }
+
             .auth-window-controls { display:flex; align-items:center; gap:7px; }
             .auth-window-dot { width:9px; height:9px; border-radius:50%; display:block; }
             .auth-window-dot.close { background:#fb7185; }
@@ -243,97 +90,269 @@
                 font-size:12px;
             }
             .auth-window-status { color:#8f83a8; font-size:10px; }
-            .auth-modal-header { margin-bottom: 24px; }
-            .auth-modal-header::before {
-                width: 64px;
-                height: 64px;
-                border-radius: 20px;
-                background: linear-gradient(145deg, rgba(139,92,246,.24), rgba(88,28,135,.18));
-                box-shadow: 0 8px 28px rgba(124,58,237,.12);
+
+            .auth-session-heading {
+                display: flex;
+                align-items: center;
+                gap: 15px;
+                margin: 0 0 20px;
+                text-align: left;
             }
-            .auth-modal-header::before {
-                content: "🔒";
+            .auth-session-avatar {
+                position: relative;
+                flex: 0 0 56px;
+                width: 56px;
+                height: 56px;
                 display: grid;
                 place-items: center;
-                width: 58px;
-                height: 58px;
-                margin: 0 auto 20px;
-                border-radius: 18px;
-                background: rgba(139,92,246,.16);
-                border: 1px solid rgba(196,181,253,.22);
-                font-size: 25px;
-                -webkit-text-fill-color: initial;
+                border-radius: 16px;
+                background: linear-gradient(145deg, rgba(139,92,246,.32), rgba(76,29,149,.2));
+                border: 1px solid rgba(196,181,253,.26);
+            }
+            .auth-session-avatar span {
+                font-size: 26px;
+                line-height: 1;
+                font-weight: 800;
+                letter-spacing: -.06em;
+                color: #ede9fe;
+            }
+            .auth-session-avatar i {
+                position: absolute;
+                right: -3px;
+                bottom: -3px;
+                width: 13px;
+                height: 13px;
+                border-radius: 50%;
+                background: #16a34a;
+                border: 3px solid #161124;
+            }
+            .auth-session-copy { min-width: 0; }
+            .auth-session-eyebrow {
+                color: #a78bfa;
+                font-size: 10px;
+                font-weight: 700;
+                letter-spacing: .12em;
+                margin-bottom: 4px;
             }
             .auth-modal-title {
-                font-size: 1.8rem;
-                letter-spacing: -.04em;
-                background: linear-gradient(135deg, #f5f3ff 10%, #c4b5fd 85%);
-                -webkit-background-clip: text;
-                -webkit-text-fill-color: transparent;
+                margin: 0 0 3px;
+                font-size: 22px;
+                font-weight: 700;
+                line-height: 1.15;
+                letter-spacing: -.03em;
+                color: #f5f3ff;
             }
-            .auth-modal-subtitle { color: #aaa2bd; }
-            .auth-modal-tabs { gap: 6px; padding: 5px; border-radius: 13px; background: rgba(0,0,0,.24); }
-            .auth-modal-tab { border: 1px solid transparent; border-radius: 9px; padding: 11px; }
-            .auth-modal-tab.active { background: rgba(139,92,246,.25); border-color: rgba(167,139,250,.45); color: #f5f3ff; }
-            .auth-modal-input { border-radius: 11px; border-color: rgba(196,181,253,.16); background: rgba(0,0,0,.28); }
-            .auth-modal-input:focus { border-color: #a78bfa; box-shadow: 0 0 0 3px rgba(139,92,246,.14); }
+            .auth-modal-subtitle {
+                margin: 0;
+                font-size: 12.5px;
+                color: #a69cba;
+                line-height: 1.4;
+            }
+
+            .auth-google-btn {
+                width: 100%;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                gap: 10px;
+                min-height: 44px;
+                padding: 10px 16px;
+                border-radius: 10px;
+                border: 1px solid rgba(255,255,255,.16);
+                background: #ffffff;
+                color: #111827;
+                font: inherit;
+                font-size: 13.5px;
+                font-weight: 600;
+                cursor: pointer;
+                transition: background 0.15s ease, transform 0.1s ease, opacity 0.15s ease;
+            }
+            .auth-google-btn:hover:not(:disabled) { background: #f3f4f6; }
+            .auth-google-btn:active:not(:disabled) { transform: scale(0.99); }
+            .auth-google-btn:disabled { opacity: 0.65; cursor: not-allowed; }
+
+            .auth-divider {
+                display: flex;
+                align-items: center;
+                gap: 12px;
+                margin: 16px 0;
+                color: #7d7392;
+                font-size: 10px;
+                font-weight: 700;
+                letter-spacing: .12em;
+                text-transform: uppercase;
+            }
+            .auth-divider::before,
+            .auth-divider::after {
+                content: "";
+                height: 1px;
+                flex: 1;
+                background: rgba(255,255,255,.09);
+            }
+
+            .auth-modal-tabs {
+                display: flex;
+                gap: 5px;
+                padding: 4px;
+                margin-bottom: 16px;
+                border: 1px solid rgba(255,255,255,.09);
+                background: rgba(4,3,10,.45);
+                border-radius: 10px;
+            }
+            .auth-modal-tab {
+                flex: 1;
+                padding: 9px 12px;
+                background: transparent;
+                border: 1px solid transparent;
+                color: #9b92ad;
+                border-radius: 7px;
+                cursor: pointer;
+                font: inherit;
+                font-weight: 600;
+                font-size: 12.5px;
+                transition: all 0.15s;
+            }
+            .auth-modal-tab.active {
+                color: #f5f3ff;
+                background: rgba(139,92,246,.24);
+                border-color: rgba(167,139,250,.4);
+            }
+            .auth-modal-tab:hover:not(.active) {
+                color: #e2daf0;
+                background: rgba(255,255,255,.04);
+            }
+
+            .auth-modal-group { margin-bottom: 13px; }
+            .auth-label-row {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                margin-bottom: 6px;
+            }
+            .auth-modal-label {
+                display: block;
+                font-size: 11px;
+                font-weight: 600;
+                color: #b4a9c9;
+                letter-spacing: .04em;
+            }
+            .auth-forgot-btn {
+                background: none;
+                border: none;
+                padding: 0;
+                color: #a78bfa;
+                font: inherit;
+                font-size: 11.5px;
+                font-weight: 600;
+                cursor: pointer;
+            }
+            .auth-forgot-btn:hover { text-decoration: underline; color: #c4b5fd; }
+
+            .auth-modal-input {
+                box-sizing: border-box;
+                width: 100%;
+                min-height: 43px;
+                padding: 10px 13px;
+                background: rgba(4,3,10,.6);
+                border: 1px solid rgba(255,255,255,.12);
+                border-radius: 9px;
+                color: #fff;
+                font: inherit;
+                font-size: 13.5px;
+                transition: border-color 0.15s, box-shadow 0.15s;
+            }
+            .auth-modal-input::placeholder { color: #675e78; }
+            .auth-modal-input:focus {
+                outline: none;
+                border-color: #8b5cf6;
+                box-shadow: 0 0 0 3px rgba(139,92,246,.16);
+            }
+
+            .auth-pass-hint {
+                margin-top: 5px;
+                font-size: 11px;
+                color: #8f84a6;
+            }
+            .auth-pass-hint.valid { color: #4ade80; }
+
+            .auth-modal-feedback {
+                min-height: 18px;
+                margin-bottom: 10px;
+                font-size: 12px;
+                line-height: 1.4;
+                color: #f87171;
+            }
+            .auth-modal-feedback.success { color: #4ade80; }
+
             .auth-modal-btn {
-                border-radius: 11px;
-                background: linear-gradient(135deg, #7c3aed, #8b5cf6);
-                box-shadow: 0 8px 24px rgba(124,58,237,.2);
+                width: 100%;
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                min-height: 44px;
+                padding: 0 16px;
+                border: 1px solid rgba(196,181,253,.28);
+                border-radius: 9px;
+                background: linear-gradient(110deg, #6d28d9, #8b5cf6);
+                color: #fff;
+                font: inherit;
+                font-size: 13px;
+                font-weight: 700;
+                cursor: pointer;
+                transition: filter 0.15s, transform 0.1s, opacity 0.15s;
             }
-            /* Native vaultOS session panel */
-            #auth-required-modal { max-width: 500px; padding: 0 34px 30px; border-radius: 17px; }
-            .auth-window-bar { height: 44px; margin-bottom: 26px; }
-            .auth-session-heading { display:flex; align-items:center; gap:17px; margin: 0 0 24px; text-align:left; }
-            .auth-session-avatar { position:relative; flex:0 0 66px; width:66px; height:66px; display:grid; place-items:center; border-radius:20px; background:linear-gradient(145deg,rgba(139,92,246,.34),rgba(76,29,149,.2)); border:1px solid rgba(196,181,253,.28); box-shadow:inset 0 1px rgba(255,255,255,.12),0 10px 28px rgba(0,0,0,.22); }
-            .auth-session-avatar span { font-size:30px; line-height:1; font-weight:800; letter-spacing:-.08em; color:#ede9fe; text-shadow:0 2px 16px rgba(167,139,250,.4); }
-            .auth-session-avatar i { position:absolute; right:-3px; bottom:-3px; width:15px; height:15px; border-radius:50%; background:#4ade80; border:3px solid #171222; box-shadow:0 0 12px rgba(74,222,128,.4); }
-            .auth-session-copy { min-width:0; }
-            .auth-session-eyebrow { color:#a78bfa; font-size:9px; font-weight:800; letter-spacing:.16em; margin-bottom:7px; }
-            .auth-modal-header { margin:0; text-align:left; }
-            .auth-modal-header::before { display:none; content:none; }
-            .auth-modal-title { margin:0 0 4px; font-size:25px; line-height:1.15; letter-spacing:-.045em; }
-            .auth-modal-subtitle { margin:0; font-size:12px; line-height:1.45; }
-            .auth-modal-tabs { display:flex; gap:5px; padding:5px; margin-bottom:21px; border:1px solid rgba(196,181,253,.12); background:rgba(4,3,10,.38); border-radius:11px; }
-            .auth-modal-tab { padding:10px 12px; color:#8f86a2; font-size:11px; letter-spacing:.01em; }
-            .auth-modal-tab.active { color:#f5f3ff; background:linear-gradient(135deg,rgba(124,58,237,.38),rgba(139,92,246,.2)); border-color:rgba(167,139,250,.35); box-shadow:inset 0 1px rgba(255,255,255,.06); }
-            .auth-session-context { display:flex; align-items:center; gap:8px; margin:0 0 16px; color:#8f83a8; font-size:9px; font-weight:700; letter-spacing:.13em; }
-            .auth-context-dot { width:6px; height:6px; border-radius:50%; background:#a78bfa; box-shadow:0 0 9px rgba(167,139,250,.7); }
-            .auth-context-line { height:1px; flex:1; background:linear-gradient(90deg,rgba(167,139,250,.25),transparent); }
-            .auth-modal-group { margin-bottom:15px; }
-            .auth-modal-label { margin-bottom:7px; color:#a99fba; font-size:9px; font-weight:800; letter-spacing:.12em; }
-            .auth-modal-input { box-sizing:border-box; min-height:47px; padding:13px 14px; border-radius:9px; background:rgba(3,2,8,.52); border-color:rgba(196,181,253,.15); font-size:13px; }
-            .auth-modal-input::placeholder { color:#665d75; }
-            .auth-modal-input:focus { border-color:rgba(167,139,250,.75); background:rgba(8,5,17,.8); box-shadow:0 0 0 3px rgba(139,92,246,.12); }
-            .auth-modal-btn { display:flex; align-items:center; justify-content:space-between; min-height:47px; padding:0 16px; border:1px solid rgba(196,181,253,.25); border-radius:9px; background:linear-gradient(110deg,#6d28d9,#8b5cf6); color:#fff; font-size:12px; font-weight:750; letter-spacing:.02em; box-shadow:0 8px 25px rgba(109,40,217,.22),inset 0 1px rgba(255,255,255,.14); }
-            .auth-modal-btn span:last-child { font-size:17px; opacity:.8; }
-            .auth-modal-btn:hover:not(:disabled) { filter:brightness(1.1); }
-            .auth-guest-divider { display:flex; align-items:center; gap:12px; margin:17px 0 12px; color:#716781; font-size:9px; font-weight:700; letter-spacing:.14em; }
-            .auth-guest-divider::before,.auth-guest-divider::after { content:""; height:1px; flex:1; background:rgba(196,181,253,.12); }
-            .auth-guest-btn { display:flex; align-items:center; justify-content:center; gap:9px; margin:0; min-height:42px; padding:10px 14px; border:1px solid rgba(196,181,253,.16); border-radius:9px; background:rgba(255,255,255,.025); color:#c9c1d8; font-size:11px; font-weight:650; }
-            .auth-guest-btn:hover { background:rgba(139,92,246,.1); border-color:rgba(167,139,250,.32); }
-            .auth-guest-icon { font-size:18px; color:#a78bfa; }
-            .auth-guest-note { margin:8px 0 0; color:#756c84; font-size:9px; line-height:1.4; }
-            .auth-modal-tos { margin:8px 0 12px; font-size:11px; line-height:1.5; }
-            .auth-modal-tos a { color:#c4b5fd; }
-            .auth-modal-error { min-height:18px; margin-bottom:8px; font-size:11px; }
-            #auth-modal-signup .auth-modal-group { margin-bottom:12px; }
-            .auth-guest-btn-signup { width:100%; }
-            @media(max-width:520px) {
-                #auth-required-modal { padding:0 20px 24px; }
-                .auth-session-heading { gap:13px; }
-                .auth-session-avatar { flex-basis:56px; width:56px; height:56px; border-radius:17px; }
-                .auth-session-avatar span { font-size:26px; }
-                .auth-modal-title { font-size:22px; }
-                .auth-window-bar { margin-left:-20px; margin-right:-20px; padding:0 12px; }
-                .auth-window-status { font-size:9px; }
+            .auth-modal-btn:hover:not(:disabled) { filter: brightness(1.08); }
+            .auth-modal-btn:active:not(:disabled) { transform: scale(0.99); }
+            .auth-modal-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+
+            .auth-modal-tos {
+                display: flex;
+                align-items: flex-start;
+                gap: 9px;
+                font-size: 12px;
+                color: #b4a9c9;
+                cursor: pointer;
+                margin: 4px 0 12px;
+                line-height: 1.45;
             }
+            .auth-modal-tos input { margin-top: 2px; accent-color: #8b5cf6; }
+            .auth-modal-tos a { color: #c4b5fd; }
+
+            .auth-guest-btn {
+                width: 100%;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                gap: 8px;
+                min-height: 40px;
+                padding: 9px 14px;
+                border: 1px solid rgba(255,255,255,.12);
+                border-radius: 9px;
+                background: rgba(255,255,255,.03);
+                color: #c9c1d8;
+                font: inherit;
+                font-size: 12px;
+                font-weight: 600;
+                cursor: pointer;
+                transition: background 0.15s, border-color 0.15s;
+            }
+            .auth-guest-btn:hover {
+                background: rgba(139,92,246,.12);
+                border-color: rgba(167,139,250,.32);
+            }
+            .auth-guest-note {
+                margin: 8px 0 0;
+                color: #7d7392;
+                font-size: 11px;
+                line-height: 1.4;
+                text-align: center;
+            }
+
             @media(max-width:520px) {
                 #auth-required-overlay { padding: 12px; }
-                #auth-required-modal { padding: 0 20px 24px; border-radius: 14px; }
-                .auth-window-bar { margin-left:-20px; margin-right:-20px; padding:0 12px; }
-                .auth-window-status { font-size:9px; }
+                #auth-required-modal { padding: 0 20px 22px; border-radius: 14px; }
+                .auth-window-bar { margin: 0 -20px 18px; padding: 0 12px; }
+                .auth-modal-title { font-size: 20px; }
             }
         `;
         document.head.appendChild(style);
@@ -373,67 +392,94 @@
         const overlay = document.createElement('div');
         overlay.id = 'auth-required-overlay';
         overlay.innerHTML = `
-            <div id="auth-required-modal">
+            <div id="auth-required-modal" role="dialog" aria-modal="true" aria-labelledby="auth-modal-title">
                 <div class="auth-window-bar" aria-hidden="true">
                     <div class="auth-window-controls">
                         <span class="auth-window-dot close"></span>
                         <span class="auth-window-dot minimize"></span>
                         <span class="auth-window-dot maximize"></span>
                     </div>
-                    <div class="auth-window-brand"><span class="auth-window-brand-mark">V</span> THE WEB VAULT</div>
+                    <div class="auth-window-brand"><span class="auth-window-brand-mark"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5.5" stroke-dasharray="1.8 2.2" opacity="0.8"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2"/><circle cx="12" cy="12" r="1.7" fill="currentColor" stroke="none"/></svg></span> THE WEB VAULT</div>
                     <span class="auth-window-status">SECURE SESSION</span>
                 </div>
+
                 <div class="auth-session-heading">
-                    <div class="auth-session-avatar" aria-hidden="true"><span>V</span><i></i></div>
+                    <div class="auth-session-avatar" aria-hidden="true"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="#e9d5ff" stroke-width="1.75" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5.5" stroke-dasharray="1.8 2.2" opacity="0.85"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2"/><path d="M12 12l-3.3-3.2M12 12l3.8-2M12 12v4.2"/><circle cx="12" cy="12" r="1.8" fill="#c4b5fd" stroke="none"/></svg><i></i></div>
                     <div class="auth-session-copy">
-                        <div class="auth-session-eyebrow">VAULTOS · USER SESSION</div>
+                        <div class="auth-session-eyebrow">VAULTOS · ACCOUNT ACCESS</div>
                         <div class="auth-modal-title" id="auth-modal-title">Welcome back</div>
-                        <p class="auth-modal-subtitle" id="auth-modal-subtitle">Sign in to restore your desktop and account.</p>
+                        <p class="auth-modal-subtitle" id="auth-modal-subtitle">Sign in to sync your desktop, Vault+, and bell schedules.</p>
                     </div>
                 </div>
-                <div class="auth-modal-tabs" role="tablist" aria-label="Account access">
-                    <button class="auth-modal-tab active" id="auth-tab-signin" type="button" role="tab" aria-selected="true">Unlock session</button>
-                    <button class="auth-modal-tab" id="auth-tab-signup" type="button" role="tab" aria-selected="false">New account</button>
+
+                <button class="auth-google-btn" id="auth-google-btn" type="button">
+                    <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true">
+                        <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
+                        <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>
+                        <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>
+                        <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
+                    </svg>
+                    <span>Continue with Google</span>
+                </button>
+                <div class="auth-modal-feedback" id="auth-google-error" role="alert" style="margin-top:8px;margin-bottom:0;min-height:0;"></div>
+
+                <div class="auth-divider"><span>or use email</span></div>
+
+                <div class="auth-modal-tabs" role="tablist" aria-label="Email authentication mode">
+                    <button class="auth-modal-tab active" id="auth-tab-signin" type="button" role="tab" aria-selected="true">Sign In</button>
+                    <button class="auth-modal-tab" id="auth-tab-signup" type="button" role="tab" aria-selected="false">Create Account</button>
                 </div>
-                <div id="auth-modal-signin" style="display: none;">
-                    <div class="auth-session-context"><span class="auth-context-dot"></span> LOCAL DESKTOP ACCESS <span class="auth-context-line"></span></div>
+
+                <div id="auth-modal-signin">
                     <div class="auth-modal-group">
-                        <label class="auth-modal-label" for="auth-signin-user">ACCOUNT IDENTIFIER</label>
-                        <input type="text" class="auth-modal-input" id="auth-signin-user" placeholder="Username or email" autocomplete="username">
+                        <div class="auth-label-row">
+                            <label class="auth-modal-label" for="auth-signin-email">Email address</label>
+                        </div>
+                        <input type="email" class="auth-modal-input" id="auth-signin-email" placeholder="name@example.com" autocomplete="email">
                     </div>
                     <div class="auth-modal-group">
-                        <label class="auth-modal-label" for="auth-signin-pass">PASSWORD</label>
+                        <div class="auth-label-row">
+                            <label class="auth-modal-label" for="auth-signin-pass">Password</label>
+                            <button type="button" class="auth-forgot-btn" id="auth-forgot-btn">Forgot password?</button>
+                        </div>
                         <input type="password" class="auth-modal-input" id="auth-signin-pass" placeholder="Enter your password" autocomplete="current-password">
                     </div>
-                    <div class="auth-modal-error" id="auth-signin-error" role="alert"></div>
-                    <button class="auth-modal-btn" id="auth-signin-btn" type="button"><span>Unlock Desktop</span><span aria-hidden="true">↗</span></button>
-                    <div class="auth-guest-divider"><span>OR</span></div>
-                    <button class="auth-guest-btn" id="auth-continue-guest" type="button"><span class="auth-guest-icon">◌</span> Start a guest session</button>
-                    <p class="auth-guest-note">Guest sessions are saved on this device. Account features won't be available.</p>
+                    <div class="auth-modal-feedback" id="auth-signin-error" role="alert"></div>
+                    <button class="auth-modal-btn" id="auth-signin-btn" type="button"><span>Unlock Desktop</span><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17L17 7"/><path d="M9 7h8v8"/></svg></button>
                 </div>
-                <div id="auth-modal-signup">
+
+                <div id="auth-modal-signup" style="display: none;">
                     <div class="auth-modal-group">
-                        <label class="auth-modal-label" for="auth-signup-user">CHOOSE A USERNAME</label>
-                        <input type="text" class="auth-modal-input" id="auth-signup-user" placeholder="Your desktop username" autocomplete="username">
+                        <div class="auth-label-row">
+                            <label class="auth-modal-label" for="auth-signup-username">Username</label>
+                        </div>
+                        <input type="text" class="auth-modal-input" id="auth-signup-username" maxlength="20" placeholder="Choose a unique username" autocomplete="username">
+                        <div class="auth-pass-hint" id="auth-username-hint">3–20 characters: letters, numbers, and underscores.</div>
                     </div>
                     <div class="auth-modal-group">
-                        <label class="auth-modal-label" for="auth-signup-email">EMAIL ADDRESS</label>
+                        <div class="auth-label-row">
+                            <label class="auth-modal-label" for="auth-signup-email">Email address</label>
+                        </div>
                         <input type="email" class="auth-modal-input" id="auth-signup-email" placeholder="name@example.com" autocomplete="email">
                     </div>
                     <div class="auth-modal-group">
-                        <label class="auth-modal-label" for="auth-signup-pass">CREATE PASSWORD</label>
-                        <input type="password" class="auth-modal-input" id="auth-signup-pass" placeholder="At least 6 characters" autocomplete="new-password">
+                        <div class="auth-label-row">
+                            <label class="auth-modal-label" for="auth-signup-pass">Password</label>
+                        </div>
+                        <input type="password" class="auth-modal-input" id="auth-signup-pass" placeholder="Minimum 10 characters" autocomplete="new-password">
+                        <div class="auth-pass-hint" id="auth-pass-hint">Use at least 10 characters.</div>
                     </div>
                     <label class="auth-modal-tos">
                         <input type="checkbox" id="auth-signup-tos">
-                        <span>I agree to the <a href="https://docs.google.com/document/d/1iEg2ysVHRlZni3fwQHKJUDzd3qKMmcW8FbB6CEl5L_Q/edit?tab=t.0" target="_blank">Terms of Service</a></span>
+                        <span>I agree to the <a href="https://docs.google.com/document/d/1iEg2ysVHRlZni3fwQHKJUDzd3qKMmcW8FbB6CEl5L_Q/edit?tab=t.0" target="_blank" rel="noopener noreferrer">Terms of Service</a></span>
                     </label>
-                    <div class="auth-modal-error" id="auth-signup-error"></div>
-                    <button class="auth-modal-btn" id="auth-signup-btn" type="button"><span>Create Vault Account</span><span aria-hidden="true">↗</span></button>
-                    <div class="auth-guest-divider"><span>OR</span></div>
-                    <button class="auth-guest-btn auth-guest-btn-signup" id="auth-continue-guest-signup" type="button"><span class="auth-guest-icon">◌</span> Explore as a guest</button>
-                    <p class="auth-guest-note">You can create an account later from your desktop.</p>
+                    <div class="auth-modal-feedback" id="auth-signup-error" role="alert"></div>
+                    <button class="auth-modal-btn" id="auth-signup-btn" type="button"><span>Create Vault Account</span><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17L17 7"/><path d="M9 7h8v8"/></svg></button>
                 </div>
+
+                <div class="auth-divider"><span>or</span></div>
+                <button class="auth-guest-btn" id="auth-continue-guest" type="button">Continue as guest</button>
+                <p class="auth-guest-note">Guest sessions stay on this device. Sign in to sync settings or publish bell schedules.</p>
             </div>
         `;
         document.body.appendChild(overlay);
@@ -445,12 +491,12 @@
         const signUpTab = document.getElementById('auth-tab-signup');
         const signInForm = document.getElementById('auth-modal-signin');
         const signUpForm = document.getElementById('auth-modal-signup');
-
         const title = document.getElementById('auth-modal-title');
         const subtitle = document.getElementById('auth-modal-subtitle');
+
         if (tab === 'signin') {
             if (title) title.textContent = 'Welcome back';
-            if (subtitle) subtitle.textContent = 'Sign in to restore your desktop and account.';
+            if (subtitle) subtitle.textContent = 'Sign in to sync your desktop, Vault+, and bell schedules.';
             signInTab.classList.add('active');
             signUpTab.classList.remove('active');
             signInTab.setAttribute('aria-selected', 'true');
@@ -458,8 +504,8 @@
             signInForm.style.display = 'block';
             signUpForm.style.display = 'none';
         } else {
-            if (title) title.textContent = 'Set up your desktop';
-            if (subtitle) subtitle.textContent = 'Create a Vault account to save your desktop across sessions.';
+            if (title) title.textContent = 'Create your Vault account';
+            if (subtitle) subtitle.textContent = 'Save your desktop preferences and publish school schedules.';
             signUpTab.classList.add('active');
             signInTab.classList.remove('active');
             signUpTab.setAttribute('aria-selected', 'true');
@@ -469,46 +515,87 @@
         }
     }
 
+    async function handleGoogleSignIn() {
+        const btn = document.getElementById('auth-google-btn');
+        const feedback = document.getElementById('auth-google-error');
+        if (!btn) return;
+        feedback.textContent = '';
+        feedback.classList.remove('success');
+        btn.disabled = true;
+        btn.querySelector('span').textContent = 'Connecting to Google...';
+
+        try {
+            await window.AuthCore.signInWithGoogle();
+        } catch (error) {
+            feedback.textContent = error.message;
+        } finally {
+            btn.disabled = false;
+            btn.querySelector('span').textContent = 'Continue with Google';
+        }
+    }
+
     async function handleSignIn() {
-        const username = document.getElementById('auth-signin-user').value.trim();
+        const email = document.getElementById('auth-signin-email').value.trim();
         const password = document.getElementById('auth-signin-pass').value;
-        const errorDiv = document.getElementById('auth-signin-error');
+        const feedback = document.getElementById('auth-signin-error');
         const btn = document.getElementById('auth-signin-btn');
 
-        errorDiv.textContent = '';
-        btn.querySelector('span').textContent = 'Unlocking session...';
+        feedback.textContent = '';
+        feedback.classList.remove('success');
+        btn.querySelector('span').textContent = 'Signing in...';
         btn.disabled = true;
 
         try {
-            await window.AuthCore.signIn(username, password);
+            await window.AuthCore.signIn(email, password);
         } catch (error) {
-            errorDiv.textContent = error.message;
+            feedback.textContent = error.message;
             btn.querySelector('span').textContent = 'Unlock Desktop';
             btn.disabled = false;
         }
     }
 
+    async function handleForgotPassword() {
+        const email = document.getElementById('auth-signin-email').value.trim();
+        const feedback = document.getElementById('auth-signin-error');
+        const forgotBtn = document.getElementById('auth-forgot-btn');
+
+        feedback.textContent = '';
+        feedback.classList.remove('success');
+        forgotBtn.disabled = true;
+
+        try {
+            await window.AuthCore.sendPasswordReset(email);
+            feedback.classList.add('success');
+            feedback.textContent = 'Password reset link sent! Check your inbox (and spam folder).';
+        } catch (error) {
+            feedback.textContent = error.message;
+        } finally {
+            forgotBtn.disabled = false;
+        }
+    }
+
     async function handleSignUp() {
-        const username = document.getElementById('auth-signup-user').value.trim();
+        const username = document.getElementById('auth-signup-username').value.trim();
         const email = document.getElementById('auth-signup-email').value.trim();
         const password = document.getElementById('auth-signup-pass').value;
         const tosChecked = document.getElementById('auth-signup-tos').checked;
-        const errorDiv = document.getElementById('auth-signup-error');
+        const feedback = document.getElementById('auth-signup-error');
         const btn = document.getElementById('auth-signup-btn');
 
+        feedback.classList.remove('success');
         if (!tosChecked) {
-            errorDiv.textContent = 'You must agree to the Terms of Service.';
+            feedback.textContent = 'You must agree to the Terms of Service.';
             return;
         }
 
-        errorDiv.textContent = '';
+        feedback.textContent = '';
         btn.querySelector('span').textContent = 'Creating account...';
         btn.disabled = true;
 
         try {
             await window.AuthCore.signUp(username, email, password);
         } catch (error) {
-            errorDiv.textContent = error.message;
+            feedback.textContent = error.message;
             btn.querySelector('span').textContent = 'Create Vault Account';
             btn.disabled = false;
         }
@@ -517,15 +604,48 @@
     function attachModalListeners() {
         document.getElementById('auth-tab-signin').addEventListener('click', () => switchTab('signin'));
         document.getElementById('auth-tab-signup').addEventListener('click', () => switchTab('signup'));
-        const guestHandler = () => window.AuthCore.continueAsGuest();
-        document.getElementById('auth-continue-guest')?.addEventListener('click', guestHandler);
-        document.getElementById('auth-continue-guest-signup')?.addEventListener('click', guestHandler);
+        document.getElementById('auth-google-btn').addEventListener('click', handleGoogleSignIn);
+        document.getElementById('auth-continue-guest').addEventListener('click', () => window.AuthCore.continueAsGuest());
         document.getElementById('auth-signin-btn').addEventListener('click', handleSignIn);
+        document.getElementById('auth-forgot-btn').addEventListener('click', handleForgotPassword);
         document.getElementById('auth-signup-btn').addEventListener('click', handleSignUp);
-        document.getElementById('auth-signin-pass').addEventListener('keypress', (e) => {
+
+        const signUpUser = document.getElementById('auth-signup-username');
+        const userHint = document.getElementById('auth-username-hint');
+        signUpUser.addEventListener('input', () => {
+            const val = signUpUser.value.trim();
+            if (!val) {
+                userHint.textContent = '3–20 characters: letters, numbers, and underscores.';
+                userHint.classList.remove('valid');
+                return;
+            }
+            const err = window.AuthCore?.validateUsername?.(val);
+            if (err) {
+                userHint.textContent = err;
+                userHint.classList.remove('valid');
+            } else {
+                userHint.textContent = '@' + val + ' looks good.';
+                userHint.classList.add('valid');
+            }
+        });
+
+        const signUpPass = document.getElementById('auth-signup-pass');
+        const passHint = document.getElementById('auth-pass-hint');
+        signUpPass.addEventListener('input', () => {
+            const len = signUpPass.value.length;
+            if (len >= 10) {
+                passHint.textContent = 'Password length looks good (' + len + ' characters).';
+                passHint.classList.add('valid');
+            } else {
+                passHint.textContent = (10 - len) + ' more character' + (10 - len === 1 ? '' : 's') + ' needed (minimum 10).';
+                passHint.classList.remove('valid');
+            }
+        });
+
+        document.getElementById('auth-signin-pass').addEventListener('keydown', (e) => {
             if (e.key === 'Enter') handleSignIn();
         });
-        document.getElementById('auth-signup-pass').addEventListener('keypress', (e) => {
+        signUpPass.addEventListener('keydown', (e) => {
             if (e.key === 'Enter') handleSignUp();
         });
     }
@@ -546,7 +666,7 @@
     window.AuthUI = {
         showModal(defaultTab) {
             createModal();
-            switchTab(defaultTab || 'signup');
+            switchTab(defaultTab || 'signin');
             document.body.classList.add('auth-gated');
             requestAnimationFrame(() => {
                 document.getElementById('auth-required-overlay').classList.add('visible');

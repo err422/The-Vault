@@ -1,15 +1,11 @@
 /**
  * @fileoverview Boot Kernel for The Web Vault WebOS.
  *
- * Orchestrates the full startup sequence with interactive boot trigger & diagnostics:
- * 1. Retro BIOS / Terminal boot overlay awaiting [ENTER]
- * 2. High-volume pseudo-random kernel & network diagnostics flood
- * 3. Global error boundary & Store initialization
- * 4. VirtualFS initialization and folder seeding
- * 5. SettingsManager & NotificationManager daemons
- * 6. FirebaseSync bridge initialization
- * 7. Core application registration (10 apps)
- * 8. Shell UI mounting & Neofetch system info display
+ * Orchestrates the late-90s dial-up era Linux startup sequence:
+ * 1. CRT power-on flash & Award/Vault Modular BIOS v4.51PG POST (RAM counter, Energy Star, DEL CMOS Setup)
+ * 2. Classic LILO 21.4 text boot menu (4s auto-boot, Normal, Safe Mode, CMOS Setup)
+ * 3. Linux 2.2.19 kernel & SysVinit daemon console wired 1-to-1 to real WebOS initialization
+ * 4. Brief TTY1 automatic login & XFree86 CRT screen-sync flicker into the desktop
  *
  * @module os/core/Kernel
  */
@@ -21,7 +17,10 @@ import virtualFS from './VirtualFS.js';
 import settingsManager from './SettingsManager.js';
 import notificationManager from './NotificationManager.js';
 import firebaseSync from '../services/FirebaseSync.js';
+import socialService from '../services/SocialService.js';
+import activityTracker from '../services/ActivityTracker.js';
 
+import BootScreen from '../ui/BootScreen.js';
 import Desktop from '../ui/Desktop.js';
 import TopMenuBar from '../ui/TopMenuBar.js';
 import TaskbarDock from '../ui/TaskbarDock.js';
@@ -30,7 +29,7 @@ import QuickSettings from '../ui/QuickSettings.js';
 import OnboardingTour from '../ui/OnboardingTour.js';
 import SetupWizard from '../ui/SetupWizard.js';
 
-// Import all 10 core applications
+// Import core applications
 import VaultHubApp from '../apps/VaultHubApp.js';
 import BrowserApp from '../apps/BrowserApp.js';
 import GamesApp from '../apps/GamesApp.js';
@@ -41,13 +40,25 @@ import NotesApp from '../apps/NotesApp.js';
 import CalculatorApp from '../apps/CalculatorApp.js';
 import SystemMonitorApp from '../apps/SystemMonitorApp.js';
 import AppStoreApp from '../apps/AppStoreApp.js';
+import ProfileApp from '../apps/ProfileApp.js';
 import AboutApp from '../apps/AboutApp.js';
-import LoungeApp from '../apps/LoungeApp.js';
 import VaultPlusAdminApp from '../apps/VaultPlusAdminApp.js';
 
 let _shellBootComplete = false;
 let _setupCheckRunning = false;
+let _safeMode = false;
 const _setupCheckedUsers = new Set();
+
+function _applySafeModeRuntime() {
+  document.documentElement.classList.add('vault-safe-mode');
+  document.documentElement.setAttribute('data-reduced-motion', 'true');
+  document.body.classList.add('vault-safe-mode');
+  const desktopEl = document.getElementById('vault-desktop');
+  if (desktopEl) {
+    desktopEl.style.background = '#090612';
+    desktopEl.style.backgroundImage = 'none';
+  }
+}
 
 export async function boot() {
   if (boot._booted) {
@@ -56,18 +67,7 @@ export async function boot() {
   }
   boot._booted = true;
 
-  const terminalOut = document.getElementById('boot-terminal-output');
   const bootScreen = document.getElementById('retro-boot-screen');
-  const actionText = document.getElementById('boot-action-text');
-
-  const printBootLine = (text, color = '#c4b5fd') => {
-    if (!terminalOut) return;
-    const line = document.createElement('div');
-    line.style.color = color;
-    line.innerHTML = text;
-    terminalOut.appendChild(line);
-    terminalOut.scrollTop = terminalOut.scrollHeight;
-  };
 
   // --- FULLSCREEN SUPPORT ---
   const requestFullscreen = () => {
@@ -89,212 +89,183 @@ export async function boot() {
       });
   };
 
-  // --- STEP 1: AWAIT USER INTERACTION TO START ---
+  // --- STAGE 1: AWARD / VAULT MODULAR BIOS v4.51PG POST ---
+  const bootScreenUi = new BootScreen(bootScreen);
+  await bootScreenUi.runPost();
 
-
-  
-  
-  printBootLine(`
-    <span style="color:#8b5cf6;">██╗   ██╗ █████╗ ██╗   ██╗██╗  ████████╗     ██████╗ ███████╗</span>
-    <span style="color:#8b5cf6;">██║   ██║██╔══██╗██║   ██║██║  ╚══██╔══╝    ██╔═══██╗██╔════╝</span>
-    <span style="color:#a855f7;">██║   ██║███████║██║   ██║██║     ██║       ██║   ██║███████╗</span>
-    <span style="color:#a855f7;">╚██╗ ██╔╝██╔══██║██║   ██║██║     ██║       ██║   ██║╚════██║</span>
-    <span style="color:#c084fc;"> ╚████╔╝ ██║  ██║╚██████╔╝███████╗██║       ╚██████╔╝███████║</span>
-    <span style="color:#c084fc;">  ╚═══╝  ╚═╝  ╚═╝ ╚═════╝ ╚══════╝╚═╝        ╚═════╝ ╚══════╝</span>
-  `)
-  printBootLine('CPU: Virtual ES6 Reactive Processor @ 3.40GHz');
-  printBootLine('Memory Check: 131072K System RAM Verified OK.\n', '#10b981');
-  printBootLine('Press <span style="color:#fff; background:#4c1d95; padding:0 4px;">ENTER</span> or click to initialize kernel sequence...', '#c4b5fd');
-  
-  await new Promise((resolve) => {
-    let firstClickHandled = false;
-
-    const cleanup = () => {
-      window.removeEventListener('keydown', handleKey);
-      if (bootScreen) bootScreen.removeEventListener('click', handleClick);
-      if (actionText) actionText.textContent = 'BOOTING...';
-    };
-
-    const handleKey = (e) => {
-      if (e.key === 'Enter') {
-        e.preventDefault();
-        cleanup();
-        // ENTER remains a one-step boot shortcut and requests fullscreen
-        // during the same user gesture.
-        requestFullscreen();
-        resolve();
-      }
-    };
-
-    const handleClick = () => {
-      if (!firstClickHandled) {
-        firstClickHandled = true;
-        // First click is reserved for the browser's fullscreen permission.
-        requestFullscreen();
-        if (actionText) actionText.textContent = 'CLICK AGAIN TO BOOT';
-        printBootLine('Fullscreen requested. Click again to initialize the kernel...', '#c4b5fd');
-        return;
-      }
-
-      // Second click starts the actual boot sequence.
-      cleanup();
-      resolve();
-    };
-
-    window.addEventListener('keydown', handleKey);
-    if (bootScreen) bootScreen.addEventListener('click', handleClick);
+  // --- STAGE 2: CLASSIC LILO 21.4 BOOT LOADER ---
+  const { mode, hardware } = await bootScreenUi.runLilo({
+    onUserGesture: () => requestFullscreen()
   });
 
-  if (terminalOut) terminalOut.innerHTML = ''; // Clear initial prompt
+  const safeMode = mode === 'safe';
+  _safeMode = safeMode;
+
+  // --- STAGE 3: KERNEL 2.2 & CLASSIC SYSVINIT CONSOLE ---
   const t0 = performance.now();
+  await bootScreenUi.startSysVinit({ safeMode });
 
-  // --- STEP 2: RANDOM ASS DIAGNOSTIC SPAM (IMPRESSIVE TEXT FLOOD) ---
-  const diagnosticSpam = [
-    "[    ] Parsing ACPI tables at 0x000ffef0...",
-    "[<span style=\"color:#10b981\">  OK  </span>] CPU0: APIC 0 reg active, thermal vector loaded.",
-    "[    ] Initializing cgroup subsys cpuset / cpu / memory / net_cls",
-    "[<span style=\"color:#10b981\">  OK  </span>] Switched to clocksource tsc",
-    "[    ] PCI: Using configuration type 1 for access mapping",
-    "[<span style=\"color:#10b981\">  OK  </span>] Netfilter tables v0..47 framework initialized.",
-    "[    ] Mounting securityfs on /sys/kernel/security...",
-    "[<span style=\"color:#10b981\">  OK  </span>] Sequencer device initialized [MIDI core v5.3]",
-    "[    ] Loading Secure Enclave cryptographic modules..."
-  ];
-
-  for (const diag of diagnosticSpam) {
-    printBootLine(diag);
-    await new Promise(r => setTimeout(r, 35)); // Fast scrolling effect
-  }
-
-  printBootLine('\n[    ] Starting Core Subsystems...', '#8b5cf6');
-
-  /* ---- 0. Global error boundary ---- */
+  /* ---- Unit 1: Global error boundary ---- */
   _installErrorBoundary();
-  printBootLine('[<span style=\"color:#10b981\">  OK  </span>] Installed Global Error Boundary.');
+  bootScreenUi.logSysVinit('OK', 'Starting system logger (syslogd / klogd):');
+  await bootScreenUi.paceUnit(60);
 
-  /* ---- 1. Initialize Store defaults ---- */
+  /* ---- Unit 2: Initialize Store defaults ---- */
   _initStoreDefaults();
-  printBootLine('[<span style=\"color:#10b981\">  OK  </span>] Initialized Store State.');
+  store.setState('system.safeMode', safeMode);
+  store.setState('system.hardware', hardware);
+  bootScreenUi.logSysVinit('OK', 'Initializing kernel IPC & reactive store:');
+  await bootScreenUi.paceUnit(60);
 
-  /* ---- 2. Initialize Virtual Filesystem ---- */
+  /* ---- Unit 3: Initialize Virtual Filesystem ---- */
   try {
     await virtualFS.init();
-    printBootLine('[<span style=\"color:#10b981\">  OK  </span>] Mounted Virtual Filesystem (VFS).');
+    bootScreenUi.logSysVinit('OK', 'Checking root filesystem & mounting /dev/hda1 (VaultFS):');
   } catch (err) {
-    printBootLine('[<span style=\"color:#ef4444\">FAILED</span>] VirtualFS init error: ' + err.message, '#ef4444');
+    bootScreenUi.logSysVinit('FAILED', `VaultFS mount error (/dev/hda1): ${err.message}`);
   }
+  await bootScreenUi.paceUnit(65);
 
-  /* ---- 3. Initialize Settings ---- */
+  /* ---- Unit 4: Initialize Settings ---- */
   try {
     await settingsManager.init();
-    _installAutoFullscreenOnClick();
-    printBootLine('[<span style=\"color:#10b981\">  OK  </span>] Loaded Settings & Theme Preferences.');
+    if (safeMode) {
+      _applySafeModeRuntime();
+      bootScreenUi.logSysVinit('OK', 'Loading /etc/rc.conf (VGA Safe Mode fallback active):');
+    } else {
+      _installAutoFullscreenOnClick();
+      bootScreenUi.logSysVinit('OK', 'Loading /etc/rc.conf & X11 theme preferences:');
+    }
   } catch (err) {
-    printBootLine('[<span style=\"color:#ef4444\">FAILED</span>] SettingsManager init error: ' + err.message, '#ef4444');
+    bootScreenUi.logSysVinit('FAILED', `SettingsManager init error: ${err.message}`);
   }
+  await bootScreenUi.paceUnit(60);
 
-  /* ---- 4. Initialize Notifications & QuickSettings ---- */
+  /* ---- Unit 5: Initialize Notifications & QuickSettings ---- */
   notificationManager.init();
   QuickSettings.init();
-  printBootLine('[<span style=\"color:#10b981\">  OK  </span>] Initialized Notification & QuickSettings Daemons.');
+  bootScreenUi.logSysVinit('OK', 'Starting inetd, portmap & local notification daemon:');
+  await bootScreenUi.paceUnit(60);
 
-  /* ---- 5. Initialize Firebase bridge ---- */
+  /* ---- Unit 6: Initialize Firebase bridge & Social/Activity services ---- */
   firebaseSync.init();
-  printBootLine('[<span style=\"color:#10b981">  OK  </span>] Established Firebase Sync Bridge.');
+  socialService.init();
+  activityTracker.init();
+  bootScreenUi.logSysVinit(
+    'OK',
+    hardware?.online === false
+      ? 'Configuring local loopback lo0 (offline mode):'
+      : 'Dialing isp0 via pppd (56,600 bps V.90)... CONNECT 56600:'
+  );
+  await bootScreenUi.paceUnit(75);
 
-  /* ---- 6. Register all built-in apps ---- */
+  /* ---- Unit 7: Register all built-in apps ---- */
   _registerCoreApps();
-  printBootLine('[<span style=\"color:#10b981">  OK  </span>] Registered core WebOS applications.');
+  bootScreenUi.logSysVinit('OK', 'Registering X11 application packages (/usr/local/vault):');
+  await bootScreenUi.paceUnit(60);
 
-  /* ---- 7. Mount Shell UI components ---- */
+  /* ---- Unit 8: Mount Shell UI components ---- */
   _mountShell();
-  printBootLine('[<span style=\"color:#10b981">  OK  </span>] Mounted Desktop, Dock, and Window Manager.');
+  if (safeMode) {
+    _applySafeModeRuntime();
+  }
+  bootScreenUi.logSysVinit(
+    'OK',
+    safeMode
+      ? 'Starting XFree86 3.3.6 VGA16 Fallback Display Server:'
+      : 'Starting XFree86 3.3.6 Display Server (SVGA):'
+  );
 
-  /* ---- 8. Boot complete & Neofetch Display ---- */
   const bootMs = Math.round(performance.now() - t0);
-  printBootLine(`\n[<span style=\"color:#10b981\"> SUCCESS </span>] WebOS Boot complete in ${bootMs}ms.\n`, '#10b981');
+  bootScreenUi.logKernel(`INIT: Entering runlevel ${safeMode ? '1' : '5'} — boot completed in ${bootMs}ms.`);
+  await bootScreenUi.paceUnit(180);
 
-  const user = store.getState('session.displayName') || 'Guest';
-  const windows = store.getState('windows');
-  const windowCount = windows ? (windows instanceof Map ? windows.size : Object.keys(windows).length) : 0;
-  const heap = performance?.memory ? `${Math.round(performance.memory.usedJSHeapSize / 1048576)} MB` : 'Browser Sandboxed';
+  // --- STAGE 4: BRIEF TTY1 LOGIN & XFREE86 SCREEN-SYNC FLICKER ---
+  const activeUser =
+    window.AuthCore?.currentUsername ||
+    store.getState('session.displayName') ||
+    'guest';
+  await bootScreenUi.showXFree86Handoff(activeUser, { safeMode });
 
-  // Hold the neofetch summary for 1.5 seconds, then transition to desktop
-  setTimeout(() => {
-    if (bootScreen) {
-      bootScreen.style.opacity = '0';
-      setTimeout(() => bootScreen.remove(), 400);
-    }
+  // --- REVEAL DESKTOP ---
+  bootScreenUi.finish();
 
-    notificationManager.notify({
-      title: 'The Web Vault WebOS 2.0',
-      message: 'System loaded successfully. Press Super / Vault icon for apps.',
-      type: 'success',
-      duration: 3500
-    });
+  notificationManager.notify({
+    title: safeMode ? 'VaultOS Safe Mode Active' : 'VaultOS 2.5',
+    message: safeMode
+      ? 'Running with reduced motion and fallback graphics. Reload to return to normal mode.'
+      : 'System loaded successfully. Press Super or the Vault icon to launch apps.',
+    type: safeMode ? 'info' : 'success',
+    duration: 3600
+  });
 
-    store.emit('kernel:ready', { bootMs });
-    _shellBootComplete = true;
+  store.emit('kernel:ready', { bootMs, safeMode });
+  _shellBootComplete = true;
 
-    // Show What's New once per release. Do not mark it seen until its UI
-    // has actually mounted; launch() returning an ID only means a window was created.
-    const whatsNewKey = 'vaultos_whats_new_seen_2_3';
-    try {
-      if (localStorage.getItem(whatsNewKey) !== 'true') {
-        const openWhatsNew = (attempt = 0) => {
-          if (localStorage.getItem(whatsNewKey) === 'true') return;
+  if (safeMode) {
+    return;
+  }
 
-          try {
-            const instanceId = appRegistry.launch('about');
-            if (instanceId) {
-              // AppRegistry mounts on a microtask after WindowManager creates the host.
-              // Wait for the actual changelog UI before saving the dismissal state.
-              window.setTimeout(() => {
-                const content = document.querySelector(
-                  '[data-window-content="' + instanceId + '"]'
-                );
-                if (content && content.querySelector('#whats-new-entry-list')) {
-                  localStorage.setItem(whatsNewKey, 'true');
-                  return;
-                }
+  // Show What's New once per release. Do not mark it seen until its UI
+  // has actually mounted; launch() returning an ID only means a window was created.
+  const whatsNewKey = 'vaultos_whats_new_seen_2_3';
+  try {
+    if (localStorage.getItem(whatsNewKey) !== 'true') {
+      const openWhatsNew = (attempt = 0) => {
+        if (localStorage.getItem(whatsNewKey) === 'true') return;
 
-                if (attempt < 8) {
-                  window.setTimeout(() => openWhatsNew(attempt + 1), 800);
-                } else {
-                  console.warn('[Kernel] Whats New window did not mount; will retry next startup.');
-                }
-              }, 350);
-              return;
-            }
-          } catch (launchError) {
-            console.warn('[Kernel] Could not open Whats New:', launchError);
+        try {
+          const instanceId = appRegistry.launch('about');
+          if (instanceId) {
+            // AppRegistry mounts on a microtask after WindowManager creates the host.
+            // Wait for the actual changelog UI before saving the dismissal state.
+            window.setTimeout(() => {
+              const content = document.querySelector(
+                '[data-window-content="' + instanceId + '"]'
+              );
+              if (content && content.querySelector('#whats-new-entry-list')) {
+                localStorage.setItem(whatsNewKey, 'true');
+                return;
+              }
+
+              if (attempt < 8) {
+                window.setTimeout(() => openWhatsNew(attempt + 1), 800);
+              } else {
+                console.warn('[Kernel] Whats New window did not mount; will retry next startup.');
+              }
+            }, 350);
+            return;
           }
+        } catch (launchError) {
+          console.warn('[Kernel] Could not open Whats New:', launchError);
+        }
 
-          if (attempt < 8) {
-            window.setTimeout(() => openWhatsNew(attempt + 1), 800);
-          }
-        };
+        if (attempt < 8) {
+          window.setTimeout(() => openWhatsNew(attempt + 1), 800);
+        }
+      };
 
-        // Let the desktop and any first-run setup UI settle before opening it.
-        window.setTimeout(() => openWhatsNew(), 2800);
-      }
-    } catch (err) {
-      console.warn('[Kernel] Could not check Whats New startup state:', err);
+      // Let the desktop and any first-run setup UI settle before opening it.
+      window.setTimeout(() => openWhatsNew(), 2800);
     }
+  } catch (err) {
+    console.warn('[Kernel] Could not check Whats New startup state:', err);
+  }
 
-    // Handle both persistent sign-in during startup and users who sign in later.
-    window.setTimeout(() => _checkFirstRunSetup(), 450);
-  }, 1500);
+  // Handle both persistent sign-in during startup and users who sign in later.
+  window.setTimeout(() => _checkFirstRunSetup(), 450);
 }
 
 boot._booted = false;
 
 window.addEventListener('authProfileReady', (event) => {
-  if (_shellBootComplete && event.detail?.user) _checkFirstRunSetup(event.detail.user);
+  if (_shellBootComplete && !_safeMode && event.detail?.user) {
+    _checkFirstRunSetup(event.detail.user);
+  }
 });
 
 async function _checkFirstRunSetup(eventUser = null) {
-  if (!_shellBootComplete || _setupCheckRunning) return;
+  if (!_shellBootComplete || _safeMode || _setupCheckRunning) return;
   const user = eventUser || window.AuthCore?.currentUser || null;
   if (!user?.uid || _setupCheckedUsers.has(user.uid)) {
     if (!user) OnboardingTour.init();
@@ -376,8 +347,8 @@ function _registerCoreApps() {
     CalculatorApp,
     SystemMonitorApp,
     AppStoreApp,
+    ProfileApp,
     AboutApp,
-    LoungeApp,
     VaultPlusAdminApp
   ];
 

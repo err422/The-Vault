@@ -4,18 +4,24 @@
  */
 import settingsManager, { ACCENTS, WALLPAPERS } from '../core/SettingsManager.js';
 import store from '../core/Store.js';
+import {
+  AVATAR_CATALOG,
+  normalizeAvatarId,
+  getAvatarSvg,
+  getAppIconSvg,
+  getUiIconSvg
+} from './IconRegistry.js';
 
 const STYLE_ID = 'vault-first-run-setup-styles';
 const APP_CHOICES = [
-  { id: 'file-explorer', label: 'File Explorer', icon: '📁' },
-  { id: 'browser', label: 'Browser', icon: '🌐' },
-  { id: 'games', label: 'Games', icon: '🎮' },
-  { id: 'terminal', label: 'Terminal', icon: '💻' },
-  { id: 'notes', label: 'Notes', icon: '📝' },
-  { id: 'settings', label: 'Settings', icon: '⚙️' },
-  { id: 'vault-hub', label: 'Vault Hub', icon: '🏠' },
-  { id: 'lounge', label: 'VaultNet', icon: '💬' },
-  { id: 'bell', label: 'Bell', icon: '🔔' }
+  { id: 'file-explorer', label: 'File Explorer' },
+  { id: 'browser', label: 'Browser' },
+  { id: 'games', label: 'Games' },
+  { id: 'terminal', label: 'Terminal' },
+  { id: 'notes', label: 'Notes' },
+  { id: 'settings', label: 'Settings' },
+  { id: 'vault-hub', label: 'Vault Hub' },
+  { id: 'profile', label: 'Profile & Friends' }
 ];
 
 class SetupWizard {
@@ -46,28 +52,29 @@ class SetupWizard {
         .vfs-input,.vfs-select{width:100%;border:1px solid #ffffff24;border-radius:11px;padding:12px 13px;background:#100c1b;color:#fff;font:inherit;outline:none}
         .vfs-input:focus,.vfs-select:focus{border-color:#a78bfa}
         .vfs-options{display:flex;flex-wrap:wrap;gap:9px}
-        .vfs-option{border:1px solid #ffffff24;border-radius:12px;background:#ffffff08;color:#eee8ff;padding:10px 13px;cursor:pointer}
+        .vfs-option{display:inline-flex;align-items:center;gap:7px;border:1px solid #ffffff24;border-radius:12px;background:#ffffff08;color:#eee8ff;padding:10px 13px;cursor:pointer}
         .vfs-option[aria-pressed=true]{border-color:#a78bfa;background:#8b5cf629;box-shadow:inset 0 0 0 1px #8b5cf655}
         .vfs-swatches{display:flex;gap:10px;flex-wrap:wrap}.vfs-swatch{width:34px;height:34px;border-radius:50%;border:3px solid transparent;cursor:pointer;box-shadow:0 0 0 1px #ffffff35}.vfs-swatch[aria-pressed=true]{outline:2px solid #fff;outline-offset:3px}
         .vfs-note{font-size:12px;color:#9991ad;margin-top:8px}
         .vfs-app-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
-        .vfs-app-choice{display:flex;align-items:center;gap:8px;min-width:0;padding:11px;border:1px solid #ffffff20;border-radius:12px;background:#ffffff08;color:#eee8ff;cursor:pointer;font-weight:600}
+        .vfs-app-choice{display:flex;align-items:center;gap:8px;min-width:0;padding:10px;border:1px solid #ffffff20;border-radius:12px;background:#ffffff08;color:#eee8ff;cursor:pointer;font-weight:600;font-size:13px}
         .vfs-app-choice:has(input:checked){border-color:#a78bfa;background:#8b5cf626}
-        .vfs-app-choice input{accent-color:#8b5cf6;width:16px;height:16px;flex-shrink:0}
-        .vfs-app-icon{font-size:20px}
+        .vfs-app-choice input{accent-color:#8b5cf6;width:15px;height:15px;flex-shrink:0}
+        .vfs-app-icon{display:inline-flex;align-items:center;justify-content:center;flex-shrink:0}
         @media(max-width:480px){.vfs-app-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
         .vfs-footer{display:flex;justify-content:space-between;gap:12px;margin-top:28px}
         .vfs-btn{border:1px solid #ffffff26;border-radius:12px;padding:11px 17px;background:#ffffff0c;color:#eee8ff;font:inherit;font-weight:700;cursor:pointer}.vfs-btn.primary{background:#8b5cf6;border-color:#a78bfa;color:white}.vfs-btn:disabled{opacity:.6;cursor:wait}
-        .vfs-avatars{display:flex;gap:8px;flex-wrap:wrap}.vfs-avatar{font-size:22px;width:44px;height:44px;border:1px solid #ffffff24;border-radius:12px;background:#ffffff08;cursor:pointer}.vfs-avatar[aria-pressed=true]{border-color:#a78bfa;background:#8b5cf633}
+        .vfs-avatars{display:flex;gap:8px;flex-wrap:wrap}.vfs-avatar{width:44px;height:44px;padding:4px;display:inline-flex;align-items:center;justify-content:center;border:1px solid #ffffff24;border-radius:12px;background:#ffffff08;cursor:pointer}.vfs-avatar[aria-pressed=true]{border-color:#a78bfa;background:#8b5cf633;box-shadow:0 0 0 1px #a78bfa}
         @media(max-width:480px){#vault-first-run-setup{padding:10px}.vfs-card{border-radius:18px}.vfs-footer .vfs-btn{padding:10px 12px}}
       `;
       document.head.appendChild(style);
     }
 
+    const initialAvatar = normalizeAvatarId(cloudPrefs.avatar || 'av_cipher');
     const accents = ACCENTS.map(a => `<button type="button" class="vfs-swatch" data-accent="${a.id}" title="${a.name}" aria-label="${a.name}" style="background:${a.primary}" aria-pressed="${(cloudPrefs.accent || settingsManager.get('accent')) === a.id}"></button>`).join('');
-    const avatars = ['🧑‍💻','🎮','🦊','🐈','🌙','⚡','🛸'].map((emoji,i)=>`<button type="button" class="vfs-avatar" data-avatar="${emoji}" aria-label="Avatar ${i+1}" aria-pressed="${(cloudPrefs.avatar || '🧑‍💻')===emoji}">${emoji}</button>`).join('');
+    const avatars = AVATAR_CATALOG.slice(0, 8).map((av) => `<button type="button" class="vfs-avatar" data-avatar="${av.id}" title="${av.name}" aria-label="${av.name}" aria-pressed="${initialAvatar === av.id}">${getAvatarSvg(av.id, { size: 34 })}</button>`).join('');
     const savedDesktopApps = Array.isArray(cloudPrefs.desktopApps) ? cloudPrefs.desktopApps : (Array.isArray(settingsManager.get('desktopApps')) ? settingsManager.get('desktopApps') : APP_CHOICES.map(a => a.id));
-    const desktopAppOptions = APP_CHOICES.map(app => `<label class="vfs-app-choice"><input type="checkbox" data-desktop-app="${app.id}" ${savedDesktopApps.includes(app.id) ? 'checked' : ''}><span class="vfs-app-icon">${app.icon}</span><span>${app.label}</span></label>`).join('');
+    const desktopAppOptions = APP_CHOICES.map(app => `<label class="vfs-app-choice"><input type="checkbox" data-desktop-app="${app.id}" ${savedDesktopApps.includes(app.id) ? 'checked' : ''}><span class="vfs-app-icon">${getAppIconSvg(app.id, { size: 24, variant: 'tile' })}</span><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${app.label}</span></label>`).join('');
 
     const wallpaperOptions = [
       {id:'vault-default',name:'Current Vault wallpaper'},
@@ -93,7 +100,7 @@ class SetupWizard {
         </div>
         <div class="vfs-step" data-step="1" hidden>
           <h2 class="vfs-title">Pick your vibe.</h2><p class="vfs-sub">Your accent and theme follow your account between computers.</p>
-          <label class="vfs-field">Appearance</label><div class="vfs-options"><button class="vfs-option" data-theme="dark" aria-pressed="${(cloudPrefs.theme || settingsManager.get('theme') || 'dark') === 'dark'}">🌙 Dark</button><button class="vfs-option" data-theme="light" aria-pressed="${(cloudPrefs.theme || settingsManager.get('theme') || 'dark') === 'light'}">☀️ Light</button></div>
+          <label class="vfs-field">Appearance</label><div class="vfs-options"><button class="vfs-option" data-theme="dark" aria-pressed="${(cloudPrefs.theme || settingsManager.get('theme') || 'dark') === 'dark'}">${getUiIconSvg('moon', { size: 15 })}<span>Dark</span></button><button class="vfs-option" data-theme="light" aria-pressed="${(cloudPrefs.theme || settingsManager.get('theme') || 'dark') === 'light'}">${getUiIconSvg('sun', { size: 15 })}<span>Light</span></button></div>
           <label class="vfs-field">Accent color</label><div class="vfs-swatches">${accents}</div>
           <label class="vfs-field">Wallpaper</label><div class="vfs-options">${wallpaperOptions}</div>
           <label class="vfs-field" for="vfs-custom-wallpaper">Or use a custom wallpaper URL (optional)</label><input class="vfs-input" id="vfs-custom-wallpaper" type="url" maxlength="1500" placeholder="https://example.com/wallpaper.jpg" value="${String(cloudPrefs.customWallpaperUrl || '').replace(/[&<>"']/g,'')}">
@@ -105,7 +112,7 @@ class SetupWizard {
           <p class="vfs-note">Choose which apps appear on your desktop. You can still open any app from the launcher.</p>
           <div class="vfs-app-grid">${desktopAppOptions}</div>
           <label class="vfs-field">Launch behavior</label>
-          <div class="vfs-options"><button type="button" class="vfs-option" data-fullscreen="false" aria-pressed="${settingsManager.get('autoFullscreenOnClick') === false}">🪟 Normal window</button><button type="button" class="vfs-option" data-fullscreen="true" aria-pressed="${settingsManager.get('autoFullscreenOnClick') !== false}">⛶ Auto-fullscreen on click</button></div>
+          <div class="vfs-options"><button type="button" class="vfs-option" data-fullscreen="false" aria-pressed="${settingsManager.get('autoFullscreenOnClick') === false}">${getUiIconSvg('layout', { size: 15 })}<span>Normal window</span></button><button type="button" class="vfs-option" data-fullscreen="true" aria-pressed="${settingsManager.get('autoFullscreenOnClick') !== false}">${getUiIconSvg('maximize', { size: 15 })}<span>Auto-fullscreen on click</span></button></div>
           <p class="vfs-note">Fullscreen is saved on this device only, since different computers may have different needs.</p>
           <div style="margin-top:24px;padding:15px;border-radius:14px;background:#ffffff08;border:1px solid #ffffff12"><strong>You're all set.</strong><div class="vfs-note">Your account preferences sync through Firebase, so they'll follow you to another computer.</div></div>
         </div>
@@ -118,7 +125,7 @@ class SetupWizard {
     let accent = cloudPrefs.accent || settingsManager.get('accent') || 'violet';
     let theme = cloudPrefs.theme || settingsManager.get('theme') || 'dark';
     let wallpaper = cloudPrefs.wallpaper || settingsManager.get('wallpaper') || 'vault-default';
-    let avatar = cloudPrefs.avatar || '🧑‍💻';
+    let avatar = initialAvatar;
     let fullscreen = settingsManager.get('autoFullscreenOnClick') !== false;
     const steps = [...overlay.querySelectorAll('.vfs-step')];
     const progress = [...overlay.querySelectorAll('.vfs-progress span')];

@@ -18,7 +18,7 @@ import { getChaosChance, setChaosChance, triggerChaos } from '../core/VaultChaos
 export const AppManifest = {
   id: 'terminal',
   name: 'Vault Terminal',
-  icon: '💻',
+  icon: 'terminal',
   category: 'System',
   version: '2.0.0',
   singleton: false,
@@ -66,7 +66,17 @@ export const AppManifest = {
       promptEl.textContent = `${user.toLowerCase()}@vault:${cwd}$`;
     };
 
-    const println = (html, color = '#f5f3ff') => {
+    const println = (text, color = '#f5f3ff') => {
+      const line = document.createElement('div');
+      line.style.color = color;
+      line.style.wordBreak = 'break-word';
+      line.style.whiteSpace = 'pre-wrap';
+      line.textContent = String(text ?? '');
+      output.appendChild(line);
+      root.scrollTop = root.scrollHeight;
+    };
+
+    const printSafeHtml = (html, color = '#f5f3ff') => {
       const line = document.createElement('div');
       line.style.color = color;
       line.style.wordBreak = 'break-word';
@@ -95,8 +105,18 @@ export const AppManifest = {
       history.push(trimmed);
       histIdx = history.length;
 
-      // Echo command
-      println(`<span style="color:#10b981;">${promptEl.textContent}</span> <span style="color:#fff;">${escapeHtml(trimmed)}</span>`);
+      // Echo command safely
+      const echoLine = document.createElement('div');
+      echoLine.style.wordBreak = 'break-word';
+      const promptSpan = document.createElement('span');
+      promptSpan.style.color = '#10b981';
+      promptSpan.textContent = promptEl.textContent;
+      const cmdSpan = document.createElement('span');
+      cmdSpan.style.color = '#fff';
+      cmdSpan.textContent = ' ' + trimmed;
+      echoLine.append(promptSpan, cmdSpan);
+      output.appendChild(echoLine);
+      root.scrollTop = root.scrollHeight;
 
       const [cmd, ...args] = trimmed.split(/\s+/);
 
@@ -124,7 +144,7 @@ export const AppManifest = {
         }
 
         case 'help':
-          println(`
+          printSafeHtml(`
             <div style="display:grid; grid-template-columns:120px 1fr; gap:6px; margin:4px 0;">
               <span style="color:#a855f7;">help</span><span>Show this command reference</span>
               <span style="color:#a855f7;">ls [path]</span><span>List files and directories</span>
@@ -137,7 +157,7 @@ export const AppManifest = {
               <span style="color:#a855f7;">echo &lt;text&gt;</span><span>Print text to terminal</span>
               <span style="color:#a855f7;">open &lt;appId&gt;</span><span>Launch an application</span>
               <span style="color:#a855f7;">whoami</span><span>Display active user status</span>
-              <span style="color:#a855f7;">neofetch</span><span>Display system specs & ASCII logo</span>
+              <span style="color:#a855f7;">neofetch</span><span>Display system specs &amp; ASCII logo</span>
               <span style="color:#a855f7;">clear</span><span>Clear the terminal screen</span>
               <span style="color:#a855f7;">chaos chance &lt;0-100&gt;</span><span>Set this computer's Easter egg trigger chance</span>
               <span style="color:#a855f7;">chaos status</span><span>Show the current local trigger chance</span>
@@ -147,7 +167,7 @@ export const AppManifest = {
           break;
 
         case 'clear':
-          output.innerHTML = '';
+          output.replaceChildren();
           break;
 
         case 'pwd':
@@ -187,12 +207,26 @@ export const AppManifest = {
             if (entries.length === 0) {
               println('(empty directory)', '#7c6f9f');
             } else {
-              const formatted = entries.map(e => {
-                if (e.type === 'dir') return `<span style="color:#8b5cf6; font-weight:bold;">${escapeHtml(e.name)}/</span>`;
-                if (e.name.endsWith('.lnk')) return `<span style="color:#06b6d4;">${escapeHtml(e.name)}</span>`;
-                return `<span style="color:#f5f3ff;">${escapeHtml(e.name)}</span>`;
-              }).join('   ');
-              println(formatted);
+              const row = document.createElement('div');
+              row.style.wordBreak = 'break-word';
+              entries.forEach((entry, idx) => {
+                if (idx > 0) row.appendChild(document.createTextNode('   '));
+                const span = document.createElement('span');
+                if (entry.type === 'dir') {
+                  span.style.color = '#8b5cf6';
+                  span.style.fontWeight = 'bold';
+                  span.textContent = `${entry.name}/`;
+                } else if (entry.name.endsWith('.lnk')) {
+                  span.style.color = '#06b6d4';
+                  span.textContent = entry.name;
+                } else {
+                  span.style.color = '#f5f3ff';
+                  span.textContent = entry.name;
+                }
+                row.appendChild(span);
+              });
+              output.appendChild(row);
+              root.scrollTop = root.scrollHeight;
             }
           } catch (err) {
             println(`ls: ${err.message}`, '#ef4444');
@@ -208,7 +242,7 @@ export const AppManifest = {
           const target = resolvePath(args[0]);
           try {
             const content = await virtualFS.readFile(target);
-            println(escapeHtml(content).replace(/\n/g, '<br>'));
+            println(content);
           } catch (err) {
             println(`cat: ${err.message}`, '#ef4444');
           }
@@ -262,7 +296,7 @@ export const AppManifest = {
 
         case 'echo': {
           const text = args.join(' ');
-          println(escapeHtml(text));
+          println(text);
           break;
         }
 
@@ -313,16 +347,16 @@ export const AppManifest = {
           const windowCount = windows ? (windows instanceof Map ? windows.size : Object.keys(windows).length) : 0;
           const heap = performance?.memory ? `${Math.round(performance.memory.usedJSHeapSize / 1048576)} MB` : 'Browser Sandboxed';
 
-          println(`
+          printSafeHtml(`
             <pre style="margin:0; font-family:inherit; color:#c4b5fd;">
-   <span style="color:#8b5cf6;">  ██████╗ ███████╗   </span>  <strong style="color:#fff;">${user}@thewebvault.org</strong>
+   <span style="color:#8b5cf6;">  ██████╗ ███████╗   </span>  <strong style="color:#fff;">${escapeHtml(user)}@thewebvault.org</strong>
    <span style="color:#8b5cf6;"> ██╔═══██╗██╔════╝   </span>  ---------------------------
    <span style="color:#a855f7;"> ██║   ██║███████╗   </span>  <span style="color:#8b5cf6;">OS:</span> The Web Vault WebOS 2.0
    <span style="color:#a855f7;"> ██║   ██║╚════██║   </span>  <span style="color:#8b5cf6;">Kernel:</span> VirtualFS / ES6 Reactive
    <span style="color:#c084fc;"> ╚██████╔╝███████║   </span>  <span style="color:#8b5cf6;">Shell:</span> Vault Glass (Purple &amp; Black)
    <span style="color:#c084fc;">  ╚═════╝ ╚══════╝   </span>  <span style="color:#8b5cf6;">Uptime:</span> ${Math.round(performance.now() / 1000)}s
                          <span style="color:#8b5cf6;">Active Windows:</span> ${windowCount}
-                         <span style="color:#8b5cf6;">JS Heap:</span> ${heap}
+                         <span style="color:#8b5cf6;">JS Heap:</span> ${escapeHtml(heap)}
                          <span style="color:#8b5cf6;">Resolution:</span> ${window.innerWidth}x${window.innerHeight}
             </pre>
           `);
@@ -330,7 +364,7 @@ export const AppManifest = {
         }
 
         default:
-          println(`zsh: command not found: ${escapeHtml(cmd)}. Type <span style="color:#a855f7;">help</span> for available commands.`, '#ef4444');
+          printSafeHtml(`zsh: command not found: ${escapeHtml(cmd)}. Type <span style="color:#a855f7;">help</span> for available commands.`, '#ef4444');
       }
     };
 

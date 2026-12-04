@@ -5,6 +5,8 @@ import Store from '../core/Store.js';
 import WindowManager from '../core/WindowManager.js';
 import AppRegistry from '../core/AppRegistry.js';
 import { showContextMenu } from './ContextMenu.js';
+import { mountNowPlayingTrigger } from './NowPlayingPopover.js';
+import { createAppIconEl, createUiIconEl } from './IconRegistry.js';
 
 let _bar = null;
 let _menuArea = null;
@@ -12,6 +14,7 @@ let _clockEl = null;
 let _userEl = null;
 let _clockInterval = null;
 let _unsubs = [];
+let _nowPlayingCleanup = null;
 
 // ── Styles ─────────────────────────────────────────────────────────
 function _injectStyles() {
@@ -88,12 +91,18 @@ function _injectStyles() {
       white-space: nowrap;
     }
     .vault-topbar__bell {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 24px;
+      height: 24px;
+      border-radius: 5px;
       cursor: pointer;
-      font-size: 14px;
-      opacity: 0.7;
-      transition: opacity 0.15s;
+      color: #d4cce8;
+      opacity: 0.78;
+      transition: opacity 0.15s, background 0.15s;
     }
-    .vault-topbar__bell:hover { opacity: 1; }
+    .vault-topbar__bell:hover { opacity: 1; background: rgba(255, 255, 255, 0.08); }
   `;
   document.head.appendChild(s);
 }
@@ -158,7 +167,8 @@ export function init() {
 
   const logo = document.createElement('div');
   logo.className = 'vault-topbar__logo';
-  logo.textContent = '🔮';
+  logo.appendChild(createAppIconEl('vault-logo', { size: 20, variant: 'glyph' }));
+  logo.style.color = '#d8b4fe';
   logo.title = 'The Web Vault';
   logo.addEventListener('click', () => {
     Store.emit('launcher:toggle');
@@ -171,18 +181,18 @@ export function init() {
 
   const bell = document.createElement('span');
   bell.className = 'vault-topbar__bell';
-  bell.textContent = '🔔';
+  bell.appendChild(createUiIconEl('bell', { size: 15 }));
   bell.title = 'Notifications';
-  bell.style.cursor = 'pointer';
+  bell.setAttribute('aria-label', 'Notifications');
   bell.addEventListener('click', () => {
     Store.emit('notifications:toggle');
   });
 
   const controlCenter = document.createElement('span');
   controlCenter.className = 'vault-topbar__bell vault-topbar__control-center-trigger';
-  controlCenter.textContent = '🎛️';
+  controlCenter.appendChild(createUiIconEl('sliders', { size: 15 }));
   controlCenter.title = 'Control Center';
-  controlCenter.style.cursor = 'pointer';
+  controlCenter.setAttribute('aria-label', 'Control Center');
   controlCenter.addEventListener('click', () => {
     Store.emit('quicksettings:toggle');
   });
@@ -190,9 +200,15 @@ export function init() {
   _userEl = document.createElement('span');
   _userEl.className = 'vault-topbar__user';
   _userEl.style.cursor = 'pointer';
+  _userEl.title = 'Open Profile & Friends';
   _userEl.addEventListener('click', () => {
-    if (window.authSystem?.showModal) window.authSystem.showModal();
-    else AppRegistry.launch('settings');
+    if (window.AuthCore?.currentUser) {
+      AppRegistry.launch('profile', { tab: 'profile' });
+    } else if (window.authSystem?.showModal) {
+      window.authSystem.showModal();
+    } else {
+      AppRegistry.launch('profile', { tab: 'profile' });
+    }
   });
 
   _clockEl = document.createElement('span');
@@ -200,6 +216,7 @@ export function init() {
 
   right.appendChild(bell);
   right.appendChild(controlCenter);
+  _nowPlayingCleanup = mountNowPlayingTrigger(right);
   right.appendChild(_userEl);
   right.appendChild(_clockEl);
 
@@ -233,6 +250,10 @@ export function init() {
 
 export function destroy() {
   clearInterval(_clockInterval);
+  if (_nowPlayingCleanup) {
+    _nowPlayingCleanup();
+    _nowPlayingCleanup = null;
+  }
   for (const u of _unsubs) u();
   _unsubs = [];
   window.removeEventListener('authProfileReady', _updateUser);

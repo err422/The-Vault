@@ -14,11 +14,12 @@
 
 import store from '../core/Store.js';
 import windowManager from '../core/WindowManager.js';
+import { getAppIconSvg } from '../ui/IconRegistry.js';
 
 export const AppManifest = {
   id: 'system-monitor',
   name: 'System Monitor',
-  icon: '📊',
+  icon: 'system-monitor',
   category: 'System',
   version: '2.0.0',
   singleton: true,
@@ -134,7 +135,7 @@ export const AppManifest = {
 
         tr.innerHTML = `
           <td style="padding:8px 12px; display:flex; align-items:center; gap:8px;">
-            <span>${win.icon || '📁'}</span>
+            <span style="display:inline-flex;align-items:center;color:#c4b5fd;">${getAppIconSvg(win.appId || win.icon || 'file-explorer', { size: 15, variant: 'glyph' })}</span>
             <span style="font-weight:500;">${win.title || win.appId}</span>
           </td>
           <td style="padding:8px 12px; color:#7c6f9f; font-family:monospace;">${win.instanceId}</td>

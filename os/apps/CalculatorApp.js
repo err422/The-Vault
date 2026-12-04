@@ -14,7 +14,7 @@
 export const AppManifest = {
   id: 'calculator',
   name: 'Calculator',
-  icon: '🧮',
+  icon: 'calculator',
   category: 'Utility',
   version: '2.0.0',
   singleton: true,

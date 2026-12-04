@@ -10,8 +10,8 @@ export function showBrowserGuide() {
     ['Tabs & navigation', 'Each tab is its own page. Click a tab to switch, + opens a new tab, and × closes a tab. ← goes back, → goes forward, and ↻ reloads. New tabs inherit the current tab’s Proxy/Direct preference.'],
     ['Proxy mode (purple)', 'Proxy mode loads pages through the Vault proxy service. It can help with some sites, but it will not work everywhere and does not guarantee anonymity, privacy, or safety. The mode button should be purple and say Proxy when enabled.'],
     ['Direct mode (yellow)', 'Click the mode button to switch to Direct. Direct mode tries to load the website straight inside the browser frame without the Vault proxy. Click it again to return to Proxy. Either mode may fail on some websites.'],
-    ['Pin a website to your desktop', 'Open the website you want, then click 📌 Pin in the toolbar. The browser saves a desktop shortcut using the page title when available, or the website name as a fallback. If it is already pinned, you will see a notice instead of a duplicate.'],
-    ['When a page will not load', 'Check the address, try switching Proxy ↔ Direct, and press ↻ to reload. Some sites block embedded frames, so neither mode is guaranteed to work. Do not enter passwords or personal information on websites you do not trust.']
+    ['Pin a website to your desktop', 'Open the website you want, then click Pin in the toolbar. The browser saves a desktop shortcut using the page title when available, or the website name as a fallback. If it is already pinned, you will see a notice instead of a duplicate.'],
+    ['When a page will not load', 'Check the address, try switching Proxy / Direct, and press ↻ to reload. Some sites block embedded frames, so neither mode is guaranteed to work. Do not enter passwords or personal information on websites you do not trust.']
   ];
   const make = (tag, cls, value) => {
     const node = document.createElement(tag);

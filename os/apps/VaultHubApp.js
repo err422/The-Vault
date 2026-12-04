@@ -12,10 +12,12 @@
  * @module os/apps/VaultHubApp
  */
 
+import { getUiIconSvg, createUiIconEl, getCategoryIconKey } from '../ui/IconRegistry.js';
+
 export const AppManifest = {
   id: 'vault-hub',
   name: 'Vault Hub',
-  icon: '🏠',
+  icon: 'vault-hub',
   category: 'Entertainment',
   version: '2.0.0',
   singleton: true,
@@ -52,8 +54,8 @@ export const AppManifest = {
         fetch('Data/Websites.json').then(r => r.json()).catch(() => [])
       ]);
 
-      const games = gamesRes.map(g => ({ ...g, itemType: 'game', icon: g.icon || '🎮' }));
-      const sites = sitesRes.map(s => ({ ...s, itemType: 'website', icon: s.icon || '🌐' }));
+      const games = gamesRes.map(g => ({ ...g, itemType: 'game', iconKey: getCategoryIconKey(g.category, 'game') }));
+      const sites = sitesRes.map(s => ({ ...s, itemType: 'website', iconKey: getCategoryIconKey(s.category, 'website') }));
       items = [...games, ...sites];
     } catch (err) {
       console.warn('[VaultHubApp] Failed to load catalog JSON:', err);
@@ -73,7 +75,7 @@ export const AppManifest = {
           <!-- Search Input -->
           <div style="position:relative; flex:1; max-width:280px; min-width:180px;">
             <input type="text" id="hub-search-input" placeholder="Search games, tools, proxies..." style="width:100%; padding:8px 12px 8px 32px; border-radius:10px; border:1px solid rgba(168,85,247,0.25); background:rgba(15,11,26,0.8); color:#fff; font-size:12.5px; outline:none;">
-            <span style="position:absolute; left:10px; top:50%; transform:translateY(-50%); opacity:0.5; font-size:13px;">🔍</span>
+            <span style="position:absolute; left:10px; top:50%; transform:translateY(-50%); display:inline-flex; color:#c4b5fd; opacity:0.65;">${getUiIconSvg('search', { size: 14 })}</span>
           </div>
         </div>
 
@@ -121,7 +123,7 @@ export const AppManifest = {
       if (filtered.length === 0) {
         grid.innerHTML = `
           <div style="grid-column:1/-1; text-align:center; padding:60px 20px; color:#7c6f9f;">
-            <div style="font-size:36px; margin-bottom:8px;">🔍</div>
+            <div style="display:inline-flex;align-items:center;justify-content:center;margin-bottom:10px;color:#8b7aa8;">${getUiIconSvg('search', { size: 32 })}</div>
             <div style="font-size:15px; font-weight:600; color:#c4b5fd;">No matching titles found</div>
             <div style="font-size:12px; margin-top:4px;">Try refining your search keyword or switching categories.</div>
           </div>
@@ -151,25 +153,62 @@ export const AppManifest = {
         const ratingStars = item.rating || '★★★★☆';
         const catLabel = item.category || (item.itemType === 'game' ? 'Game' : 'Website');
 
-        card.innerHTML = `
-          <div>
-            <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:10px;">
-              <span style="font-size:32px;">${item.icon || '🎮'}</span>
-              <span style="font-size:11px; padding:3px 8px; border-radius:12px; background:rgba(139,92,246,0.2); color:#c4b5fd; text-transform:uppercase; font-weight:600;">${catLabel}</span>
-            </div>
-            <h4 style="margin:0 0 6px 0; font-size:15px; font-weight:600; color:#fff;">${item.title}</h4>
-            <p style="margin:0; font-size:12px; color:#a79bc8; line-height:1.4; display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden;">${item.description || 'No description available.'}</p>
-          </div>
-          <div style="display:flex; align-items:center; justify-content:space-between; margin-top:14px; padding-top:10px; border-top:1px solid rgba(255,255,255,0.06);">
-            <span style="color:#fbbf24; font-size:12px;">${ratingStars}</span>
-            <button class="hub-play-btn" style="padding:6px 14px; border:none; border-radius:8px; background:#8b5cf6; color:#fff; font-size:11.5px; font-weight:600; cursor:pointer;">Launch ↗</button>
-          </div>
-        `;
+        const topWrap = document.createElement('div');
+
+        const topRow = document.createElement('div');
+        topRow.style.cssText = 'display:flex; align-items:center; justify-content:space-between; margin-bottom:10px;';
+        const iconSpan = document.createElement('span');
+        iconSpan.style.cssText = 'display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;border-radius:10px;background:rgba(139,92,246,0.14);border:1px solid rgba(168,85,247,0.28);color:#ddd6fe;';
+        iconSpan.appendChild(createUiIconEl(item.iconKey || getCategoryIconKey(item.category, item.itemType), { size: 20 }));
+        const catSpan = document.createElement('span');
+        catSpan.style.cssText = 'font-size:11px; padding:3px 8px; border-radius:12px; background:rgba(139,92,246,0.2); color:#c4b5fd; text-transform:uppercase; font-weight:600;';
+        catSpan.textContent = catLabel;
+        topRow.append(iconSpan, catSpan);
+
+        const titleEl = document.createElement('h4');
+        titleEl.style.cssText = 'margin:0 0 6px 0; font-size:15px; font-weight:600; color:#fff;';
+        titleEl.textContent = item.title || 'Untitled';
+
+        const descEl = document.createElement('p');
+        descEl.style.cssText = 'margin:0; font-size:12px; color:#a79bc8; line-height:1.4; display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden;';
+        descEl.textContent = item.description || 'No description available.';
+
+        topWrap.append(topRow, titleEl, descEl);
+
+        const footer = document.createElement('div');
+        footer.style.cssText = 'display:flex; align-items:center; justify-content:space-between; margin-top:14px; padding-top:10px; border-top:1px solid rgba(255,255,255,0.06);';
+        const starsSpan = document.createElement('span');
+        starsSpan.style.cssText = 'color:#fbbf24; font-size:12px;';
+        starsSpan.textContent = ratingStars;
+
+        const playBtn = document.createElement('button');
+        playBtn.type = 'button';
+        playBtn.className = 'hub-play-btn';
+        playBtn.style.cssText = 'display:inline-flex; align-items:center; gap:5px; padding:6px 14px; border:none; border-radius:8px; background:#8b5cf6; color:#fff; font-size:11.5px; font-weight:600; cursor:pointer;';
+        const playLabel = document.createElement('span');
+        playLabel.textContent = 'Launch';
+        playBtn.append(playLabel, createUiIconEl('arrow-up-right', { size: 12 }));
+
+        footer.append(starsSpan, playBtn);
+        card.append(topWrap, footer);
 
         card.addEventListener('click', () => {
-          // Launch into WebOS BrowserApp with target url
+          const rawUrl = typeof item.url === 'string' ? item.url.trim() : '';
+          let safeUrl = '';
+          try {
+            const parsed = new URL(rawUrl, window.location.origin);
+            if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+              safeUrl = parsed.href;
+            }
+          } catch {}
+          if (!safeUrl) return;
+          // Launch into WebOS BrowserApp with validated URL
           import('../core/AppRegistry.js').then(m => {
-            (m.default || m).launch('browser', { url: item.url, title: item.title });
+            (m.default || m).launch('browser', {
+              url: safeUrl,
+              title: item.title || 'Website',
+              source: item.itemType === 'game' ? 'game' : 'site'
+            });
           });
         });
 

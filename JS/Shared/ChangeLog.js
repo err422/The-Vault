@@ -114,8 +114,6 @@ const CHANGELOG_ENTRIES = [
     .vcl-badge-NOTICE   { background: #2a2a2a; color: #fff700; border: 1px solid #fff70058; }
 
     #vault-changelog-actions { display: flex; flex-direction: column; gap: 8px; }
-    #vault-changelog-sponsored { display: block; width: 100%; box-sizing: border-box; padding: 8px 10px; text-align: center; color: #aaa; font-size: 0.78rem; text-decoration: underline; text-underline-offset: 3px; font-family: inherit; }
-    #vault-changelog-sponsored:hover { color: #fff; }
     #vault-changelog-close {
       display: block;
       width: 100%;
@@ -148,34 +146,42 @@ const CHANGELOG_ENTRIES = [
       : "vcl-badge-DEFAULT";
   };
 
-  const items = CHANGELOG_ENTRIES.map(
-    (e) => `
-    <li>
-      <span class="vcl-badge ${badgeClass(e.label)}">${e.label}</span>
-      <span>${e.text}</span>
-    </li>`
-  ).join("");
+  const modal = document.createElement("div");
+  modal.id = "vault-changelog-modal";
+  modal.setAttribute("role", "dialog");
+  modal.setAttribute("aria-modal", "true");
+  modal.setAttribute("aria-label", "What's New");
 
-  overlay.innerHTML = `
-    <div id="vault-changelog-modal" role="dialog" aria-modal="true" aria-label="What's New">
-      <h2>What's New</h2>
-      <span class="vcl-version">Version ${CHANGELOG_VERSION}</span>
-      <ul>${items}</ul>
-      <div id="vault-changelog-actions">
-        <a id="vault-changelog-sponsored" href="https://asiafilm.org/4/ef24d6c489753d45db16a7d6b10ab991" target="_blank" rel="sponsored noopener noreferrer">Sponsored link ↗</a>
-        <button id="vault-changelog-close">Got it</button>
-      </div>
-    </div>
-  `;
+  const heading = document.createElement("h2");
+  heading.textContent = "What's New";
 
+  const versionEl = document.createElement("span");
+  versionEl.className = "vcl-version";
+  versionEl.textContent = "Version " + CHANGELOG_VERSION;
+
+  const list = document.createElement("ul");
+  CHANGELOG_ENTRIES.forEach((entry) => {
+    const li = document.createElement("li");
+    const badge = document.createElement("span");
+    badge.className = "vcl-badge " + badgeClass(entry.label);
+    badge.textContent = entry.label;
+    const text = document.createElement("span");
+    text.textContent = entry.text;
+    li.append(badge, text);
+    list.appendChild(li);
+  });
+
+  const actions = document.createElement("div");
+  actions.id = "vault-changelog-actions";
+  const closeBtn = document.createElement("button");
+  closeBtn.id = "vault-changelog-close";
+  closeBtn.type = "button";
+  closeBtn.textContent = "Got it";
+  actions.appendChild(closeBtn);
+
+  modal.append(heading, versionEl, list, actions);
+  overlay.appendChild(modal);
   document.body.appendChild(overlay);
-
-  const sponsoredLink = overlay.querySelector("#vault-changelog-sponsored");
-  const syncSponsoredVisibility = () => {
-    if (sponsoredLink) sponsoredLink.style.display = window.VaultAds?.canShowAds?.() === true ? "block" : "none";
-  };
-  syncSponsoredVisibility();
-  window.addEventListener("vaultMembershipChanged", syncSponsoredVisibility);
 
   // ---- Close logic ----
   function dismiss() {

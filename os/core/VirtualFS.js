@@ -89,13 +89,13 @@ class VirtualFS {
 
     // Desktop shortcuts (.lnk files)
     const shortcuts = [
-      { path: '/Desktop/Vault Hub.lnk', target: 'vault-hub', icon: '🏠' },
-      { path: '/Desktop/Browser.lnk', target: 'browser', icon: '🌐' },
-      { path: '/Desktop/File Explorer.lnk', target: 'file-explorer', icon: '📁' },
-      { path: '/Desktop/Terminal.lnk', target: 'terminal', icon: '💻' },
-      { path: '/Desktop/Notes.lnk', target: 'notes', icon: '📝' },
-      { path: '/Desktop/Settings.lnk', target: 'settings', icon: '⚙️' },
-      { path: '/Desktop/System Monitor.lnk', target: 'system-monitor', icon: '📊' }
+      { path: '/Desktop/Vault Hub.lnk', target: 'vault-hub', icon: 'vault-hub' },
+      { path: '/Desktop/Browser.lnk', target: 'browser', icon: 'browser' },
+      { path: '/Desktop/File Explorer.lnk', target: 'file-explorer', icon: 'file-explorer' },
+      { path: '/Desktop/Terminal.lnk', target: 'terminal', icon: 'terminal' },
+      { path: '/Desktop/Notes.lnk', target: 'notes', icon: 'notes' },
+      { path: '/Desktop/Settings.lnk', target: 'settings', icon: 'settings' },
+      { path: '/Desktop/System Monitor.lnk', target: 'system-monitor', icon: 'system-monitor' }
     ];
 
     for (const sc of shortcuts) {

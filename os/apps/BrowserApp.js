@@ -11,11 +11,14 @@
 
 import { showBrowserGuide } from '../ui/BrowserGuide.js';
 import AppRegistry from '../core/AppRegistry.js';
+import { mountBellExtension } from '../ui/BellExtension.js';
+import activityTracker from '../services/ActivityTracker.js';
+import { getAppIconSvg, getUiIconSvg, createUiIconEl } from '../ui/IconRegistry.js';
 
 export const AppManifest = {
   id: 'browser',
   name: 'Vault Browser',
-  icon: '🌐',
+  icon: 'browser',
   category: 'Utility',
   version: '3.5.0',
   singleton: false,
@@ -61,17 +64,21 @@ export const AppManifest = {
     const proxyLabel = (origin) => origin === BACKUP_PROXY_ORIGIN ? 'Backup' : 'Primary';
     const SEARCH_URL = 'https://duckduckgo.com/?q=';
     const FRAME_ALLOW =
-      'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen; web-share';
+      'autoplay; clipboard-write; encrypted-media; picture-in-picture; fullscreen';
 
     const initialUrl = context?.launchOptions?.url || 'about:home';
     const initialTitle = context?.launchOptions?.title || 'Home';
+    const initialSource = context?.launchOptions?.source || null;
+    const browserInstanceId = context?.instanceId || `browser_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+    containerEl.__vaultBrowserInstanceId = browserInstanceId;
 
-    // Tabs state: { id, title, url, history, histIdx, frameEl, frameMode, useProxy, ready, queued, timer }
+    // Tabs state: { id, title, url, source, history, histIdx, frameEl, frameMode, useProxy, ready, queued, timer }
     let tabs = [
       {
         id: 1,
         title: initialTitle,
         url: initialUrl,
+        source: initialSource,
         history: [initialUrl],
         histIdx: 0,
         frameEl: null,
@@ -87,16 +94,19 @@ export const AppManifest = {
     let nextTabId = 2;
 
     const BOOKMARKS = [
-      { name: 'Vault Hub', url: 'vault:hub', icon: '🏠', desc: 'Browse all games & tools' },
-      { name: 'Games', url: 'vault:games', icon: '🎮', desc: 'Vault game collection' },
-      { name: 'Google', url: 'https://www.google.com/', icon: '🔍', desc: 'Search engine' },
-      { name: 'DuckDuckGo', url: 'https://duckduckgo.com/', icon: '🦆', desc: 'Private search' },
-      { name: 'YouTube', url: 'https://www.youtube.com/', icon: '📺', desc: 'Video platform' },
-      { name: 'Wikipedia', url: 'https://en.wikipedia.org/', icon: '📖', desc: 'Free encyclopedia' },
-      { name: 'Reddit', url: 'https://www.reddit.com/', icon: '💬', desc: 'Community discussions' },
-      { name: 'GitHub', url: 'https://github.com/', icon: '🐱', desc: 'Code repository' },
-      { name: 'Endis Proxy', url: 'https://endis.rest/', icon: '🔒', desc: 'Alternative proxy' }
+      { name: 'Vault Hub', url: 'vault:hub', icon: 'vault-hub', isApp: true, desc: 'Browse all games & tools' },
+      { name: 'Games', url: 'vault:games', icon: 'games', isApp: true, desc: 'Vault game collection' },
+      { name: 'Google', url: 'https://www.google.com/', icon: 'search', desc: 'Search engine' },
+      { name: 'DuckDuckGo', url: 'https://duckduckgo.com/', icon: 'shield', desc: 'Private search' },
+      { name: 'YouTube', url: 'https://www.youtube.com/', icon: 'video', desc: 'Video platform' },
+      { name: 'Wikipedia', url: 'https://en.wikipedia.org/', icon: 'book', desc: 'Free encyclopedia' },
+      { name: 'Reddit', url: 'https://www.reddit.com/', icon: 'message', desc: 'Community discussions' },
+      { name: 'GitHub', url: 'https://github.com/', icon: 'code', desc: 'Code repository' },
+      { name: 'Endis Proxy', url: 'https://endis.rest/', icon: 'lock', desc: 'Alternative proxy' }
     ];
+    const renderBmIcon = (bm, size) => bm.isApp
+      ? getAppIconSvg(bm.icon, { size, variant: 'glyph' })
+      : getUiIconSvg(bm.icon, { size });
 
     containerEl.innerHTML = `
       <div class="browser-app-root" style="display:flex; flex-direction:column; height:100%; background:#100b1a; color:#fff; font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; position:relative; overflow:hidden;">
@@ -114,16 +124,16 @@ export const AppManifest = {
         <!-- Navigation Bar -->
         <div class="browser-navigation-bar" style="display:flex; flex-wrap:wrap; align-items:center; gap:8px; padding:8px 12px; background:rgba(22,14,36,0.96); border-bottom:1px solid rgba(168,85,247,0.18); box-sizing:border-box; position:relative; z-index:10;">
           <div style="display:flex; gap:4px; flex:0 0 auto;">
-            <button id="browser-back-btn" title="Back" style="width:28px; height:28px; border:none; border-radius:6px; background:rgba(255,255,255,0.05); color:#c4b5fd; cursor:pointer;">←</button>
-            <button id="browser-fwd-btn" title="Forward" style="width:28px; height:28px; border:none; border-radius:6px; background:rgba(255,255,255,0.05); color:#c4b5fd; cursor:pointer;">→</button>
-            <button id="browser-reload-btn" title="Reload (Alt+R)" style="width:28px; height:28px; border:none; border-radius:6px; background:rgba(255,255,255,0.05); color:#c4b5fd; cursor:pointer;">↻</button>
-            <button id="browser-home-btn" title="Home" style="width:28px; height:28px; border:none; border-radius:6px; background:rgba(255,255,255,0.05); color:#c4b5fd; cursor:pointer;">🏠</button>
+            <button id="browser-back-btn" title="Back" style="width:28px; height:28px; border:none; border-radius:6px; background:rgba(255,255,255,0.05); color:#c4b5fd; cursor:pointer; display:inline-flex; align-items:center; justify-content:center;">←</button>
+            <button id="browser-fwd-btn" title="Forward" style="width:28px; height:28px; border:none; border-radius:6px; background:rgba(255,255,255,0.05); color:#c4b5fd; cursor:pointer; display:inline-flex; align-items:center; justify-content:center;">→</button>
+            <button id="browser-reload-btn" title="Reload (Alt+R)" style="width:28px; height:28px; border:none; border-radius:6px; background:rgba(255,255,255,0.05); color:#c4b5fd; cursor:pointer; display:inline-flex; align-items:center; justify-content:center;">↻</button>
+            <button id="browser-home-btn" title="Home" style="width:28px; height:28px; border:none; border-radius:6px; background:rgba(255,255,255,0.05); color:#c4b5fd; cursor:pointer; display:inline-flex; align-items:center; justify-content:center;">${getUiIconSvg('home', { size: 14 })}</button>
           </div>
 
           <!-- URL / Search Omnibox -->
           <div style="position:relative; flex:1 1 240px; min-width:0;">
             <input type="text" id="browser-url-input" style="box-sizing:border-box; display:block; width:100%; min-width:0; height:32px; padding:0 30px 0 32px; border-radius:16px; border:1px solid rgba(168,85,247,0.3); background:rgba(12,8,20,0.85); color:#f5f3ff; font-size:12.5px; outline:none; transition:border-color .15s, box-shadow .15s;" placeholder="Enter address or search with DuckDuckGo...">
-            <span id="browser-ssl-icon" style="position:absolute; left:10px; top:50%; transform:translateY(-50%); font-size:12px; opacity:0.75;" title="Security mode">🔒</span>
+            <span id="browser-ssl-icon" style="position:absolute; left:10px; top:50%; transform:translateY(-50%); display:inline-flex; align-items:center; justify-content:center; color:#c084fc; opacity:0.85;" title="Security mode">${getUiIconSvg('shield-check', { size: 13 })}</span>
             <button id="browser-url-clear" title="Clear address" style="display:none; position:absolute; right:8px; top:50%; transform:translateY(-50%); background:none; border:none; color:#a79bc8; cursor:pointer; font-size:14px; padding:0 4px;">×</button>
           </div>
 
@@ -138,17 +148,17 @@ export const AppManifest = {
           <button id="browser-proxy-server-btn" type="button" title="Switch between the primary and backup proxy" style="height:30px; flex:0 0 auto; padding:0 9px; border-radius:8px; border:1px solid rgba(168,85,247,.3); background:rgba(168,85,247,.1); color:#d8b4fe; font-size:11px; font-weight:650; cursor:pointer; white-space:nowrap;">⇄ Primary</button>
 
           <!-- Utilities -->
-          <button id="browser-popout-btn" title="Open current URL in an external browser tab" style="height:30px; padding:0 10px; border-radius:8px; border:1px solid rgba(168,85,247,.3); background:rgba(168,85,247,.1); color:#d8b4fe; font-size:12px; cursor:pointer; white-space:nowrap;">↗ Pop Out</button>
-          <button id="browser-pin-btn" title="Pin this website to your WebOS desktop" style="height:30px; padding:0 10px; border-radius:8px; border:1px solid rgba(168,85,247,.3); background:rgba(168,85,247,.1); color:#d8b4fe; font-size:12px; cursor:pointer; white-space:nowrap;">📌 Pin</button>
-          <button id="browser-bell-btn" type="button" title="ETHS bell schedule" aria-expanded="false" style="height:30px;padding:0 10px;border-radius:8px;border:1px solid rgba(168,85,247,.35);background:rgba(139,92,246,.16);color:#e9d5ff;font-size:12px;cursor:pointer;white-space:nowrap;">🔔 Bell</button>
-          <button id="browser-help-btn" title="Browser & Scramjet proxy guide" style="height:30px; padding:0 10px; border-radius:8px; border:1px solid rgba(168,85,247,.3); background:rgba(168,85,247,.1); color:#d8b4fe; font-size:12px; cursor:pointer; white-space:nowrap;">? Help</button>
+          <button id="browser-popout-btn" title="Open current URL in an external browser tab" style="height:30px; padding:0 10px; border-radius:8px; border:1px solid rgba(168,85,247,.3); background:rgba(168,85,247,.1); color:#d8b4fe; font-size:12px; cursor:pointer; white-space:nowrap; display:inline-flex; align-items:center; gap:5px;">${getUiIconSvg('arrow-up-right', { size: 13 })}<span>Pop Out</span></button>
+          <button id="browser-pin-btn" title="Pin this website to your WebOS desktop" style="height:30px; padding:0 10px; border-radius:8px; border:1px solid rgba(168,85,247,.3); background:rgba(168,85,247,.1); color:#d8b4fe; font-size:12px; cursor:pointer; white-space:nowrap; display:inline-flex; align-items:center; gap:5px;">${getUiIconSvg('pin', { size: 13 })}<span>Pin</span></button>
+          <button id="browser-bell-btn" type="button" title="Bell Schedule extension" aria-expanded="false" style="height:30px;padding:0 10px;border-radius:8px;border:1px solid rgba(168,85,247,.35);background:rgba(139,92,246,.16);color:#e9d5ff;font-size:12px;font-variant-numeric:tabular-nums;cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;gap:5px;">${getUiIconSvg('bell', { size: 13 })}<span>Bell</span></button>
+          <button id="browser-help-btn" title="Browser & Scramjet proxy guide" style="height:30px; padding:0 10px; border-radius:8px; border:1px solid rgba(168,85,247,.3); background:rgba(168,85,247,.1); color:#d8b4fe; font-size:12px; cursor:pointer; white-space:nowrap; display:inline-flex; align-items:center; gap:5px;">${getUiIconSvg('help', { size: 13 })}<span>Help</span></button>
         </div>
 
         <!-- Bookmarks Bar -->
         <div style="display:flex; gap:6px; padding:4px 12px; background:rgba(12,8,20,0.55); border-bottom:1px solid rgba(255,255,255,0.05); overflow-x:auto;">
           ${BOOKMARKS.map(bm => `
             <button class="browser-bm-btn" data-url="${bm.url}" style="display:flex; align-items:center; gap:5px; padding:3px 10px; border-radius:6px; border:none; background:transparent; color:#c4b5fd; font-size:11.5px; cursor:pointer; white-space:nowrap; transition:background .12s;">
-              <span>${bm.icon}</span>
+              <span style="display:inline-flex;align-items:center;">${renderBmIcon(bm, 13)}</span>
               <span>${bm.name}</span>
             </button>
           `).join('')}
@@ -159,16 +169,16 @@ export const AppManifest = {
 
         <!-- Direct Mode Fallback Banner -->
         <div id="browser-direct-banner" style="display:none; align-items:center; justify-content:space-between; gap:10px; padding:6px 14px; background:rgba(217,119,6,0.92); color:#fff; font-size:12px; z-index:14; position:relative; border-bottom:1px solid rgba(255,255,255,0.15);">
-          <span>⚡ Direct Mode: If this website appears blank or restricts embedding, <button id="direct-enable-proxy" style="margin-left:6px; padding:3px 8px; border-radius:4px; border:none; background:#fff; color:#78350f; font-weight:700; cursor:pointer;">Switch to Proxy</button> or <button id="direct-popout" style="margin-left:4px; padding:3px 8px; border-radius:4px; border:1px solid rgba(255,255,255,0.5); background:transparent; color:#fff; cursor:pointer;">Open in New Tab ↗</button></span>
+          <span style="display:inline-flex;align-items:center;flex-wrap:wrap;gap:6px;">${getUiIconSvg('bolt', { size: 14 })} Direct Mode: If this website appears blank or restricts embedding, <button id="direct-enable-proxy" style="margin-left:2px; padding:3px 8px; border-radius:4px; border:none; background:#fff; color:#78350f; font-weight:700; cursor:pointer;">Switch to Proxy</button> or <button id="direct-popout" style="padding:3px 8px; border-radius:4px; border:1px solid rgba(255,255,255,0.5); background:transparent; color:#fff; cursor:pointer;">Open in New Tab</button></span>
           <button id="direct-dismiss" style="background:none; border:none; color:#fff; font-size:16px; cursor:pointer; padding:0 4px;">×</button>
         </div>
 
         <!-- Proxy Status / Error Banner -->
         <div id="browser-proxy-banner" style="display:none; align-items:center; justify-content:space-between; gap:10px; padding:6px 14px; background:rgba(220,38,38,0.92); color:#fff; font-size:12px; z-index:14; position:relative; border-bottom:1px solid rgba(255,255,255,0.15);">
-          <span id="proxy-banner-text">⚠️ Scramjet proxy is connecting...</span>
+          <span style="display:inline-flex;align-items:center;gap:6px;">${getUiIconSvg('alert-triangle', { size: 14 })}<span id="proxy-banner-text">Scramjet proxy is connecting...</span></span>
           <div style="display:flex; gap:6px;">
             <button id="proxy-btn-direct" style="padding:3px 8px; border-radius:4px; border:none; background:#fff; color:#991b1b; font-weight:700; cursor:pointer;">Try Direct Mode</button>
-            <button id="proxy-btn-popout" style="padding:3px 8px; border-radius:4px; border:1px solid rgba(255,255,255,0.5); background:transparent; color:#fff; cursor:pointer;">Pop Out ↗</button>
+            <button id="proxy-btn-popout" style="padding:3px 8px; border-radius:4px; border:1px solid rgba(255,255,255,0.5); background:transparent; color:#fff; cursor:pointer;">Pop Out</button>
             <button id="proxy-btn-retry" style="padding:3px 8px; border-radius:4px; border:1px solid rgba(255,255,255,0.5); background:transparent; color:#fff; cursor:pointer;">Retry</button>
             <button id="proxy-btn-dismiss" style="background:none; border:none; color:#fff; font-size:16px; cursor:pointer; padding:0 4px;">×</button>
           </div>
@@ -183,7 +193,7 @@ export const AppManifest = {
                 <span style="display:inline-block; width:8px; height:8px; border-radius:50%; background:#10b981; box-shadow:0 0 10px #10b981;"></span>
                 THE WEB VAULT · SCRAMJET PROXY BROWSER
               </div>
-              <div style="font-size:44px; line-height:1; margin-bottom:12px; filter:drop-shadow(0 6px 20px rgba(139,92,246,0.3));">🌐</div>
+              <div style="margin-bottom:14px; filter:drop-shadow(0 8px 22px rgba(139,92,246,0.35));">${getAppIconSvg('browser', { size: 54, variant: 'tile' })}</div>
               <h2 style="margin:0 0 8px 0; font-size:clamp(24px, 4vw, 32px); font-weight:800; color:#fff; letter-spacing:-.03em;">Browse without limits.</h2>
               <p style="margin:0 0 22px 0; color:#c4b5fd; font-size:13px; max-width:460px; line-height:1.5;">Search the web or launch any favorite. Bypasses iframe restrictions and security headers using the dedicated Scramjet proxy.</p>
 
@@ -191,7 +201,7 @@ export const AppManifest = {
               <form id="home-search-form" style="width:100%; max-width:540px; margin-bottom:28px; display:flex; gap:8px;">
                 <div style="position:relative; flex:1;">
                   <input type="text" id="home-search-input" placeholder="Search freely with DuckDuckGo or enter URL..." style="width:100%; height:44px; padding:0 16px 0 40px; border-radius:12px; border:1px solid rgba(168,85,247,0.35); background:rgba(18,12,28,0.9); color:#fff; font-size:13.5px; outline:none; box-sizing:border-box; box-shadow:0 6px 20px rgba(0,0,0,0.35);">
-                  <span style="position:absolute; left:14px; top:50%; transform:translateY(-50%); font-size:15px; opacity:0.6;">🔍</span>
+                  <span style="position:absolute; left:14px; top:50%; transform:translateY(-50%); display:inline-flex; color:#c4b5fd; opacity:0.7;">${getUiIconSvg('search', { size: 16 })}</span>
                 </div>
                 <button type="submit" style="height:44px; padding:0 20px; border:none; border-radius:12px; background:linear-gradient(135deg, #8b5cf6, #a855f7); color:#fff; font-size:13px; font-weight:700; cursor:pointer; box-shadow:0 4px 16px rgba(139,92,246,0.35); white-space:nowrap;">Go</button>
               </form>
@@ -204,7 +214,7 @@ export const AppManifest = {
               <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(130px, 1fr)); gap:10px; width:100%;">
                 ${BOOKMARKS.map(bm => `
                   <div class="home-bm-card" data-url="${bm.url}" style="display:flex; flex-direction:column; align-items:flex-start; gap:8px; padding:14px; background:rgba(255,255,255,0.04); border:1px solid rgba(168,85,247,0.18); border-radius:12px; cursor:pointer; text-align:left; transition:transform .15s, border-color .15s, background .15s;">
-                    <span style="font-size:24px;">${bm.icon}</span>
+                    <span style="display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:9px;background:rgba(139,92,246,0.14);border:1px solid rgba(168,85,247,0.24);color:#ddd6fe;">${renderBmIcon(bm, 18)}</span>
                     <span style="font-size:12.5px; font-weight:600; color:#f5f3ff;">${bm.name}</span>
                     <span style="font-size:10.5px; color:#a79bc8; line-height:1.2;">${bm.desc}</span>
                   </div>
@@ -303,16 +313,13 @@ export const AppManifest = {
     const hostOf = (url) => {
       try { return new URL(url).hostname || url; } catch { return url; }
     };
-
-    // Share active page label with VaultNet presence
-    const publishBrowserActivity = (tab = getActiveTab()) => {
-      if (!tab) return;
-      let pageLabel = '';
-      if (!isHomeUrl(tab.url)) {        pageLabel = String(tab.title || hostOf(tab.url) || 'Website').trim().slice(0, 80);
+    const isHttpUrl = (url) => {
+      try {
+        const parsed = new URL(url);
+        return parsed.protocol === 'http:' || parsed.protocol === 'https:';
+      } catch {
+        return false;
       }
-      window.dispatchEvent(new CustomEvent('vaultnet:browser-activity', {
-        detail: { title: pageLabel || null, url: null }
-      }));
     };
 
     // ---- Loading Progress Bar ------------------------------------------------
@@ -349,6 +356,11 @@ export const AppManifest = {
         const el = document.createElement('iframe');
         el.allow = FRAME_ALLOW;
         el.allowFullscreen = true;
+        el.referrerPolicy = 'no-referrer';
+        el.setAttribute(
+          'sandbox',
+          'allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox allow-pointer-lock allow-modals allow-downloads'
+        );
         el.style.cssText =
           'position:absolute; inset:0; width:100%; height:100%; border:none; background:#07050c; display:none;';
 
@@ -386,6 +398,10 @@ export const AppManifest = {
      * Load a target URL in a tab's iframe according to its mode.
      */
     const loadInTab = (tab, url) => {
+      if (!isHttpUrl(url)) {
+        showBrowserNotice('Only http:// and https:// addresses can be opened.');
+        return;
+      }
       ensureFrameElement(tab);
       startLoading();
 
@@ -401,7 +417,7 @@ export const AppManifest = {
         // Set an 8-second readiness timeout in case proxy initialization hangs
         tab.timer = setTimeout(() => {
           if (!tab.ready && tab.useProxy && tab === getActiveTab()) {
-            proxyBannerText.textContent = '⚠️ Proxy connection is taking longer than usual. You can retry or switch to Direct mode.';
+            proxyBannerText.textContent = 'Proxy connection is taking longer than usual. You can retry or switch to Direct mode.';
             proxyBanner.style.display = 'flex';
             finishLoading();
           }
@@ -471,12 +487,11 @@ export const AppManifest = {
         renderTabs();
         if (tab.id === activeTabId) {
           renderViewport();
-          publishBrowserActivity(tab);
         }
       } else if (data.type === 'error') {
         finishLoading();
         if (tab === getActiveTab()) {
-          proxyBannerText.textContent = `⚠️ Scramjet proxy error: ${data.message || 'Failed to route request'}`;
+          proxyBannerText.textContent = `Scramjet proxy error: ${data.message || 'Failed to route request'}`;
           proxyBanner.style.display = 'flex';
         }
       }
@@ -509,7 +524,7 @@ export const AppManifest = {
         track.style.background = '#8b5cf6';
         thumb.style.left = '18px';
         modeBtn.title = 'Scramjet Proxy is ON. Avoids iframe blocking. Click to switch to Direct mode.';
-        sslIcon.textContent = '🛡️';
+        sslIcon.replaceChildren(createUiIconEl('shield-check', { size: 13, color: '#c084fc' }));
         sslIcon.title = 'Protected by Scramjet Proxy';
       } else {
         label.textContent = 'Proxy';
@@ -520,7 +535,7 @@ export const AppManifest = {
         track.style.background = 'rgba(148, 163, 184, 0.45)';
         thumb.style.left = '2px';
         modeBtn.title = 'Proxy is OFF (direct iframe mode). Click to turn Scramjet Proxy on.';
-        sslIcon.textContent = '⚡';
+        sslIcon.replaceChildren(createUiIconEl('bolt', { size: 13, color: '#fbbf24' }));
         sslIcon.title = 'Direct iframe mode';
       }
     };
@@ -541,8 +556,11 @@ export const AppManifest = {
         `;
 
         const icon = document.createElement('span');
-        icon.style.fontSize = '12px';
-        icon.textContent = isHomeUrl(tab.url) ? '🏠' : (tab.useProxy ? '🛡️' : '⚡');
+        icon.style.cssText = 'display:inline-flex;align-items:center;justify-content:center;flex:none;';
+        icon.appendChild(createUiIconEl(
+          isHomeUrl(tab.url) ? 'home' : (tab.useProxy ? 'shield-check' : 'bolt'),
+          { size: 13 }
+        ));
 
         const label = document.createElement('span');
         label.style.cssText = 'flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;';
@@ -595,6 +613,16 @@ export const AppManifest = {
           tab.frameEl.style.display = (tab === active && !home) ? 'block' : 'none';
         }
       }
+
+      if (home) {
+        activityTracker.setWindowActivity(browserInstanceId, null);
+      } else {
+        activityTracker.setWindowActivity(browserInstanceId, {
+          url: active.url,
+          title: active.title,
+          source: active.source
+        });
+      }
     };
 
     // ---- Navigation Handlers -------------------------------------------------
@@ -625,6 +653,7 @@ export const AppManifest = {
 
       const active = getActiveTab();
       active.url = url;
+      active.source = null;
       active.title = isHomeUrl(url) ? 'Home' : hostOf(url);
       active.history = active.history.slice(0, active.histIdx + 1);
       active.history.push(url);
@@ -638,14 +667,12 @@ export const AppManifest = {
 
       renderTabs();
       renderViewport();
-      publishBrowserActivity(active);
     };
 
     const switchTab = (id) => {
       activeTabId = id;
       renderTabs();
       renderViewport();
-      publishBrowserActivity(getActiveTab());
     };
 
     const closeTab = (id) => {
@@ -813,7 +840,7 @@ export const AppManifest = {
       }
 
       const id = 'shortcut-' + (typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : Date.now() + '-' + Math.random().toString(36).slice(2));
-      shortcuts.push({ id, appId: 'browser', label: title, icon: '🔗', url: parsed.href });
+      shortcuts.push({ id, appId: 'browser', label: title, icon: 'link', url: parsed.href });
 
       try {
         localStorage.setItem('vaultos_custom_shortcuts', JSON.stringify(shortcuts));
@@ -890,94 +917,9 @@ export const AppManifest = {
     }
 
 
-    // ---- Built-in Bell extension ---------------------------------------------
+    // ---- Built-in Customizable Bell Schedule extension -----------------------
     const bellBtn = containerEl.querySelector('#browser-bell-btn');
-    const bellPopup = document.createElement('section');
-    bellPopup.id = 'browser-bell-popup';
-    bellPopup.setAttribute('aria-label', 'ETHS bell schedule');
-    bellPopup.style.cssText = 'display:none;position:absolute;top:88px;right:12px;z-index:200;box-sizing:border-box;width:min(340px,calc(100% - 24px));max-height:calc(100% - 110px);overflow:auto;padding:16px;border:1px solid rgba(168,85,247,.42);border-radius:14px;background:rgba(17,11,29,.98);box-shadow:0 18px 55px #0009;color:#f5f3ff;font:12px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;backdrop-filter:blur(16px);';
-    bellPopup.innerHTML = `
-      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px">
-        <div><div style="font-size:15px;font-weight:800">🔔 ETHS Bell</div><div id="browser-bell-date" style="color:#b8a9d6;margin-top:3px"></div></div>
-        <button type="button" id="browser-bell-close" aria-label="Close bell extension" style="border:0;border-radius:7px;background:#ffffff12;color:#eee;padding:6px 9px;cursor:pointer">✕</button>
-      </div>
-      <label style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px;color:#c4b5fd">Schedule
-        <select id="browser-bell-day" style="max-width:175px;padding:6px 8px;border-radius:8px;border:1px solid #ffffff20;background:#211631;color:#fff">
-          <option value="auto">Automatic</option><option value="monday">Wildkit Monday</option><option value="orange">Orange Day</option><option value="blue">Blue Day</option><option value="none">No school</option>
-        </select>
-      </label>
-      <div style="padding:15px;border-radius:11px;background:linear-gradient(135deg,rgba(139,92,246,.23),rgba(217,70,239,.08));border:1px solid rgba(167,139,250,.18)">
-        <div id="browser-bell-status" style="font-size:12px;color:#c4b5fd;font-weight:650">Checking schedule…</div>
-        <div id="browser-bell-countdown" style="font-size:34px;line-height:1.2;font-weight:800;letter-spacing:-1px;margin:7px 0">--:--</div>
-        <div id="browser-bell-caption" style="color:#b8a9d6">until the next bell</div>
-      </div>
-      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin:13px 0 7px"><strong>Up next</strong><span id="browser-bell-type" style="color:#b8a9d6"></span></div>
-      <div id="browser-bell-next" style="padding:10px;border-radius:9px;background:#ffffff08;color:#ddd6fe">Loading…</div>
-      <div style="margin-top:10px;color:#897ba8;font-size:10px;line-height:1.45">Times use your device's local timezone. Schedule overrides are saved on this device.</div>
-    `;
-    containerEl.appendChild(bellPopup);
-    const bellSchedules = {
-      monday: { label: 'Wildkit Monday', periods: [['Early Bird','07:10','07:50'],['AM Support','08:00','08:25'],['Block 1','08:30','09:03'],['Block 2','09:08','09:41'],['Block 3','09:46','10:19'],['Block 4','10:24','10:57'],['Lunch 1 / Block 5','11:02','11:35'],['Lunch 2 / Block 5','11:40','12:13'],['Block 6','12:18','12:51'],['Block 7','12:56','13:29'],['Block 8','13:34','14:07']] },
-      orange: { label: 'Orange Day', periods: [['Early Bird','07:10','07:50'],['AM Support','08:00','08:25'],['Block 1','08:30','09:55'],['Passing Period','09:55','10:05'],['Block 3','10:05','11:30'],['Block 5 / Lunch window','11:40','13:55'],['Block 7','14:05','15:35']] },
-      blue: { label: 'Blue Day', periods: [['Early Bird','07:10','07:50'],['AM Support','08:00','08:25'],['Block 2','08:30','09:55'],['Passing Period','09:55','10:05'],['Block 4','10:05','11:30'],['Block 6 / Lunch window','11:40','13:55'],['Block 8','14:05','15:35']] }
-    };
-    let bellOverride = 'auto';
-    try {
-      const savedBellDay = localStorage.getItem('vaultos_bell_day_override_v1');
-      if (savedBellDay && ['auto','monday','orange','blue','none'].includes(savedBellDay)) bellOverride = savedBellDay;
-    } catch {}
-    const bellDaySelect = bellPopup.querySelector('#browser-bell-day');
-    bellDaySelect.value = bellOverride;
-    const bellTime = (date) => date.toLocaleTimeString([], {hour:'numeric',minute:'2-digit'});
-    const bellTimestamp = (date, time) => { const [h,m] = time.split(':').map(Number); const d = new Date(date); d.setHours(h,m,0,0); return d; };
-    const bellCountdown = (ms) => { const s = Math.max(0,Math.floor(ms/1000)); const h=Math.floor(s/3600),m=Math.floor((s%3600)/60),r=s%60; return h ? String(h).padStart(2,'0')+':'+String(m).padStart(2,'0')+':'+String(r).padStart(2,'0') : String(m).padStart(2,'0')+':'+String(r).padStart(2,'0'); };
-    const renderBellExtension = () => {
-      const now = new Date();
-      bellPopup.querySelector('#browser-bell-date').textContent = now.toLocaleDateString([], {weekday:'long',month:'short',day:'numeric'});
-      let dayKey = bellOverride;
-      if (dayKey === 'auto') { const wd=now.getDay(); dayKey=wd===1?'monday':(wd===2||wd===4)?'orange':(wd===3||wd===5)?'blue':'none'; }
-      const schedule = bellSchedules[dayKey];      bellPopup.querySelector('#browser-bell-type').textContent = schedule?.label || 'No school';
-      const status = bellPopup.querySelector('#browser-bell-status');
-      const count = bellPopup.querySelector('#browser-bell-countdown');
-      const caption = bellPopup.querySelector('#browser-bell-caption');
-      const nextBox = bellPopup.querySelector('#browser-bell-next');
-      if (!schedule) {
-        status.textContent='No school schedule'; count.textContent='—';
-        caption.textContent=bellOverride==='auto'?'Weekend · choose a day to preview':'No schedule selected';
-        nextBox.textContent='No school schedule for this day.';
-        return;
-      }
-      const periods=schedule.periods.map(([name,start,end])=>({name,startAt:bellTimestamp(now,start),endAt:bellTimestamp(now,end)}));
-      const current=periods.find(p=>now>=p.startAt&&now<p.endAt);
-      const next=periods.find(p=>p.startAt>now);
-      const previous=[...periods].reverse().find(p=>p.endAt<=now);
-      if (current) {
-        status.textContent=current.name; count.textContent=bellCountdown(current.endAt-now); caption.textContent='until this period ends';
-        nextBox.textContent=next ? next.name+' · '+bellTime(next.startAt) : 'Last scheduled period';
-      } else if (next) {
-        status.textContent=previous?'Passing period':'Before school'; count.textContent=bellCountdown(next.startAt-now); caption.textContent='until '+next.name;
-        nextBox.textContent=next.name+' · '+bellTime(next.startAt);
-      } else {
-        status.textContent='School day ended'; count.textContent='✓'; caption.textContent='You made it';
-        nextBox.textContent='No more periods today.';
-      }
-    };
-    const closeBellPopup = () => { bellPopup.style.display='none'; bellBtn.setAttribute('aria-expanded','false'); };
-    bellBtn.addEventListener('click', () => {
-      const opening = bellPopup.style.display === 'none';
-      bellPopup.style.display = opening ? 'block' : 'none';
-      bellBtn.setAttribute('aria-expanded', String(opening));
-      if (opening) renderBellExtension();
-    });
-    bellPopup.querySelector('#browser-bell-close').addEventListener('click', closeBellPopup);
-    bellDaySelect.addEventListener('change', () => {
-      bellOverride=bellDaySelect.value;
-      try { localStorage.setItem('vaultos_bell_day_override_v1',bellOverride); } catch {}
-      renderBellExtension();
-    });
-    const bellTimer = window.setInterval(renderBellExtension,1000);
-    containerEl.__vaultBellCleanup = () => { window.clearInterval(bellTimer); bellPopup.remove(); };
-    renderBellExtension();
+    containerEl.__vaultBellCleanup = mountBellExtension(containerEl, bellBtn);
 
     // ---- Vault Browser keyboard shortcuts ------------------------------------
     // Use Alt/Option rather than Command. Ignore editable controls except for
@@ -1073,7 +1015,6 @@ export const AppManifest = {
     // Initial render and boot
     renderTabs();
     renderViewport();
-    publishBrowserActivity(getActiveTab());
     if (!isHomeUrl(initialUrl)) loadInTab(getActiveTab(), initialUrl);
     renderViewport();
 
@@ -1090,6 +1031,10 @@ export const AppManifest = {
   },
 
   unmount(containerEl) {
+    if (containerEl.__vaultBrowserInstanceId) {
+      activityTracker.clearWindowActivity(containerEl.__vaultBrowserInstanceId);
+      delete containerEl.__vaultBrowserInstanceId;
+    }
     if (containerEl.__vaultBrowserKeydown) {
       document.removeEventListener('keydown', containerEl.__vaultBrowserKeydown, true);
       delete containerEl.__vaultBrowserKeydown;

@@ -10,16 +10,17 @@
  * @module os/apps/SettingsApp
  */
 
-import settingsManager, { WALLPAPERS, ACCENTS } from '../core/SettingsManager.js';
+import settingsManager, { WALLPAPERS, ACCENTS, sanitizeWallpaperUrl } from '../core/SettingsManager.js';
 import store from '../core/Store.js';
 import firebaseSync from '../services/FirebaseSync.js';
 import OnboardingTour from '../ui/OnboardingTour.js';
 import SetupWizard from '../ui/SetupWizard.js';
+import { getUiIconSvg, getAvatarSvg } from '../ui/IconRegistry.js';
 
 export const AppManifest = {
   id: 'settings',
   name: 'Settings',
-  icon: '⚙️',
+  icon: 'settings',
   category: 'System',
   version: '2.0.0',
   singleton: true,
@@ -45,22 +46,22 @@ export const AppManifest = {
           <div style="font-size:15px; font-weight:700; color:#fff; padding:4px 10px 12px 10px;">Settings</div>
 
           <div class="set-nav-btn active" data-sec="personalization" style="display:flex; align-items:center; gap:10px; padding:8px 12px; border-radius:8px; cursor:pointer; font-size:13px; font-weight:500; background:rgba(139,92,246,0.25); color:#fff;">
-            <span>🎨</span>
+            <span style="display:inline-flex;align-items:center;">${getUiIconSvg('palette', { size: 15 })}</span>
             <span>Personalization</span>
           </div>
 
           <div class="set-nav-btn" data-sec="desktop" style="display:flex; align-items:center; gap:10px; padding:8px 12px; border-radius:8px; cursor:pointer; font-size:13px; font-weight:500; color:#c4b5fd;">
-            <span>🖥️</span>
+            <span style="display:inline-flex;align-items:center;">${getUiIconSvg('monitor', { size: 15 })}</span>
             <span>Desktop & Dock</span>
           </div>
 
           <div class="set-nav-btn" data-sec="system" style="display:flex; align-items:center; gap:10px; padding:8px 12px; border-radius:8px; cursor:pointer; font-size:13px; font-weight:500; color:#c4b5fd;">
-            <span>⚡</span>
+            <span style="display:inline-flex;align-items:center;">${getUiIconSvg('bolt', { size: 15 })}</span>
             <span>System & Motion</span>
           </div>
 
           <div class="set-nav-btn" data-sec="account" style="display:flex; align-items:center; gap:10px; padding:8px 12px; border-radius:8px; cursor:pointer; font-size:13px; font-weight:500; color:#c4b5fd;">
-            <span>👤</span>
+            <span style="display:inline-flex;align-items:center;">${getUiIconSvg('user', { size: 15 })}</span>
             <span>Account & Reset</span>
           </div>
         </div>
@@ -85,14 +86,14 @@ export const AppManifest = {
             <label style="font-size:13px; font-weight:600; color:#c4b5fd; display:block; margin-bottom:8px;">Color Theme</label>
             <div style="display:flex; gap:12px;">
               <div class="theme-card ${s.theme === 'dark' ? 'active' : ''}" data-val="dark" style="flex:1; padding:16px; border-radius:12px; border:2px solid ${s.theme === 'dark' ? '#8b5cf6' : 'rgba(255,255,255,0.1)'}; background:#07050c; cursor:pointer; text-align:center;">
-                <span style="font-size:24px;">🌙</span>
-                <div style="font-size:13px; font-weight:600; margin-top:6px;">Dark Obsidian</div>
+                <div style="display:flex;justify-content:center;color:#c4b5fd;">${getUiIconSvg('moon', { size: 22 })}</div>
+                <div style="font-size:13px; font-weight:600; margin-top:8px;">Dark Obsidian</div>
                 <div style="font-size:11px; color:#7c6f9f;">Deep purple & black surfaces</div>
               </div>
 
               <div class="theme-card ${s.theme === 'light' ? 'active' : ''}" data-val="light" style="flex:1; padding:16px; border-radius:12px; border:2px solid ${s.theme === 'light' ? '#8b5cf6' : 'rgba(255,255,255,0.1)'}; background:#f5f3ff; color:#1e1b4b; cursor:pointer; text-align:center;">
-                <span style="font-size:24px;">☀️</span>
-                <div style="font-size:13px; font-weight:600; margin-top:6px;">Light Alabaster</div>
+                <div style="display:flex;justify-content:center;color:#7c3aed;">${getUiIconSvg('sun', { size: 22 })}</div>
+                <div style="font-size:13px; font-weight:600; margin-top:8px;">Light Alabaster</div>
                 <div style="font-size:11px; color:#6b7280;">Lavender alabaster with purple accents</div>
               </div>
             </div>
@@ -124,11 +125,16 @@ export const AppManifest = {
 
             <!-- Custom URL -->
             <div style="margin-top:12px; display:flex; gap:8px;">
-              <input type="text" id="custom-wp-input" placeholder="Or enter custom image URL..." value="${s.customWallpaperUrl || ''}" style="flex:1; padding:8px 12px; border-radius:8px; border:1px solid rgba(255,255,255,0.1); background:rgba(255,255,255,0.05); color:#fff; font-size:12px; outline:none;">
+              <input type="url" id="custom-wp-input" placeholder="Or enter custom https:// image URL..." style="flex:1; padding:8px 12px; border-radius:8px; border:1px solid rgba(255,255,255,0.1); background:rgba(255,255,255,0.05); color:#fff; font-size:12px; outline:none;">
               <button id="custom-wp-apply-btn" style="padding:8px 16px; border-radius:8px; border:none; background:#8b5cf6; color:#fff; font-size:12px; font-weight:600; cursor:pointer;">Apply</button>
             </div>
+            <div id="custom-wp-error" role="alert" style="margin-top:6px; font-size:11.5px; color:#f87171; min-height:16px;"></div>
           </div>
         `;
+
+        const customWpInput = contentEl.querySelector('#custom-wp-input');
+        const customWpError = contentEl.querySelector('#custom-wp-error');
+        customWpInput.value = s.customWallpaperUrl || '';
 
         // Bind theme
         contentEl.querySelectorAll('.theme-card').forEach(c => {
@@ -156,8 +162,20 @@ export const AppManifest = {
         });
 
         contentEl.querySelector('#custom-wp-apply-btn').addEventListener('click', () => {
-          const url = contentEl.querySelector('#custom-wp-input').value.trim();
-          settingsManager.set('customWallpaperUrl', url);
+          const rawUrl = customWpInput.value.trim();
+          if (!rawUrl) {
+            customWpError.textContent = '';
+            settingsManager.set('customWallpaperUrl', '');
+            renderSection();
+            return;
+          }
+          const safeUrl = sanitizeWallpaperUrl(rawUrl);
+          if (!safeUrl) {
+            customWpError.textContent = 'Please enter a valid http:// or https:// image URL without quotes or parentheses.';
+            return;
+          }
+          customWpError.textContent = '';
+          settingsManager.set('customWallpaperUrl', safeUrl);
           renderSection();
         });
       } else if (activeSection === 'desktop') {
@@ -286,10 +304,10 @@ export const AppManifest = {
 
           <div style="background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.06); border-radius:12px; padding:18px; margin-bottom:20px;">
             <div style="display:flex; align-items:center; gap:14px;">
-              <div style="width:48px; height:48px; border-radius:50%; background:#8b5cf6; display:flex; align-items:center; justify-content:center; font-size:22px;">👤</div>
+              <div style="width:48px; height:48px; border-radius:12px; overflow:hidden; display:flex; align-items:center; justify-content:center; flex-shrink:0;">${getAvatarSvg(session?.avatar || 'av_cipher', { size: 48 })}</div>
               <div>
-                <div style="font-size:15px; font-weight:600; color:#fff;">${session?.displayName || 'Guest User'}</div>
-                <div style="font-size:12px; color:#7c6f9f;">${isLoggedIn ? (session?.email || 'Logged In') : 'Local Guest Session'}</div>
+                <div id="set-account-name" style="font-size:15px; font-weight:600; color:#fff;"></div>
+                <div id="set-account-email" style="font-size:12px; color:#7c6f9f;"></div>
               </div>
             </div>
 
@@ -317,6 +335,9 @@ export const AppManifest = {
             <button id="set-reset-btn" style="padding:8px 16px; border-radius:8px; border:1px solid #ef4444; background:#ef4444; color:#fff; font-size:12px; font-weight:600; cursor:pointer;">Reset WebOS to Defaults</button>
           </div>
         `;
+
+        contentEl.querySelector('#set-account-name').textContent = session?.displayName || 'Guest User';
+        contentEl.querySelector('#set-account-email').textContent = isLoggedIn ? (session?.email || 'Logged In') : 'Local Guest Session';
 
         const signinBtn = contentEl.querySelector('#set-signin-btn');
         if (signinBtn) {

@@ -6,11 +6,12 @@
  */
 
 import appRegistry from '../core/AppRegistry.js';
+import { getAppIconSvg } from '../ui/IconRegistry.js';
 
 export const AppManifest = {
   id: 'about',
   name: "What's New",
-  icon: '✨',
+  icon: 'about',
   category: 'System',
   version: '2.1.0',
   singleton: true,
@@ -19,14 +20,12 @@ export const AppManifest = {
 
   mount(containerEl, context) {
     const entries = [
-      { label: "NEW", text: "WebOS now opens What's New after an update." },
-      { label: 'IMPROVED', text: 'Vault Browser has a cleaner tab bar and navigation controls.' },
-      { label: 'FIX', text: 'Games search now has its own results section, and games are meant to open at their URL in Vault Browser.' },
-      { label: 'NEW', text: 'You can rerun the setup wizard from Settings.' },
-      { label: 'NEW', text: 'VaultNet adds the Lounge, presence, chat, and multiplayer features.' },
-      { label: 'NEW', text: 'The school bell app is available as its own WebOS app.' },
-      { label: 'IMPROVED', text: 'Fullscreen-on-click can be toggled in Settings, including an iframe cover when fullscreen is off.' },
-      { label: "IMPROVED", text: "The What's New window now uses the native WebOS window style." }
+      { label: 'NEW', text: 'Customizable Bell Schedule browser extension: build schedules for any school, search the community directory, or import with a share code.' },
+      { label: 'NEW', text: 'Sign in with Google alongside Email & Password, plus built-in password reset.' },
+      { label: 'IMPROVED', text: 'Upgraded security across the OS: sandboxed Games catalog, stricter browser isolation, and private account records.' },
+      { label: 'IMPROVED', text: 'Vault Browser has a cleaner tab bar, navigation controls, and built-in Bell Schedule toolbar extension.' },
+      { label: 'REMOVED', text: 'Retired VaultNet Lounge, legacy custom entries, old playtime tracking, and standalone Bell desktop shortcuts.' },
+      { label: 'IMPROVED', text: 'Streamlined ads to window-close smart links only for non-Vault+ users, with Sponsored buttons removed.' }
     ];
     const badgeColors = {
       NEW: 'background:#153d2a;color:#4ade80;border-color:#4ade8060',
@@ -39,8 +38,8 @@ export const AppManifest = {
     containerEl.innerHTML = `
       <div style="height:100%;display:flex;flex-direction:column;overflow:hidden;background:linear-gradient(145deg,#100b1a,#090611);color:#e8e0f0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;">
         <header style="padding:18px 20px 14px;border-bottom:1px solid rgba(168,85,247,.18);background:radial-gradient(ellipse at top left,rgba(139,92,246,.18),transparent 70%);">
-          <div style="display:flex;align-items:center;gap:10px;">
-            <div style="font-size:23px;">✨</div>
+          <div style="display:flex;align-items:center;gap:12px;">
+            <div style="display:flex;align-items:center;justify-content:center;">${getAppIconSvg('about', { size: 36, variant: 'tile' })}</div>
             <div>
               <h2 style="margin:0;color:#fff;font-size:19px;letter-spacing:-.02em;">What's New</h2>
               <span style="display:block;margin-top:4px;font-size:11px;color:#9c8bb9;">WebOS update · October 2026</span>

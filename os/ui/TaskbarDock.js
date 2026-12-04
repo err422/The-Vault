@@ -6,8 +6,10 @@ import Store from '../core/Store.js';
 import AppRegistry from '../core/AppRegistry.js';
 import WindowManager from '../core/WindowManager.js';
 import { showContextMenu } from './ContextMenu.js';
+import { renderIconInto } from './IconRegistry.js';
 
-const PINNED_IDS = ['file-explorer', 'browser', 'games', 'terminal', 'notes', 'settings', 'vault-hub', 'bell'];
+const PINNED_IDS = ['file-explorer', 'browser', 'games', 'profile', 'terminal', 'notes', 'settings', 'vault-hub'];
+const REMOVED_APP_IDS = new Set(['bell', 'lounge']);
 
 let _dock = null;
 let _pinnedContainer = null;
@@ -120,7 +122,7 @@ function _createDockIcon(appId, isPinned) {
   el.className = 'vault-dock__icon';
   el.dataset.appId = appId;
   el.dataset.tooltip = app?.name || appId;
-  el.textContent = app?.icon || '❓';
+  renderIconInto(el, app?.icon || appId, { size: 38, variant: 'tile' });
 
   // Running indicator dot
   const dot = document.createElement('div');
@@ -159,9 +161,9 @@ function _createDockIcon(appId, isPinned) {
     e.stopPropagation();
     const items = [];
     if (!isPinned) {
-      items.push({ label: 'Pin to Dock', icon: '📌', action: () => _pinApp(appId) });
+      items.push({ label: 'Pin to Dock', icon: 'pin', action: () => pinApp(appId) });
     } else {
-      items.push({ label: 'Unpin from Dock', icon: '📌', action: () => _unpinApp(appId) });
+      items.push({ label: 'Unpin from Dock', icon: 'pin', action: () => unpinApp(appId) });
     }
 
     const wins = WindowManager.getWindowsByApp(appId);
@@ -171,7 +173,7 @@ function _createDockIcon(appId, isPinned) {
       if (minimizedWins.length) {
         items.push({
           label: 'Restore Window',
-          icon: '🗖',
+          icon: 'maximize',
           action: () => {
             for (const w of minimizedWins) {
               const winId = w.instanceId || w.id;
@@ -183,7 +185,7 @@ function _createDockIcon(appId, isPinned) {
       }
       items.push({
         label: wins.length > 1 ? `Close All (${wins.length}) Windows` : 'Close Window',
-        icon: '✕',
+        icon: 'close',
         action: () => {
           for (const w of [...wins]) {
             const winId = w.instanceId || w.id;
@@ -211,7 +213,13 @@ function _loadPinned() {
     const raw = localStorage.getItem(DOCK_STORAGE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed) && parsed.length > 0) return new Set(parsed);
+      if (Array.isArray(parsed) && parsed.length > 0) {
+        const cleaned = parsed.filter(id => typeof id === 'string' && !REMOVED_APP_IDS.has(id));
+        if (cleaned.length !== parsed.length) {
+          try { localStorage.setItem(DOCK_STORAGE_KEY, JSON.stringify(cleaned)); } catch {}
+        }
+        if (cleaned.length > 0) return new Set(cleaned);
+      }
     }
   } catch {}
   return new Set(PINNED_IDS);
@@ -250,6 +258,7 @@ function _render() {
 
   // Pinned icons
   for (const id of _pinned) {
+    if (!AppRegistry.getApp(id)) continue;
     _pinnedContainer.appendChild(_createDockIcon(id, true));
   }
 

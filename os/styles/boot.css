@@ -1,0 +1,712 @@
+/* ==========================================================================
+   VaultOS Late-90s Dial-Up Era CRT Boot Screen
+   Stages: CRT Power-On -> Award BIOS POST -> CMOS Setup -> LILO 21.4
+           -> Kernel 2.2 & SysVinit Console -> TTY1 & XFree86 Sync Flicker
+   Palette: Classic VGA Gray/White on CRT Black + Vault Purple Accents
+   ========================================================================== */
+
+#retro-boot-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 999999;
+  background: #000000;
+  color: #b8b5c0;
+  font-family: 'IBM Plex Mono', 'Cascadia Mono', 'SFMono-Regular', 'Courier New', Courier, monospace;
+  font-variant-numeric: tabular-nums;
+  font-size: 14px;
+  line-height: 1.45;
+  overflow: hidden;
+  user-select: none;
+  opacity: 1;
+  transition: opacity 220ms linear;
+}
+
+#retro-boot-screen * {
+  box-sizing: border-box;
+}
+
+/* Subtle CRT shadow-mask scanlines & phosphor vignette (never blocks clicks) */
+.vb-crt-scanlines {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  pointer-events: none;
+  background: repeating-linear-gradient(
+    to bottom,
+    rgba(255, 255, 255, 0.025) 0px,
+    rgba(255, 255, 255, 0.025) 1px,
+    rgba(0, 0, 0, 0.24) 1px,
+    rgba(0, 0, 0, 0.24) 3px
+  );
+}
+
+.vb-crt-vignette {
+  position: fixed;
+  inset: 0;
+  z-index: 21;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse 86% 84% at 50% 50%,
+    transparent 58%,
+    rgba(4, 2, 10, 0.52) 86%,
+    rgba(0, 0, 0, 0.88) 100%
+  );
+}
+
+/* Brief CRT warm-up flash on cold power-on */
+.vb-crt-poweron {
+  position: fixed;
+  inset: 0;
+  z-index: 25;
+  pointer-events: none;
+  background: #f5f0ff;
+  opacity: 0;
+  transform: scaleY(0.008) scaleX(0.2);
+}
+
+#retro-boot-screen.vb-powering-on .vb-crt-poweron {
+  animation: vb-crt-ignite 420ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* XFree86 resolution sync flicker when handing off to desktop */
+#retro-boot-screen.vb-xsync {
+  animation: vb-xfree86-sync 280ms steps(2, end) forwards;
+}
+
+#retro-boot-screen.vb-fading {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Inner 80-column CRT screen container */
+.vb-crt-screen {
+  position: relative;
+  z-index: 5;
+  width: 100%;
+  height: 100%;
+  text-shadow: 0 0 2px rgba(192, 132, 252, 0.16);
+}
+
+/* Stage switching */
+.vb-stage {
+  position: absolute;
+  inset: 0;
+  display: none;
+  flex-direction: column;
+  padding: clamp(16px, 3vw, 34px) clamp(18px, 4vw, 44px);
+}
+
+.vb-stage.vb-active {
+  display: flex;
+}
+
+/* Shared VGA text color helpers */
+.vb-white {
+  color: #f4f2f8;
+}
+
+.vb-gray {
+  color: #b8b5c0;
+}
+
+.vb-dim {
+  color: #7c778a;
+}
+
+.vb-purple {
+  color: #c084fc;
+}
+
+.vb-purple-bright {
+  color: #d8b4fe;
+}
+
+.vb-ok {
+  color: #55ff55;
+  font-weight: 700;
+}
+
+.vb-warn {
+  color: #ffdd55;
+  font-weight: 700;
+}
+
+.vb-fail {
+  color: #ff5555;
+  font-weight: 700;
+}
+
+.vb-cursor-block {
+  display: inline-block;
+  width: 9px;
+  height: 15px;
+  vertical-align: -2px;
+  background: #d8b4fe;
+  margin-left: 2px;
+  animation: vb-blink 0.8s steps(2, start) infinite;
+}
+
+/* --------------------------------------------------------------------------
+   STAGE 1: AWARD / VAULT MODULAR BIOS v4.51PG POST
+   -------------------------------------------------------------------------- */
+.vb-post-stage {
+  justify-content: space-between;
+}
+
+.vb-post-inner {
+  width: min(920px, 100%);
+  margin: 0 auto;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.vb-post-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.vb-post-bios-id {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.vb-bios-title {
+  color: #f4f2f8;
+  font-weight: 700;
+  font-size: 14.5px;
+}
+
+.vb-bios-copy {
+  color: #b8b5c0;
+  font-size: 13px;
+}
+
+.vb-bios-rev {
+  margin-top: 8px;
+  color: #c084fc;
+  font-size: 13px;
+}
+
+.vb-energy-star {
+  flex-shrink: 0;
+  width: 148px;
+  height: 76px;
+}
+
+.vb-post-body {
+  flex: 1;
+  margin-top: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 13.5px;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+
+.vb-post-body::-webkit-scrollbar {
+  display: none;
+}
+
+.vb-post-line {
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.vb-post-ram-row {
+  margin: 6px 0 10px;
+  color: #f4f2f8;
+}
+
+.vb-post-footer {
+  border-top: 1px solid #3c3450;
+  padding-top: 10px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 20px;
+  font-size: 12.5px;
+  color: #b8b5c0;
+}
+
+.vb-post-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.vb-vga-link {
+  background: transparent;
+  border: 1px solid #4c3d69;
+  color: #f4f2f8;
+  font-family: inherit;
+  font-size: 12.5px;
+  padding: 6px 12px;
+  min-height: 36px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.vb-vga-link:hover,
+.vb-vga-link:focus-visible {
+  background: #6d28d9;
+  border-color: #c084fc;
+  color: #ffffff;
+  outline: none;
+}
+
+.vb-bios-string {
+  color: #7c778a;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+/* --------------------------------------------------------------------------
+   STAGE 1B: VAULT CMOS SETUP UTILITY (Hardware Diagnostics)
+   -------------------------------------------------------------------------- */
+.vb-cmos-stage {
+  align-items: center;
+  justify-content: center;
+}
+
+.vb-cmos-box {
+  width: min(860px, 100%);
+  border: 2px solid #c084fc;
+  background: #090612;
+  display: flex;
+  flex-direction: column;
+}
+
+.vb-cmos-header {
+  background: #5b21b6;
+  color: #ffffff;
+  padding: 8px 16px;
+  font-weight: 700;
+  font-size: 13.5px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border-bottom: 2px solid #c084fc;
+}
+
+.vb-cmos-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  border-bottom: 1px solid #4c3d69;
+}
+
+.vb-cmos-row {
+  padding: 10px 16px;
+  border-bottom: 1px solid #231c35;
+  border-right: 1px solid #231c35;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.vb-cmos-row:nth-child(2n) {
+  border-right: none;
+}
+
+.vb-cmos-label {
+  font-size: 11.5px;
+  color: #a78bfa;
+}
+
+.vb-cmos-value {
+  font-size: 13px;
+  color: #f4f2f8;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.vb-cmos-footer {
+  padding: 10px 16px;
+  background: #140d26;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 12.5px;
+  color: #d8b4fe;
+}
+
+/* --------------------------------------------------------------------------
+   STAGE 2: CLASSIC LILO 21.4 TEXT-MODE BOOT LOADER
+   -------------------------------------------------------------------------- */
+.vb-lilo-stage {
+  align-items: center;
+  justify-content: center;
+}
+
+.vb-lilo-shell {
+  width: min(760px, 100%);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.vb-lilo-banner {
+  border: 2px solid #9333ea;
+  background: #07040e;
+}
+
+.vb-lilo-titlebar {
+  background: #6d28d9;
+  color: #ffffff;
+  padding: 7px 14px;
+  font-weight: 700;
+  font-size: 13.5px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border-bottom: 2px solid #a855f7;
+}
+
+.vb-lilo-menu-wrap {
+  padding: 12px 14px;
+}
+
+.vb-lilo-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.vb-lilo-item {
+  width: 100%;
+  min-height: 42px;
+  padding: 8px 12px;
+  background: transparent;
+  border: 1px solid transparent;
+  color: #c8c4d2;
+  font-family: inherit;
+  font-size: 13.5px;
+  text-align: left;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.vb-lilo-item:hover {
+  background: #1f1338;
+  color: #ffffff;
+}
+
+.vb-lilo-item.vb-selected {
+  background: #7c3aed;
+  color: #ffffff;
+  font-weight: 700;
+}
+
+.vb-lilo-item:focus-visible {
+  outline: 2px solid #e9d5ff;
+  outline-offset: 1px;
+}
+
+.vb-lilo-item-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.vb-lilo-alias {
+  color: #d8b4fe;
+  min-width: 102px;
+  flex-shrink: 0;
+}
+
+.vb-lilo-item.vb-selected .vb-lilo-alias {
+  color: #ffffff;
+}
+
+.vb-lilo-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.vb-lilo-tag {
+  font-size: 12px;
+  color: #8c869c;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.vb-lilo-item.vb-selected .vb-lilo-tag {
+  color: #f3e8ff;
+}
+
+.vb-lilo-desc {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid #2b2142;
+  font-size: 12.5px;
+  color: #a79fb8;
+  min-height: 34px;
+}
+
+.vb-lilo-prompt-bar {
+  padding: 10px 14px;
+  border-top: 1px solid #3b2d59;
+  background: #0c0717;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  font-size: 13px;
+}
+
+.vb-lilo-cmdline {
+  color: #f4f2f8;
+  white-space: nowrap;
+}
+
+.vb-lilo-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  font-size: 12.5px;
+  color: #9e98ad;
+}
+
+.vb-lilo-right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.vb-lilo-countdown {
+  color: #d8b4fe;
+  white-space: nowrap;
+}
+
+.vb-lilo-boot-btn {
+  min-height: 36px;
+  padding: 6px 14px;
+  background: #7c3aed;
+  border: 1px solid #c084fc;
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.vb-lilo-boot-btn:hover,
+.vb-lilo-boot-btn:focus-visible {
+  background: #9333ea;
+  outline: none;
+}
+
+/* --------------------------------------------------------------------------
+   STAGE 3: KERNEL 2.2 & CLASSIC SYSVINIT CONSOLE
+   -------------------------------------------------------------------------- */
+.vb-console-stage {
+  padding: 18px 24px 44px;
+  background: #000000;
+}
+
+.vb-console-scroll {
+  width: min(980px, 100%);
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+  font-size: 13px;
+  line-height: 1.48;
+  color: #b8b5c0;
+  scrollbar-width: none;
+}
+
+.vb-console-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+.vb-log-line {
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.vb-sysv-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.vb-sysv-text {
+  min-width: 0;
+  color: #d4d1dc;
+}
+
+.vb-sysv-status {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.vb-console-bar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 34px;
+  padding: 0 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  background: #090512;
+  border-top: 1px solid #3b2d59;
+  font-size: 12px;
+  color: #9e98ad;
+  z-index: 12;
+}
+
+.vb-skip-btn {
+  background: transparent;
+  border: 0;
+  padding: 4px 8px;
+  color: #d8b4fe;
+  font-family: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.vb-skip-btn:hover {
+  color: #ffffff;
+  text-decoration: underline;
+}
+
+/* --------------------------------------------------------------------------
+   STAGE 4: TTY1 AUTO-LOGIN & XFREE86 STARTX HANDOFF
+   -------------------------------------------------------------------------- */
+.vb-handoff-stage {
+  padding: 24px 28px;
+  background: #000000;
+  font-size: 13.5px;
+  line-height: 1.6;
+  color: #d4d1dc;
+}
+
+/* Compositor-only keyframes */
+@keyframes vb-crt-ignite {
+  0% {
+    opacity: 0.92;
+    transform: scaleY(0.006) scaleX(0.18);
+  }
+  42% {
+    opacity: 0.72;
+    transform: scaleY(0.012) scaleX(1);
+  }
+  74% {
+    opacity: 0.24;
+    transform: scaleY(1) scaleX(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scaleY(1) scaleX(1);
+  }
+}
+
+@keyframes vb-xfree86-sync {
+  0% {
+    opacity: 1;
+    transform: scaleY(1);
+  }
+  30% {
+    opacity: 0.15;
+    transform: scaleY(0.96);
+  }
+  58% {
+    opacity: 0.85;
+    transform: scaleY(1.01);
+  }
+  82% {
+    opacity: 0.08;
+    transform: scaleY(0.98);
+  }
+  100% {
+    opacity: 0;
+    transform: scaleY(1);
+  }
+}
+
+@keyframes vb-blink {
+  0%, 49% { opacity: 1; }
+  50%, 100% { opacity: 0; }
+}
+
+@media (max-width: 680px) {
+  .vb-post-top {
+    flex-direction: column-reverse;
+    gap: 10px;
+  }
+
+  .vb-energy-star {
+    width: 120px;
+    height: 62px;
+  }
+
+  .vb-cmos-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .vb-cmos-row {
+    border-right: none;
+  }
+
+  .vb-lilo-alias {
+    min-width: 82px;
+  }
+
+  .vb-console-stage {
+    padding: 14px 14px 44px;
+  }
+
+  .vb-console-bar {
+    padding: 0 14px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #retro-boot-screen,
+  #retro-boot-screen.vb-powering-on .vb-crt-poweron,
+  #retro-boot-screen.vb-xsync,
+  .vb-cursor-block {
+    animation: none !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+html.vault-safe-mode *,
+html.vault-safe-mode *::before,
+html.vault-safe-mode *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  backdrop-filter: none !important;
+}

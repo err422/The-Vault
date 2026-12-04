@@ -7,10 +7,12 @@
  * @module os/apps/VaultPlusAdminApp
  */
 
+import { getCrownSvg, getUiIconSvg } from '../ui/IconRegistry.js';
+
 export const AppManifest = {
   id: 'vault-plus-admin',
   name: 'Vault+ Admin',
-  icon: '👑',
+  icon: 'vault-plus-admin',
   category: 'System',
   version: '1.1.0',
   singleton: true,
@@ -30,7 +32,7 @@ export const AppManifest = {
       containerEl.innerHTML = `
         <div style="height:100%;display:grid;place-items:center;background:#0d0818;color:#f5f3ff;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;padding:24px;box-sizing:border-box;text-align:center;">
           <div>
-            <div style="font-size:38px;margin-bottom:12px;">🔒</div>
+            <div style="display:flex;justify-content:center;margin-bottom:14px;">${getUiIconSvg('lock', { size: 34, color: '#a78bfa' })}</div>
             <h2 style="margin:0 0 8px;color:#fff;">Admin access required</h2>
             <p style="margin:0;color:#a99bc4;font-size:13px;">Sign in with an administrator account to use this app.</p>
           </div>
@@ -43,7 +45,7 @@ export const AppManifest = {
       <div style="height:100%;display:flex;flex-direction:column;background:#0d0818;color:#f5f3ff;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;overflow:hidden;">
         <header style="padding:20px 22px 16px;background:radial-gradient(ellipse at 10% 0%,rgba(139,92,246,.28),transparent 65%),#151024;border-bottom:1px solid rgba(168,85,247,.2);">
           <div style="display:flex;align-items:center;gap:12px;">
-            <div style="width:42px;height:42px;display:grid;place-items:center;border-radius:12px;background:rgba(139,92,246,.18);font-size:23px;">👑</div>
+            <div style="width:42px;height:42px;display:grid;place-items:center;border-radius:12px;background:rgba(245,158,11,.14);border:1px solid rgba(251,191,36,.28);">${getCrownSvg({ size: 22 })}</div>
             <div style="min-width:0;">
               <div style="font-size:18px;font-weight:800;color:#fff;">Vault+ Admin</div>
               <div style="font-size:11px;color:#b9a9d5;margin-top:3px;">Manually manage ad-free memberships</div>

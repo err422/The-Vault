@@ -71,6 +71,22 @@ function timeToMinutes(timeStr) {
     return hours * 60 + minutes;
 }
 
+function _bellSvg(name, size) {
+    if (window.VaultIcons && typeof window.VaultIcons.getUiIconSvg === 'function') {
+        return window.VaultIcons.getUiIconSvg(name, { size: size || 18, color: 'currentColor' });
+    }
+    var s = size || 18;
+    var paths = {
+        bell: '<path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/>',
+        info: '<circle cx="12" cy="12" r="9"/><path d="M12 16v-4"/><circle cx="12" cy="8.5" r="0.8" fill="currentColor" stroke="none"/>',
+        'alert-triangle': '<path d="M10.3 3.8L1.8 18.2A2 2 0 0 0 3.5 21h17a2 2 0 0 0 1.7-2.8L13.7 3.8a2 2 0 0 0-3.4 0z"/><path d="M12 9v4"/><circle cx="12" cy="16.5" r="0.9" fill="currentColor" stroke="none"/>',
+        'check-circle': '<circle cx="12" cy="12" r="9"/><path d="M8.5 12.2l2.3 2.3 4.7-4.8"/>',
+        sparkles: '<path d="M12 3l1.6 4.4L18 9l-4.4 1.6L12 15l-1.6-4.4L6 9l4.4-1.6z"/>',
+        clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'
+    };
+    return '<svg xmlns="http://www.w3.org/2000/svg" width="' + s + '" height="' + s + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;">' + (paths[name] || paths.bell) + '</svg>';
+}
+
 function getCurrentPeriod() {
     const now = new Date();
     const currentMinutes = now.getHours() * 60 + now.getMinutes();
@@ -80,7 +96,7 @@ function getCurrentPeriod() {
     if (type === 'weekend') {
         return {
             type: 'weekend',
-            message: 'No school today! 🎉'
+            message: 'No school today!'
         };
     }
     
@@ -152,7 +168,7 @@ function getCurrentPeriod() {
     // After school
     return {
         type: 'after-school',
-        message: 'School day ended! 🎒',
+        message: 'School day ended!',
         scheduleType: type
     };
 }
@@ -168,10 +184,10 @@ function showNotification(title, message, type = 'info') {
     
     // Different styles based on type
     const styles = {
-        info: { bg: 'linear-gradient(135deg, #3b82f6 0%, #2563eb 100%)', icon: 'ℹ️' },
-        warning: { bg: 'linear-gradient(135deg, #f59e0b 0%, #d97706 100%)', icon: '⚠️' },
-        success: { bg: 'linear-gradient(135deg, #10b981 0%, #059669 100%)', icon: '✓' },
-        urgent: { bg: 'linear-gradient(135deg, #ef4444 0%, #dc2626 100%)', icon: '🔔' }
+        info: { bg: 'linear-gradient(135deg, #3b82f6 0%, #2563eb 100%)', icon: _bellSvg('info', 20) },
+        warning: { bg: 'linear-gradient(135deg, #f59e0b 0%, #d97706 100%)', icon: _bellSvg('alert-triangle', 20) },
+        success: { bg: 'linear-gradient(135deg, #10b981 0%, #059669 100%)', icon: _bellSvg('check-circle', 20) },
+        urgent: { bg: 'linear-gradient(135deg, #ef4444 0%, #dc2626 100%)', icon: _bellSvg('bell', 20) }
     };
     
     const style = styles[type] || styles.info;
@@ -373,7 +389,7 @@ function addBellIconToToolbar() {
     // Create bell button for toolbar
     const bellButton = document.createElement('button');
     bellButton.id = 'bell-schedule-toolbar-btn';
-    bellButton.innerHTML = '🔔';
+    bellButton.innerHTML = _bellSvg('bell', 17);
     bellButton.title = 'Bell Schedule';
     bellButton.style.cssText = `
         width: 32px;
@@ -556,7 +572,7 @@ function updateBellSchedule() {
     if (info.type === 'weekend') {
         html += `
             <div style="text-align: center; padding: 30px 0;">
-                <div style="font-size: 48px; margin-bottom: 10px;">🎉</div>
+                <div style="display: inline-flex; align-items: center; justify-content: center; margin-bottom: 12px;">${_bellSvg('sparkles', 38)}</div>
                 <div style="font-size: 18px; font-weight: 600;">
                     ${info.message}
                 </div>
@@ -628,8 +644,8 @@ function updateBellSchedule() {
                 </div>
                 ${isOverlapping && info.period.detail ? `
                     <div style="margin-top: 12px; padding: 10px; background: rgba(255,255,255,0.15); 
-                                border-radius: 8px; font-size: 14px; opacity: 0.9;">
-                        ℹ️ ${info.period.detail}
+                                border-radius: 8px; font-size: 14px; opacity: 0.9; display: inline-flex; align-items: center; gap: 6px;">
+                        ${_bellSvg('info', 15)}<span>${info.period.detail}</span>
                     </div>
                 ` : ''}
             </div>
@@ -674,7 +690,7 @@ function updateBellSchedule() {
     } else if (info.type === 'after-school') {
         html += `
             <div style="text-align: center; padding: 30px 0;">
-                <div style="font-size: 48px; margin-bottom: 10px;">🎒</div>
+                <div style="display: inline-flex; align-items: center; justify-content: center; margin-bottom: 12px;">${_bellSvg('clock', 38)}</div>
                 <div style="font-size: 18px; font-weight: 600;">
                     ${info.message}
                 </div>

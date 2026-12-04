@@ -1,5 +1,80 @@
-// AuthCore.js - Authentication State & Logic
-(function() {
+// AuthCore.js - Authentication State & Logic (Email/Password + Google Sign-In + Unique Usernames)
+(function () {
+    const USERNAME_REGEX = /^[a-zA-Z0-9_]{3,20}$/;
+
+    function formatAuthError(error) {
+        const code = error?.code || '';
+        switch (code) {
+            case 'auth/invalid-email':
+                return 'Please enter a valid email address.';
+            case 'auth/invalid-credential':
+            case 'auth/wrong-password':
+            case 'auth/user-not-found':
+                return 'Incorrect email or password. Please try again.';
+            case 'auth/email-already-in-use':
+                return 'An account with this email already exists. Try signing in instead.';
+            case 'auth/weak-password':
+                return 'Password must be at least 10 characters long.';
+            case 'auth/too-many-requests':
+                return 'Too many attempts. Please wait a minute and try again.';
+            case 'auth/popup-closed-by-user':
+                return 'Google sign-in was cancelled.';
+            case 'auth/cancelled-popup-request':
+                return 'Sign-in popup was superseded. Please try again.';
+            case 'auth/operation-not-allowed':
+                return 'Google sign-in is not enabled yet in Firebase Authentication.';
+            case 'auth/unauthorized-domain':
+                return 'This domain is not authorized for Google sign-in in Firebase Console.';
+            case 'auth/network-request-failed':
+                return 'Network error. Check your internet connection and try again.';
+            default:
+                return error?.message || 'Authentication failed. Please try again.';
+        }
+    }
+
+    function sanitizeHandleBase(raw) {
+        const cleaned = String(raw || '')
+            .trim()
+            .replace(/[^a-zA-Z0-9_]+/g, '_')
+            .replace(/^_+|_+$/g, '')
+            .slice(0, 15);
+        if (cleaned.length >= 3) return cleaned;
+        return ('user_' + cleaned).replace(/_+$/g, '').padEnd(4, '0').slice(0, 15);
+    }
+
+    async function reserveUniqueUsername(uid, preferredRaw) {
+        const base = sanitizeHandleBase(preferredRaw);
+        const candidates = [base];
+        for (let i = 0; i < 6; i++) {
+            const suffix = String(Math.floor(1000 + Math.random() * 9000));
+            candidates.push(`${base.slice(0, 15)}_${suffix}`.slice(0, 20));
+        }
+
+        for (const candidate of candidates) {
+            const lower = candidate.toLowerCase();
+            try {
+                const snap = await database.ref('usernames/' + lower).once('value');
+                if (!snap.exists() || snap.val() === uid) {
+                    await database.ref('usernames/' + lower).set(uid);
+                    return candidate;
+                }
+            } catch {
+                // Try next candidate if write rejected due to collision
+            }
+        }
+        return base;
+    }
+
+    function deriveFallbackUsername(user, existingData) {
+        const candidate =
+            existingData?.username ||
+            existingData?.displayName ||
+            user?.displayName ||
+            (user?.email ? user.email.split('@')[0] : '') ||
+            'vault_user';
+        return String(candidate).trim().slice(0, 20) || 'vault_user';
+    }
+
     window.AuthCore = {
         currentUser: null,
         currentUsername: null,
@@ -7,13 +82,27 @@
         currentMembership: null,
         currentGuest: false,
         profileReady: false,
-        
+
         init() {
+            if (typeof auth === 'undefined' || !auth) {
+                console.warn('[AuthCore] Firebase auth not initialized');
+                return;
+            }
+
+            // Complete any pending Google redirect sign-in silently.
+            if (typeof auth.getRedirectResult === 'function') {
+                auth.getRedirectResult().catch((err) => {
+                    if (err && err.code !== 'auth/no-auth-event') {
+                        console.warn('[AuthCore] Redirect sign-in error:', err);
+                    }
+                });
+            }
+
             auth.onAuthStateChanged((user) => {
                 this.currentUser = user;
                 this.currentGuest = !user && localStorage.getItem('vault_guest_session') === '1';
                 if (user) localStorage.removeItem('vault_guest_session');
-                
+
                 this.profileReady = false;
                 this.currentAdmin = false;
                 this.currentMembership = null;
@@ -22,38 +111,86 @@
                     database.ref('users/' + user.uid).once('value')
                         .then(async (snapshot) => {
                             const userData = snapshot.val() || {};
-                            this.currentUsername = userData.username || null;
-                            this.currentMembership = userData.membership && typeof userData.membership === 'object' ? userData.membership : null;
+                            let resolvedUsername = userData.username || '';
 
-                            // Missing admin flags are treated as non-admin. Backfill old
-                            // accounts on their next sign-in without overwriting true flags.
-                            if (typeof userData.admin !== 'boolean') {
+                            // Ensure every signed-in account has a reserved unique username
+                            // mapped strictly to uid (never email).
+                            if (!resolvedUsername) {
+                                const preferred = user.displayName || (user.email ? user.email.split('@')[0] : 'vault_user');
+                                resolvedUsername = await reserveUniqueUsername(user.uid, preferred);
+                            } else if (USERNAME_REGEX.test(resolvedUsername)) {
+                                // Best-effort ensure existing handle is reserved in /usernames
                                 try {
-                                    await database.ref('users/' + user.uid + '/admin').set(false);
-                                } catch (error) {
-                                    console.warn('Could not backfill default admin flag:', error);
-                                }
-                                this.currentAdmin = false;
-                            } else {
-                                this.currentAdmin = userData.admin === true;
+                                    const lower = resolvedUsername.toLowerCase();
+                                    const handleSnap = await database.ref('usernames/' + lower).once('value');
+                                    if (!handleSnap.exists()) {
+                                        await database.ref('usernames/' + lower).set(user.uid);
+                                    }
+                                } catch {}
+                            }
+
+                            this.currentUsername = resolvedUsername;
+                            this.currentMembership = userData.membership && typeof userData.membership === 'object'
+                                ? userData.membership
+                                : null;
+                            this.currentAdmin = userData.admin === true;
+
+                            // Child-level profile update (never touches admin or membership).
+                            const isGoogle = Array.isArray(user.providerData) &&
+                                user.providerData.some((p) => p && p.providerId === 'google.com');
+                            const profilePatch = {
+                                lastLogin: Date.now()
+                            };
+                            if (user.email && userData.email !== user.email) {
+                                profilePatch.email = String(user.email).slice(0, 120);
+                            }
+                            if (!userData.username) {
+                                profilePatch.username = resolvedUsername;
+                            }
+                            if (!userData.displayName) {
+                                profilePatch.displayName = user.displayName
+                                    ? String(user.displayName).trim().slice(0, 40)
+                                    : resolvedUsername;
+                            }
+                            if (!userData.authProvider) {
+                                profilePatch.authProvider = isGoogle ? 'google' : 'password';
+                            }
+                            if (!userData.createdAt) {
+                                profilePatch.createdAt = Date.now();
+                            }
+
+                            try {
+                                await database.ref('users/' + user.uid).update(profilePatch);
+                            } catch (syncError) {
+                                console.warn('[AuthCore] Profile field sync skipped:', syncError?.message || syncError);
                             }
 
                             this.profileReady = true;
                             this.updateUI();
                             window.dispatchEvent(new CustomEvent('authProfileReady', {
-                                detail: { user, username: this.currentUsername, admin: this.currentAdmin, membership: this.currentMembership }
+                                detail: {
+                                    user,
+                                    username: this.currentUsername,
+                                    admin: this.currentAdmin,
+                                    membership: this.currentMembership
+                                }
                             }));
-                            setTimeout(() => this.loadUserData(), 500);
                         })
                         .catch((error) => {
-                            console.error('Could not load account profile:', error);
-                            this.currentUsername = null;
+                            console.error('[AuthCore] Could not load account profile:', error);
+                            this.currentUsername = deriveFallbackUsername(user, null);
                             this.currentAdmin = false;
                             this.currentMembership = null;
                             this.profileReady = true;
                             this.updateUI();
                             window.dispatchEvent(new CustomEvent('authProfileReady', {
-                                detail: { user, username: null, admin: false, membership: null, error: true }
+                                detail: {
+                                    user,
+                                    username: this.currentUsername,
+                                    admin: false,
+                                    membership: null,
+                                    error: true
+                                }
                             }));
                         });
                 } else {
@@ -63,29 +200,56 @@
                     this.profileReady = true;
                     this.updateUI();
                     window.dispatchEvent(new CustomEvent('authProfileReady', {
-                        detail: { user: null, username: this.currentGuest ? 'Guest' : null, admin: false, membership: null, guest: this.currentGuest }
+                        detail: {
+                            user: null,
+                            username: this.currentGuest ? 'Guest' : null,
+                            admin: false,
+                            membership: null,
+                            guest: this.currentGuest
+                        }
                     }));
                 }
             });
         },
-        
+
         updateUI() {
             this.updateAdminNavigation();
+            const userSvg = '<svg class="nav-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8.2" r="3.6"/><path d="M5 20c.5-3.8 3.2-6 7-6s6.5 2.2 7 6"/></svg>';
+            const unlockSvg = '<svg class="nav-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 7.6-1.6"/></svg>';
             const authButtons = document.querySelectorAll('.auth-button');
-            authButtons.forEach(btn => {
+            authButtons.forEach((btn) => {
+                const labelEl = btn.querySelector('.nav-label');
                 if (this.currentUser && this.currentUsername) {
-                    btn.innerHTML = '👤';
+                    if (labelEl) {
+                        const existingIcon = btn.querySelector('svg');
+                        if (existingIcon) existingIcon.outerHTML = userSvg;
+                        labelEl.textContent = 'Account';
+                    } else {
+                        btn.innerHTML = userSvg;
+                    }
                     btn.title = '@' + this.currentUsername;
                 } else if (this.currentGuest) {
-                    btn.innerHTML = '👤';
+                    if (labelEl) {
+                        const existingIcon = btn.querySelector('svg');
+                        if (existingIcon) existingIcon.outerHTML = userSvg;
+                        labelEl.textContent = 'Guest';
+                    } else {
+                        btn.innerHTML = userSvg;
+                    }
                     btn.title = 'Guest session — click to sign in';
                 } else {
-                    btn.innerHTML = '🔓';
+                    if (labelEl) {
+                        const existingIcon = btn.querySelector('svg');
+                        if (existingIcon) existingIcon.outerHTML = unlockSvg;
+                        labelEl.textContent = 'Sign In';
+                    } else {
+                        btn.innerHTML = unlockSvg;
+                    }
                     btn.title = 'Sign In';
                 }
             });
         },
-        
+
         updateAdminNavigation() {
             const navBar = document.querySelector('.nav-bar');
             if (!navBar) return;
@@ -131,104 +295,178 @@
         },
 
         validateUsername(username) {
-            if (!username) return 'Username is required';
-            if (username.length < 3) return 'Username must be at least 3 characters';
-            if (username.length > 16) return 'Username must be 16 characters or less';
-            if (!/^[a-zA-Z0-9_-]+$/.test(username)) return 'Username can only contain letters, numbers, underscores, and hyphens';
+            const trimmed = String(username || '').trim();
+            if (!trimmed) return 'Username is required.';
+            if (trimmed.length < 3 || trimmed.length > 20) {
+                return 'Username must be between 3 and 20 characters.';
+            }
+            if (!USERNAME_REGEX.test(trimmed)) {
+                return 'Username can only contain letters, numbers, and underscores.';
+            }
             return null;
         },
-        
+
+        validateEmail(email) {
+            const trimmed = String(email || '').trim();
+            if (!trimmed || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed)) {
+                return 'Please enter a valid email address.';
+            }
+            return null;
+        },
+
         async isUsernameAvailable(username) {
-            if (typeof database === 'undefined') throw new Error('Database not initialized');
-            const snapshot = await database.ref('usernames/' + username).once('value');
-            return !snapshot.exists();
+            const err = this.validateUsername(username);
+            if (err) return false;
+            const snap = await database.ref('usernames/' + username.trim().toLowerCase()).once('value');
+            return !snap.exists() || (this.currentUser && snap.val() === this.currentUser.uid);
         },
-        
-        async signIn(usernameOrEmail, password) {
-            if (!usernameOrEmail || !password) {
-                throw new Error('Please enter username/email and password');
-            }
-            
-            const isEmail = usernameOrEmail.includes('@');
-            
-            if (isEmail) {
-                return auth.signInWithEmailAndPassword(usernameOrEmail, password);
-            } else {
-                const snapshot = await database.ref('usernames/' + usernameOrEmail).once('value');
-                if (!snapshot.exists()) throw new Error('Username not found');
-                
-                const userId = snapshot.val();
-                const emailSnapshot = await database.ref('users/' + userId + '/email').once('value');
-                const email = emailSnapshot.val();
-                
-                return auth.signInWithEmailAndPassword(email, password);
+
+        async signIn(email, password) {
+            const emailErr = this.validateEmail(email);
+            if (emailErr) throw new Error(emailErr);
+            if (!password) throw new Error('Please enter your password.');
+
+            try {
+                return await auth.signInWithEmailAndPassword(email.trim(), password);
+            } catch (error) {
+                throw new Error(formatAuthError(error));
             }
         },
-        
+
+        async signInWithGoogle() {
+            if (typeof firebase === 'undefined' || !firebase.auth?.GoogleAuthProvider) {
+                throw new Error('Google Sign-In SDK is not available.');
+            }
+            const provider = new firebase.auth.GoogleAuthProvider();
+            provider.setCustomParameters({ prompt: 'select_account' });
+
+            try {
+                return await auth.signInWithPopup(provider);
+            } catch (error) {
+                if (error?.code === 'auth/popup-blocked') {
+                    await auth.signInWithRedirect(provider);
+                    return null;
+                }
+                throw new Error(formatAuthError(error));
+            }
+        },
+
         async signUp(username, email, password) {
-            const usernameError = this.validateUsername(username);
-            if (usernameError) throw new Error(usernameError);
-            
-            if (!email || !email.includes('@') || !email.includes('.')) {
-                throw new Error('Please enter a valid email address');
+            const userErr = this.validateUsername(username);
+            if (userErr) throw new Error(userErr);
+
+            const emailErr = this.validateEmail(email);
+            if (emailErr) throw new Error(emailErr);
+
+            if (!password || password.length < 10) {
+                throw new Error('Password must be at least 10 characters long.');
             }
-            
-            if (!password || password.length < 6) {
-                throw new Error('Password must be at least 6 characters');
+
+            const cleanUsername = username.trim();
+            const lowerUsername = cleanUsername.toLowerCase();
+            const cleanEmail = email.trim();
+
+            // Check unique handle availability before creating auth account
+            const existingSnap = await database.ref('usernames/' + lowerUsername).once('value');
+            if (existingSnap.exists()) {
+                throw new Error('That username is already taken. Please choose another.');
             }
-            
-            const available = await this.isUsernameAvailable(username);
-            if (!available) throw new Error('Username "' + username + '" is already taken');
-            
-            const userCredential = await auth.createUserWithEmailAndPassword(email, password);
-            const userId = userCredential.user.uid;
-            
-            const updates = {};
-            updates['users/' + userId] = {
-                username: username,
-                email: email,
-                createdAt: Date.now(),
-                favorites: [],
-                playtime: { daily: {}, weekly: {}, total: {} },
-                admin: false
-            };
-            updates['usernames/' + username] = userId;
-            
-            await database.ref().update(updates);
-            return username;
+
+            try {
+                const userCredential = await auth.createUserWithEmailAndPassword(cleanEmail, password);
+                const user = userCredential.user;
+
+                // Reserve unique username mapped strictly to uid (never email)
+                try {
+                    await database.ref('usernames/' + lowerUsername).set(user.uid);
+                } catch (reserveErr) {
+                    // If claimed concurrently, roll back newly created auth user
+                    try { await user.delete(); } catch {}
+                    throw new Error('That username was just claimed. Please try another username.');
+                }
+
+                try {
+                    await user.updateProfile({ displayName: cleanUsername });
+                } catch {}
+
+                const now = Date.now();
+                await database.ref('users/' + user.uid).update({
+                    username: cleanUsername,
+                    displayName: cleanUsername,
+                    email: cleanEmail.slice(0, 120),
+                    authProvider: 'password',
+                    createdAt: now,
+                    lastLogin: now
+                });
+
+                return cleanUsername;
+            } catch (error) {
+                throw new Error(formatAuthError(error));
+            }
         },
-        
-        async changeUsername(newUsername) {
-            const error = this.validateUsername(newUsername);
-            if (error) throw new Error(error);
-            
-            if (newUsername === this.currentUsername) {
-                throw new Error('That\'s already your username');
+
+        async sendPasswordReset(email) {
+            const emailErr = this.validateEmail(email);
+            if (emailErr) throw new Error('Enter your account email above first so we can send a reset link.');
+
+            try {
+                await auth.sendPasswordResetEmail(email.trim());
+            } catch (error) {
+                throw new Error(formatAuthError(error));
             }
-            
-            const available = await this.isUsernameAvailable(newUsername);
-            if (!available) throw new Error('Username already taken');
-            
-            const userId = this.currentUser.uid;
-            const updates = {};
-            updates['users/' + userId + '/username'] = newUsername;
-            updates['usernames/' + newUsername] = userId;
-            updates['usernames/' + this.currentUsername] = null;
-            
-            await database.ref().update(updates);
-            this.currentUsername = newUsername;
+        },
+
+        async changeUsername(newUsername) {
+            if (!this.currentUser) throw new Error('You must be signed in.');
+            const err = this.validateUsername(newUsername);
+            if (err) throw new Error(err);
+
+            const cleanUsername = newUsername.trim();
+            const newLower = cleanUsername.toLowerCase();
+            const oldLower = this.currentUsername ? this.currentUsername.toLowerCase() : null;
+
+            if (newLower !== oldLower) {
+                const existing = await database.ref('usernames/' + newLower).once('value');
+                if (existing.exists() && existing.val() !== this.currentUser.uid) {
+                    throw new Error('That username is already taken.');
+                }
+                await database.ref('usernames/' + newLower).set(this.currentUser.uid);
+            }
+
+            await database.ref('users/' + this.currentUser.uid).update({
+                username: cleanUsername,
+                displayName: cleanUsername
+            });
+
+            if (oldLower && oldLower !== newLower) {
+                try {
+                    const oldSnap = await database.ref('usernames/' + oldLower).once('value');
+                    if (oldSnap.exists() && oldSnap.val() === this.currentUser.uid) {
+                        await database.ref('usernames/' + oldLower).remove();
+                    }
+                } catch {}
+            }
+
+            try {
+                await this.currentUser.updateProfile({ displayName: cleanUsername });
+            } catch {}
+
+            this.currentUsername = cleanUsername;
             this.updateUI();
         },
-        
+
         continueAsGuest() {
             localStorage.setItem('vault_guest_session', '1');
             this.currentGuest = true;
             this.currentUser = null;
             this.currentUsername = null;
             this.currentAdmin = false;
+            this.currentMembership = null;
             this.profileReady = true;
             this.updateUI();
-            window.dispatchEvent(new CustomEvent('authProfileReady', { detail: { user: null, username: 'Guest', admin: false, guest: true } }));
+            window.dispatchEvent(new CustomEvent('authProfileReady', {
+                detail: { user: null, username: 'Guest', admin: false, membership: null, guest: true }
+            }));
             if (window.AuthUI) window.AuthUI.hideModal();
         },
 
@@ -238,111 +476,16 @@
             if (window.AuthUI) window.AuthUI.showModal('signin');
             return auth.signOut();
         },
-        
-        loadUserData() {
-            if (!this.currentUser) return;
-            
-            database.ref('users/' + this.currentUser.uid).once('value')
-                .then((snapshot) => {
-                    const userData = snapshot.val();
-                    if (userData && userData.favorites) {
-                        favorites = userData.favorites;
-                        if (typeof updateFavoritesBadge === 'function') updateFavoritesBadge();
-                        if (typeof updateCardStars === 'function') updateCardStars();
-                        else if (typeof updateGameCardStars === 'function') updateGameCardStars();
-                    }
-                })
-                .catch((error) => console.error('Error loading user data:', error));
-        },
-        
+
         async getUserStats() {
             if (!this.currentUser) return null;
             const snapshot = await database.ref('users/' + this.currentUser.uid).once('value');
             return snapshot.val();
-        },
-        
-        calculateStats(userData) {
-            let totalPlaytime = 0, gamesPlayed = 0;
-            let favoriteGame = { name: 'None', time: 0 };
-            
-            if (userData.playtime && userData.playtime.total) {
-                const games = userData.playtime.total;
-                gamesPlayed = Object.keys(games).length;
-                
-                Object.entries(games).forEach(([game, seconds]) => {
-                    const time = Number(seconds) || 0;
-                    totalPlaytime += time;
-                    if (time > favoriteGame.time) favoriteGame = { name: game, time: time };
-                });
-            }
-            
-            const level = Math.floor(totalPlaytime / 3600) + 1;
-            let title = 'Newcomer';
-            if (level >= 50) title = 'Legend';
-            else if (level >= 30) title = 'Master';
-            else if (level >= 20) title = 'Expert';
-            else if (level >= 10) title = 'Veteran';
-            else if (level >= 5) title = 'Regular';
-            
-            const hours = Math.floor(totalPlaytime / 3600);
-            const minutes = Math.floor((totalPlaytime % 3600) / 60);
-            const totalPlaytimeFormatted = hours > 0 ? `${hours}h ${minutes}m` : `${minutes}m`;
-            
-            return { totalPlaytime, totalPlaytimeFormatted, gamesPlayed, favoriteGame, level, title };
-        },
-        
-        calculateAchievements(userData, stats) {
-            const achievements = [
-                { id: 'first_game', name: 'First Steps', description: 'Play your first game', icon: '🎮', unlocked: stats.gamesPlayed >= 1 },
-                { id: 'game_collector', name: 'Collector', description: 'Play 5 different games', icon: '🎯', unlocked: stats.gamesPlayed >= 5 },
-                { id: 'hour_one', name: 'Getting Started', description: 'Play for 1 hour total', icon: '⏰', unlocked: stats.totalPlaytime >= 3600 },
-                { id: 'hour_ten', name: 'Dedicated', description: 'Play for 10 hours total', icon: '🔥', unlocked: stats.totalPlaytime >= 36000 },
-                { id: 'marathon', name: 'Marathon', description: 'Play for 24 hours total', icon: '⚡', unlocked: stats.totalPlaytime >= 86400 },
-                { id: 'veteran', name: 'Veteran', description: 'Reach level 10', icon: '🏅', unlocked: stats.level >= 10 },
-                { id: 'favorites', name: 'Curator', description: 'Add 5 favorites', icon: '⭐', unlocked: (userData.favorites?.length || 0) >= 5 },
-                { id: 'explorer', name: 'Explorer', description: 'Play 10 different games', icon: '🗺️', unlocked: stats.gamesPlayed >= 10 }
-            ];
-            
-            return {
-                list: achievements,
-                unlockedCount: achievements.filter(a => a.unlocked).length,
-                total: achievements.length
-            };
-        },
-        
-        getRecentActivity(userData) {
-            if (!userData.playtime || !userData.playtime.daily) return [];
-            
-            const days = [];
-            for (let i = 0; i < 3; i++) {
-                const date = new Date();
-                date.setDate(date.getDate() - i);
-                days.push(date.toISOString().split('T')[0]);
-            }
-            
-            return days.map(date => {
-                if (!userData.playtime.daily[date]) return null;
-                
-                const games = userData.playtime.daily[date];
-                const totalSeconds = Object.values(games).reduce((sum, s) => sum + Number(s), 0);
-                const hours = Math.floor(totalSeconds / 3600);
-                const minutes = Math.floor((totalSeconds % 3600) / 60);
-                const timeStr = hours > 0 ? `${hours}h ${minutes}m` : `${minutes}m`;
-                
-                const dateObj = new Date(date);
-                const dateStr = dateObj.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-                
-                return {
-                    date: dateStr,
-                    time: timeStr,
-                    gamesCount: Object.keys(games).length
-                };
-            }).filter(Boolean);
         }
     };
-    
+
     window.AuthCore.init();
-    
+
     window.authSystem = {
         showModal: () => window.AuthUI && window.AuthUI.showModal(),
         getCurrentUser: () => window.AuthCore.currentUser,

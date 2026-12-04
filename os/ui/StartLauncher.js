@@ -4,6 +4,7 @@
 
 import Store from '../core/Store.js';
 import AppRegistry from '../core/AppRegistry.js';
+import { renderIconInto } from './IconRegistry.js';
 
 let _overlay = null;
 let _panel = null;
@@ -14,7 +15,7 @@ let _open = false;
 let _launcherKeydownHandler = null;
 let _unsubs = [];
 
-const PINNED_IDS = ['file-explorer', 'browser', 'terminal', 'notes', 'settings', 'vault-hub', 'lounge'];
+const PINNED_IDS = ['file-explorer', 'browser', 'games', 'profile', 'terminal', 'notes', 'settings', 'vault-hub'];
 
 // ── Styles ─────────────────────────────────────────────────────────
 function _injectStyles() {
@@ -189,7 +190,7 @@ function _createAppTile(app) {
 
   const ico = document.createElement('span');
   ico.className = 'vault-launcher__app-icon';
-  ico.textContent = app.icon || '❓';
+  renderIconInto(ico, app.icon || app.id, { size: 38, variant: 'tile' });
 
   const name = document.createElement('span');
   name.className = 'vault-launcher__app-name';
@@ -211,7 +212,7 @@ function _createAppRow(app) {
 
   const ico = document.createElement('span');
   ico.className = 'vault-launcher__all-icon';
-  ico.textContent = app.icon || '❓';
+  renderIconInto(ico, app.icon || app.id, { size: 26, variant: 'tile' });
 
   const info = document.createElement('div');
   info.className = 'vault-launcher__all-info';
@@ -355,19 +356,9 @@ export function init() {
     close();
   });
 
-  const btnClassic = document.createElement('button');
-  btnClassic.className = 'vault-launcher__footer-btn';
-  btnClassic.textContent = 'Classic Vault';
-  btnClassic.title = 'Switch to Classic Web Vault view';
-  btnClassic.addEventListener('click', () => {
-    localStorage.setItem('vault_view_mode', 'classic');
-    window.location.href = 'index.html?mode=classic';
-  });
-
   footer.appendChild(btnSignIn);
   footer.appendChild(btnAbout);
   footer.appendChild(btnSettings);
-  footer.appendChild(btnClassic);
 
   // Assemble
   _panel.appendChild(searchWrap);

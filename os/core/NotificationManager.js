@@ -7,6 +7,7 @@
  */
 
 import store from './Store.js';
+import { getUiIconSvg } from '../ui/IconRegistry.js';
 
 let _container = null;
 let _center = null;
@@ -80,7 +81,11 @@ class NotificationManager {
         to { opacity: 0; transform: translateX(40px) scale(0.9); }
       }
       .vault-toast__icon {
-        font-size: 20px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 22px;
+        height: 22px;
         flex-shrink: 0;
         margin-top: 1px;
       }
@@ -244,7 +249,7 @@ class NotificationManager {
       const timeStr = new Date(item.time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 
       el.innerHTML = `
-        <span style="font-size: 18px;">${item.icon}</span>
+        <span style="display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;flex-shrink:0;margin-top:1px;">${item.icon}</span>
         <div style="flex:1; min-width:0;">
           <div style="display:flex; justify-content:space-between; align-items:baseline; margin-bottom:2px;">
             <strong style="color:#fff; font-size:12.5px;">${this._escape(item.title)}</strong>
@@ -267,13 +272,14 @@ class NotificationManager {
   notify({ title, message, type = 'info', duration = 4000, action = null }) {
     this.init();
 
-    const icons = {
-      info: 'ℹ️',
-      success: '✅',
-      warning: '⚠️',
-      error: '❌'
+    const iconSpecs = {
+      info: { key: 'info', color: '#38bdf8' },
+      success: { key: 'check-circle', color: '#4ade80' },
+      warning: { key: 'alert-triangle', color: '#fbbf24' },
+      error: { key: 'x-circle', color: '#f87171' },
     };
-    const icon = icons[type] || '🔔';
+    const spec = iconSpecs[type] || { key: 'bell', color: '#c084fc' };
+    const icon = getUiIconSvg(spec.key, { size: 18, color: spec.color });
 
     const item = {
       id: ++_idCounter,

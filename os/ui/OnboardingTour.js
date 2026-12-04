@@ -3,14 +3,16 @@
  * All user-facing content is rendered with DOM APIs (no HTML-string injection).
  */
 
+import { renderIconInto } from './IconRegistry.js';
+
 const STORAGE_KEY = 'vaultos_onboarded_v3';
 
 const TOUR_STEPS = [
   {
-    icon: '🛡️',
+    icon: 'vault-logo',
     title: 'Welcome to vaultOS 2.0',
     badge: 'Getting Started',
-    description: 'The Web Vault is now a desktop environment inside your browser. Launch apps, open websites, play games, and connect with other Vault users from one workspace.',
+    description: 'The Web Vault is a desktop environment inside your browser. Launch apps, open websites, play games, and track your school schedule from one workspace.',
     tips: [
       'Apps open in movable, resizable windows inside the Vault',
       'Your desktop shortcut layout is saved locally on this device',
@@ -18,18 +20,18 @@ const TOUR_STEPS = [
     ]
   },
   {
-    icon: '🚀',
+    icon: 'vault-hub',
     title: 'Desktop, Start & Dock',
     badge: 'Navigation',
     description: 'The desktop is your home base. Launch apps from desktop icons or the Start launcher, then use the dock to move between open apps.',
     tips: [
       'Double-click a desktop shortcut to launch its app or website',
       'Drag desktop icons to arrange them; positions snap to a grid and save automatically',
-      'Use the Start launcher to find apps, including VaultNet Lounge'
+      'Use the Start launcher (Alt+Space) to search and launch any app quickly'
     ]
   },
   {
-    icon: '🪟',
+    icon: 'layout',
     title: 'Windows & Multitasking',
     badge: 'Workspace',
     description: 'Keep multiple apps open at once and arrange them to fit your workflow.',
@@ -40,7 +42,7 @@ const TOUR_STEPS = [
     ]
   },
   {
-    icon: '🌐',
+    icon: 'browser',
     title: 'Vault Browser & Shortcuts',
     badge: 'Web',
     description: 'The built-in Vault Browser supports multiple tabs, bookmarks, search, and Proxy or Direct loading modes.',
@@ -51,7 +53,7 @@ const TOUR_STEPS = [
     ]
   },
   {
-    icon: '🎮',
+    icon: 'games',
     title: 'Games, Apps & Terminal',
     badge: 'Built-in Apps',
     description: 'The Web Vault includes entertainment and utility apps alongside the browser.',
@@ -62,14 +64,14 @@ const TOUR_STEPS = [
     ]
   },
   {
-    icon: '💬',
-    title: 'VaultNet Lounge',
-    badge: 'Community',
-    description: 'VaultNet Lounge brings online presence and public chat into the desktop experience.',
+    icon: 'bell',
+    title: 'Customizable Bell Schedule',
+    badge: 'Browser Extension',
+    description: 'Keep track of your school periods right inside Vault Browser with live countdowns and community-shared schedules.',
     tips: [
-      'Open it from the VaultNet desktop icon or Start launcher',
-      'The sidebar shows online users and the chat area shows public-channel messages',
-      'Browser activity can show the page title or website label, not the full URL'
+      'Click the Bell icon in the Vault Browser toolbar to open the schedule popup',
+      'Customize periods and day types for any school, or import one from the community directory',
+      'Publish your school schedule to get a shareable code classmates can import in seconds'
     ]
   }
 ];
@@ -129,7 +131,7 @@ export const OnboardingTour = {
       #vault-onboarding-overlay .vo-skip { background:transparent; border:0; color:#a79bc8; font-size:12px; padding:6px 8px; border-radius:6px; }
       #vault-onboarding-overlay .vo-skip:hover { color:#fff; background:rgba(255,255,255,.06); }
       #vault-onboarding-overlay .vo-body { padding:22px 24px; }
-      #vault-onboarding-overlay .vo-icon { font-size:42px; margin-bottom:12px; display:inline-block; filter:drop-shadow(0 4px 12px rgba(168,85,247,.4)); }
+      #vault-onboarding-overlay .vo-icon { width:52px; height:52px; border-radius:14px; margin-bottom:14px; display:inline-flex; align-items:center; justify-content:center; color:#c4b5fd; background:rgba(139,92,246,.14); border:1px solid rgba(168,85,247,.28); filter:drop-shadow(0 6px 16px rgba(168,85,247,.28)); }
       #vault-onboarding-overlay .vo-title { margin:0 0 10px; font-size:20px; font-weight:700; color:#fff; }
       #vault-onboarding-overlay .vo-desc { margin:0 0 18px; font-size:13.5px; line-height:1.55; color:#c4b5fd; }
       #vault-onboarding-overlay .vo-tips { background:rgba(7,4,13,.65); border:1px solid rgba(168,85,247,.2); border-radius:12px; padding:12px 16px; display:flex; flex-direction:column; gap:9px; }
@@ -204,7 +206,7 @@ export const OnboardingTour = {
     const renderStep = () => {
       const step = TOUR_STEPS[currentStep];
       badge.textContent = `${step.badge} • ${currentStep + 1} of ${TOUR_STEPS.length}`;
-      icon.textContent = step.icon;
+      renderIconInto(icon, step.icon, { size: 42, variant: 'tile', color: '#c4b5fd' });
       title.textContent = step.title;
       description.textContent = step.description;
       tips.replaceChildren();
@@ -216,7 +218,7 @@ export const OnboardingTour = {
         dots.appendChild(dot);
       });
       back.style.display = currentStep === 0 ? 'none' : 'inline-block';
-      next.textContent = currentStep === TOUR_STEPS.length - 1 ? 'Start Exploring 🚀' : 'Next →';
+      next.textContent = currentStep === TOUR_STEPS.length - 1 ? 'Start Exploring →' : 'Next →';
     };
 
     back.addEventListener('click', () => {

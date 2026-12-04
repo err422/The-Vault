@@ -12,11 +12,12 @@
 
 import virtualFS from '../core/VirtualFS.js';
 import store from '../core/Store.js';
+import { getUiIconSvg } from '../ui/IconRegistry.js';
 
 export const AppManifest = {
   id: 'notes',
   name: 'Vault Notes',
-  icon: '📝',
+  icon: 'notes',
   category: 'Productivity',
   version: '2.0.0',
   singleton: false,
@@ -64,7 +65,7 @@ export const AppManifest = {
             <input type="text" id="note-title-input" placeholder="Note Title" style="background:transparent; border:none; outline:none; font-size:16px; font-weight:600; color:#fff; flex:1; min-width:0;">
             <div style="display:flex; gap:8px;">
               <span id="note-save-status" style="font-size:11.5px; color:#10b981; align-self:center;">Saved</span>
-              <button id="note-delete-btn" title="Delete Note" style="background:none; border:none; color:#f87171; font-size:16px; cursor:pointer; padding:2px 6px;">🗑️</button>
+              <button id="note-delete-btn" title="Delete Note" style="background:none; border:none; color:#f87171; cursor:pointer; padding:4px 6px; display:inline-flex; align-items:center; justify-content:center;">${getUiIconSvg('trash', { size: 15 })}</button>
             </div>
           </div>
 
@@ -130,10 +131,15 @@ export const AppManifest = {
         const nameClean = note.name.replace(/\.(md|txt)$/, '');
         const dateStr = note.mtime ? new Date(note.mtime).toLocaleDateString() : '';
 
-        el.innerHTML = `
-          <div style="font-weight:600; color:#fff; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${nameClean}</div>
-          <div style="font-size:10.5px; color:#7c6f9f; margin-top:2px;">${dateStr}</div>
-        `;
+        const titleDiv = document.createElement('div');
+        titleDiv.style.cssText = 'font-weight:600; color:#fff; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;';
+        titleDiv.textContent = nameClean;
+
+        const dateDiv = document.createElement('div');
+        dateDiv.style.cssText = 'font-size:10.5px; color:#7c6f9f; margin-top:2px;';
+        dateDiv.textContent = dateStr;
+
+        el.append(titleDiv, dateDiv);
 
         el.addEventListener('click', () => openNote(note.path));
         itemsList.appendChild(el);

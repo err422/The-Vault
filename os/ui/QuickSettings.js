@@ -9,6 +9,7 @@
 
 import store from '../core/Store.js';
 import settingsManager, { WALLPAPERS, ACCENTS } from '../core/SettingsManager.js';
+import { getUiIconSvg } from './IconRegistry.js';
 
 let _popover = null;
 let _open = false;
@@ -161,22 +162,22 @@ class QuickSettings {
     _popover.innerHTML = `
       <div class="vault-qs-grid">
         <button class="vault-qs-btn ${isDark ? 'active' : ''}" id="qs-theme-btn">
-          <span class="vault-qs-btn__icon">${isDark ? '🌙' : '☀️'}</span>
+          <span class="vault-qs-btn__icon">${getUiIconSvg(isDark ? 'moon' : 'sun', { size: 19 })}</span>
           <span class="vault-qs-btn__label">${isDark ? 'Dark Mode' : 'Light Mode'}</span>
         </button>
 
         <button class="vault-qs-btn" id="qs-wallpaper-btn">
-          <span class="vault-qs-btn__icon">🖼️</span>
+          <span class="vault-qs-btn__icon">${getUiIconSvg('image', { size: 19 })}</span>
           <span class="vault-qs-btn__label">Cycle Wallpaper</span>
         </button>
 
         <button class="vault-qs-btn ${isReduced ? 'active' : ''}" id="qs-motion-btn">
-          <span class="vault-qs-btn__icon">⚡</span>
+          <span class="vault-qs-btn__icon">${getUiIconSvg('bolt', { size: 19 })}</span>
           <span class="vault-qs-btn__label">${isReduced ? 'Motion: Off' : 'Motion: On'}</span>
         </button>
 
         <button class="vault-qs-btn" id="qs-fs-btn">
-          <span class="vault-qs-btn__icon">⛶</span>
+          <span class="vault-qs-btn__icon">${getUiIconSvg('maximize', { size: 19 })}</span>
           <span class="vault-qs-btn__label">Fullscreen</span>
         </button>
       </div>
@@ -191,7 +192,7 @@ class QuickSettings {
 
       <div class="vault-qs-footer">
         <span>Network: <strong style="color:${isOnline ? '#10b981' : '#ef4444'}">${isOnline ? 'Online' : 'Offline'}</strong></span>
-        <span style="cursor:pointer;" id="qs-open-settings">Open Settings ↗</span>
+        <span style="cursor:pointer;display:inline-flex;align-items:center;gap:4px;" id="qs-open-settings">Open Settings ${getUiIconSvg('external', { size: 12 })}</span>
       </div>
     `;
 

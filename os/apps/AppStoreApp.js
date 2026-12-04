@@ -15,6 +15,7 @@
 import appRegistry from '../core/AppRegistry.js';
 import store from '../core/Store.js';
 import TaskbarDock from '../ui/TaskbarDock.js';
+import { getAppIconSvg, getUiIconSvg } from '../ui/IconRegistry.js';
 
 const APP_DESCRIPTIONS = {
   'browser': 'Multi-tab web browser powered by the dedicated Scramjet proxy to bypass header restrictions and frame blocking.',
@@ -27,14 +28,14 @@ const APP_DESCRIPTIONS = {
   'calculator': 'Precedence-aware arithmetic evaluator supporting scientific functions, parenthesized expressions, and keyboard controls.',
   'system-monitor': 'Real-time browser telemetry displaying active processes, DOM element counts, heap memory, and uptime.',
   'app-store': 'System package manager and utility catalog for launching, pinning, and managing all WebOS applications.',
+  'profile': 'Customizable social profile with mutual @username friends, active playtime & top sites tracking, weekly leaderboard, badges, and live Now Playing.',
   'about': 'WebOS architecture summary, version credits, system specifications, and developer documentation.',
-  'lounge': 'VaultNet multiplayer social lounge with real-time presence indicators, customizable profiles, and global chat.',
 };
 
 export const AppManifest = {
   id: 'app-store',
   name: 'App Store',
-  icon: '🛍️',
+  icon: 'app-store',
   category: 'System',
   version: '2.5.0',
   singleton: true,
@@ -59,8 +60,8 @@ export const AppManifest = {
         <div style="padding:20px 24px 16px; border-bottom:1px solid rgba(168,85,247,0.18); background:radial-gradient(ellipse at 50% -30%, rgba(139,92,246,0.35), transparent 75%), linear-gradient(180deg, rgba(26,14,46,0.9), rgba(13,8,24,0.9)); flex-shrink:0;">
           <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:16px;">
             <div>
-              <div style="display:flex; align-items:center; gap:8px; margin-bottom:4px;">
-                <span style="font-size:24px;">🛍️</span>
+              <div style="display:flex; align-items:center; gap:10px; margin-bottom:4px;">
+                <span style="display:inline-flex;align-items:center;color:#a5b4fc;">${getAppIconSvg('app-store', { size: 24, variant: 'glyph' })}</span>
                 <h2 style="margin:0; font-size:22px; font-weight:800; color:#fff; letter-spacing:-.02em;">Vault App Store</h2>
               </div>
               <p style="margin:0; font-size:12.5px; color:#c4b5fd;">Browse, launch, and pin built-in WebOS applications and Web Vault utilities.</p>
@@ -69,7 +70,7 @@ export const AppManifest = {
             <!-- Search Bar -->
             <div style="position:relative; width:240px; max-width:100%;">
               <input type="text" id="store-search-input" placeholder="Search apps & tools..." style="width:100%; height:34px; padding:0 12px 0 32px; border-radius:17px; border:1px solid rgba(168,85,247,0.3); background:rgba(0,0,0,0.4); color:#fff; font-size:12px; outline:none; box-sizing:border-box;">
-              <span style="position:absolute; left:11px; top:50%; transform:translateY(-50%); font-size:13px; opacity:0.5;">🔍</span>
+              <span style="position:absolute; left:10px; top:50%; transform:translateY(-50%); display:inline-flex; align-items:center; color:#c4b5fd; opacity:0.65; pointer-events:none;">${getUiIconSvg('search', { size: 14 })}</span>
             </div>
           </div>
 
@@ -79,8 +80,8 @@ export const AppManifest = {
             <button class="store-cat-pill" data-cat="System" style="padding:5px 14px; border-radius:20px; border:1px solid rgba(255,255,255,0.1); background:rgba(255,255,255,0.04); color:#c4b5fd; font-size:11.5px; font-weight:600; cursor:pointer; white-space:nowrap;">System</button>
             <button class="store-cat-pill" data-cat="Utility" style="padding:5px 14px; border-radius:20px; border:1px solid rgba(255,255,255,0.1); background:rgba(255,255,255,0.04); color:#c4b5fd; font-size:11.5px; font-weight:600; cursor:pointer; white-space:nowrap;">Utilities</button>
             <button class="store-cat-pill" data-cat="Entertainment" style="padding:5px 14px; border-radius:20px; border:1px solid rgba(255,255,255,0.1); background:rgba(255,255,255,0.04); color:#c4b5fd; font-size:11.5px; font-weight:600; cursor:pointer; white-space:nowrap;">Entertainment</button>
-            <button class="store-cat-pill" data-cat="Productivity" style="padding:5px 14px; border-radius:20px; border:1px solid rgba(255,255,255,0.1); background:rgba(255,255,255,0.04); color:#c4b5fd; font-size:11.5px; font-weight:600; cursor:pointer; white-space:nowrap;">Productivity</button>
             <button class="store-cat-pill" data-cat="Social" style="padding:5px 14px; border-radius:20px; border:1px solid rgba(255,255,255,0.1); background:rgba(255,255,255,0.04); color:#c4b5fd; font-size:11.5px; font-weight:600; cursor:pointer; white-space:nowrap;">Social</button>
+            <button class="store-cat-pill" data-cat="Productivity" style="padding:5px 14px; border-radius:20px; border:1px solid rgba(255,255,255,0.1); background:rgba(255,255,255,0.04); color:#c4b5fd; font-size:11.5px; font-weight:600; cursor:pointer; white-space:nowrap;">Productivity</button>
           </div>
         </div>
 
@@ -114,7 +115,7 @@ export const AppManifest = {
       if (filtered.length === 0) {
         grid.innerHTML = `
           <div style="grid-column:1/-1; text-align:center; padding:60px 20px; color:#7c6f9f;">
-            <div style="font-size:36px; margin-bottom:8px;">🔍</div>
+            <div style="display:flex;justify-content:center;margin-bottom:10px;opacity:0.6;">${getUiIconSvg('search', { size: 32 })}</div>
             <div style="font-size:15px; font-weight:600; color:#c4b5fd;">No matching applications found</div>
             <div style="font-size:12px; margin-top:4px;">Try searching for another term or selecting All Apps.</div>
           </div>
@@ -145,8 +146,8 @@ export const AppManifest = {
         card.innerHTML = `
           <div>
             <div style="display:flex; align-items:flex-start; gap:14px; margin-bottom:12px;">
-              <div style="width:48px; height:48px; border-radius:12px; background:rgba(139,92,246,0.16); border:1px solid rgba(168,85,247,0.28); display:flex; align-items:center; justify-content:center; font-size:26px; flex-shrink:0;">
-                ${app.icon || '📦'}
+              <div style="width:48px; height:48px; display:flex; align-items:center; justify-content:center; flex-shrink:0;">
+                ${getAppIconSvg(app.id || app.icon, { size: 48, variant: 'tile' })}
               </div>
               <div style="flex:1; min-width:0;">
                 <div style="display:flex; justify-content:space-between; align-items:center;">
@@ -164,13 +165,13 @@ export const AppManifest = {
 
           <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-top:16px; padding-top:12px; border-top:1px solid rgba(255,255,255,0.06);">
             <div style="display:flex; gap:6px;">
-              <button class="store-dock-pin-btn" data-id="${app.id}" style="padding:6px 10px; border-radius:8px; border:1px solid ${isDockPinned ? 'rgba(168,85,247,0.4)' : 'rgba(255,255,255,0.1)'}; background:${isDockPinned ? 'rgba(139,92,246,0.15)' : 'rgba(255,255,255,0.04)'}; color:#c4b5fd; font-size:11.5px; cursor:pointer; white-space:nowrap;">
-                ${isDockPinned ? '✓ In Dock' : '📌 Dock'}
+              <button class="store-dock-pin-btn" data-id="${app.id}" style="display:inline-flex; align-items:center; gap:5px; padding:6px 10px; border-radius:8px; border:1px solid ${isDockPinned ? 'rgba(168,85,247,0.4)' : 'rgba(255,255,255,0.1)'}; background:${isDockPinned ? 'rgba(139,92,246,0.15)' : 'rgba(255,255,255,0.04)'}; color:#c4b5fd; font-size:11.5px; cursor:pointer; white-space:nowrap;">
+                ${isDockPinned ? `${getUiIconSvg('check', { size: 12 })}<span>In Dock</span>` : `${getUiIconSvg('pin', { size: 12 })}<span>Dock</span>`}
               </button>
             </div>
 
-            <button class="store-launch-btn" data-id="${app.id}" style="padding:6px 14px; border-radius:8px; border:none; background:linear-gradient(135deg, #8b5cf6, #7c3aed); color:#fff; font-size:11.5px; font-weight:700; cursor:pointer; white-space:nowrap;">
-              ${isRunning ? 'Focus' : 'Launch ↗'}
+            <button class="store-launch-btn" data-id="${app.id}" style="display:inline-flex; align-items:center; gap:5px; padding:6px 14px; border-radius:8px; border:none; background:linear-gradient(135deg, #8b5cf6, #7c3aed); color:#fff; font-size:11.5px; font-weight:700; cursor:pointer; white-space:nowrap;">
+              ${isRunning ? 'Focus' : `<span>Launch</span>${getUiIconSvg('external', { size: 12 })}`}
             </button>
           </div>
         `;

@@ -15,6 +15,7 @@
 
 import SnapOverlay from './SnapOverlay.js';
 import settingsManager from '../core/SettingsManager.js';
+import { renderIconInto } from './IconRegistry.js';
 
 /* ------------------------------------------------------------------ */
 /*  Style injection (once per document)                                */
@@ -500,12 +501,13 @@ export default class WindowFrame {
         img.draggable = false;
         titleSpan.appendChild(img);
       } else {
-        // treat as emoji
-        const emojiSpan = document.createElement('span');
-        emojiSpan.className = 'window-title-icon';
-        emojiSpan.textContent = this.#options.icon;
-        emojiSpan.style.fontSize = '14px';
-        titleSpan.appendChild(emojiSpan);
+        const iconSpan = document.createElement('span');
+        iconSpan.className = 'window-title-icon';
+        iconSpan.style.display = 'inline-flex';
+        iconSpan.style.alignItems = 'center';
+        iconSpan.style.justifyContent = 'center';
+        renderIconInto(iconSpan, this.#options.icon, { size: 15, variant: 'glyph' });
+        titleSpan.appendChild(iconSpan);
       }
     }
     const titleText = document.createTextNode(this.#options.title || '');

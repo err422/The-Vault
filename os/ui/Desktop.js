@@ -8,18 +8,18 @@ import AppRegistry from '../core/AppRegistry.js';
 import virtualFS from '../core/VirtualFS.js';
 import { showContextMenu } from './ContextMenu.js';
 import { maybeTriggerChaos, triggerChaos } from '../core/VaultChaos.js';
+import { renderIconInto, isAppIconKey, getCrownSvg, getUiIconSvg } from './IconRegistry.js';
 
 // ── Default desktop icons ──────────────────────────────────────────
 const DEFAULT_ICONS = [
-  { appId: 'file-explorer', label: 'File Explorer', icon: '📁' },
-  { appId: 'browser',       label: 'Browser',       icon: '🌐' },
-  { appId: 'games',         label: 'Games',         icon: '🎮' },
-  { appId: 'terminal',      label: 'Terminal',      icon: '💻' },
-  { appId: 'notes',         label: 'Notes',         icon: '📝' },
-  { appId: 'settings',      label: 'Settings',      icon: '⚙️' },
-  { appId: 'vault-hub',     label: 'Vault Hub',     icon: '🏠' },
-  { appId: 'lounge',        label: 'VaultNet',      icon: '💬' },
-  { appId: 'bell',          label: 'Bell',          icon: '🔔' },
+  { appId: 'file-explorer', label: 'File Explorer', icon: 'file-explorer' },
+  { appId: 'browser',       label: 'Browser',       icon: 'browser' },
+  { appId: 'games',         label: 'Games',         icon: 'games' },
+  { appId: 'terminal',      label: 'Terminal',      icon: 'terminal' },
+  { appId: 'notes',         label: 'Notes',         icon: 'notes' },
+  { appId: 'settings',      label: 'Settings',      icon: 'settings' },
+  { appId: 'vault-hub',     label: 'Vault Hub',     icon: 'vault-hub' },
+  { appId: 'profile',       label: 'Profile',       icon: 'profile' },
 ];
 
 // Website shortcuts are stored locally per browser profile; Firebase is untouched.
@@ -73,7 +73,7 @@ function _addCustomShortcut(label, url) {
     id: 'shortcut-' + (typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : Date.now() + '-' + Math.random().toString(36).slice(2)),
     appId: 'browser',
     label: cleanLabel,
-    icon: '🔗',
+    icon: 'link',
     url: normalizedUrl,
   };
   customShortcuts.push(shortcut);
@@ -159,6 +159,7 @@ function _injectStyles() {
     .vault-desktop-icons {
       position: absolute;
       inset: 0 0 72px 0;
+      z-index: 2;
       overflow: hidden;
     }
     .vault-desktop-icon {
@@ -197,17 +198,24 @@ function _injectStyles() {
       transition: background 0.15s, border-color 0.15s, box-shadow 0.15s, transform 0.15s;
     }
     .vault-desktop-icon__glyph {
-      font-size: 42px;
-      line-height: 1;
       width: ${ICON_SIZE}px;
       height: ${ICON_SIZE}px;
       display: flex;
       align-items: center;
       justify-content: center;
       border-radius: 14px;
-      background: rgba(255, 255, 255, 0.04);
-      text-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
+      filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.45));
       pointer-events: none;
+    }
+    .vault-desktop-icon__glyph--surface {
+      width: 54px;
+      height: 54px;
+      margin: 9px;
+      border-radius: 14px;
+      background: linear-gradient(155deg, rgba(40, 26, 66, 0.94), rgba(16, 10, 30, 0.96));
+      border: 1px solid rgba(196, 181, 253, 0.22);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 6px 14px rgba(0, 0, 0, 0.45);
+      color: #ddd6fe;
     }
     .vault-plus-promo {
       position: absolute;
@@ -317,14 +325,14 @@ function _createVaultPlusPromo() {
   promo.setAttribute('aria-label', 'Learn about Vault+ and browse ad-free');
   promo.innerHTML = `
     <span class="vault-plus-promo__top">
-      <span>♛ &nbsp; THE WEB VAULT</span>
+      <span style="display:inline-flex;align-items:center;gap:6px;">${getCrownSvg({ size: 13 })}<span>THE WEB VAULT</span></span>
       <span>VAULT+</span>
     </span>
     <span class="vault-plus-promo__title">Tired of ads?</span>
     <span class="vault-plus-promo__description">Support The Web Vault and enjoy an ad-free experience with Vault+.</span>
     <span class="vault-plus-promo__cta">
       <span>Explore Vault+ membership</span>
-      <span aria-hidden="true">↗</span>
+      <span aria-hidden="true" style="display:inline-flex;align-items:center;">${getUiIconSvg('arrow-up-right', { size: 14 })}</span>
     </span>
   `;
   promo.addEventListener('click', (event) => {
@@ -486,8 +494,13 @@ function _createIcon(def) {
   el.style.top = `${pixel.y}px`;
 
   const glyph = document.createElement('div');
-  glyph.className = 'vault-desktop-icon__glyph';
-  glyph.textContent = def.icon;
+  const iconKey = def.icon || def.appId;
+  const isCustomTile = !def.url && !def.vfsPath && isAppIconKey(iconKey);
+  glyph.className = isCustomTile ? 'vault-desktop-icon__glyph' : 'vault-desktop-icon__glyph vault-desktop-icon__glyph--surface';
+  renderIconInto(glyph, iconKey, {
+    size: isCustomTile ? 54 : 26,
+    variant: isCustomTile ? 'tile' : 'glyph',
+  });
 
   const label = document.createElement('div');
   label.className = 'vault-desktop-icon__label';
@@ -586,13 +599,13 @@ function _createIcon(def) {
       showContextMenu(e.clientX, e.clientY, [
         {
           label: 'Open Website',
-          icon: '🌐',
+          icon: 'globe',
           action: () => _launchDesktopShortcut(def)
         },
         { type: 'separator' },
         {
           label: 'Remove Shortcut',
-          icon: '🗑️',
+          icon: 'trash',
           action: () => _removeCustomShortcut(def.id)
         }
       ]);
@@ -658,21 +671,45 @@ function _showPromptDialog(title, placeholder, defaultValue, onConfirm) {
   overlay.style.cssText = 'position:absolute;inset:0;z-index:1000;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(5,3,12,.72);backdrop-filter:blur(8px);';
   const panel = document.createElement('form');
   panel.style.cssText = 'width:min(360px,100%);padding:20px;border:1px solid rgba(168,85,247,.45);border-radius:16px;background:#171124;color:#f5f3ff;box-shadow:0 24px 70px #0009;font:13px -apple-system,BlinkMacSystemFont,sans-serif;';
-  panel.innerHTML = `<h3 style="margin:0 0 12px;font-size:16px">${title}</h3><input name="val" required placeholder="${placeholder}" style="box-sizing:border-box;width:100%;padding:10px;border-radius:8px;border:1px solid #594477;background:#0d0916;color:#fff;margin-bottom:14px;"><div style="display:flex;justify-content:flex-end;gap:8px"><button type="button" data-cancel style="padding:8px 12px;border:1px solid #594477;border-radius:8px;background:transparent;color:#ddd;cursor:pointer;">Cancel</button><button type="submit" style="padding:8px 14px;border:0;border-radius:8px;background:#7c3aed;color:white;font-weight:600;cursor:pointer;">Create</button></div>`;
+  const heading = document.createElement('h3');
+  heading.style.cssText = 'margin:0 0 12px;font-size:16px';
+  heading.textContent = String(title || '');
+
+  const input = document.createElement('input');
+  input.name = 'val';
+  input.required = true;
+  input.placeholder = String(placeholder || '');
+  input.value = defaultValue || '';
+  input.style.cssText = 'box-sizing:border-box;width:100%;padding:10px;border-radius:8px;border:1px solid #594477;background:#0d0916;color:#fff;margin-bottom:14px;';
+
+  const actions = document.createElement('div');
+  actions.style.cssText = 'display:flex;justify-content:flex-end;gap:8px';
+
+  const cancelBtn = document.createElement('button');
+  cancelBtn.type = 'button';
+  cancelBtn.textContent = 'Cancel';
+  cancelBtn.style.cssText = 'padding:8px 12px;border:1px solid #594477;border-radius:8px;background:transparent;color:#ddd;cursor:pointer;';
+
+  const submitBtn = document.createElement('button');
+  submitBtn.type = 'submit';
+  submitBtn.textContent = 'Create';
+  submitBtn.style.cssText = 'padding:8px 14px;border:0;border-radius:8px;background:#7c3aed;color:white;font-weight:600;cursor:pointer;';
+
+  actions.append(cancelBtn, submitBtn);
+  panel.append(heading, input, actions);
   overlay.appendChild(panel);
   _root.appendChild(overlay);
-  panel.elements.val.value = defaultValue || '';
-  panel.querySelector('[data-cancel]').addEventListener('click', () => overlay.remove());
+  cancelBtn.addEventListener('click', () => overlay.remove());
   overlay.addEventListener('pointerdown', (e) => { if (e.target === overlay) overlay.remove(); });
   panel.addEventListener('submit', async (e) => {
     e.preventDefault();
-    const val = panel.elements.val.value.trim();
+    const val = input.value.trim();
     if (val) {
       overlay.remove();
       await onConfirm(val);
     }
   });
-  panel.elements.val.focus();
+  input.focus();
 }
 
 // ── Desktop context menu ───────────────────────────────────────────
@@ -681,13 +718,13 @@ function _onContextMenu(e) {
   showContextMenu(e.clientX, e.clientY, [
     {
       label: 'Add Website Shortcut',
-      icon: '🔗',
+      icon: 'link',
       action: () => _showShortcutDialog()
     },
     { type: 'separator' },
     {
       label: 'New Folder',
-      icon: '📁',
+      icon: 'folder',
       action: () => {
         _showPromptDialog('New Folder', 'Folder name', 'New Folder', async (name) => {
           await virtualFS.mkdir(`/Desktop/${name}`);
@@ -697,7 +734,7 @@ function _onContextMenu(e) {
     },
     {
       label: 'New Text File',
-      icon: '📄',
+      icon: 'file-text',
       action: () => {
         _showPromptDialog('New Text File', 'File name', 'Untitled.md', async (name) => {
           await virtualFS.writeFile(`/Desktop/${name}`, '# Note\n\n', 'text/markdown');
@@ -706,12 +743,12 @@ function _onContextMenu(e) {
       }
     },
     { type: 'separator' },
-    { label: 'Reset Icon Layout', icon: '📐', action: _resetLayout },
-    { label: 'Change Wallpaper', icon: '🖼️', action: () => AppRegistry.launch('settings') },
-    { label: 'Display Settings', icon: '🖥️', action: () => AppRegistry.launch('settings') },
+    { label: 'Reset Icon Layout', icon: 'layout', action: _resetLayout },
+    { label: 'Change Wallpaper', icon: 'image', action: () => AppRegistry.launch('settings') },
+    { label: 'Display Settings', icon: 'monitor', action: () => AppRegistry.launch('settings') },
     { type: 'separator' },
-    { label: 'Refresh', icon: '🔄', action: _renderIcons },
-    { label: 'About This WebOS', icon: 'ℹ️', action: () => AppRegistry.launch('about') },
+    { label: 'Refresh', icon: 'refresh', action: _renderIcons },
+    { label: 'About This WebOS', icon: 'info', action: () => AppRegistry.launch('about') },
   ]);
 }
 
@@ -729,7 +766,7 @@ async function _renderIcons() {
         .map(item => ({
           vfsPath: item.path,
           label: item.name,
-          icon: item.type === 'dir' ? '📁' : (item.name.endsWith('.md') || item.name.endsWith('.txt') ? '📝' : '📄'),
+          icon: item.type === 'dir' ? 'folder' : (item.name.endsWith('.md') || item.name.endsWith('.txt') ? 'file-text' : 'file'),
           type: item.type
         }));
     }
@@ -759,6 +796,7 @@ export function init(mountTarget) {
   _root.appendChild(_iconGrid);
   _root.appendChild(_createVaultPlusPromo());
   mount.appendChild(_root);
+  window.VaultStars?.mount?.(_root);
 
   // Load only after mounting so grid dimensions are available.
   _loadLayout();
@@ -796,9 +834,9 @@ export function init(mountTarget) {
     _renderIcons();
   });
 
-  Store.on('wallpaper:changed', (url) => {
+  Store.on('wallpaper:changed', (wpValue) => {
     if (!_root) return;
-    if (url) _root.style.setProperty('--vault-wallpaper', `url(${url})`);
+    if (wpValue) _root.style.setProperty('--vault-wallpaper', wpValue);
     else _root.style.removeProperty('--vault-wallpaper');
   });
 

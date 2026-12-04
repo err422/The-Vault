@@ -2,6 +2,8 @@
 // Renders a floating menu at cursor position with items, separators,
 // and nested submenus. Only one menu is visible at a time.
 
+import { renderIconInto } from './IconRegistry.js';
+
 const MENU_CLASS = 'vault-ctx-menu';
 const SUB_CLASS  = 'vault-ctx-sub';
 
@@ -60,10 +62,13 @@ function _injectStyles() {
       pointer-events: none;
     }
     .${MENU_CLASS} .vault-ctx-icon {
-      width: 18px;
-      text-align: center;
+      width: 16px;
+      height: 16px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
       flex-shrink: 0;
-      font-size: 14px;
+      color: #c4b5fd;
     }
     .${MENU_CLASS} .vault-ctx-label {
       flex: 1;
@@ -130,7 +135,7 @@ function _buildMenu(items) {
     if (item.icon) {
       const ico = document.createElement('span');
       ico.className = 'vault-ctx-icon';
-      ico.textContent = item.icon;
+      renderIconInto(ico, item.icon, { size: 14, variant: 'glyph' });
       row.appendChild(ico);
     }
 

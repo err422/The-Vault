@@ -17,11 +17,12 @@
 import virtualFS from '../core/VirtualFS.js';
 import store from '../core/Store.js';
 import { showContextMenu } from '../ui/ContextMenu.js';
+import { getUiIconSvg, createUiIconEl } from '../ui/IconRegistry.js';
 
 export const AppManifest = {
   id: 'file-explorer',
   name: 'File Explorer',
-  icon: '📁',
+  icon: 'file-explorer',
   category: 'System',
   version: '2.0.0',
   singleton: false,
@@ -52,12 +53,12 @@ export const AppManifest = {
     let selectedPath = null;
 
     const QUICK_LINKS = [
-      { name: 'Desktop', path: '/Desktop', icon: '🖥️' },
-      { name: 'Documents', path: '/Documents', icon: '📄' },
-      { name: 'Notes', path: '/Documents/Notes', icon: '📝' },
-      { name: 'Downloads', path: '/Downloads', icon: '📥' },
-      { name: 'Pictures', path: '/Pictures', icon: '🖼️' },
-      { name: 'Vault Mount', path: '/Vault', icon: '🏠' }
+      { name: 'Desktop', path: '/Desktop', icon: 'monitor' },
+      { name: 'Documents', path: '/Documents', icon: 'file-text' },
+      { name: 'Notes', path: '/Documents/Notes', icon: 'edit' },
+      { name: 'Downloads', path: '/Downloads', icon: 'download' },
+      { name: 'Pictures', path: '/Pictures', icon: 'image' },
+      { name: 'Vault Mount', path: '/Vault', icon: 'home' }
     ];
 
     containerEl.innerHTML = `
@@ -68,7 +69,7 @@ export const AppManifest = {
           <div style="display:flex; flex-direction:column; gap:2px; margin-top:4px;">
             ${QUICK_LINKS.map(link => `
               <div class="fe-nav-link" data-path="${link.path}" style="display:flex; align-items:center; gap:8px; padding:7px 10px; border-radius:8px; cursor:pointer; font-size:12.5px; color:#c4b5fd; transition:background 0.15s;">
-                <span>${link.icon}</span>
+                <span style="display:inline-flex;align-items:center;opacity:0.85;">${getUiIconSvg(link.icon, { size: 15 })}</span>
                 <span>${link.name}</span>
               </div>
             `).join('')}
@@ -78,7 +79,7 @@ export const AppManifest = {
           <div style="margin-top:auto; padding:10px 4px 4px 4px; border-top:1px solid rgba(255,255,255,0.06);">
             <input type="file" id="fe-file-import-input" multiple style="display:none;">
             <button id="fe-import-btn" style="width:100%; display:flex; align-items:center; justify-content:center; gap:6px; padding:8px; border-radius:8px; border:1px dashed rgba(168,85,247,0.4); background:rgba(139,92,246,0.1); color:#c4b5fd; font-size:11.5px; font-weight:500; cursor:pointer;">
-              <span>⬆️</span>
+              <span style="display:inline-flex;align-items:center;">${getUiIconSvg('upload', { size: 14 })}</span>
               <span>Import File</span>
             </button>
           </div>
@@ -186,12 +187,20 @@ export const AppManifest = {
       if (entries.length === 0) {
         fileDisplay.innerHTML = `
           <div style="display:flex; flex-direction:column; align-items:center; justify-content:center; height:100%; color:#7c6f9f;">
-            <div style="font-size:36px; margin-bottom:8px;">📂</div>
+            <div style="margin-bottom:10px;opacity:0.6;display:flex;align-items:center;justify-content:center;">${getUiIconSvg('folder-open', { size: 34 })}</div>
             <div style="font-size:13px;">This folder is empty</div>
           </div>
         `;
         return;
       }
+
+      const getFileIconKey = (item) => {
+        if (item.type === 'dir') return { key: 'folder', color: '#60a5fa' };
+        if (item.name.endsWith('.md') || item.name.endsWith('.txt')) return { key: 'file-text', color: '#fbbf24' };
+        if (item.name.endsWith('.lnk')) return { key: 'link', color: '#a78bfa' };
+        if (item.name.endsWith('.png') || item.name.endsWith('.jpg') || item.name.endsWith('.svg')) return { key: 'image', color: '#34d399' };
+        return { key: 'file', color: '#c4b5fd' };
+      };
 
       if (viewMode === 'grid') {
         fileDisplay.style.cssText = 'flex:1; overflow-y:auto; padding:16px; display:grid; grid-template-columns:repeat(auto-fill, minmax(100px, 1fr)); gap:12px; align-content:start;';
@@ -206,16 +215,16 @@ export const AppManifest = {
             transition:background 0.15s;
           `;
 
-          let icon = '📄';
-          if (item.type === 'dir') icon = '📁';
-          else if (item.name.endsWith('.md') || item.name.endsWith('.txt')) icon = '📝';
-          else if (item.name.endsWith('.lnk')) icon = '🔗';
-          else if (item.name.endsWith('.png') || item.name.endsWith('.jpg') || item.name.endsWith('.svg')) icon = '🖼️';
+          const meta = getFileIconKey(item);
+          const iconDiv = document.createElement('div');
+          iconDiv.style.cssText = 'width:44px;height:44px;border-radius:11px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);display:flex;align-items:center;justify-content:center;';
+          iconDiv.appendChild(createUiIconEl(meta.key, { size: 22, color: meta.color }));
 
-          el.innerHTML = `
-            <div style="font-size:32px;">${icon}</div>
-            <div style="font-size:11.5px; text-align:center; color:#e8e0f0; max-width:84px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${item.name}</div>
-          `;
+          const nameDiv = document.createElement('div');
+          nameDiv.style.cssText = 'font-size:11.5px; text-align:center; color:#e8e0f0; max-width:84px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;';
+          nameDiv.textContent = item.name;
+
+          el.append(iconDiv, nameDiv);
 
           el.addEventListener('click', (e) => {
             e.stopPropagation();
@@ -248,20 +257,30 @@ export const AppManifest = {
             color:${isSelected ? '#fff' : '#c4b5fd'};
           `;
 
-          let icon = item.type === 'dir' ? '📁' : '📄';
+          const meta = getFileIconKey(item);
           const dateStr = item.mtime ? new Date(item.mtime).toLocaleDateString() : '—';
           const sizeStr = item.type === 'dir' ? 'Folder' : formatBytes(item.size);
 
-          el.innerHTML = `
-            <div style="display:flex; align-items:center; gap:10px;">
-              <span>${icon}</span>
-              <span>${item.name}</span>
-            </div>
-            <div style="display:flex; gap:24px; font-size:11.5px; color:#7c6f9f;">
-              <span>${dateStr}</span>
-              <span style="width:60px; text-align:right;">${sizeStr}</span>
-            </div>
-          `;
+          const left = document.createElement('div');
+          left.style.cssText = 'display:flex; align-items:center; gap:10px; min-width:0;';
+          const iconSpan = document.createElement('span');
+          iconSpan.style.cssText = 'display:inline-flex;align-items:center;flex-shrink:0;';
+          iconSpan.appendChild(createUiIconEl(meta.key, { size: 15, color: meta.color }));
+          const nameSpan = document.createElement('span');
+          nameSpan.style.cssText = 'overflow:hidden; text-overflow:ellipsis; white-space:nowrap;';
+          nameSpan.textContent = item.name;
+          left.append(iconSpan, nameSpan);
+
+          const right = document.createElement('div');
+          right.style.cssText = 'display:flex; gap:24px; font-size:11.5px; color:#7c6f9f; flex-shrink:0;';
+          const dateSpan = document.createElement('span');
+          dateSpan.textContent = dateStr;
+          const sizeSpan = document.createElement('span');
+          sizeSpan.style.cssText = 'width:60px; text-align:right;';
+          sizeSpan.textContent = sizeStr;
+          right.append(dateSpan, sizeSpan);
+
+          el.append(left, right);
 
           el.addEventListener('click', (e) => {
             e.stopPropagation();
@@ -315,10 +334,10 @@ export const AppManifest = {
 
     const showItemContextMenu = (x, y, item) => {
       showContextMenu(x, y, [
-        { label: 'Open', icon: '↗️', action: () => openItem(item) },
+        { label: 'Open', icon: 'external', action: () => openItem(item) },
         { type: 'separator' },
-        { label: 'Rename', icon: '✏️', action: () => promptRename(item) },
-        { label: 'Delete', icon: '🗑️', action: () => deleteItem(item) }
+        { label: 'Rename', icon: 'edit', action: () => promptRename(item) },
+        { label: 'Delete', icon: 'trash', action: () => deleteItem(item) }
       ]);
     };
 
@@ -350,11 +369,11 @@ export const AppManifest = {
       if (e.target === fileDisplay) {
         e.preventDefault();
         showContextMenu(e.clientX, e.clientY, [
-          { label: 'New Folder', icon: '📁', action: () => createNewFolder() },
-          { label: 'New Text Document', icon: '📄', action: () => createNewFile() },
+          { label: 'New Folder', icon: 'folder', action: () => createNewFolder() },
+          { label: 'New Text Document', icon: 'file-text', action: () => createNewFile() },
           { type: 'separator' },
-          { label: 'Import from Computer', icon: '⬆️', action: () => fileImportInput.click() },
-          { label: 'Refresh', icon: '🔄', action: () => renderFiles() }
+          { label: 'Import from Computer', icon: 'upload', action: () => fileImportInput.click() },
+          { label: 'Refresh', icon: 'refresh', action: () => renderFiles() }
         ]);
       }
     });

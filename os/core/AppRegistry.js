@@ -180,6 +180,7 @@ class AppRegistry {
           windowManager.restoreWindow(first.instanceId);
         }
 
+        store.emit('app:relaunch', { appId, instanceId: first.instanceId, options });
         return first.instanceId;
       }
     }
@@ -187,7 +188,7 @@ class AppRegistry {
     // Create window via WindowManager
     const instanceId = windowManager.createWindow(appId, {
       title: manifest.name ?? appId,
-      icon: manifest.icon ?? '📁',
+      icon: manifest.icon ?? 'file-explorer',
       bounds: options.bounds ?? {
         width: manifest.defaultSize?.width ?? 800,
         height: manifest.defaultSize?.height ?? 600,

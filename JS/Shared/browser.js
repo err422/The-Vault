@@ -8,6 +8,12 @@
     let tabCounter = 0;
     let isSelectingNewTab = false;
 
+    const SVG_ICONS = {
+        gamepad: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.8 7h10.4c2 0 3.5 1.4 4 3.5l.8 4.4c.3 1.7-.9 3.1-2.4 3.1-.9 0-1.7-.5-2.3-1.3l-1.2-1.5c-.4-.5-1-.7-1.6-.7h-5c-.6 0-1.2.2-1.6.7l-1.2 1.5C6.1 17.5 5.3 18 4.4 18c-1.5 0-2.7-1.4-2.4-3.1l.8-4.4C3.3 8.4 4.8 7 6.8 7z"/><path d="M8.5 10.2v3.6M6.7 12h3.6"/><circle cx="15.5" cy="11.2" r="0.9" fill="currentColor" stroke="none"/><circle cx="17.2" cy="12.9" r="0.9" fill="currentColor" stroke="none"/></svg>',
+        globe: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><line x1="3.5" y1="9" x2="20.5" y2="9"/><line x1="3.5" y1="15" x2="20.5" y2="15"/></svg>',
+        lock: '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></svg>'
+    };
+
     // Helper: Apply hover effects cleanly
     function addHoverEffect(element, defaultStyles, hoverStyles) {
         element.addEventListener('mouseenter', function () {
@@ -171,32 +177,6 @@
 
         browserWindow.append(tabBar, toolbar, iframeContainer);
 
-        const sponsoredBtn = document.createElement('a');
-        sponsoredBtn.href = 'https://asiafilm.org/4/ef24d6c489753d45db16a7d6b10ab991';
-        const syncSponsoredVisibility = () => {
-            sponsoredBtn.style.display = window.VaultAds?.canShowAds?.() === true ? 'inline-flex' : 'none';
-        };
-        syncSponsoredVisibility();
-        window.addEventListener('vaultMembershipChanged', syncSponsoredVisibility);
-        sponsoredBtn.target = '_blank';
-        sponsoredBtn.rel = 'sponsored noopener noreferrer';
-        sponsoredBtn.textContent = 'Sponsored ↗';
-        sponsoredBtn.title = 'Open sponsored link in a new tab';
-        Object.assign(sponsoredBtn.style, {
-            display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-            height: '30px', padding: '0 10px', borderRadius: '16px',
-            background: 'rgba(255, 255, 255, 0.08)',
-            border: '1px solid rgba(255, 255, 255, 0.16)',
-            color: 'rgba(255, 255, 255, 0.72)', fontSize: '11px',
-            fontFamily: 'inherit', textDecoration: 'none', whiteSpace: 'nowrap', cursor: 'pointer'
-        });
-        sponsoredBtn.addEventListener('mouseenter', function () {
-            this.style.background = 'rgba(255, 255, 255, 0.16)'; this.style.color = '#fff';
-        });
-        sponsoredBtn.addEventListener('mouseleave', function () {
-            this.style.background = 'rgba(255, 255, 255, 0.08)'; this.style.color = 'rgba(255, 255, 255, 0.72)';
-        });
-
         fsIframeBtn.addEventListener('click', function () {
             const iframe = document.getElementById(`iframe-${activeTabId}`);
             if (iframe) {
@@ -226,8 +206,8 @@
         const toolbarActions = document.createElement('div');
         Object.assign(toolbarActions.style, { display: 'flex', alignItems: 'center', gap: '6px', flexShrink: '0' });
         Object.assign(fsIframeBtn.style, { width: '28px', height: '28px', minWidth: '28px', minHeight: '28px', borderRadius: '8px', fontSize: '14px', background: 'rgba(255,255,255,0.08)', color: 'rgba(255,255,255,0.8)' });
-        fsIframeBtn.innerHTML = '⛶';
-        toolbarActions.append(fsIframeBtn, sponsoredBtn);
+        fsIframeBtn.textContent = '⛶';
+        toolbarActions.append(fsIframeBtn);
         toolbar.appendChild(toolbarActions);
 
         overlay.appendChild(browserWindow);
@@ -253,9 +233,10 @@
         document.addEventListener('keydown', document._browserKeyHandler);
 
         window._browserMessageHandler = function (e) {
+            if (e.origin !== window.location.origin) return;
             if (e.data && e.data.type === 'toggleFullscreen') toggleFullscreen();
         };
-        window.addEventListener('message', document._browserMessageHandler);
+        window.addEventListener('message', window._browserMessageHandler);
     }
 
     function createControlButton(text, title) {
@@ -351,10 +332,10 @@
 
         const items = [];
         if (typeof allGames !== 'undefined' && Array.isArray(allGames)) {
-            allGames.forEach(g => items.push({ title: g.title, icon: g.icon || '🎮', category: g.category || 'Game', url: g.url || './error.html' }));
+            allGames.forEach(g => items.push({ title: g.title, iconType: 'gamepad', category: g.category || 'Game', url: g.url || './error.html' }));
         }
         if (typeof allWebsites !== 'undefined' && Array.isArray(allWebsites)) {
-            allWebsites.forEach(s => items.push({ title: s.title, icon: s.icon || '🌐', category: s.category || 'Website', url: s.url || './error.html' }));
+            allWebsites.forEach(s => items.push({ title: s.title, iconType: 'globe', category: s.category || 'Website', url: s.url || './error.html' }));
         }
 
         if (items.length === 0) {
@@ -382,11 +363,19 @@
                     createNewTab(item.url, item.title);
                 });
 
-                card.innerHTML = `
-                    <div style="width:50px; height:50px; background:rgba(60, 60, 60, 0.8); border-radius:10px; display:flex; align-items:center; justify-content:center; font-size:24px; margin-bottom:12px;">${item.icon}</div>
-                    <h3 style="font-size:16px; font-weight:600; color:#fff; margin-bottom:6px;">${item.title}</h3>
-                    <span style="font-size:12px; color:#888; background:rgba(60, 60, 60, 0.5); padding:3px 10px; border-radius:12px;">${item.category.toUpperCase()}</span>
-                `;
+                const iconBox = document.createElement('div');
+                iconBox.style.cssText = 'width:50px; height:50px; background:rgba(60, 60, 60, 0.8); border-radius:10px; display:flex; align-items:center; justify-content:center; color:#c4b5fd; margin-bottom:12px;';
+                iconBox.innerHTML = SVG_ICONS[item.iconType] || SVG_ICONS.globe;
+
+                const titleEl = document.createElement('h3');
+                titleEl.style.cssText = 'font-size:16px; font-weight:600; color:#fff; margin-bottom:6px;';
+                titleEl.textContent = item.title;
+
+                const catEl = document.createElement('span');
+                catEl.style.cssText = 'font-size:12px; color:#888; background:rgba(60, 60, 60, 0.5); padding:3px 10px; border-radius:12px;';
+                catEl.textContent = String(item.category || '').toUpperCase();
+
+                card.append(iconBox, titleEl, catEl);
                 grid.appendChild(card);
             });
         }
@@ -435,19 +424,15 @@
             flexShrink: '0'
         });
 
-        let icon = '🌐';
+        let iconType = 'globe';
         if (typeof allGames !== 'undefined' && Array.isArray(allGames)) {
             const g = allGames.find(item => item.title === title);
-            if (g && g.icon) icon = g.icon;
-        }
-        if (typeof allWebsites !== 'undefined' && Array.isArray(allWebsites)) {
-            const w = allWebsites.find(item => item.title === title);
-            if (w && w.icon) icon = w.icon;
+            if (g) iconType = 'gamepad';
         }
 
         const iconSpan = document.createElement('span');
-        iconSpan.style.cssText = 'font-size:14px; flex-shrink:0;';
-        iconSpan.textContent = icon;
+        iconSpan.style.cssText = 'display:inline-flex; align-items:center; color:#c4b5fd; flex-shrink:0;';
+        iconSpan.innerHTML = (SVG_ICONS[iconType] || SVG_ICONS.globe).replace('width="22" height="22"', 'width="14" height="14"');
 
         const titleSpan = document.createElement('span');
         titleSpan.style.cssText = 'flex:1; font-size:12px; color:rgba(255, 255, 255, 0.9); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;';
@@ -492,10 +477,20 @@
         const newTabBtn = document.getElementById('new-tab-btn');
         if (tabBar && newTabBtn) tabBar.insertBefore(tab, newTabBtn);
 
+        const safeUrl = (() => {
+            try {
+                const parsed = new URL(url, window.location.href);
+                if (parsed.protocol === 'http:' || parsed.protocol === 'https:') return parsed.href;
+            } catch {}
+            return './error.html';
+        })();
+
         const iframe = document.createElement('iframe');
         iframe.id = `iframe-${tabId}`;
-        iframe.src = url;
+        iframe.src = safeUrl;
         iframe.title = title;
+        iframe.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-forms allow-popups allow-pointer-lock allow-modals');
+        iframe.referrerPolicy = 'no-referrer';
         iframe.allow = 'fullscreen';
         iframe.allowFullscreen = true;
         Object.assign(iframe.style, {
@@ -514,10 +509,6 @@
         if (container) container.appendChild(iframe);
 
         switchToTab(tabId);
-
-        if (typeof startPlaytimeTracking === 'function') {
-            startPlaytimeTracking(title);
-        }
     }
 
     function switchToTab(tabId) {
@@ -545,17 +536,9 @@
         const urlText = document.getElementById('url-text');
 
         if (tabData && urlText) urlText.textContent = tabData.url;
-        if (tabData && typeof startPlaytimeTracking === 'function') {
-            startPlaytimeTracking(tabData.title);
-        }
     }
 
     function closeTab(tabId) {
-        const tabData = browserTabs.find(t => t.id === tabId);
-        if (tabData && tabData.id === `tab-${tabCounter}` && typeof stopPlaytimeTracking === 'function') {
-            stopPlaytimeTracking();
-        }
-
         browserTabs = browserTabs.filter(t => t.id !== tabId);
 
         const tab = document.querySelector(`[data-tab-id="${tabId}"]`);
@@ -657,8 +640,8 @@
         });
 
         const lockIcon = document.createElement('span');
-        lockIcon.style.cssText = 'font-size:12px; opacity:0.7;';
-        lockIcon.textContent = '🔒';
+        lockIcon.style.cssText = 'display:inline-flex; align-items:center; color:#94a3b8; opacity:0.85;';
+        lockIcon.innerHTML = SVG_ICONS.lock;
 
         const urlText = document.createElement('span');
         urlText.id = 'url-text';

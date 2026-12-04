@@ -146,7 +146,7 @@ class WindowManager {
       instanceId,
       appId,
       title: options.title ?? appId,
-      icon: options.icon ?? '📁',
+      icon: options.icon ?? 'file-explorer',
       bounds: {
         x: defaultX,
         y: defaultY,

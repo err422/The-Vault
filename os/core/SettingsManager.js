@@ -42,6 +42,21 @@ const DEFAULT_SETTINGS = {
   snapToGrid: true
 };
 
+export function sanitizeWallpaperUrl(rawUrl) {
+  if (typeof rawUrl !== 'string') return '';
+  const trimmed = rawUrl.trim();
+  if (!trimmed) return '';
+  // Reject characters that can break out of CSS url("...") or inject styles.
+  if (/["'()\\\r\n<>]/.test(trimmed)) return '';
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return '';
+    return parsed.href;
+  } catch {
+    return '';
+  }
+}
+
 class SettingsManager {
   constructor() {
     this._settings = { ...DEFAULT_SETTINGS };
@@ -59,6 +74,7 @@ class SettingsManager {
       if (raw) {
         const parsed = JSON.parse(raw);
         this._settings = { ...DEFAULT_SETTINGS, ...parsed };
+        this._settings.customWallpaperUrl = sanitizeWallpaperUrl(this._settings.customWallpaperUrl);
       }
     } catch (err) {
       console.warn('[SettingsManager] Failed to read localStorage:', err);
@@ -77,16 +93,18 @@ class SettingsManager {
   }
 
   set(key, value) {
-    this._settings[key] = value;
+    const nextValue = key === 'customWallpaperUrl' ? sanitizeWallpaperUrl(value) : value;
+    this._settings[key] = nextValue;
     this._save();
-    this.applySetting(key, value);
-    store.emit('settings:changed', { key, value, settings: this._settings });
+    this.applySetting(key, nextValue);
+    store.emit('settings:changed', { key, value: nextValue, settings: this._settings });
   }
 
   setMultiple(obj) {
     for (const [k, v] of Object.entries(obj)) {
-      this._settings[k] = v;
-      this.applySetting(k, v);
+      const nextValue = k === 'customWallpaperUrl' ? sanitizeWallpaperUrl(v) : v;
+      this._settings[k] = nextValue;
+      this.applySetting(k, nextValue);
     }
     this._save();
     store.emit('settings:changed', { settings: this._settings });
@@ -120,8 +138,9 @@ class SettingsManager {
       case 'wallpaper':
       case 'customWallpaperUrl': {
         let wpValue = '';
-        if (this._settings.customWallpaperUrl) {
-          wpValue = `url("${this._settings.customWallpaperUrl}")`;
+        const safeCustomUrl = sanitizeWallpaperUrl(this._settings.customWallpaperUrl);
+        if (safeCustomUrl) {
+          wpValue = `url("${safeCustomUrl}")`;
         } else {
           const wp = WALLPAPERS.find(w => w.id === this._settings.wallpaper) || WALLPAPERS[0];
           wpValue = wp.value.startsWith('http') || wp.value.startsWith('/')

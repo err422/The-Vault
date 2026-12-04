@@ -1,0 +1,172 @@
+{
+  "rules": {
+    "users": {
+      ".read": "auth != null && root.child('users').child(auth.uid).child('admin').val() === true",
+      "$uid": {
+        ".read": "auth != null && ($uid === auth.uid || root.child('users').child(auth.uid).child('admin').val() === true)",
+        "email": {
+          ".write": "auth != null && $uid === auth.uid",
+          ".validate": "newData.isString() && newData.val().length <= 120"
+        },
+        "username": {
+          ".write": "auth != null && $uid === auth.uid",
+          ".validate": "newData.isString() && newData.val().length >= 2 && newData.val().length <= 30"
+        },
+        "displayName": {
+          ".write": "auth != null && $uid === auth.uid",
+          ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 40"
+        },
+        "authProvider": {
+          ".write": "auth != null && $uid === auth.uid",
+          ".validate": "newData.isString() && (newData.val() === 'password' || newData.val() === 'google')"
+        },
+        "createdAt": {
+          ".write": "auth != null && $uid === auth.uid && !data.exists()",
+          ".validate": "newData.isNumber()"
+        },
+        "lastLogin": {
+          ".write": "auth != null && $uid === auth.uid",
+          ".validate": "newData.isNumber()"
+        },
+        "webos": {
+          ".write": "auth != null && $uid === auth.uid"
+        },
+        "bellSchedule": {
+          ".write": "auth != null && $uid === auth.uid"
+        },
+        "admin": {
+          ".write": false
+        },
+        "membership": {
+          ".write": "auth != null && root.child('users').child(auth.uid).child('admin').val() === true",
+          "active": {
+            ".read": "auth != null"
+          }
+        },
+        "$other": {
+          ".write": false
+        }
+      }
+    },
+    "usernames": {
+      "$username": {
+        ".read": true,
+        ".write": "auth != null && ((!data.exists() && newData.val() === auth.uid) || (data.exists() && data.val() === auth.uid && (!newData.exists() || newData.val() === auth.uid)))",
+        ".validate": "!newData.exists() || (newData.isString() && newData.val() === auth.uid && $username.matches(/^[a-z0-9_]{3,20}$/))"
+      }
+    },
+    "profiles": {
+      "$uid": {
+        ".read": "auth != null && ($uid === auth.uid || root.child('users').child(auth.uid).child('admin').val() === true || root.child('friends').child($uid).child(auth.uid).val() === true || data.child('privacy').child('profileVisibility').val() === 'public')",
+        ".write": "auth != null && $uid === auth.uid",
+        "username": { ".validate": "newData.isString() && newData.val().length >= 2 && newData.val().length <= 30" },
+        "displayName": { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 40" },
+        "avatar": { ".validate": "newData.isString() && newData.val().length <= 12" },
+        "banner": { ".validate": "newData.isString() && newData.val().length <= 32" },
+        "accentColor": { ".validate": "newData.isString() && newData.val().matches(/^#[0-9a-fA-F]{6}$/)" },
+        "bio": { ".validate": "newData.isString() && newData.val().length <= 160" },
+        "customStatus": { ".validate": "newData.isString() && newData.val().length <= 60" },
+        "privacy": {
+          "profileVisibility": { ".validate": "newData.val() === 'friends' || newData.val() === 'public'" },
+          "showNowPlaying": { ".validate": "newData.val() === 'friends' || newData.val() === 'everyone' || newData.val() === 'hidden'" },
+          "allowJoin": { ".validate": "newData.isBoolean()" },
+          "showSites": { ".validate": "newData.isBoolean()" },
+          "$other": { ".validate": false }
+        },
+        "pinnedItems": { ".validate": "!newData.exists() || newData.hasChildren()" },
+        "stats": {
+          "totalSeconds": { ".validate": "newData.isNumber() && newData.val() >= 0" },
+          "weeklySeconds": { ".validate": "newData.isNumber() && newData.val() >= 0" },
+          "weekKey": { ".validate": "newData.isString() && newData.val().length <= 16" },
+          "currentStreak": { ".validate": "newData.isNumber() && newData.val() >= 0" },
+          "longestStreak": { ".validate": "newData.isNumber() && newData.val() >= 0" },
+          "lastActiveDate": { ".validate": "newData.isString() && newData.val().length <= 16" },
+          "games": { ".validate": true },
+          "sites": { ".validate": true },
+          "$other": { ".validate": false }
+        },
+        "updatedAt": { ".validate": "newData.isNumber()" },
+        "$other": { ".validate": false }
+      }
+    },
+    "friendRequests": {
+      "$recipientUid": {
+        ".read": "auth != null && $recipientUid === auth.uid",
+        "$senderUid": {
+          ".read": "auth != null && ($recipientUid === auth.uid || $senderUid === auth.uid)",
+          ".write": "auth != null && (($senderUid === auth.uid && $recipientUid !== auth.uid) || ($recipientUid === auth.uid && !newData.exists()))",
+          ".validate": "!newData.exists() || (newData.hasChildren(['fromUid', 'fromUsername', 'createdAt']) && newData.child('fromUid').val() === auth.uid && newData.child('fromUsername').isString() && newData.child('fromUsername').val().length <= 30 && newData.child('createdAt').isNumber())"
+        }
+      }
+    },
+    "friends": {
+      "$uid": {
+        ".read": "auth != null && $uid === auth.uid",
+        "$friendUid": {
+          ".read": "auth != null && ($uid === auth.uid || $friendUid === auth.uid)",
+          ".write": "auth != null && ((!newData.exists() && ($uid === auth.uid || $friendUid === auth.uid)) || (newData.val() === true && (($uid === auth.uid && root.child('friendRequests').child($uid).child($friendUid).exists()) || ($friendUid === auth.uid && root.child('friendRequests').child($friendUid).child($uid).exists()))))"
+        }
+      }
+    },
+    "presence": {
+      "$uid": {
+        ".read": "auth != null && ($uid === auth.uid || root.child('friends').child($uid).child(auth.uid).val() === true || root.child('profiles').child($uid).child('privacy').child('showNowPlaying').val() === 'everyone')",
+        ".write": "auth != null && $uid === auth.uid",
+        ".validate": "!newData.exists() || (newData.hasChildren(['state', 'lastSeen']) && newData.child('state').isString() && newData.child('state').val().length <= 20 && newData.child('lastSeen').isNumber())"
+      }
+    },
+    "nudges": {
+      "$recipientUid": {
+        ".read": "auth != null && $recipientUid === auth.uid",
+        "$nudgeId": {
+          ".write": "auth != null && (($recipientUid === auth.uid && !newData.exists()) || (!data.exists() && newData.child('fromUid').val() === auth.uid && root.child('friends').child($recipientUid).child(auth.uid).val() === true))",
+          ".validate": "!newData.exists() || (newData.hasChildren(['id', 'type', 'fromUid', 'fromUsername', 'createdAt']) && newData.child('id').val() === $nudgeId && (newData.child('type').val() === 'wave' || newData.child('type').val() === 'invite') && newData.child('fromUsername').isString() && newData.child('fromUsername').val().length <= 30 && newData.child('createdAt').isNumber())"
+        }
+      }
+    },
+    "bellSchedules": {
+      ".read": true,
+      ".indexOn": ["shareCode", "schoolNameLower", "updatedAt"],
+      "$scheduleId": {
+        ".write": "auth != null && ((!data.exists() && newData.child('authorUid').val() === auth.uid) || (data.exists() && (data.child('authorUid').val() === auth.uid || root.child('users').child(auth.uid).child('admin').val() === true)))",
+        ".validate": "!newData.exists() || (newData.hasChildren(['id', 'shareCode', 'schoolName', 'schoolNameLower', 'authorUid', 'authorName', 'weekdayMap', 'dayTypes', 'updatedAt']) && newData.child('id').val() === $scheduleId && (!data.exists() || newData.child('authorUid').val() === data.child('authorUid').val()))",
+        "id": { ".validate": "newData.isString() && newData.val().length <= 64" },
+        "shareCode": { ".validate": "newData.isString() && newData.val().length >= 4 && newData.val().length <= 16" },
+        "schoolName": { ".validate": "newData.isString() && newData.val().length >= 2 && newData.val().length <= 80" },
+        "schoolNameLower": { ".validate": "newData.isString() && newData.val().length >= 2 && newData.val().length <= 80" },
+        "location": { ".validate": "newData.isString() && newData.val().length <= 60" },
+        "authorUid": { ".validate": "newData.isString() && newData.val().length <= 128" },
+        "authorName": { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 40" },
+        "updatedAt": { ".validate": "newData.isNumber()" },
+        "weekdayMap": { ".validate": "newData.hasChildren()" },
+        "dayTypes": { ".validate": "newData.hasChildren()" },
+        "$other": { ".validate": false }
+      }
+    },
+    "System": {
+      "latestVersion": {
+        ".read": true,
+        ".write": false
+      }
+    },
+    "stash": {
+      "games": {
+        ".read": true,
+        ".write": false
+      }
+    },
+    "dailyChallenge": {
+      ".read": "auth != null",
+      "$date": {
+        ".write": "auth != null && !data.exists()"
+      }
+    },
+    "siteStats": {
+      "visits": {
+        ".read": true,
+        ".write": true,
+        ".validate": "newData.isNumber() && ((!data.exists() && newData.val() === 1) || (data.exists() && newData.val() === data.val() + 1))"
+      }
+    }
+  }
+}

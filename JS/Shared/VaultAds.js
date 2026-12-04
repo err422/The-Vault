@@ -1,10 +1,10 @@
 // VaultAds.js - Central membership-aware advertising gate.
+// Monetization is strictly limited to the window-close Adsterra smart link
+// for non-Vault+ users. No third-party ad scripts are injected.
 (function () {
   let ready = false;
   let adFree = false;
-  let adsLoaded = false;
   let membershipRef = null;
-  let hasMembershipSnapshot = false;
 
   function syncUI() {
     document.body.classList.toggle('vault-plus-active', ready && adFree);
@@ -13,43 +13,14 @@
     }));
   }
 
-  function injectScript(src, attributes = {}) {
-    if (document.querySelector('script[src="' + src + '"]')) return;
-    const script = document.createElement('script');
-    script.src = src;
-    Object.entries(attributes).forEach(([key, value]) => script.setAttribute(key, value));
-    document.head.appendChild(script);
-  }
-
-  function loadAds() {
-    if (adsLoaded || adFree || !ready) return;
-    adsLoaded = true;
-
-    // AdSense Auto Ads
-    injectScript(
-      'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-1639294484325644',
-      { async: '', crossorigin: 'anonymous' }
-    );
-
-    // Monetization / pop-under provider. Never loaded for Vault+ accounts.
-    injectScript('https://bauval.org/14/8c0b873d66a359e0f25e1402357679d4', {
-      'data-cfasync': 'false'
-    });
-  }
-
   function applyMembership(membership, signedIn) {
     adFree = !!signedIn &&
       membership?.plan === 'vault_plus' &&
       membership?.active === true;
 
     ready = true;
-    hasMembershipSnapshot = true;
     window.VaultAds.ready = true;
     syncUI();
-
-    // If membership is inactive, load ads normally. If it is active, keep
-    // the ad loader stopped and hide all Vault-controlled ad placements.
-    if (!adFree) loadAds();
   }
 
   function watchMembership(user, initialMembership) {
@@ -57,7 +28,6 @@
       membershipRef.off();
       membershipRef = null;
     }
-    hasMembershipSnapshot = false;
 
     if (!user || !window.database) {
       applyMembership(null, false);
@@ -65,8 +35,6 @@
     }
 
     membershipRef = window.database.ref('users/' + user.uid + '/membership');
-    // The profile snapshot gives us an immediate initial value. The live
-    // listener then catches admin activation/deactivation while the user is online.
     applyMembership(initialMembership, true);
     membershipRef.on('value', (snapshot) => {
       applyMembership(snapshot.val(), true);
@@ -90,7 +58,6 @@
     watchMembership(detail.user, detail.membership);
   });
 
-  // AuthCore may have finished before this script was evaluated.
   if (window.AuthCore?.profileReady) {
     watchMembership(window.AuthCore.currentUser, window.AuthCore.currentMembership);
   }
