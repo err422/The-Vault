@@ -106,7 +106,7 @@ export default class SnapOverlay {
     const margin = 8;
 
     const map = {
-      full:           { x: wa.x,         y: wa.y,         w: wa.width,        h: wa.height },
+      full:           { x: 0,            y: 0,            w: window.innerWidth, h: window.innerHeight },
       left:           { x: wa.x,         y: wa.y,         w: halfW,           h: wa.height },
       right:          { x: wa.x + halfW, y: wa.y,         w: wa.width - halfW, h: wa.height },
       'top-left':     { x: wa.x,         y: wa.y,         w: halfW,           h: halfH },

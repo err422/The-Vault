@@ -45,6 +45,11 @@
 
   /* Prevent menubar from becoming a scroll container */
   overflow: visible;
+  transform: translate3d(0, 0, 0);
+  opacity: 1;
+  will-change: transform, opacity;
+  transition: transform 180ms cubic-bezier(0.16, 1, 0.3, 1),
+              opacity 160ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 /* --- Left section: logo + app menus ------------------------------------- */
@@ -831,12 +836,12 @@
 
 
 /* --- Maximized app chrome suppression ------------------------------------- */
-/* Prevent system bars from covering app content while a window is maximized. */
-body.os-window-maximized .vault-topbar,
-body.os-window-maximized .os-menubar {
-  transform: translateY(-110%) !important;
-  opacity: 0 !important;
-  pointer-events: none !important;
+/* Smoothly slide the top bar up into the top edge (like the dock) when a window is maximized. */
+body.os-window-maximized .vault-topbar:not(.is-peeking),
+body.os-window-maximized .os-menubar:not(.is-peeking) {
+  transform: translate3d(0, -100%, 0);
+  opacity: 0;
+  pointer-events: none;
 }
 
 body.os-window-maximized .vault-dock,

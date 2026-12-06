@@ -34,6 +34,18 @@
         "bellSchedule": {
           ".write": "auth != null && $uid === auth.uid"
         },
+        "gameFavorites": {
+          ".write": "auth != null && $uid === auth.uid",
+          "$idx": {
+            ".validate": "newData.hasChildren(['title']) && newData.child('title').isString() && newData.child('title').val().length >= 1 && newData.child('title').val().length <= 120 && (!newData.child('url').exists() || (newData.child('url').isString() && newData.child('url').val().length <= 500)) && (!newData.child('image').exists() || (newData.child('image').isString() && newData.child('image').val().length <= 500))"
+          }
+        },
+        "recentGames": {
+          ".write": "auth != null && $uid === auth.uid",
+          "$idx": {
+            ".validate": "newData.hasChildren(['title']) && newData.child('title').isString() && newData.child('title').val().length >= 1 && newData.child('title').val().length <= 120 && (!newData.child('url').exists() || (newData.child('url').isString() && newData.child('url').val().length <= 500)) && (!newData.child('image').exists() || (newData.child('image').isString() && newData.child('image').val().length <= 500)) && (!newData.child('playedAt').exists() || newData.child('playedAt').isNumber())"
+          }
+        },
         "admin": {
           ".write": false
         },

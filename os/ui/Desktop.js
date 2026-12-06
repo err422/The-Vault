@@ -1,16 +1,28 @@
-// os/ui/Desktop.js — Main desktop surface
-// Draggable, grid-snapped desktop shortcuts with per-browser localStorage persistence.
-// Desktop layout is intentionally local-only; this module does not write to Firebase.
+/**
+ * ============================================================================
+ *  Desktop.js — Main Desktop Surface (Real Icon Sizing + Freeform / Grid)
+ * ============================================================================
+ *
+ *  2AM DEV JOURNAL:
+ *  Before today, "Desktop Icon Size" and "Snap Icons to Grid" in Settings
+ *  were literally decorative museum pieces. Now:
+ *   - Switching Small / Medium / Large immediately resizes tiles, artwork,
+ *     labels, and grid cell math.
+ *   - Turning Snap Icons to Grid OFF lets you drop icons anywhere to the exact
+ *     pixel, and "Tidy Up Icons" (Settings or right-click) snaps the chaos
+ *     back into neat columns.
+ * ============================================================================
+ */
 
 import Store from '../core/Store.js';
 import settingsManager from '../core/SettingsManager.js';
+import soundEngine from '../core/SoundEngine.js';
 import AppRegistry from '../core/AppRegistry.js';
 import virtualFS from '../core/VirtualFS.js';
 import { showContextMenu } from './ContextMenu.js';
-import { maybeTriggerChaos, triggerChaos } from '../core/VaultChaos.js';
+import { maybeTriggerChaos } from '../core/VaultChaos.js';
 import { renderIconInto, isAppIconKey, getCrownSvg, getUiIconSvg } from './IconRegistry.js';
 
-// ── Default desktop icons ──────────────────────────────────────────
 const DEFAULT_ICONS = [
   { appId: 'file-explorer', label: 'File Explorer', icon: 'file-explorer' },
   { appId: 'browser',       label: 'Browser',       icon: 'browser' },
@@ -19,10 +31,20 @@ const DEFAULT_ICONS = [
   { appId: 'notes',         label: 'Notes',         icon: 'notes' },
   { appId: 'settings',      label: 'Settings',      icon: 'settings' },
   { appId: 'vault-hub',     label: 'Vault Hub',     icon: 'vault-hub' },
-  { appId: 'profile',       label: 'Profile',       icon: 'profile' },
+  { appId: 'profile',       label: 'Profile',       icon: 'profile' }
 ];
 
-// Website shortcuts are stored locally per browser profile; Firebase is untouched.
+const SIZE_SPECS = {
+  small:  { cellW: 78,  cellH: 88,  iconW: 74,  iconH: 84,  glyphBox: 54, tileSize: 42, surfaceSize: 22, fontSize: 10.5 },
+  medium: { cellW: 94,  cellH: 108, iconW: 88,  iconH: 104, glyphBox: 68, tileSize: 54, surfaceSize: 26, fontSize: 11 },
+  large:  { cellW: 114, cellH: 128, iconW: 108, iconH: 124, glyphBox: 84, tileSize: 68, surfaceSize: 32, fontSize: 12 }
+};
+
+function _getSizeSpec() {
+  const sz = settingsManager.get('desktopIconSize') || 'medium';
+  return SIZE_SPECS[sz] || SIZE_SPECS.medium;
+}
+
 const SHORTCUT_STORAGE_KEY = 'vaultos_custom_shortcuts';
 function _loadCustomShortcuts() {
   try {
@@ -40,11 +62,11 @@ function _loadCustomShortcuts() {
   }
 }
 let customShortcuts = _loadCustomShortcuts();
-const DEFAULT_DESKTOP_APP_IDS = DEFAULT_ICONS.map(item => item.appId);
+const DEFAULT_DESKTOP_APP_IDS = DEFAULT_ICONS.map((item) => item.appId);
 function _getVisibleDesktopIcons() {
   const configured = settingsManager.get('desktopApps');
   const allowed = new Set(Array.isArray(configured) ? configured : DEFAULT_DESKTOP_APP_IDS);
-  return DEFAULT_ICONS.filter(item => allowed.has(item.appId));
+  return DEFAULT_ICONS.filter((item) => allowed.has(item.appId));
 }
 
 function _saveCustomShortcuts() {
@@ -74,7 +96,7 @@ function _addCustomShortcut(label, url) {
     appId: 'browser',
     label: cleanLabel,
     icon: 'link',
-    url: normalizedUrl,
+    url: normalizedUrl
   };
   customShortcuts.push(shortcut);
   if (!_saveCustomShortcuts()) {
@@ -106,13 +128,11 @@ function _removeCustomShortcut(id) {
 }
 
 function _launchDesktopShortcut(def) {
+  soundEngine.playClick();
   maybeTriggerChaos();
   if (def.vfsPath) {
-    if (def.type === 'dir') {
-      AppRegistry.launch('file-explorer', { path: def.vfsPath });
-    } else {
-      AppRegistry.launch('notes', { filePath: def.vfsPath });
-    }
+    if (def.type === 'dir') AppRegistry.launch('file-explorer', { path: def.vfsPath });
+    else AppRegistry.launch('notes', { filePath: def.vfsPath });
   } else if (def.url) {
     AppRegistry.launch(def.appId, { url: def.url, title: def.label });
   } else {
@@ -125,13 +145,8 @@ function _iconKey(def) {
 }
 
 const LAYOUT_STORAGE_KEY = 'vaultos_desktop_layout_v1';
-const CELL_W = 92;
-const CELL_H = 108;
-const ICON_W = 88;
-const ICON_H = 104;
-const ICON_SIZE = 72;
-const GRID_PAD_X = 8;
-const GRID_PAD_Y = 8;
+const GRID_PAD_X = 10;
+const GRID_PAD_Y = 10;
 const DRAG_THRESHOLD = 5;
 
 let _root = null;
@@ -141,7 +156,6 @@ let _iconPositions = Object.create(null);
 let _resizeObserver = null;
 let _resizeHandler = null;
 
-// ── Styles ─────────────────────────────────────────────────────────
 function _injectStyles() {
   if (document.getElementById('vault-desktop-styles')) return;
   const s = document.createElement('style');
@@ -149,7 +163,7 @@ function _injectStyles() {
   s.textContent = `
     .vault-desktop {
       position: fixed;
-      inset: 32px 0 0 0;
+      inset: 0;
       overflow: hidden;
       z-index: 0;
       background: var(--vault-wallpaper, linear-gradient(to top, #1a0033, #0d001a, #000000));
@@ -158,7 +172,7 @@ function _injectStyles() {
     }
     .vault-desktop-icons {
       position: absolute;
-      inset: 0 0 72px 0;
+      inset: 32px 0 var(--vault-taskbar-height, 14px) 0;
       z-index: 2;
       overflow: hidden;
     }
@@ -169,53 +183,61 @@ function _injectStyles() {
       align-items: center;
       justify-content: center;
       gap: 4px;
-      width: ${ICON_W}px;
-      height: ${ICON_H}px;
       box-sizing: border-box;
       border-radius: 10px;
-      border: 2px solid transparent;
+      border: 1.5px solid transparent;
       cursor: grab;
       user-select: none;
       -webkit-user-select: none;
       touch-action: none;
-      transition: left 0.16s cubic-bezier(0.2, 1, 0.3, 1),
-                  top 0.16s cubic-bezier(0.2, 1, 0.3, 1),
-                  background 0.15s, border-color 0.15s, box-shadow 0.15s;
+      transition: left 150ms cubic-bezier(0.2, 1, 0.3, 1),
+                  top 150ms cubic-bezier(0.2, 1, 0.3, 1),
+                  background 150ms, border-color 150ms, box-shadow 150ms;
     }
-    .vault-desktop-icon:hover { background: rgba(143, 104, 255, 0.1); }
+    .vault-desktop-icon:hover { background: var(--vault-accent-soft, rgba(139, 92, 246, 0.14)); }
     .vault-desktop-icon.selected {
-      background: rgba(143, 104, 255, 0.18);
-      border-color: rgba(143, 104, 255, 0.5);
+      background: var(--vault-accent-soft, rgba(139, 92, 246, 0.22));
+      border-color: var(--vault-accent-border, rgba(139, 92, 246, 0.52));
     }
     .vault-desktop-icon.dragging {
       cursor: grabbing;
       z-index: 50;
       opacity: 0.94;
       transform: scale(1.04);
-      background: rgba(143, 104, 255, 0.24);
-      border-color: rgba(168, 85, 247, 0.7);
+      background: var(--vault-accent-soft, rgba(139, 92, 246, 0.26));
+      border-color: var(--vault-accent-primary, #8b5cf6);
       box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
-      transition: background 0.15s, border-color 0.15s, box-shadow 0.15s, transform 0.15s;
+      transition: background 150ms, border-color 150ms, box-shadow 150ms, transform 150ms;
     }
     .vault-desktop-icon__glyph {
-      width: ${ICON_SIZE}px;
-      height: ${ICON_SIZE}px;
       display: flex;
       align-items: center;
       justify-content: center;
       border-radius: 14px;
-      filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.45));
+      filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.4));
       pointer-events: none;
     }
     .vault-desktop-icon__glyph--surface {
-      width: 54px;
-      height: 54px;
-      margin: 9px;
       border-radius: 14px;
-      background: linear-gradient(155deg, rgba(40, 26, 66, 0.94), rgba(16, 10, 30, 0.96));
-      border: 1px solid rgba(196, 181, 253, 0.22);
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 6px 14px rgba(0, 0, 0, 0.45);
-      color: #ddd6fe;
+      background: linear-gradient(155deg, rgba(36, 30, 56, 0.94), rgba(16, 14, 26, 0.96));
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 6px 14px rgba(0, 0, 0, 0.4);
+      color: var(--vault-accent-secondary, #c4b5fd);
+    }
+    .vault-desktop-icon__label {
+      color: #f4f4f7;
+      text-align: center;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8);
+      pointer-events: none;
+      font-family: var(--vault-font-sans, system-ui, sans-serif);
+      font-weight: 500;
+    }
+    [data-theme="light"] .vault-desktop-icon__label {
+      color: #161622;
+      text-shadow: 0 1px 3px rgba(255, 255, 255, 0.9);
     }
     .vault-plus-promo {
       position: absolute;
@@ -228,91 +250,36 @@ function _injectStyles() {
       width: min(310px, calc(100% - 32px));
       box-sizing: border-box;
       padding: 15px 16px;
-      border: 1px solid rgba(168, 85, 247, 0.48);
-      border-radius: 16px;
-      background: linear-gradient(140deg, rgba(35, 21, 58, 0.96), rgba(15, 10, 25, 0.96));
-      color: #f5f3ff;
+      border: 1px solid var(--vault-accent-border, rgba(168, 85, 247, 0.45));
+      border-radius: 14px;
+      background: var(--vault-popover-bg, rgba(18, 16, 28, 0.94));
+      color: var(--vault-text-primary, #f4f4f7);
       text-align: left;
       font: inherit;
-      box-shadow: 0 14px 38px rgba(0, 0, 0, 0.38), 0 0 24px rgba(139, 92, 246, 0.12);
-      backdrop-filter: blur(16px);
-      -webkit-backdrop-filter: blur(16px);
+      box-shadow: var(--vault-shadow-lg, 0 14px 38px rgba(0, 0, 0, 0.42));
+      backdrop-filter: var(--vault-glass-blur, blur(16px));
+      -webkit-backdrop-filter: var(--vault-glass-blur, blur(16px));
       cursor: pointer;
-      transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+      transition: transform 150ms ease, border-color 150ms ease;
     }
-    .vault-plus-promo:hover {
-      transform: translateY(-3px);
-      border-color: rgba(196, 181, 253, 0.78);
-      box-shadow: 0 18px 44px rgba(0, 0, 0, 0.46), 0 0 28px rgba(139, 92, 246, 0.2);
-    }
-    .vault-plus-promo:focus-visible {
-      outline: 2px solid #c4b5fd;
-      outline-offset: 3px;
-    }
+    .vault-plus-promo:hover { transform: translateY(-2px); border-color: var(--vault-accent-primary, #8b5cf6); }
     .vault-plus-promo__top {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      font-size: 11px;
-      font-weight: 800;
-      letter-spacing: 0.09em;
-      text-transform: uppercase;
-      color: #d8b4fe;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;
+      color: var(--vault-accent-secondary, #a78bfa);
     }
-    .vault-plus-promo__title {
-      font-size: 17px;
-      line-height: 1.2;
-      font-weight: 800;
-      letter-spacing: -0.02em;
-    }
-    .vault-plus-promo__description {
-      color: #c4b5d8;
-      font-size: 11.5px;
-      line-height: 1.45;
-    }
+    .vault-plus-promo__title { font-size: 16px; line-height: 1.2; font-weight: 700; }
+    .vault-plus-promo__description { color: var(--vault-text-secondary, #b5b5c4); font-size: 11.5px; line-height: 1.45; }
     .vault-plus-promo__cta {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      margin-top: 2px;
-      padding: 8px 10px;
-      border-radius: 9px;
-      background: linear-gradient(110deg, #7c3aed, #9333ea);
-      color: #fff;
-      font-size: 11.5px;
-      font-weight: 750;
-    }
-    @media (max-width: 560px) {
-      .vault-plus-promo {
-        right: 12px;
-        bottom: 78px;
-        width: min(270px, calc(100% - 24px));
-        padding: 12px 13px;
-      }
-      .vault-plus-promo__description { font-size: 10.5px; }
-    }
-    @media (max-height: 480px) {
-      .vault-plus-promo { bottom: 76px; gap: 6px; padding: 10px 12px; }
-      .vault-plus-promo__description { display: none; }
-    }
-    .vault-desktop-icon__label {
-      font-size: 11px;
-      color: #e8e0f0;
-      text-align: center;
-      max-width: 80px;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.7);
-      pointer-events: none;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      margin-top: 2px; padding: 8px 10px; border-radius: 8px;
+      background: var(--vault-accent-gradient, linear-gradient(110deg, #7c3aed, #8b5cf6));
+      color: #fff; font-size: 11.5px; font-weight: 700;
     }
   `;
   document.head.appendChild(s);
 }
 
-// ── Vault+ desktop promotion ----------------------------------------
 function _createVaultPlusPromo() {
   const promo = document.createElement('button');
   promo.type = 'button';
@@ -346,33 +313,34 @@ function _createVaultPlusPromo() {
   return promo;
 }
 
-// ── Layout persistence and grid helpers ────────────────────────────
 function _getMaxCols() {
+  const spec = _getSizeSpec();
   const width = _iconGrid?.clientWidth || window.innerWidth;
-  return Math.max(1, Math.floor(Math.max(0, width - GRID_PAD_X * 2 - ICON_W) / CELL_W) + 1);
+  return Math.max(1, Math.floor(Math.max(0, width - GRID_PAD_X * 2 - spec.iconW) / spec.cellW) + 1);
 }
 
 function _getMaxRows() {
+  const spec = _getSizeSpec();
   const height = _iconGrid?.clientHeight || Math.max(1, window.innerHeight - 104);
-  return Math.max(1, Math.floor(Math.max(0, height - GRID_PAD_Y * 2 - ICON_H) / CELL_H) + 1);
+  return Math.max(1, Math.floor(Math.max(0, height - GRID_PAD_Y * 2 - spec.iconH) / spec.cellH) + 1);
 }
 
 function _clampCell(col, row) {
   return {
     col: Math.max(0, Math.min(_getMaxCols() - 1, Math.round(col))),
-    row: Math.max(0, Math.min(_getMaxRows() - 1, Math.round(row))),
+    row: Math.max(0, Math.min(_getMaxRows() - 1, Math.round(row)))
   };
 }
 
-function _isCellOccupied(col, row, ignoreAppId = null) {
+function _isCellOccupied(col, row, ignoreKey = null) {
   return Object.entries(_iconPositions).some(
-    ([id, pos]) => id !== ignoreAppId && pos.col === col && pos.row === row
+    ([id, pos]) => id !== ignoreKey && pos && !pos.free && pos.col === col && pos.row === row
   );
 }
 
-function _findNearestFreeCell(targetCol, targetRow, ignoreAppId = null) {
+function _findNearestFreeCell(targetCol, targetRow, ignoreKey = null) {
   const target = _clampCell(targetCol, targetRow);
-  if (!_isCellOccupied(target.col, target.row, ignoreAppId)) return target;
+  if (!_isCellOccupied(target.col, target.row, ignoreKey)) return target;
 
   const maxCols = _getMaxCols();
   const maxRows = _getMaxRows();
@@ -390,24 +358,35 @@ function _findNearestFreeCell(targetCol, targetRow, ignoreAppId = null) {
       }
     }
     candidates.sort((a, b) => a.distance - b.distance || a.row - b.row || a.col - b.col);
-    const free = candidates.find(({ col, row }) => !_isCellOccupied(col, row, ignoreAppId));
+    const free = candidates.find(({ col, row }) => !_isCellOccupied(col, row, ignoreKey));
     if (free) return { col: free.col, row: free.row };
   }
-
-  // Extremely small viewports may not have enough visible cells for every shortcut.
-  // Keep the position bounded; normal desktop sizes always have enough cells.
   return target;
 }
 
 function _gridToPixels(col, row) {
-  return { x: GRID_PAD_X + col * CELL_W, y: GRID_PAD_Y + row * CELL_H };
+  const spec = _getSizeSpec();
+  return { x: GRID_PAD_X + col * spec.cellW, y: GRID_PAD_Y + row * spec.cellH };
+}
+
+function _positionToPixels(pos) {
+  const spec = _getSizeSpec();
+  const maxX = Math.max(0, (_iconGrid?.clientWidth || window.innerWidth) - spec.iconW);
+  const maxY = Math.max(0, (_iconGrid?.clientHeight || window.innerHeight - 104) - spec.iconH);
+  if (pos && pos.free && Number.isFinite(pos.x) && Number.isFinite(pos.y)) {
+    return {
+      x: Math.max(0, Math.min(maxX, Math.round(pos.x))),
+      y: Math.max(0, Math.min(maxY, Math.round(pos.y)))
+    };
+  }
+  return _gridToPixels(pos?.col ?? 0, pos?.row ?? 0);
 }
 
 function _saveLayout() {
   try {
     localStorage.setItem(LAYOUT_STORAGE_KEY, JSON.stringify(_iconPositions));
   } catch (err) {
-    console.warn('[Desktop] Failed to save icon layout to localStorage:', err);
+    console.warn('[Desktop] Failed to save icon layout:', err);
   }
 }
 
@@ -419,31 +398,26 @@ function _loadLayout() {
       const parsed = JSON.parse(raw);
       if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) saved = parsed;
     }
-  } catch (err) {
-    console.warn('[Desktop] Failed to read icon layout from localStorage:', err);
-  }
+  } catch {}
 
+  const snapOn = settingsManager.get('snapToGrid') !== false;
   _iconPositions = Object.create(null);
   const maxRows = _getMaxRows();
 
   [..._getVisibleDesktopIcons(), ...customShortcuts].forEach((def, index) => {
     const key = _iconKey(def);
     const existing = saved[key];
-    if (
-      existing &&
-      Number.isFinite(existing.col) &&
-      Number.isFinite(existing.row) &&
-      existing.col >= 0 &&
-      existing.row >= 0
-    ) {
+    if (!snapOn && existing && existing.free && Number.isFinite(existing.x) && Number.isFinite(existing.y)) {
+      _iconPositions[key] = { free: true, x: existing.x, y: existing.y, col: existing.col ?? 0, row: existing.row ?? 0 };
+      return;
+    }
+    if (existing && Number.isFinite(existing.col) && Number.isFinite(existing.row) && existing.col >= 0 && existing.row >= 0) {
       const cell = _clampCell(existing.col, existing.row);
       if (!_isCellOccupied(cell.col, cell.row)) {
         _iconPositions[key] = cell;
         return;
       }
     }
-
-    // Keep the existing top-to-bottom, left-to-right default ordering.
     const defaultCol = Math.floor(index / maxRows);
     const defaultRow = index % maxRows;
     _iconPositions[key] = _findNearestFreeCell(defaultCol, defaultRow);
@@ -453,43 +427,58 @@ function _loadLayout() {
 function _reflowLayout() {
   if (!_iconGrid) return;
   const previous = _iconPositions;
+  const snapOn = settingsManager.get('snapToGrid') !== false;
   _iconPositions = Object.create(null);
 
-  // Preserve each icon's position where possible; clamp and resolve collisions
-  // after the available viewport changes.
   for (const def of [..._getVisibleDesktopIcons(), ...customShortcuts]) {
     const key = _iconKey(def);
-    const pos = previous[key] || { col: 0, row: 0 };
-    const cell = _findNearestFreeCell(pos.col, pos.row);
-    _iconPositions[key] = cell;
+    const pos = previous[key];
+    if (!snapOn && pos?.free && Number.isFinite(pos.x) && Number.isFinite(pos.y)) {
+      const clamped = _positionToPixels(pos);
+      _iconPositions[key] = { free: true, x: clamped.x, y: clamped.y, col: pos.col ?? 0, row: pos.row ?? 0 };
+    } else {
+      const cell = _findNearestFreeCell(pos?.col ?? 0, pos?.row ?? 0);
+      _iconPositions[key] = cell;
+    }
   }
+  _renderIcons();
+  _saveLayout();
+}
 
+export function tidyUpLayout() {
+  const maxRows = _getMaxRows();
+  _iconPositions = Object.create(null);
+  const items = [..._getVisibleDesktopIcons(), ...customShortcuts];
+  items.forEach((def, index) => {
+    const key = _iconKey(def);
+    const col = Math.floor(index / maxRows);
+    const row = index % maxRows;
+    _iconPositions[key] = _findNearestFreeCell(col, row);
+  });
+  soundEngine.playSnap();
   _renderIcons();
   _saveLayout();
 }
 
 function _resetLayout() {
-  try {
-    localStorage.removeItem(LAYOUT_STORAGE_KEY);
-  } catch (err) {
-    console.warn('[Desktop] Failed to clear saved icon layout:', err);
-  }
-  _loadLayout();
-  _renderIcons();
+  try { localStorage.removeItem(LAYOUT_STORAGE_KEY); } catch {}
+  tidyUpLayout();
 }
 
-// ── Icon creation and drag logic ───────────────────────────────────
 function _createIcon(def) {
+  const spec = _getSizeSpec();
   const el = document.createElement('div');
   el.className = 'vault-desktop-icon';
   el.dataset.appId = def.appId;
   el.setAttribute('role', 'button');
   el.setAttribute('aria-label', def.label);
   el.tabIndex = 0;
+  el.style.width = `${spec.iconW}px`;
+  el.style.height = `${spec.iconH}px`;
 
   const key = _iconKey(def);
   const pos = _iconPositions[key] || { col: 0, row: 0 };
-  const pixel = _gridToPixels(pos.col, pos.row);
+  const pixel = _positionToPixels(pos);
   el.style.left = `${pixel.x}px`;
   el.style.top = `${pixel.y}px`;
 
@@ -497,13 +486,17 @@ function _createIcon(def) {
   const iconKey = def.icon || def.appId;
   const isCustomTile = !def.url && !def.vfsPath && isAppIconKey(iconKey);
   glyph.className = isCustomTile ? 'vault-desktop-icon__glyph' : 'vault-desktop-icon__glyph vault-desktop-icon__glyph--surface';
+  glyph.style.width = `${isCustomTile ? spec.glyphBox : spec.tileSize}px`;
+  glyph.style.height = `${isCustomTile ? spec.glyphBox : spec.tileSize}px`;
   renderIconInto(glyph, iconKey, {
-    size: isCustomTile ? 54 : 26,
-    variant: isCustomTile ? 'tile' : 'glyph',
+    size: isCustomTile ? spec.tileSize : spec.surfaceSize,
+    variant: isCustomTile ? 'tile' : 'glyph'
   });
 
   const label = document.createElement('div');
   label.className = 'vault-desktop-icon__label';
+  label.style.fontSize = `${spec.fontSize}px`;
+  label.style.maxWidth = `${spec.iconW - 6}px`;
   label.textContent = def.label;
   el.append(glyph, label);
 
@@ -519,7 +512,6 @@ function _createIcon(def) {
     if (e.button !== 0) return;
     e.stopPropagation();
     _selectIcon(el);
-
     pointerActive = true;
     hasMoved = false;
     pointerId = e.pointerId;
@@ -527,7 +519,6 @@ function _createIcon(def) {
     startPointerY = e.clientY;
     startIconX = parseFloat(el.style.left) || 0;
     startIconY = parseFloat(el.style.top) || 0;
-
     try { el.setPointerCapture(e.pointerId); } catch {}
   });
 
@@ -535,15 +526,15 @@ function _createIcon(def) {
     if (!pointerActive || e.pointerId !== pointerId) return;
     const dx = e.clientX - startPointerX;
     const dy = e.clientY - startPointerY;
-
     if (!hasMoved && Math.hypot(dx, dy) >= DRAG_THRESHOLD) {
       hasMoved = true;
       el.classList.add('dragging');
     }
     if (!hasMoved) return;
 
-    const maxX = Math.max(0, (_iconGrid?.clientWidth || window.innerWidth) - ICON_W);
-    const maxY = Math.max(0, (_iconGrid?.clientHeight || window.innerHeight - 104) - ICON_H);
+    const curSpec = _getSizeSpec();
+    const maxX = Math.max(0, (_iconGrid?.clientWidth || window.innerWidth) - curSpec.iconW);
+    const maxY = Math.max(0, (_iconGrid?.clientHeight || window.innerHeight - 104) - curSpec.iconH);
     el.style.left = `${Math.max(0, Math.min(maxX, startIconX + dx))}px`;
     el.style.top = `${Math.max(0, Math.min(maxY, startIconY + dy))}px`;
   });
@@ -559,23 +550,27 @@ function _createIcon(def) {
 
     el.classList.remove('dragging');
     if (!hasMoved || cancelled) {
-      // A cancelled pointer interaction restores the last committed position.
-      const committed = _gridToPixels(
-        _iconPositions[key]?.col ?? pos.col,
-        _iconPositions[key]?.row ?? pos.row
-      );
+      const committed = _positionToPixels(_iconPositions[key] || pos);
       el.style.left = `${committed.x}px`;
       el.style.top = `${committed.y}px`;
       return;
     }
 
+    const curSpec = _getSizeSpec();
     const currentX = parseFloat(el.style.left) || 0;
     const currentY = parseFloat(el.style.top) || 0;
-    const rawCol = Math.round((currentX - GRID_PAD_X) / CELL_W);
-    const rawRow = Math.round((currentY - GRID_PAD_Y) / CELL_H);
+    const rawCol = Math.round((currentX - GRID_PAD_X) / curSpec.cellW);
+    const rawRow = Math.round((currentY - GRID_PAD_Y) / curSpec.cellH);
+
+    if (settingsManager.get('snapToGrid') === false) {
+      // Freeform pixel placement!
+      _iconPositions[key] = { free: true, x: Math.round(currentX), y: Math.round(currentY), col: Math.max(0, rawCol), row: Math.max(0, rawRow) };
+      _saveLayout();
+      return;
+    }
+
     const snapped = _findNearestFreeCell(rawCol, rawRow, key);
     _iconPositions[key] = snapped;
-
     const finalPixel = _gridToPixels(snapped.col, snapped.row);
     el.style.left = `${finalPixel.x}px`;
     el.style.top = `${finalPixel.y}px`;
@@ -591,23 +586,14 @@ function _createIcon(def) {
     _launchDesktopShortcut(def);
   });
 
-  // Custom shortcuts can be removed from their own right-click menu.
   if (def.id && def.url) {
     el.addEventListener('contextmenu', (e) => {
       e.preventDefault();
       e.stopPropagation();
       showContextMenu(e.clientX, e.clientY, [
-        {
-          label: 'Open Website',
-          icon: 'globe',
-          action: () => _launchDesktopShortcut(def)
-        },
+        { label: 'Open Website', icon: 'globe', action: () => _launchDesktopShortcut(def) },
         { type: 'separator' },
-        {
-          label: 'Remove Shortcut',
-          icon: 'trash',
-          action: () => _removeCustomShortcut(def.id)
-        }
+        { label: 'Remove Shortcut', icon: 'trash', action: () => _removeCustomShortcut(def.id) }
       ]);
     });
   }
@@ -635,16 +621,15 @@ function _deselectAll() {
   }
 }
 
-// ── In-WebOS shortcut dialog (no native prompt/alert dialogs) ───────
 function _showShortcutDialog(initial = {}) {
   if (!_root) return;
   _root.querySelector('.vault-shortcut-modal')?.remove();
   const overlay = document.createElement('div');
   overlay.className = 'vault-shortcut-modal';
-  overlay.style.cssText = 'position:absolute;inset:0;z-index:1000;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(5,3,12,.72);backdrop-filter:blur(8px);';
+  overlay.style.cssText = 'position:absolute;inset:0;z-index:1000;display:flex;align-items:center;justify-content:center;padding:20px;background:var(--vault-surface-overlay,rgba(5,3,12,.72));backdrop-filter:blur(8px);';
   const panel = document.createElement('form');
-  panel.style.cssText = 'width:min(420px,100%);padding:22px;border:1px solid rgba(168,85,247,.45);border-radius:16px;background:#171124;color:#f5f3ff;box-shadow:0 24px 70px #0009;font:13px -apple-system,BlinkMacSystemFont,sans-serif;';
-  panel.innerHTML = '<h2 style="margin:0 0 6px;font-size:18px">Pin website to desktop</h2><p style="margin:0 0 18px;color:#b8a9d8">Save a website as a desktop shortcut. Everything stays inside WebOS.</p><label style="display:block;margin:10px 0 5px">Shortcut name</label><input name="label" maxlength="60" required placeholder="Website name" style="box-sizing:border-box;width:100%;padding:10px;border-radius:8px;border:1px solid #594477;background:#0d0916;color:#fff"><label style="display:block;margin:12px 0 5px">Website URL</label><input name="url" type="url" required placeholder="https://example.com" style="box-sizing:border-box;width:100%;padding:10px;border-radius:8px;border:1px solid #594477;background:#0d0916;color:#fff"><p data-error style="min-height:16px;color:#fca5a5;margin:8px 0"></p><div style="display:flex;justify-content:flex-end;gap:8px"><button type="button" data-cancel style="padding:9px 13px;border:1px solid #594477;border-radius:8px;background:transparent;color:#ddd">Cancel</button><button type="submit" style="padding:9px 13px;border:0;border-radius:8px;background:#7c3aed;color:white;font-weight:600">Pin to desktop</button></div>';
+  panel.style.cssText = 'width:min(420px,100%);padding:22px;border:1px solid var(--vault-border-default);border-radius:14px;background:var(--vault-popover-bg,#14141e);color:var(--vault-text-primary,#f4f4f7);box-shadow:var(--vault-shadow-lg);font:13px var(--vault-font-sans,system-ui,sans-serif);';
+  panel.innerHTML = '<h2 style="margin:0 0 6px;font-size:17px">Pin website to desktop</h2><p style="margin:0 0 16px;color:var(--vault-text-secondary)">Save a website as a desktop shortcut. Everything stays inside VaultOS.</p><label style="display:block;margin:10px 0 5px">Shortcut name</label><input name="label" maxlength="60" required placeholder="Website name" style="box-sizing:border-box;width:100%;padding:10px;border-radius:8px;border:1px solid var(--vault-border-default);background:var(--vault-input-bg);color:var(--vault-text-primary)"><label style="display:block;margin:12px 0 5px">Website URL</label><input name="url" type="url" required placeholder="https://example.com" style="box-sizing:border-box;width:100%;padding:10px;border-radius:8px;border:1px solid var(--vault-border-default);background:var(--vault-input-bg);color:var(--vault-text-primary)"><p data-error style="min-height:16px;color:#f87171;margin:8px 0"></p><div style="display:flex;justify-content:flex-end;gap:8px"><button type="button" data-cancel style="padding:8px 14px;border:1px solid var(--vault-border-default);border-radius:8px;background:transparent;color:var(--vault-text-secondary);cursor:pointer">Cancel</button><button type="submit" style="padding:8px 14px;border:0;border-radius:8px;background:var(--vault-accent-primary,#8b5cf6);color:#fff;font-weight:600;cursor:pointer">Pin to desktop</button></div>';
   overlay.appendChild(panel);
   _root.appendChild(overlay);
   panel.elements.label.value = initial.label || '';
@@ -662,15 +647,14 @@ function _showShortcutDialog(initial = {}) {
   panel.elements.label.focus();
 }
 
-// ── In-WebOS prompt dialog ─────────────────────────────────────────
 function _showPromptDialog(title, placeholder, defaultValue, onConfirm) {
   if (!_root) return;
   _root.querySelector('.vault-prompt-modal')?.remove();
   const overlay = document.createElement('div');
   overlay.className = 'vault-prompt-modal';
-  overlay.style.cssText = 'position:absolute;inset:0;z-index:1000;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(5,3,12,.72);backdrop-filter:blur(8px);';
+  overlay.style.cssText = 'position:absolute;inset:0;z-index:1000;display:flex;align-items:center;justify-content:center;padding:20px;background:var(--vault-surface-overlay,rgba(5,3,12,.72));backdrop-filter:blur(8px);';
   const panel = document.createElement('form');
-  panel.style.cssText = 'width:min(360px,100%);padding:20px;border:1px solid rgba(168,85,247,.45);border-radius:16px;background:#171124;color:#f5f3ff;box-shadow:0 24px 70px #0009;font:13px -apple-system,BlinkMacSystemFont,sans-serif;';
+  panel.style.cssText = 'width:min(360px,100%);padding:20px;border:1px solid var(--vault-border-default);border-radius:14px;background:var(--vault-popover-bg,#14141e);color:var(--vault-text-primary,#f4f4f7);box-shadow:var(--vault-shadow-lg);font:13px var(--vault-font-sans,system-ui,sans-serif);';
   const heading = document.createElement('h3');
   heading.style.cssText = 'margin:0 0 12px;font-size:16px';
   heading.textContent = String(title || '');
@@ -680,20 +664,18 @@ function _showPromptDialog(title, placeholder, defaultValue, onConfirm) {
   input.required = true;
   input.placeholder = String(placeholder || '');
   input.value = defaultValue || '';
-  input.style.cssText = 'box-sizing:border-box;width:100%;padding:10px;border-radius:8px;border:1px solid #594477;background:#0d0916;color:#fff;margin-bottom:14px;';
+  input.style.cssText = 'box-sizing:border-box;width:100%;padding:10px;border-radius:8px;border:1px solid var(--vault-border-default);background:var(--vault-input-bg);color:var(--vault-text-primary);margin-bottom:14px;';
 
   const actions = document.createElement('div');
   actions.style.cssText = 'display:flex;justify-content:flex-end;gap:8px';
-
   const cancelBtn = document.createElement('button');
   cancelBtn.type = 'button';
   cancelBtn.textContent = 'Cancel';
-  cancelBtn.style.cssText = 'padding:8px 12px;border:1px solid #594477;border-radius:8px;background:transparent;color:#ddd;cursor:pointer;';
-
+  cancelBtn.style.cssText = 'padding:8px 12px;border:1px solid var(--vault-border-default);border-radius:8px;background:transparent;color:var(--vault-text-secondary);cursor:pointer;';
   const submitBtn = document.createElement('button');
   submitBtn.type = 'submit';
   submitBtn.textContent = 'Create';
-  submitBtn.style.cssText = 'padding:8px 14px;border:0;border-radius:8px;background:#7c3aed;color:white;font-weight:600;cursor:pointer;';
+  submitBtn.style.cssText = 'padding:8px 14px;border:0;border-radius:8px;background:var(--vault-accent-primary,#8b5cf6);color:#fff;font-weight:600;cursor:pointer;';
 
   actions.append(cancelBtn, submitBtn);
   panel.append(heading, input, actions);
@@ -712,15 +694,10 @@ function _showPromptDialog(title, placeholder, defaultValue, onConfirm) {
   input.focus();
 }
 
-// ── Desktop context menu ───────────────────────────────────────────
 function _onContextMenu(e) {
   e.preventDefault();
   showContextMenu(e.clientX, e.clientY, [
-    {
-      label: 'Add Website Shortcut',
-      icon: 'link',
-      action: () => _showShortcutDialog()
-    },
+    { label: 'Add Website Shortcut', icon: 'link', action: () => _showShortcutDialog() },
     { type: 'separator' },
     {
       label: 'New Folder',
@@ -743,16 +720,14 @@ function _onContextMenu(e) {
       }
     },
     { type: 'separator' },
-    { label: 'Reset Icon Layout', icon: 'layout', action: _resetLayout },
-    { label: 'Change Wallpaper', icon: 'image', action: () => AppRegistry.launch('settings') },
-    { label: 'Display Settings', icon: 'monitor', action: () => AppRegistry.launch('settings') },
+    { label: 'Tidy Up Icons', icon: 'layout', action: tidyUpLayout },
+    { label: 'Reset Icon Layout', icon: 'refresh', action: _resetLayout },
+    { label: 'Personalize Desktop', icon: 'palette', action: () => AppRegistry.launch('settings') },
     { type: 'separator' },
-    { label: 'Refresh', icon: 'refresh', action: _renderIcons },
-    { label: 'About This WebOS', icon: 'info', action: () => AppRegistry.launch('about') },
+    { label: 'About VaultOS', icon: 'info', action: () => AppRegistry.launch('about') }
   ]);
 }
 
-// ── Render ──────────────────────────────────────────────────────────
 async function _renderIcons() {
   if (!_iconGrid) return;
   _iconGrid.textContent = '';
@@ -762,8 +737,8 @@ async function _renderIcons() {
     const list = await virtualFS.list('/Desktop');
     if (Array.isArray(list)) {
       vfsItems = list
-        .filter(item => !item.name.endsWith('.lnk'))
-        .map(item => ({
+        .filter((item) => !item.name.endsWith('.lnk'))
+        .map((item) => ({
           vfsPath: item.path,
           label: item.name,
           icon: item.type === 'dir' ? 'folder' : (item.name.endsWith('.md') || item.name.endsWith('.txt') ? 'file-text' : 'file'),
@@ -777,9 +752,7 @@ async function _renderIcons() {
   _selectedIcon = null;
 }
 
-// ── Public init ─────────────────────────────────────────────────────
 export function init(mountTarget) {
-  // Avoid duplicate desktop roots if init is called more than once.
   if (_root?.isConnected) return _root;
 
   _injectStyles();
@@ -797,8 +770,9 @@ export function init(mountTarget) {
   _root.appendChild(_createVaultPlusPromo());
   mount.appendChild(_root);
   window.VaultStars?.mount?.(_root);
+  // Immediately push current SettingsManager starfield knobs now that stars are mounted!
+  settingsManager.applySetting('starsEnabled', settingsManager.get('starsEnabled'));
 
-  // Load only after mounting so grid dimensions are available.
   _loadLayout();
   _renderIcons();
 
@@ -815,12 +789,19 @@ export function init(mountTarget) {
     _loadLayout();
     _renderIcons();
   });
+
+  // React to REAL settings changes!
   Store.on('settings:changed', ({ key }) => {
-    if (key === 'desktopApps' || key == null) {
-      _loadLayout();
-      _renderIcons();
+    if (key === 'desktopApps' || key === 'desktopIconSize' || key === null) {
+      _reflowLayout();
+    } else if (key === 'snapToGrid') {
+      if (settingsManager.get('snapToGrid') !== false) {
+        tidyUpLayout();
+      }
     }
   });
+
+  Store.on('desktop:tidy', () => tidyUpLayout());
 
   if (typeof ResizeObserver !== 'undefined') {
     _resizeObserver = new ResizeObserver(() => _reflowLayout());
@@ -830,9 +811,7 @@ export function init(mountTarget) {
     window.addEventListener('resize', _resizeHandler);
   }
 
-  Store.on('vfs:change', () => {
-    _renderIcons();
-  });
+  Store.on('vfs:change', () => _renderIcons());
 
   Store.on('wallpaper:changed', (wpValue) => {
     if (!_root) return;
@@ -840,14 +819,10 @@ export function init(mountTarget) {
     else _root.style.removeProperty('--vault-wallpaper');
   });
 
-  Store.on('theme:changed', () => {
-    // Placeholder for future theme integration.
-  });
-
   return _root;
 }
 
 export function getElement() { return _root; }
 
-const Desktop = { init, getElement };
+const Desktop = { init, getElement, tidyUpLayout };
 export default Desktop;

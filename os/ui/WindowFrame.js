@@ -26,6 +26,7 @@
 
 import SnapOverlay from './SnapOverlay.js';
 import settingsManager from '../core/SettingsManager.js';
+import soundEngine from '../core/SoundEngine.js';
 import { renderIconInto } from './IconRegistry.js';
 
 /* ------------------------------------------------------------------ */
@@ -48,7 +49,7 @@ function injectStyles() {
       -webkit-user-select: none !important;
     }
 
-    /* ---- Window root (Obsidian Dark Glass) ---- */
+    /* ---- Window root (Theme & Blur Reactive Glass) ---- */
     .vault-window {
       position: absolute;
       display: flex;
@@ -56,13 +57,10 @@ function injectStyles() {
       border-radius: 12px;
       overflow: hidden;
       background: var(--vault-window-bg, rgba(13, 13, 19, 0.90));
-      backdrop-filter: blur(18px) saturate(140%);
-      -webkit-backdrop-filter: blur(18px) saturate(140%);
-      border: 1px solid rgba(255, 255, 255, 0.08);
-      box-shadow:
-        0 14px 40px rgba(0, 0, 0, 0.56),
-        0  2px  8px rgba(0, 0, 0, 0.36),
-        inset 0 1px 0 rgba(255, 255, 255, 0.05);
+      backdrop-filter: var(--vault-glass-blur, blur(18px) saturate(140%));
+      -webkit-backdrop-filter: var(--vault-glass-blur, blur(18px) saturate(140%));
+      border: 1px solid var(--vault-border-subtle, rgba(255, 255, 255, 0.08));
+      box-shadow: var(--vault-shadow-window, 0 14px 40px rgba(0, 0, 0, 0.56));
       will-change: transform;
       contain: layout style;
       top: 0;
@@ -72,11 +70,8 @@ function injectStyles() {
     }
 
     .vault-window.focused {
-      border-color: rgba(255, 255, 255, 0.14);
-      box-shadow:
-        0 22px 60px rgba(0, 0, 0, 0.72),
-        0  0   0  1px rgba(139, 92, 246, 0.24),
-        inset 0 1px 0 rgba(255, 255, 255, 0.09);
+      border-color: var(--vault-border-focused, rgba(139, 92, 246, 0.45));
+      box-shadow: var(--vault-shadow-focused, 0 22px 60px rgba(0, 0, 0, 0.72));
     }
 
     /* ---- Titlebar ---- */
@@ -87,7 +82,7 @@ function injectStyles() {
       align-items: center;
       padding: 0 12px;
       background: var(--vault-titlebar-bg, rgba(18, 18, 26, 0.92));
-      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      border-bottom: 1px solid var(--vault-border-muted, rgba(255, 255, 255, 0.06));
       user-select: none;
       -webkit-user-select: none;
       position: relative;
@@ -223,7 +218,7 @@ function injectStyles() {
     }
 
     .vault-window:not(.focused) .window-title {
-      color: rgba(244, 244, 247, 0.42);
+      color: var(--vault-text-muted, rgba(244, 244, 247, 0.42));
     }
 
     .window-title-icon {
@@ -302,6 +297,7 @@ function injectStyles() {
 
     .vault-window.state-maximized {
       border-radius: 0;
+      border-top-width: 0;
       border-left-width: 0;
       border-right-width: 0;
       border-bottom-width: 0;
@@ -349,13 +345,16 @@ const SUPPORT_PAGE_URL = 'https://asiafilm.org/4/ef24d6c489753d45db16a7d6b10ab99
  *    Using `Number.isFinite(parsed)` instead of `|| 48` stops JS from
  *    treating `0` as falsy and stealing 48px of screen back. Classic JS trap.
  */
-function getWorkArea(ignoreDock = false) {
-  const topBar = document.querySelector(
-    '.vault-topbar, .vault-menubar, #vault-top-bar, #top-menu-bar, .vault-top-menu, .top-menu-bar',
-  );
-  const topOffset = topBar && topBar.getClientRects().length
-    ? topBar.getBoundingClientRect().height
-    : 32;
+function getWorkArea(ignoreDock = false, ignoreTopBar = false) {
+  let topOffset = 0;
+  if (!ignoreTopBar) {
+    const topBar = document.querySelector(
+      '.vault-topbar, .vault-menubar, #vault-top-bar, #top-menu-bar, .vault-top-menu, .top-menu-bar',
+    );
+    topOffset = topBar && topBar.getClientRects().length
+      ? topBar.getBoundingClientRect().height
+      : 32;
+  }
   const root = document.documentElement;
   const taskbarValue = getComputedStyle(root).getPropertyValue('--vault-taskbar-height').trim();
   const parsedTaskbar = Number.parseFloat(taskbarValue);
@@ -404,7 +403,7 @@ function getSnapBounds(zone) {
   const halfH = Math.round(wa.height / 2);
 
   switch (zone) {
-    case 'full':         return { x: wa.x, y: wa.y, width: wa.width, height: wa.height };
+    case 'full':         return { x: 0, y: 0, width: window.innerWidth, height: window.innerHeight };
     case 'left':         return { x: wa.x, y: wa.y, width: halfW,    height: wa.height };
     case 'right':        return { x: wa.x + halfW, y: wa.y, width: wa.width - halfW, height: wa.height };
     case 'top-left':     return { x: wa.x, y: wa.y, width: halfW, height: halfH };
@@ -797,11 +796,15 @@ export default class WindowFrame {
       this.#el.style.transform = `translate3d(${newX}px, ${newY}px, 0)`;
     });
 
-    // Snap zone detection
-    const zone = detectSnapZone(e.clientX, e.clientY);
+    // Snap zone detection (now ACTUALLY respects Settings -> Window Snapping!)
     const overlay = getSnapOverlay();
-    if (zone) {
-      overlay.show(zone);
+    if (settingsManager.get('windowSnapping') !== false) {
+      const zone = detectSnapZone(e.clientX, e.clientY);
+      if (zone) {
+        overlay.show(zone);
+      } else {
+        overlay.hide();
+      }
     } else {
       overlay.hide();
     }
@@ -820,23 +823,35 @@ export default class WindowFrame {
     if (this.#drag.rafId) cancelAnimationFrame(this.#drag.rafId);
 
     const overlay = getSnapOverlay();
-    const zone = overlay.currentZone;
+    const zone = settingsManager.get('windowSnapping') !== false ? overlay.currentZone : null;
     overlay.hide();
 
     if (zone) {
-      // Snap the window
-      this.#restoreBounds = { ...this.#bounds };
-      const snapBounds = getSnapBounds(zone);
-      if (snapBounds) {
-        this.#bounds = snapBounds;
-        this.#state = zone === 'full' ? 'maximized' : 'snapped';
-        this.#el.classList.toggle('state-maximized', zone === 'full');
-        this.#animateToBounds();
-      }
+      this.snapToZone(zone);
     } else {
       // Commit final position
       this.#commitToStore();
     }
+  }
+
+  /**
+   * Snap this window programmatically to any zone ('left', 'right', 'full',
+   * 'top-left', 'top-right', 'bottom-left', 'bottom-right'). Used by both
+   * drag snapping and Alt+Arrow keyboard shortcuts.
+   */
+  snapToZone(zone) {
+    const snapBounds = getSnapBounds(zone);
+    if (!snapBounds) return false;
+    if (this.#state === 'normal') {
+      this.#restoreBounds = { ...this.#bounds };
+    }
+    this.#bounds = snapBounds;
+    this.#state = zone === 'full' ? 'maximized' : 'snapped';
+    this.#el.classList.toggle('state-maximized', zone === 'full');
+    document.body.classList.toggle('os-window-maximized', zone === 'full');
+    soundEngine.playSnap();
+    this.#animateToBounds();
+    return true;
   }
 
   /**
@@ -863,6 +878,7 @@ export default class WindowFrame {
     };
     this.#state = 'normal';
     this.#el.classList.remove('state-maximized');
+    document.body.classList.remove('os-window-maximized');
     this.#applyBounds();
 
     // Update drag offset for the new position
@@ -967,9 +983,9 @@ export default class WindowFrame {
   maximize() {
     if (this.#state === 'maximized') return;
     this.#restoreBounds = { ...this.#bounds };
-    // Maximized windows use the full viewport below the visible top menu bar.
+    // Maximized windows fill the full viewport as the top bar slides smoothly up out of sight.
     document.body.classList.add('os-window-maximized');
-    const wa = getWorkArea(true);
+    const wa = getWorkArea(true, true);
     this.#bounds = { x: wa.x, y: wa.y, width: wa.width, height: wa.height };
     this.#state = 'maximized';
     this.#el.classList.add('state-maximized');

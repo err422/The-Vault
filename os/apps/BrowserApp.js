@@ -1194,15 +1194,15 @@ export const AppManifest = {
     if (!isHomeUrl(initialUrl)) loadInTab(getActiveTab(), initialUrl);
     renderViewport();
 
-    // Show onboarding guide once on first launch
+    // Show interactive spotlight tour once on first launch
     let hasSeenBrowserGuide = false;
     try {
-      hasSeenBrowserGuide = localStorage.getItem('vault_browser_guide_seen_v2') === 'true';
+      hasSeenBrowserGuide = localStorage.getItem('vault_browser_guide_seen_v3') === 'true';
     } catch {}
     if (!hasSeenBrowserGuide) {
       window.setTimeout(() => {
-        if (containerEl.isConnected) showBrowserGuide();
-      }, 350);
+        if (containerEl.isConnected) showBrowserGuide(false, containerEl);
+      }, 380);
     }
   },
 

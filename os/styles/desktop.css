@@ -76,6 +76,35 @@
   box-shadow: 0 0 6px rgba(216, 180, 254, 0.75);
 }
 
+/* Accent-matched starfield mode */
+.vault-stars--accent .vault-star--tint {
+  background: var(--vault-accent-secondary, #a78bfa);
+}
+.vault-stars--accent .vault-star--bright {
+  background: var(--vault-accent-primary, #8b5cf6);
+  box-shadow: 0 0 8px var(--vault-accent-glow-strong, rgba(139, 92, 246, 0.65));
+}
+.vault-shooting-star--accent {
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0), var(--vault-accent-primary, #8b5cf6), #ffffff);
+}
+
+/* Keep stars softly visible in Light Alabaster without washing out */
+[data-theme="light"] .vault-star {
+  background: rgba(55, 48, 107, 0.55);
+}
+[data-theme="light"] .vault-stars--accent .vault-star--tint,
+[data-theme="light"] .vault-stars--accent .vault-star--bright {
+  background: var(--vault-accent-primary, #8b5cf6);
+}
+
+/* Static (twinkle off) or Reduced Motion pause */
+.vault-stars--static .vault-star,
+.vault-stars--static .vault-shooting-star,
+[data-reduced-motion="true"] .vault-star,
+[data-reduced-motion="true"] .vault-shooting-star {
+  animation: none !important;
+}
+
 .vault-shooting-star {
   position: absolute;
   width: 110px;

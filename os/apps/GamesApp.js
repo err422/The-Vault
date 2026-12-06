@@ -41,6 +41,7 @@ import { startQuipCycle } from '../ui/LoadingQuips.js';
 const mountedCleanup = new WeakMap();
 const STORAGE_FAVS_KEY = 'vault_games_favorites_v1';
 const STORAGE_RECENT_KEY = 'vault_games_recent_v1';
+const MAX_FAVORITE_GAMES = 50;
 const MAX_RECENT_GAMES = 14;
 
 // DO NOT EDIT THIS PAYLOAD STRING — XOR-obfuscated Zen GS catalog loader.
@@ -506,6 +507,47 @@ function buildSandboxDocument() {
     overflow: hidden;
     text-overflow: ellipsis;
   }
+  /* Star button pinned cleanly to the top-right corner of every game card */
+  .vault-card-star {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    z-index: 4;
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    background: rgba(10, 10, 16, 0.78);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    color: #b5b5c4;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    cursor: pointer;
+    opacity: 0;
+    transform: scale(0.92);
+    transition: opacity 150ms cubic-bezier(0.16, 1, 0.3, 1),
+                transform 150ms cubic-bezier(0.16, 1, 0.3, 1),
+                color 150ms, border-color 150ms, background 150ms;
+  }
+  .vault-tile-host:hover .vault-card-star,
+  .vault-card-star:focus-visible,
+  .vault-card-star.starred {
+    opacity: 1;
+    transform: scale(1);
+  }
+  .vault-card-star:hover {
+    color: #fbbf24;
+    border-color: rgba(251, 191, 36, 0.55);
+    background: rgba(16, 16, 24, 0.94);
+  }
+  .vault-card-star.starred {
+    color: #fbbf24;
+    border-color: rgba(251, 191, 36, 0.45);
+    background: rgba(20, 16, 10, 0.86);
+  }
   /* Live in-grid search filter hide class */
   .vault-tile-hidden {
     display: none !important;
@@ -565,7 +607,44 @@ function buildSandboxDocument() {
       let activeQuery = '';
       let filterTimer = 0;
       let indexedTiles = [];
+      let favoriteTitles = new Set();
       let lastClickedMeta = { title: '', image: '' };
+
+      const STAR_SVG_EMPTY = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>';
+      const STAR_SVG_FILLED = '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>';
+
+      function syncCardStarVisual(btn, titleLower) {
+        if (!btn) return;
+        const isFav = favoriteTitles.has(titleLower);
+        btn.classList.toggle('starred', isFav);
+        btn.innerHTML = isFav ? STAR_SVG_FILLED : STAR_SVG_EMPTY;
+        btn.title = isFav ? 'Remove from Favorites' : 'Add to Favorites';
+        btn.setAttribute('aria-label', btn.title);
+      }
+
+      function ensureCardStarButton(tile, title, titleLower, image) {
+        tile.classList.add('vault-tile-host');
+        if (window.getComputedStyle(tile).position === 'static') {
+          tile.style.position = 'relative';
+        }
+        let btn = tile.querySelector(':scope > .vault-card-star');
+        if (!btn) {
+          btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'vault-card-star';
+          btn.addEventListener('click', function(ev) {
+            ev.preventDefault();
+            ev.stopPropagation();
+            window.parent.postMessage({
+              type: 'vault:toggle-favorite',
+              title: title.slice(0, 120),
+              image: image || ''
+            }, '*');
+          });
+          tile.appendChild(btn);
+        }
+        syncCardStarVisual(btn, titleLower);
+      }
 
       function extractTitle(tile, img) {
         const titleNode = tile.querySelector('.zg-title, h1, h2, h3, h4, figcaption, [class*="title"], [class*="name"]');
@@ -592,8 +671,10 @@ function buildSandboxDocument() {
           const title = extractTitle(tile, img);
           if (!title || title.length > 160) return;
           seen.add(tile);
+          const lower = title.toLocaleLowerCase();
           const image = img ? (img.currentSrc || img.src || '') : '';
-          found.push({ el: tile, title: title, lower: title.toLocaleLowerCase(), image: image });
+          ensureCardStarButton(tile, title, lower, image);
+          found.push({ el: tile, title: title, lower: lower, image: image });
         }
 
         // Strategy 1: explicit .zg-card or [data-game] elements
@@ -708,6 +789,17 @@ function buildSandboxDocument() {
           const chosen = pickFrom[Math.floor(Math.random() * pickFrom.length)];
           lastClickedMeta = { title: chosen.title, image: chosen.image };
           chosen.el.click();
+        } else if (data.type === 'vault:sync-favorites' && Array.isArray(data.titles)) {
+          favoriteTitles = new Set(
+            data.titles
+              .filter(function(t) { return typeof t === 'string'; })
+              .map(function(t) { return t.trim().toLocaleLowerCase(); })
+          );
+          for (let i = 0; i < indexedTiles.length; i++) {
+            const tileObj = indexedTiles[i];
+            const btn = tileObj.el.querySelector(':scope > .vault-card-star');
+            syncCardStarVisual(btn, tileObj.lower);
+          }
         } else if (data.type === 'vault:launch-title' && typeof data.title === 'string') {
           const want = data.title.trim().toLocaleLowerCase();
           const tiles = indexedTiles.length ? indexedTiles : discoverTiles();
@@ -881,6 +973,91 @@ export const AppManifest = {
     sandboxFrame.srcdoc = buildSandboxDocument();
     frameHost.appendChild(sandboxFrame);
 
+    // Sanitize game entries before saving to localStorage or Firebase RTDB
+    // so they always pass database.rules.json validation cleanly.
+    const sanitizeGameItem = (game, includePlayedAt = false) => {
+      const clean = {
+        title: String(game.title || 'Game').trim().slice(0, 120)
+      };
+      if (isSafeHttpUrl(game.url)) clean.url = game.url.trim().slice(0, 500);
+      if (isSafeHttpUrl(game.image)) clean.image = game.image.trim().slice(0, 500);
+      if (includePlayedAt) {
+        clean.playedAt = typeof game.playedAt === 'number' && Number.isFinite(game.playedAt)
+          ? game.playedAt
+          : Date.now();
+      }
+      return clean;
+    };
+
+    const mergeGameLists = (primary, secondary, limit, includePlayedAt = false) => {
+      const seen = new Set();
+      const merged = [];
+      for (const item of [...primary, ...secondary]) {
+        if (!item || typeof item.title !== 'string' || !item.title.trim()) continue;
+        const key = item.title.trim().toLowerCase();
+        if (seen.has(key)) continue;
+        seen.add(key);
+        merged.push(sanitizeGameItem(item, includePlayedAt));
+        if (merged.length >= limit) break;
+      }
+      return merged;
+    };
+
+    const pushFavoritesToSandbox = () => {
+      if (!sandboxFrame.contentWindow) return;
+      sandboxFrame.contentWindow.postMessage({
+        type: 'vault:sync-favorites',
+        titles: favorites.map(g => g.title)
+      }, '*');
+    };
+
+    // Cloud sync to Firebase Realtime Database (`users/{uid}/gameFavorites` &
+    // `users/{uid}/recentGames`) when signed in; guests stay local-only.
+    const getSignedInUid = () => window.AuthCore?.currentUser?.uid || window.auth?.currentUser?.uid || null;
+
+    const pushCloudList = (nodeName, list) => {
+      const uid = getSignedInUid();
+      if (!uid || !window.database) return;
+      try {
+        window.database
+          .ref(`users/${uid}/${nodeName}`)
+          .set(list.length ? list : null)
+          .catch((err) => console.warn(`[GamesApp] Firebase sync skipped for ${nodeName}:`, err));
+      } catch (err) {
+        console.warn(`[GamesApp] Firebase sync failed for ${nodeName}:`, err);
+      }
+    };
+
+    const pullCloudGamesData = async () => {
+      const uid = getSignedInUid();
+      if (!uid || !window.database || disposed) return;
+      try {
+        const [favSnap, recentSnap] = await Promise.all([
+          window.database.ref(`users/${uid}/gameFavorites`).once('value'),
+          window.database.ref(`users/${uid}/recentGames`).once('value')
+        ]);
+        if (disposed || !containerEl.isConnected) return;
+
+        const cloudFavs = Array.isArray(favSnap.val()) ? favSnap.val() : [];
+        const cloudRecent = Array.isArray(recentSnap.val()) ? recentSnap.val() : [];
+
+        if (cloudFavs.length) {
+          favorites = mergeGameLists(favorites, cloudFavs, MAX_FAVORITE_GAMES, false);
+          writeStoredList(STORAGE_FAVS_KEY, favorites);
+        }
+        if (cloudRecent.length) {
+          recent = mergeGameLists(recent, cloudRecent, MAX_RECENT_GAMES, true);
+          writeStoredList(STORAGE_RECENT_KEY, recent);
+        }
+
+        if (!recent.length && favorites.length) shelfMode = 'favorites';
+        renderShelf();
+        pushFavoritesToSandbox();
+      } catch (err) {
+        console.warn('[GamesApp] Could not pull Firebase favorites (using localStorage):', err);
+      }
+    };
+
     const isFavorited = (title) => {
       const key = title.trim().toLowerCase();
       return favorites.some(g => g.title.trim().toLowerCase() === key);
@@ -891,19 +1068,41 @@ export const AppManifest = {
       if (isFavorited(game.title)) {
         favorites = favorites.filter(g => g.title.trim().toLowerCase() !== key);
       } else {
-        favorites = [{ title: game.title, url: game.url || '', image: game.image || '' }, ...favorites];
+        const clean = sanitizeGameItem(game, false);
+        favorites = [clean, ...favorites].slice(0, MAX_FAVORITE_GAMES);
       }
       writeStoredList(STORAGE_FAVS_KEY, favorites);
+      pushCloudList('gameFavorites', favorites);
       renderShelf();
+      pushFavoritesToSandbox();
     };
 
     const recordRecent = (game) => {
       const key = game.title.trim().toLowerCase();
+      const clean = sanitizeGameItem({ ...game, playedAt: Date.now() }, true);
       recent = [
-        { title: game.title, url: game.url || '', image: game.image || '', playedAt: Date.now() },
+        clean,
         ...recent.filter(g => g.title.trim().toLowerCase() !== key)
       ].slice(0, MAX_RECENT_GAMES);
       writeStoredList(STORAGE_RECENT_KEY, recent);
+      pushCloudList('recentGames', recent);
+
+      // If this game was already favorited straight from the grid without a URL yet,
+      // backfill its validated launch URL now so future launches are instant!
+      if (clean.url && isFavorited(clean.title)) {
+        let updatedFav = false;
+        favorites = favorites.map(f => {
+          if (f.title.trim().toLowerCase() === key && (!f.url || (!f.image && clean.image))) {
+            updatedFav = true;
+            return sanitizeGameItem({ ...f, url: clean.url, image: f.image || clean.image }, false);
+          }
+          return f;
+        });
+        if (updatedFav) {
+          writeStoredList(STORAGE_FAVS_KEY, favorites);
+          pushCloudList('gameFavorites', favorites);
+        }
+      }
       renderShelf();
     };
 
@@ -1068,6 +1267,13 @@ export const AppManifest = {
         const image = isSafeHttpUrl(data.image) ? data.image.trim() : '';
         recordRecent({ title, url, image });
         AppRegistry.launch('browser', { url, title, source: 'game' });
+      } else if (data.type === 'vault:toggle-favorite') {
+        const title = (typeof data.title === 'string' && data.title.trim())
+          ? data.title.trim().slice(0, 120)
+          : '';
+        if (!title) return;
+        const image = isSafeHttpUrl(data.image) ? data.image.trim() : '';
+        toggleFavorite({ title, image });
       } else if (data.type === 'vault:catalog-stats') {
         const total = Number(data.total) || 0;
         const matched = Number(data.matched) || 0;
@@ -1076,6 +1282,7 @@ export const AppManifest = {
           catalogReady = true;
           hideLoader();
           randomBtn.disabled = false;
+          pushFavoritesToSandbox();
         }
         if (total > 0) {
           if (query) {
@@ -1095,10 +1302,13 @@ export const AppManifest = {
     };
 
     window.addEventListener('message', onSandboxMessage);
+    const onAuthReady = () => pullCloudGamesData();
+    window.addEventListener('authProfileReady', onAuthReady);
 
     // If favorites exist and recent is empty, open Favorites tab by default
     if (!recent.length && favorites.length) shelfMode = 'favorites';
     renderShelf();
+    pullCloudGamesData();
 
     mountedCleanup.set(containerEl, () => {
       disposed = true;
@@ -1106,6 +1316,7 @@ export const AppManifest = {
       window.clearTimeout(loaderSafetyTimer);
       document.removeEventListener('keydown', onKeydown);
       window.removeEventListener('message', onSandboxMessage);
+      window.removeEventListener('authProfileReady', onAuthReady);
       sandboxFrame.remove();
       containerEl.replaceChildren();
       containerEl.style.cssText = '';

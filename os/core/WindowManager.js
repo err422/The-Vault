@@ -10,8 +10,21 @@
  * @module os/core/WindowManager
  */
 
+/*
+ * ============================================================================
+ *  2AM DEV JOURNAL — WindowManager.js
+ *  The air traffic controller for every floating window in VaultOS.
+ *  Handles z-index stacking, snap zones, Alt+Arrow keyboard snapping,
+ *  open/close audio chimes, and saving your window layout for reload restore.
+ *
+ *  FRAGILE WARNING: Z-index compaction kicks in at 889. Do not change Z_CEILING
+ *  above 999 or windows will start climbing on top of TopMenuBar and the Dock.
+ * ============================================================================
+ */
 import store from './Store.js';
 import WindowFrame from '../ui/WindowFrame.js';
+import settingsManager from './SettingsManager.js';
+import soundEngine from './SoundEngine.js';
 
 /* ------------------------------------------------------------------ */
 /*  Constants                                                          */
@@ -26,8 +39,8 @@ const Z_CEILING = 899;
 /** @type {number} Height of the top menu bar in px */
 const MENUBAR_HEIGHT = 32;
 
-/** @type {number} Height of the bottom dock in px */
-const DOCK_HEIGHT = 64;
+/** @type {number} Reserved height when bottom dock is pinned (Always Visible) */
+const DOCK_HEIGHT = 74;
 
 /** @type {number} Auto-increment counter for unique instance IDs */
 let idCounter = 0;
@@ -83,6 +96,105 @@ class WindowManager {
     this._nextZ = Z_BASE;
     /** @type {Map<string, WindowFrame>} */
     this._frames = new Map();
+    /** @type {number|null} Debounce timer for saving window session */
+    this._sessionSaveTimer = null;
+
+    this._installGlobalShortcuts();
+
+    if (typeof window !== 'undefined') {
+      window.addEventListener('resize', () => {
+        const fullBounds = this.getWorkArea(true, true);
+        for (const win of this.getAllWindows()) {
+          if (win && win.state === 'maximized') {
+            store.setState(`windows.${win.instanceId}.bounds`, { ...fullBounds });
+            this._frames.get(win.instanceId)?.updateBounds(fullBounds, false);
+          }
+        }
+      });
+    }
+  }
+
+  /**
+   * Global OS keyboard shortcuts owned by the window manager:
+   * - Alt+ArrowLeft / Alt+ArrowRight: Snap focused window left / right half
+   * - Alt+ArrowUp: Maximize focused window
+   * - Alt+ArrowDown: Restore focused window
+   * - Alt+Shift+L: Lock VaultOS from anywhere
+   * - Alt+L: Lock VaultOS when not focused inside Vault Browser or a text field
+   * @private
+   */
+  _installGlobalShortcuts() {
+    if (typeof window === 'undefined' || window.__vaultWmShortcutsInstalled) return;
+    window.__vaultWmShortcutsInstalled = true;
+
+    window.addEventListener('keydown', (e) => {
+      if (!e.altKey || e.ctrlKey || e.metaKey) return;
+      if (settingsManager.isRecordingPanicKey?.()) return;
+
+      const activeEl = document.activeElement;
+      const inEditable = Boolean(
+        activeEl && (
+          activeEl.tagName === 'INPUT' ||
+          activeEl.tagName === 'TEXTAREA' ||
+          activeEl.isContentEditable
+        )
+      );
+
+      // Lock Screen: Alt+Shift+L anywhere, or Alt+L outside text inputs & Vault Browser
+      if (e.key === 'l' || e.key === 'L') {
+        const focusedWin = this.getFocusedWindow();
+        const inBrowser = focusedWin?.appId === 'browser';
+        if (e.shiftKey || (!inEditable && !inBrowser)) {
+          const authOverlay = document.getElementById('auth-required-overlay');
+          if (!authOverlay && typeof window.authSystem?.lockScreen === 'function') {
+            e.preventDefault();
+            window.authSystem.lockScreen();
+          }
+        }
+        return;
+      }
+
+      // Keyboard Window Snapping: Alt+Arrow keys
+      if (inEditable || e.shiftKey) return;
+      if (settingsManager.get('windowSnapping') === false) return;
+
+      const focused = this.getFocusedWindow();
+      if (!focused) return;
+
+      if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        this.snapWindow(focused.instanceId, 'left');
+      } else if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        this.snapWindow(focused.instanceId, 'right');
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        if (focused.state !== 'maximized') {
+          this.maximizeWindow(focused.instanceId);
+          soundEngine.playSnap();
+        }
+      } else if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        if (focused.state === 'maximized' || focused.state === 'snapped') {
+          this.restoreWindow(focused.instanceId);
+          soundEngine.playSnap();
+        }
+      }
+    });
+  }
+
+  /**
+   * Persist the current open windows list (debounced) when Restore Open Windows is ON.
+   * @private
+   */
+  _scheduleSessionSave() {
+    if (this._sessionSaveTimer) clearTimeout(this._sessionSaveTimer);
+    this._sessionSaveTimer = setTimeout(() => {
+      this._sessionSaveTimer = null;
+      if (settingsManager.get('restoreOpenWindows')) {
+        settingsManager.saveWindowSession(this.getAllWindows());
+      }
+    }, 280);
   }
 
   /* ---------------------------------------------------------------- */
@@ -91,18 +203,22 @@ class WindowManager {
 
   /**
    * Returns the usable desktop rectangle, accounting for the top menu bar
-   * and bottom dock.
+   * and bottom dock (only reserves dock space when Dock Auto-Hide is OFF).
    *
    * @returns {WindowBounds}
    */
-  getWorkArea(ignoreDock = false) {
-    const topBar = document.querySelector(
-      '.vault-menubar, #vault-top-bar, #top-menu-bar, .vault-top-menu, .top-menu-bar',
-    );
-    const topOffset = topBar && topBar.getClientRects().length
-      ? topBar.getBoundingClientRect().height
-      : 0;
-    const reserveDock = !ignoreDock;
+  getWorkArea(ignoreDock = false, ignoreTopBar = false) {
+    let topOffset = 0;
+    if (!ignoreTopBar) {
+      const topBar = document.querySelector(
+        '.vault-topbar, .vault-menubar, #vault-top-bar, #top-menu-bar, .vault-top-menu, .top-menu-bar',
+      );
+      topOffset = topBar && topBar.getClientRects().length
+        ? topBar.getBoundingClientRect().height
+        : MENUBAR_HEIGHT;
+    }
+    const dockAlwaysVisible = settingsManager.get('dockAutoHide') === false;
+    const reserveDock = !ignoreDock && dockAlwaysVisible;
 
     return {
       x: 0,
@@ -200,6 +316,8 @@ class WindowManager {
       console.warn('[WindowManager] Could not attach WindowFrame DOM:', err);
     }
 
+    soundEngine.playOpen();
+    this._scheduleSessionSave();
     store.emit('window:created', { instanceId, appId });
     return instanceId;
   }
@@ -233,11 +351,13 @@ class WindowManager {
     const running = (store.getState('dock.running') ?? []).filter(id => id !== instanceId);
     store.setState('dock.running', running);
 
+    soundEngine.playClose();
     store.emit('window:closed', { instanceId, appId });
 
     // Focus the next top window
     this._focusTopWindow();
     this._syncMaximizedClass();
+    this._scheduleSessionSave();
   }
 
   /* ---------------------------------------------------------------- */
@@ -336,8 +456,8 @@ class WindowManager {
       return;
     }
 
-    // Maximized windows must not reserve dock space, even when auto-hide is enabled.
-    const workArea = this.getWorkArea(true);
+    // Maximized windows fill the full viewport while the top bar & dock slide away.
+    const workArea = this.getWorkArea(true, true);
     const maxBounds = {
       x: workArea.x,
       y: workArea.y,
@@ -366,6 +486,7 @@ class WindowManager {
     }
 
     store.emit('window:stateChanged', { instanceId, state: 'maximized' });
+    this._scheduleSessionSave();
   }
 
   /* ---------------------------------------------------------------- */
@@ -390,7 +511,7 @@ class WindowManager {
         : win.prevState === 'snapped' ? 'snapped' : 'normal')
       : 'normal';
     const bounds = targetState === 'maximized'
-      ? this.getWorkArea(true)
+      ? this.getWorkArea(true, true)
       : (win.restoreBounds ?? win.bounds);
     const z = this._assignZ();
 
@@ -438,6 +559,7 @@ class WindowManager {
 
     store.emit('window:stateChanged', { instanceId, state: targetState });
     store.emit('window:focused', { instanceId });
+    this._scheduleSessionSave();
   }
 
   /* ---------------------------------------------------------------- */
@@ -498,7 +620,9 @@ class WindowManager {
       frame.updateBounds(bounds, true);
     }
 
+    soundEngine.playSnap();
     store.emit('window:stateChanged', { instanceId, state: 'snapped', zone });
+    this._scheduleSessionSave();
   }
 
   /* ---------------------------------------------------------------- */
@@ -539,6 +663,7 @@ class WindowManager {
     });
 
     store.emit('window:boundsChanged', { instanceId, bounds: newBounds });
+    this._scheduleSessionSave();
   }
 
   /**
@@ -555,6 +680,7 @@ class WindowManager {
       if (win) {
         store.setState(`windows.${instanceId}.state`, updates.state);
       }
+      this._syncMaximizedClass();
     }
   }
 

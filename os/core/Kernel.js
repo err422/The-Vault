@@ -89,21 +89,49 @@ export async function boot() {
       });
   };
 
-  // --- STAGE 1: AWARD / VAULT MODULAR BIOS v4.51PG POST ---
-  const bootScreenUi = new BootScreen(bootScreen);
-  await bootScreenUi.runPost();
+  // --- CHECK SKIP BOOT ANIMATION PREFERENCE ---
+  // Plain-English recap: we peek directly at localStorage BEFORE SettingsManager boots
+  // so users who flipped "Skip Boot Animation" on don't sit through the 1999 BIOS again.
+  // Passing ?boot=1 in the URL lets you force the retro CRT boot back whenever you miss it.
+  let skipBootPref = false;
+  try {
+    const forceBoot = new URLSearchParams(window.location.search).get('boot') === '1';
+    const rawSaved = localStorage.getItem('vault_os_settings_v1');
+    if (!forceBoot && rawSaved) {
+      const parsed = JSON.parse(rawSaved);
+      skipBootPref = parsed?.skipBootAnimation === true;
+    }
+  } catch { /* ignore malformed storage */ }
 
-  // --- STAGE 2: CLASSIC LILO 21.4 BOOT LOADER ---
-  const { mode, hardware } = await bootScreenUi.runLilo({
-    onUserGesture: () => requestFullscreen()
-  });
+  // --- STAGE 1 & 2: BIOS POST + LILO BOOT LOADER (unless skipped) ---
+  const bootScreenUi = new BootScreen(bootScreen);
+  let mode = 'normal';
+  let hardware = null;
+
+  if (skipBootPref) {
+    bootScreenUi.skipRequested = true;
+    bootScreenUi.postSkipped = true;
+    hardware = {
+      cpuCores: Number(navigator.hardwareConcurrency) || 4,
+      online: navigator.onLine !== false
+    };
+  } else {
+    await bootScreenUi.runPost();
+    const liloResult = await bootScreenUi.runLilo({
+      onUserGesture: () => requestFullscreen()
+    });
+    mode = liloResult.mode;
+    hardware = liloResult.hardware;
+  }
 
   const safeMode = mode === 'safe';
   _safeMode = safeMode;
 
   // --- STAGE 3: KERNEL 2.2 & CLASSIC SYSVINIT CONSOLE ---
   const t0 = performance.now();
-  await bootScreenUi.startSysVinit({ safeMode });
+  if (!skipBootPref) {
+    await bootScreenUi.startSysVinit({ safeMode });
+  }
 
   /* ---- Unit 1: Global error boundary ---- */
   _installErrorBoundary();
@@ -187,73 +215,91 @@ export async function boot() {
     'guest';
   await bootScreenUi.showXFree86Handoff(activeUser, { safeMode });
 
-  // --- REVEAL DESKTOP ---
+  // --- REVEAL LOCK SCREEN (OR DESKTOP IF AUTH GATE UNAVAILABLE) ---
   bootScreenUi.finish();
-
-  notificationManager.notify({
-    title: safeMode ? 'VaultOS Safe Mode Active' : 'VaultOS 2.5',
-    message: safeMode
-      ? 'Running with reduced motion and fallback graphics. Reload to return to normal mode.'
-      : 'System loaded successfully. Press Super or the Vault icon to launch apps.',
-    type: safeMode ? 'info' : 'success',
-    duration: 3600
-  });
-
   store.emit('kernel:ready', { bootMs, safeMode });
   _shellBootComplete = true;
 
-  if (safeMode) {
-    return;
-  }
+  let _postUnlockStarted = false;
+  const runPostUnlockDesktopStart = () => {
+    if (_postUnlockStarted) return;
+    _postUnlockStarted = true;
 
-  // Show What's New once per release. Do not mark it seen until its UI
-  // has actually mounted; launch() returning an ID only means a window was created.
-  const whatsNewKey = 'vaultos_whats_new_seen_2_3';
-  try {
-    if (localStorage.getItem(whatsNewKey) !== 'true') {
-      const openWhatsNew = (attempt = 0) => {
-        if (localStorage.getItem(whatsNewKey) === 'true') return;
+    notificationManager.notify({
+      title: safeMode ? 'VaultOS Safe Mode Active' : 'VaultOS 2.5',
+      message: safeMode
+        ? 'Running with reduced motion and fallback graphics. Reload to return to normal mode.'
+        : 'System loaded successfully. Press Super or the Vault icon to launch apps.',
+      type: safeMode ? 'info' : 'success',
+      duration: 3600
+    });
 
-        try {
-          const instanceId = appRegistry.launch('about');
-          if (instanceId) {
-            // AppRegistry mounts on a microtask after WindowManager creates the host.
-            // Wait for the actual changelog UI before saving the dismissal state.
-            window.setTimeout(() => {
-              const content = document.querySelector(
-                '[data-window-content="' + instanceId + '"]'
-              );
-              if (content && content.querySelector('#whats-new-entry-list')) {
-                localStorage.setItem(whatsNewKey, 'true');
-                return;
-              }
-
-              if (attempt < 8) {
-                window.setTimeout(() => openWhatsNew(attempt + 1), 800);
-              } else {
-                console.warn('[Kernel] Whats New window did not mount; will retry next startup.');
-              }
-            }, 350);
-            return;
-          }
-        } catch (launchError) {
-          console.warn('[Kernel] Could not open Whats New:', launchError);
-        }
-
-        if (attempt < 8) {
-          window.setTimeout(() => openWhatsNew(attempt + 1), 800);
-        }
-      };
-
-      // Let the desktop and any first-run setup UI settle before opening it.
-      window.setTimeout(() => openWhatsNew(), 2800);
+    if (safeMode) {
+      return;
     }
-  } catch (err) {
-    console.warn('[Kernel] Could not check Whats New startup state:', err);
-  }
 
-  // Handle both persistent sign-in during startup and users who sign in later.
-  window.setTimeout(() => _checkFirstRunSetup(), 450);
+    // Show What's New once per release. Do not mark it seen until its UI
+    // has actually mounted; launch() returning an ID only means a window was created.
+    const whatsNewKey = 'vaultos_whats_new_seen_2_3';
+    try {
+      if (localStorage.getItem(whatsNewKey) !== 'true') {
+        const openWhatsNew = (attempt = 0) => {
+          if (localStorage.getItem(whatsNewKey) === 'true') return;
+
+          try {
+            const instanceId = appRegistry.launch('about');
+            if (instanceId) {
+              // AppRegistry mounts on a microtask after WindowManager creates the host.
+              // Wait for the actual changelog UI before saving the dismissal state.
+              window.setTimeout(() => {
+                const content = document.querySelector(
+                  '[data-window-content="' + instanceId + '"]'
+                );
+                if (content && content.querySelector('#whats-new-entry-list')) {
+                  localStorage.setItem(whatsNewKey, 'true');
+                  return;
+                }
+
+                if (attempt < 8) {
+                  window.setTimeout(() => openWhatsNew(attempt + 1), 800);
+                } else {
+                  console.warn('[Kernel] Whats New window did not mount; will retry next startup.');
+                }
+              }, 350);
+              return;
+            }
+          } catch (launchError) {
+            console.warn('[Kernel] Could not open Whats New:', launchError);
+          }
+
+          if (attempt < 8) {
+            window.setTimeout(() => openWhatsNew(attempt + 1), 800);
+          }
+        };
+
+        // Let the desktop and any first-run setup UI settle before opening it.
+        window.setTimeout(() => openWhatsNew(), 2400);
+      }
+    } catch (err) {
+      console.warn('[Kernel] Could not check Whats New startup state:', err);
+    }
+
+    // Launch Startup Apps or restore previous open windows if configured
+    window.setTimeout(() => _launchStartupSession(), 280);
+
+    // Handle both persistent sign-in during startup, guest entry, and users who sign in later.
+    window.setTimeout(() => _checkFirstRunSetup(), 450);
+  };
+
+  // Boot straight into the Lock Screen: hold desktop startup until the user unlocks/signs in.
+  const isCurrentlyLocked = window.AuthUI?.isLocked?.() || document.body.classList.contains('auth-gated');
+  if (isCurrentlyLocked) {
+    window.addEventListener('vault:unlocked', () => {
+      window.setTimeout(runPostUnlockDesktopStart, 180);
+    }, { once: true });
+  } else {
+    runPostUnlockDesktopStart();
+  }
 }
 
 boot._booted = false;
@@ -264,13 +310,86 @@ window.addEventListener('authProfileReady', (event) => {
   }
 });
 
-async function _checkFirstRunSetup(eventUser = null) {
+window.addEventListener('vault:guest-entered', () => {
+  if (_shellBootComplete && !_safeMode) {
+    _checkFirstRunSetup(null, { forceGuestCheck: true });
+  }
+});
+
+let _startupSessionLaunched = false;
+function _launchStartupSession() {
+  if (_startupSessionLaunched || _safeMode) return;
+  _startupSessionLaunched = true;
+
+  const launchedAppIds = new Set();
+
+  // 1. Restore previously open windows if enabled
+  if (settingsManager.get('restoreOpenWindows')) {
+    const saved = settingsManager.loadWindowSession();
+    for (const item of saved) {
+      if (!item?.appId || item.appId === 'about') continue;
+      if (!appRegistry.getApp?.(item.appId)) continue;
+      try {
+        appRegistry.launch(item.appId, { bounds: item.bounds || undefined });
+        launchedAppIds.add(item.appId);
+      } catch (err) {
+        console.warn(`[Kernel] Could not restore window "${item.appId}":`, err);
+      }
+    }
+  }
+
+  // 2. Auto-open configured startup apps (avoiding duplicates)
+  const startupApps = settingsManager.get('startupApps');
+  if (Array.isArray(startupApps)) {
+    for (const appId of startupApps) {
+      if (!appId || launchedAppIds.has(appId)) continue;
+      if (!appRegistry.getApp?.(appId)) continue;
+      try {
+        appRegistry.launch(appId);
+        launchedAppIds.add(appId);
+      } catch (err) {
+        console.warn(`[Kernel] Could not launch startup app "${appId}":`, err);
+      }
+    }
+  }
+}
+
+async function _checkFirstRunSetup(eventUser = null, { forceGuestCheck = false } = {}) {
   if (!_shellBootComplete || _safeMode || _setupCheckRunning) return;
-  const user = eventUser || window.AuthCore?.currentUser || null;
-  if (!user?.uid || _setupCheckedUsers.has(user.uid)) {
-    if (!user) OnboardingTour.init();
+
+  // Never pop the Setup Wizard or Spotlight Tour behind the fullscreen Sign-In/Lock screen!
+  const authOverlay = document.getElementById('auth-required-overlay');
+  if (authOverlay && authOverlay.style.display !== 'none') {
     return;
   }
+
+  const user = eventUser || window.AuthCore?.currentUser || null;
+
+  // Guest flow: optional quick Setup Wizard with an obvious Skip button (once per browser)
+  if (!user?.uid) {
+    const guestSeen = localStorage.getItem('vault_guest_setup_seen_v1') === 'true';
+    if (!guestSeen && (forceGuestCheck || window.AuthCore?.currentGuest === true)) {
+      _setupCheckRunning = true;
+      try {
+        localStorage.setItem('vault_guest_setup_seen_v1', 'true');
+        window.addEventListener('webos:setup-complete', () => OnboardingTour.init(), { once: true });
+        SetupWizard.show(null, { isGuest: true });
+      } catch (err) {
+        console.warn('[Kernel] Guest setup could not start:', err);
+        OnboardingTour.init();
+      } finally {
+        _setupCheckRunning = false;
+      }
+      return;
+    }
+    OnboardingTour.init();
+    return;
+  }
+
+  if (_setupCheckedUsers.has(user.uid)) {
+    return;
+  }
+
   _setupCheckRunning = true;
   try {
     const cloudPrefs = await firebaseSync.waitForCloudPreferences();

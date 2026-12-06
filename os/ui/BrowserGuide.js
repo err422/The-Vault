@@ -1,77 +1,94 @@
 /**
- * Beginner-friendly help overlay for the Vault Browser.
- * All guide text is inserted with textContent / DOM APIs.
+ * ============================================================================
+ *  2AM DEV JOURNAL — BrowserGuide.js (Vault Browser Interactive Spotlight Tour)
+ *  What this does: Anchors real spotlight callouts directly to live Vault
+ *  Browser toolbar buttons (Tabs, Omnibox, Proxy/Direct toggle, Primary/Backup
+ *  server switch, Pin to Desktop, and Help).
+ *
+ *  Auto-starts once on first Browser launch (`vault_browser_guide_seen_v3`)
+ *  with an easy Skip button, and replays anytime from Browser Help `?` or
+ *  Settings -> System & Startup.
+ * ============================================================================
+ * @module os/ui/BrowserGuide
  */
-export function showBrowserGuide() {
-  document.getElementById('vault-browser-guide')?.remove();
-  try { localStorage.setItem('vault_browser_guide_seen_v2', 'true'); } catch (error) { console.warn('[BrowserGuide] Could not save first-visit flag:', error); }
-  const steps = [
-    ['Address bar, search & bookmarks', 'Type a website address (like wikipedia.org) or a search (like cats) into the rounded address bar and press Enter. Use the bookmark buttons or home-screen cards for quick access to Vault Hub, Google, DuckDuckGo, and Wikipedia.'],
-    ['Tabs & navigation', 'Each tab is its own page. Click a tab to switch, + opens a new tab, and × closes a tab. ← goes back, → goes forward, and ↻ reloads. New tabs inherit the current tab’s Proxy/Direct preference.'],
-    ['Proxy mode (purple)', 'Proxy mode loads pages through the Vault proxy service. It can help with some sites, but it will not work everywhere and does not guarantee anonymity, privacy, or safety. The mode button should be purple and say Proxy when enabled.'],
-    ['Direct mode (yellow)', 'Click the mode button to switch to Direct. Direct mode tries to load the website straight inside the browser frame without the Vault proxy. Click it again to return to Proxy. Either mode may fail on some websites.'],
-    ['Pin a website to your desktop', 'Open the website you want, then click Pin in the toolbar. The browser saves a desktop shortcut using the page title when available, or the website name as a fallback. If it is already pinned, you will see a notice instead of a duplicate.'],
-    ['When a page will not load', 'Check the address, try switching Proxy / Direct, and press ↻ to reload. Some sites block embedded frames, so neither mode is guaranteed to work. Do not enter passwords or personal information on websites you do not trust.']
-  ];
-  const make = (tag, cls, value) => {
-    const node = document.createElement(tag);
-    if (cls) node.className = cls;
-    if (value !== undefined) node.textContent = value;
-    return node;
+
+import { runSpotlightTour } from './SpotlightTourEngine.js';
+
+export const BROWSER_GUIDE_STORAGE_KEY = 'vault_browser_guide_seen_v3';
+
+export function showBrowserGuide(force = true, scopeEl = null) {
+  if (!force) {
+    try {
+      if (localStorage.getItem(BROWSER_GUIDE_STORAGE_KEY) === 'true') return;
+    } catch {}
+  }
+
+  const getRoot = () => {
+    if (scopeEl && scopeEl.isConnected) return scopeEl;
+    return document.querySelector('.browser-app-root') || document;
   };
-  const overlay = make('div');
-  overlay.id = 'vault-browser-guide';
-  overlay.style.cssText = 'position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(7,4,13,.82);backdrop-filter:blur(10px);font-family:-apple-system,BlinkMacSystemFont,Segoe UI,sans-serif;color:#f5f3ff;';
-  const style = make('style');
-  style.textContent = '#vault-browser-guide *{box-sizing:border-box}#vault-browser-guide .card{width:100%;max-width:520px;background:linear-gradient(155deg,#211735,#0d0818);border:1px solid #a855f766;border-radius:18px;box-shadow:0 24px 70px #000b;overflow:auto;max-height:calc(100vh - 32px)}#vault-browser-guide header,#vault-browser-guide footer{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 20px}#vault-browser-guide header,#vault-browser-guide footer{border-bottom:1px solid #ffffff12}#vault-browser-guide footer{border:0;border-top:1px solid #ffffff12}#vault-browser-guide .body{padding:22px 20px}#vault-browser-guide h2{margin:0 0 12px;font-size:21px;color:#fff}#vault-browser-guide p{font-size:14px;line-height:1.65;color:#d6c8f4;margin:0}#vault-browser-guide .label{font-size:11px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;color:#d8b4fe}#vault-browser-guide .progress{font-size:12px;color:#a79bc8}#vault-browser-guide button{font:inherit;cursor:pointer;border-radius:9px;padding:9px 13px;color:#e9d5ff;background:#ffffff0a;border:1px solid #ffffff22}#vault-browser-guide .primary{color:white;background:linear-gradient(135deg,#9333ea,#6d28d9);border-color:#d8b4fe55}#vault-browser-guide .actions{display:flex;gap:8px}';
-  const card = make('section', 'card');
-  card.setAttribute('role', 'dialog');
-  card.setAttribute('aria-modal', 'true');
-  card.setAttribute('aria-label', 'Vault Browser Guide');
-  const header = make('header');
-  const label = make('span', 'label', 'Vault Browser Guide');
-  const close = make('button', '', 'Close ×');
-  header.append(label, close);
-  const body = make('div', 'body');
-  const title = make('h2');
-  const description = make('p');
-  body.append(title, description);
-  const footer = make('footer');
-  const progress = make('span', 'progress');
-  const actions = make('div', 'actions');
-  const back = make('button', '', 'Back');
-  const next = make('button', 'primary', 'Next →');
-  actions.append(back, next);
-  footer.append(progress, actions);
-  card.append(header, body, footer);
-  overlay.append(style, card);
-  document.body.append(overlay);
-  let index = 0, closed = false;
-  function render() {
-    title.textContent = steps[index][0];
-    description.textContent = steps[index][1];
-    progress.textContent = 'Step ' + (index + 1) + ' of ' + steps.length;
-    back.disabled = index === 0;
-    back.style.opacity = back.disabled ? '.4' : '1';
-    next.textContent = index === steps.length - 1 ? 'Got it' : 'Next →';
-  }
-  function finish() {
-    if (closed) return;
-    closed = true;
-    window.removeEventListener('keydown', onKey);
-    overlay.remove();
-  }
-  function onKey(event) {
-    if (event.key === 'Escape') finish();
-    else if (event.key === 'ArrowRight' && !closed) next.click();
-    else if (event.key === 'ArrowLeft' && !closed) back.click();
-  }
-  back.addEventListener('click', () => { if (index > 0) { index--; render(); } });
-  next.addEventListener('click', () => { if (index < steps.length - 1) { index++; render(); } else finish(); });
-  close.addEventListener('click', finish);
-  overlay.addEventListener('click', event => { if (event.target === overlay) finish(); });
-  window.addEventListener('keydown', onKey);
-  render();
-  next.focus();
+
+  const q = (selector) => () => getRoot().querySelector(selector);
+
+  const steps = [
+    {
+      getTarget: q('.browser-tabs-bar'),
+      icon: 'layout',
+      title: 'Multi-Tab Strip',
+      description: 'Click + (or press Alt+T) for a new tab, switch tabs effortlessly, or press Alt+Shift+T if you accidentally closed one you needed.',
+      quip: 'Yes, you can still open 14 tabs and forget what 11 of them are.',
+      padding: 6
+    },
+    {
+      getTarget: q('#browser-url-input'),
+      icon: 'search',
+      title: 'Address Bar & Search',
+      description: 'Type any website URL or search phrase and press Enter. Press Alt+L while inside Vault Browser to jump straight here.',
+      quip: 'Searches route through DuckDuckGo by default so your queries stay chill.',
+      padding: 6
+    },
+    {
+      getTarget: q('#browser-mode-btn'),
+      icon: 'shield-check',
+      title: 'Proxy vs Direct Mode',
+      description: 'Proxy (purple) routes sites through Scramjet to bypass iframe blocking. Flip to Direct if a site loads better straight in the frame.',
+      quip: 'If a page goes blank, flipping this switch fixes it about 90% of the time.',
+      padding: 6
+    },
+    {
+      getTarget: q('#browser-proxy-server-btn'),
+      icon: 'swap',
+      title: 'Primary & Backup Proxy',
+      description: 'If the Primary proxy server is sluggish or busy, click here to hot-swap immediately to the Backup proxy node.',
+      quip: 'Always good to have a Plan B.',
+      padding: 6
+    },
+    {
+      getTarget: q('#browser-pin-btn'),
+      icon: 'pin',
+      title: 'Pin Sites to Desktop',
+      description: 'Hit Pin on any site you visit often to drop a permanent 1-click shortcut icon right onto your VaultOS desktop. Need a real tab? Use Pop Out next door.',
+      quip: 'Instant web app shortcut without digging through bookmarks.',
+      padding: 6
+    },
+    {
+      getTarget: q('#browser-help-btn'),
+      icon: 'help-circle',
+      title: 'Replay Guide Anytime',
+      description: 'Whenever you want a refresher on proxy switching, shortcuts, or pinning sites, click Help right here.',
+      quip: 'Class dismissed. Go browse.',
+      padding: 6
+    }
+  ];
+
+  runSpotlightTour({
+    id: 'vault-browser-spotlight',
+    tourLabel: 'Vault Browser Tour',
+    steps,
+    onFinish: () => {
+      try { localStorage.setItem(BROWSER_GUIDE_STORAGE_KEY, 'true'); } catch {}
+    }
+  });
 }
+
 export default showBrowserGuide;
