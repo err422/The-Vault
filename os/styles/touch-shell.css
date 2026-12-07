@@ -1,0 +1,2235 @@
+/* ==========================================================================
+   TOUCH SHELL — Phone OS & iPadOS Precision Obsidian Stylesheet
+   ==========================================================================
+   Strictly scoped to [data-shell-mode="phone"] and [data-shell-mode="tablet"].
+   Desktop mode ([data-shell-mode="desktop"]) remains 100% untouched.
+   ========================================================================== */
+
+/* Hide Touch Shell & iPad Multitasking Pill completely in Desktop mode */
+.vault-touch-shell,
+.vault-ipad-pill-bar {
+  display: none;
+}
+
+[data-shell-mode="phone"] .vault-touch-shell,
+[data-shell-mode="tablet"] .vault-touch-shell {
+  display: block;
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 40;
+  font-family: var(--vault-font-sans);
+  color: var(--vault-text-primary);
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Hide Desktop-only shell chrome strictly when in Phone or iPadOS mode */
+[data-shell-mode="phone"] .vault-topbar,
+[data-shell-mode="phone"] .os-menubar,
+[data-shell-mode="phone"] .vault-dock,
+[data-shell-mode="phone"] .vault-dock-hotzone,
+[data-shell-mode="phone"] .vault-desktop-icons,
+[data-shell-mode="phone"] .vault-desktop-promo,
+[data-shell-mode="phone"] .vault-start-launcher,
+[data-shell-mode="tablet"] .vault-topbar,
+[data-shell-mode="tablet"] .os-menubar,
+[data-shell-mode="tablet"] .vault-dock,
+[data-shell-mode="tablet"] .vault-dock-hotzone,
+[data-shell-mode="tablet"] .vault-desktop-icons,
+[data-shell-mode="tablet"] .vault-desktop-promo,
+[data-shell-mode="tablet"] .vault-start-launcher {
+  display: none !important;
+}
+
+/* Prevent accidental pull-to-refresh or rubber-band bounce on touch devices */
+[data-shell-mode="phone"],
+[data-shell-mode="tablet"],
+[data-shell-mode="phone"] body,
+[data-shell-mode="tablet"] body {
+  overscroll-behavior: none;
+  touch-action: manipulation;
+}
+
+/* --------------------------------------------------------------------------
+   1. Touch Window Framing (Phone Full Screen & iPadOS Full / Split / Slide Over)
+   -------------------------------------------------------------------------- */
+[data-shell-mode="phone"] .vault-window.vault-touch-frame,
+[data-shell-mode="tablet"] .vault-window.vault-touch-frame {
+  border-radius: 0;
+  box-shadow: none;
+  border: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  background: var(--vault-window-content-bg);
+  transition: left 200ms var(--vault-ease-out),
+              top 200ms var(--vault-ease-out),
+              width 200ms var(--vault-ease-out),
+              height 200ms var(--vault-ease-out),
+              border-radius 180ms var(--vault-ease-out),
+              opacity 160ms ease;
+}
+
+[data-shell-mode="phone"] .vault-window.vault-touch-frame .window-titlebar,
+[data-shell-mode="tablet"] .vault-window.vault-touch-frame .window-titlebar,
+[data-shell-mode="phone"] .vault-window.vault-touch-frame .vault-resize-handle,
+[data-shell-mode="tablet"] .vault-window.vault-touch-frame .vault-resize-handle {
+  display: none !important;
+}
+
+/* Never leak macOS traffic lights inside BrowserApp in Phone or iPadOS */
+[data-shell-mode="phone"] #browser-mac-controls,
+[data-shell-mode="tablet"] #browser-mac-controls {
+  display: none !important;
+}
+
+/* iPadOS Multitasking Top Pill Strip (•••) */
+[data-shell-mode="tablet"] .vault-window.vault-touch-frame .vault-ipad-pill-bar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 24px;
+  min-height: 24px;
+  flex-shrink: 0;
+  background: var(--vault-titlebar-bg);
+  border-bottom: 1px solid var(--vault-border-subtle);
+  position: relative;
+  z-index: 6;
+}
+
+.vault-ipad-pill-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  height: 22px;
+  min-width: 52px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  transition: background 140ms ease, transform 120ms ease;
+}
+
+.vault-ipad-pill-btn:hover,
+.vault-ipad-pill-btn:active {
+  background: var(--vault-surface-hover);
+}
+
+.vault-ipad-pill-dot {
+  width: 4.5px;
+  height: 4.5px;
+  border-radius: 50%;
+  background: var(--vault-text-muted);
+  transition: background 140ms ease;
+}
+
+.vault-window.focused .vault-ipad-pill-dot {
+  background: var(--vault-text-secondary);
+}
+
+/* iPadOS Split View & Slide Over visual elevation */
+[data-shell-mode="tablet"] .vault-window.vault-touch-frame[data-touch-layout="tablet-split-left"],
+[data-shell-mode="tablet"] .vault-window.vault-touch-frame[data-touch-layout="tablet-split-right"] {
+  border-radius: 14px;
+  border: 1px solid var(--vault-window-border-focused);
+  overflow: hidden;
+  box-shadow: var(--vault-shadow-md);
+}
+
+[data-shell-mode="tablet"] .vault-window.vault-touch-frame[data-touch-layout="tablet-slideover"] {
+  border-radius: 18px;
+  border: 1px solid var(--vault-window-border-focused);
+  overflow: hidden;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.72), 0 0 0 0.5px rgba(255, 255, 255, 0.14);
+}
+
+/* --------------------------------------------------------------------------
+   2. Status Bar & Interactive Dynamic Island
+   -------------------------------------------------------------------------- */
+.vts-statusbar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: calc(var(--vault-phone-status-h, 44px) + var(--safe-top, 0px));
+  padding: var(--safe-top, 0px) calc(16px + var(--safe-right, 0px)) 0 calc(16px + var(--safe-left, 0px));
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  pointer-events: auto;
+  z-index: 940;
+  box-sizing: border-box;
+  background: linear-gradient(180deg, rgba(6, 7, 12, 0.72) 0%, rgba(6, 7, 12, 0) 100%);
+}
+
+[data-theme="light"] .vts-statusbar {
+  background: linear-gradient(180deg, rgba(246, 245, 250, 0.78) 0%, rgba(246, 245, 250, 0) 100%);
+}
+
+[data-shell-mode="tablet"] .vts-statusbar {
+  height: calc(var(--vault-tablet-status-h, 32px) + var(--safe-top, 0px));
+  padding: var(--safe-top, 0px) calc(18px + var(--safe-right, 0px)) 0 calc(18px + var(--safe-left, 0px));
+}
+
+.vts-status-left,
+.vts-status-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  border: none;
+  background: transparent;
+  color: var(--vault-text-primary);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  cursor: pointer;
+  padding: 6px 4px;
+  min-height: 32px;
+}
+
+.vts-status-left {
+  justify-self: start;
+}
+
+.vts-status-right {
+  justify-self: end;
+}
+
+.vts-status-date {
+  display: none;
+  font-weight: 500;
+  color: var(--vault-text-secondary);
+  font-size: 12px;
+}
+
+[data-shell-mode="tablet"] .vts-status-date {
+  display: inline;
+}
+
+.vts-status-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--vault-accent-primary);
+  opacity: 0;
+  transform: scale(0.5);
+  transition: opacity 160ms ease, transform 160ms ease;
+}
+
+.vts-status-dot.active {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.vts-status-icons {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.vts-status-glyph,
+.vts-status-net,
+.vts-status-batt {
+  display: inline-flex;
+  align-items: center;
+  color: var(--vault-text-primary);
+}
+
+.vts-status-net.offline {
+  color: var(--vault-color-danger);
+  opacity: 0.75;
+}
+
+/* Interactive Dynamic Island (Phone only) */
+.vts-island {
+  justify-self: center;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-width: 96px;
+  max-width: 176px;
+  height: 28px;
+  padding: 0 12px;
+  border-radius: 999px;
+  background: #050508;
+  color: #f4f4f7;
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.55);
+  cursor: pointer;
+  transition: width 240ms var(--vault-ease-spring),
+              max-width 240ms var(--vault-ease-spring),
+              height 240ms var(--vault-ease-spring),
+              border-radius 240ms var(--vault-ease-spring),
+              padding 200ms ease;
+}
+
+[data-shell-mode="tablet"] .vts-island {
+  display: none;
+}
+
+.vts-island.is-active {
+  min-width: 132px;
+  max-width: 196px;
+  border-color: rgba(var(--vault-accent-rgb), 0.36);
+}
+
+.vts-island.is-expanded {
+  position: fixed;
+  top: calc(var(--safe-top, 0px) + 8px);
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(344px, calc(100vw - 24px));
+  max-width: none;
+  height: auto;
+  padding: 14px 16px;
+  border-radius: 24px;
+  background: rgba(9, 10, 15, 0.96);
+  backdrop-filter: var(--vault-glass-blur-heavy);
+  -webkit-backdrop-filter: var(--vault-glass-blur-heavy);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 20px 56px rgba(0, 0, 0, 0.78);
+  z-index: 955;
+}
+
+.vts-island-lens {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #24263a, #090910 70%);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12);
+}
+
+.vts-island-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.vts-island-dot.live { background: var(--vault-color-success); }
+.vts-island-dot.alert { background: var(--vault-accent-primary); }
+
+.vts-island-compact-txt {
+  font-size: 11.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 132px;
+}
+
+.vts-island-card {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.vts-island-card-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.vts-island-meta {
+  min-width: 0;
+  flex: 1;
+}
+
+.vts-island-title {
+  font-size: 14px;
+  font-weight: 700;
+  color: #f4f4f7;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.vts-island-sub {
+  margin-top: 2px;
+  font-size: 12px;
+  color: #a6a6bc;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.vts-island-mini-btn {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.08);
+  color: #f4f4f7;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.vts-island-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.vts-island-action-btn {
+  flex: 1;
+  min-width: 84px;
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.08);
+  color: #f4f4f7;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.vts-island-action-btn.primary {
+  background: var(--vault-accent-primary);
+  border-color: var(--vault-accent-primary);
+  color: #ffffff;
+}
+
+/* --------------------------------------------------------------------------
+   3. Phone & iPadOS Home Screen (Widgets + App Grid + Search Pill + Dock)
+   -------------------------------------------------------------------------- */
+.vts-home {
+  position: fixed;
+  inset: 0;
+  padding-top: calc(var(--vault-phone-status-h, 44px) + var(--safe-top, 0px) + 8px);
+  padding-bottom: calc(104px + var(--safe-bottom, 0px));
+  padding-left: calc(14px + var(--safe-left, 0px));
+  padding-right: calc(14px + var(--safe-right, 0px));
+  display: flex;
+  flex-direction: column;
+  pointer-events: auto;
+  z-index: 45;
+  box-sizing: border-box;
+  transition: opacity 200ms var(--vault-ease-out), transform 220ms var(--vault-ease-out);
+}
+
+[data-shell-mode="tablet"] .vts-home {
+  padding-top: calc(var(--vault-tablet-status-h, 32px) + var(--safe-top, 0px) + 18px);
+  padding-bottom: calc(116px + var(--safe-bottom, 0px));
+  padding-left: calc(28px + var(--safe-left, 0px));
+  padding-right: calc(28px + var(--safe-right, 0px));
+}
+
+.vts-home.is-hidden {
+  opacity: 0;
+  transform: scale(0.96);
+  pointer-events: none;
+}
+
+.vts-home-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  -webkit-overflow-scrolling: touch;
+  width: 100%;
+  max-width: 1100px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding-bottom: 12px;
+}
+
+[data-shell-mode="tablet"] .vts-home-scroll {
+  gap: 26px;
+}
+
+/* 4-Widget Live Obsidian Deck */
+.vts-widgets-deck {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+[data-shell-mode="tablet"] .vts-widgets-deck {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.vtw-card {
+  background: var(--vault-surface-base);
+  backdrop-filter: var(--vault-glass-blur);
+  -webkit-backdrop-filter: var(--vault-glass-blur);
+  border: 1px solid var(--vault-border-default);
+  border-radius: 20px;
+  padding: 13px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 124px;
+  box-sizing: border-box;
+  box-shadow: var(--vault-shadow-sm);
+  cursor: pointer;
+  transition: transform 140ms ease, border-color 140ms ease, background 140ms ease;
+}
+
+.vtw-card:active {
+  transform: scale(0.98);
+}
+
+[data-glass-solid="true"] .vtw-card {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  background: var(--vault-window-bg);
+}
+
+.vtw-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  color: var(--vault-text-muted);
+}
+
+.vtw-card-kicker {
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--vault-text-muted);
+}
+
+/* Widget 1: Clock & Date */
+.vtw-clock-time {
+  font-family: var(--vault-font-display);
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+  color: var(--vault-text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.vtw-clock-date {
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--vault-text-secondary);
+}
+
+.vtw-clock-bell {
+  margin-top: auto;
+  font-size: 11px;
+  color: var(--vault-text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.vtw-clock-bell.is-live {
+  color: var(--vault-accent-secondary);
+  font-weight: 600;
+}
+
+/* Widget 2: Now Playing + Focus Audio */
+.vtw-eq {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 12px;
+}
+
+.vtw-eq i {
+  display: block;
+  width: 2.5px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--vault-text-muted);
+}
+
+.vtw-eq.is-playing i {
+  background: var(--vault-accent-primary);
+  animation: vtw-eq-bar 0.9s ease-in-out infinite;
+}
+.vtw-eq.is-playing i:nth-child(2) { animation-delay: 0.2s; }
+.vtw-eq.is-playing i:nth-child(3) { animation-delay: 0.4s; }
+
+@keyframes vtw-eq-bar {
+  0%, 100% { height: 4px; }
+  50% { height: 12px; }
+}
+
+.vtw-np-title {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--vault-text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.vtw-np-sub {
+  font-size: 11.5px;
+  color: var(--vault-text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.vtw-np-controls {
+  margin-top: auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.vtw-np-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 1px solid var(--vault-border-subtle);
+  background: var(--vault-surface-hover);
+  color: var(--vault-text-primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.vtw-np-btn--primary {
+  background: var(--vault-accent-primary);
+  border-color: var(--vault-accent-primary);
+  color: #ffffff;
+}
+
+.vtw-np-resume {
+  margin-left: auto;
+  height: 28px;
+  padding: 0 9px;
+  border-radius: 999px;
+  border: 1px solid var(--vault-accent-border);
+  background: var(--vault-accent-soft);
+  color: var(--vault-text-primary);
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* Widget 3: Friends Online */
+.vtw-friends-list {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 7px;
+}
+
+.vtw-empty-note {
+  font-size: 11.5px;
+  line-height: 1.35;
+  color: var(--vault-text-secondary);
+}
+
+.vtw-inline-cta {
+  align-self: flex-start;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 8px;
+  border: 1px solid var(--vault-border-default);
+  background: var(--vault-surface-hover);
+  color: var(--vault-text-primary);
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.vtw-friend-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.vtw-friend-left {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  flex: 1;
+}
+
+.vtw-friend-av {
+  flex-shrink: 0;
+  display: inline-flex;
+}
+
+.vtw-friend-info {
+  min-width: 0;
+  flex: 1;
+}
+
+.vtw-friend-name {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--vault-text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.vtw-friend-act {
+  font-size: 10.5px;
+  color: var(--vault-text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.vtw-join-btn {
+  height: 24px;
+  padding: 0 8px;
+  border-radius: 6px;
+  border: none;
+  background: var(--vault-accent-primary);
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 10.5px;
+  font-weight: 700;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+/* Widget 4: Playtime & Daily Stats */
+.vtw-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 2px;
+}
+
+.vtw-stat-cell {
+  background: var(--vault-card-bg);
+  border: 1px solid var(--vault-border-subtle);
+  border-radius: 10px;
+  padding: 7px 8px;
+}
+
+.vtw-stat-val {
+  font-family: var(--vault-font-display);
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--vault-text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.vtw-stat-lbl {
+  font-size: 10px;
+  color: var(--vault-text-muted);
+  margin-top: 1px;
+}
+
+.vtw-stats-foot {
+  margin-top: auto;
+  font-size: 11px;
+  color: var(--vault-text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* App Icon Grid (Phone: 4 cols, iPadOS: 6 cols) */
+.vts-app-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px 10px;
+  padding: 4px 2px;
+}
+
+[data-shell-mode="tablet"] .vts-app-grid {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 22px 18px;
+  padding: 6px 4px;
+}
+
+.vts-app-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  border: none;
+  background: transparent;
+  color: var(--vault-text-primary);
+  font-family: inherit;
+  cursor: pointer;
+  padding: 4px 2px;
+  border-radius: 14px;
+  transition: transform 130ms var(--vault-ease-out);
+}
+
+.vts-app-tile:active {
+  transform: scale(0.92);
+}
+
+.vts-app-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 15px;
+  filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.36));
+}
+
+.vts-app-label {
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--vault-text-primary);
+  text-align: center;
+  max-width: 78px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.55);
+}
+
+[data-theme="light"] .vts-app-label {
+  text-shadow: 0 1px 3px rgba(255, 255, 255, 0.72);
+}
+
+/* Spotlight Search Pill above Dock */
+.vts-search-pill-wrap {
+  display: flex;
+  justify-content: center;
+  padding: 6px 0 4px;
+  flex-shrink: 0;
+}
+
+.vts-search-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid var(--vault-border-default);
+  background: var(--vault-surface-base);
+  backdrop-filter: var(--vault-glass-blur-light);
+  -webkit-backdrop-filter: var(--vault-glass-blur-light);
+  color: var(--vault-text-secondary);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* Bottom Dock (Phone 4-icon capsule; iPadOS floating dock + divider + recents) */
+.vts-dock {
+  position: fixed;
+  left: 50%;
+  bottom: calc(18px + var(--safe-bottom, 0px));
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 10px 16px;
+  border-radius: 26px;
+  background: var(--vault-dock-bg);
+  backdrop-filter: var(--vault-glass-blur-heavy);
+  -webkit-backdrop-filter: var(--vault-glass-blur-heavy);
+  border: 1px solid var(--vault-border-default);
+  box-shadow: var(--vault-shadow-dock);
+  pointer-events: auto;
+  z-index: 85;
+  max-width: calc(100vw - 24px);
+  box-sizing: border-box;
+  transition: transform 220ms var(--vault-ease-out), opacity 180ms ease;
+}
+
+[data-shell-mode="phone"] .vts-dock {
+  width: min(356px, calc(100vw - 24px));
+  justify-content: space-around;
+  gap: 8px;
+  padding: 10px 14px;
+}
+
+[data-shell-mode="tablet"] .vts-dock {
+  bottom: calc(22px + var(--safe-bottom, 0px));
+  padding: 10px 16px;
+  gap: 12px;
+  border-radius: 24px;
+}
+
+.vts-dock.is-hidden {
+  opacity: 0;
+  transform: translateX(-50%) translateY(96px);
+  pointer-events: none;
+}
+
+/* iPadOS Dock Peek over active app */
+[data-shell-mode="tablet"] .vts-dock.is-peeking {
+  opacity: 1 !important;
+  transform: translateX(-50%) translateY(0) !important;
+  pointer-events: auto !important;
+  z-index: 935;
+}
+
+.vts-dock-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 52px;
+  height: 52px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  border-radius: 14px;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: transform 130ms var(--vault-ease-out);
+}
+
+.vts-dock-btn:active {
+  transform: scale(0.9);
+}
+
+.vts-dock-dot {
+  position: absolute;
+  bottom: -6px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--vault-text-primary);
+}
+
+.vts-dock-sep {
+  width: 1px;
+  height: 34px;
+  background: var(--vault-border-default);
+  margin: 0 2px;
+  flex-shrink: 0;
+}
+
+.vts-dock-switcher-btn {
+  background: var(--vault-surface-hover);
+  border: 1px solid var(--vault-border-subtle);
+  color: var(--vault-text-primary);
+}
+
+/* --------------------------------------------------------------------------
+   4. Home Indicator Bar (Phone & iPadOS)
+   -------------------------------------------------------------------------- */
+.vts-homebar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: calc(var(--vault-homebar-h, 26px) + var(--safe-bottom, 0px));
+  padding-bottom: var(--safe-bottom, 0px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  z-index: 950;
+  box-sizing: border-box;
+}
+
+.vts-homebar-pill-hit {
+  pointer-events: auto;
+  width: min(210px, 54vw);
+  height: 26px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  touch-action: none;
+  padding: 0;
+}
+
+.vts-homebar-pill {
+  width: 132px;
+  height: 4.5px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.62);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
+  transition: transform 140ms ease, background 140ms ease;
+}
+
+[data-theme="light"] .vts-homebar-pill {
+  background: rgba(20, 22, 34, 0.46);
+  box-shadow: 0 1px 3px rgba(255, 255, 255, 0.65);
+}
+
+.vts-homebar-pill-hit:active .vts-homebar-pill {
+  transform: scaleX(1.06);
+  background: var(--vault-accent-primary);
+}
+
+.vts-homebar-switch {
+  position: fixed;
+  right: calc(10px + var(--safe-right, 0px));
+  bottom: calc(2px + var(--safe-bottom, 0px));
+  pointer-events: auto;
+  width: 36px;
+  height: 24px;
+  border-radius: 999px;
+  border: 1px solid var(--vault-border-subtle);
+  background: var(--vault-surface-base);
+  color: var(--vault-text-secondary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  opacity: 0.78;
+  transition: opacity 140ms ease, color 140ms ease;
+}
+
+.vts-homebar-switch:hover,
+.vts-homebar-switch:active {
+  opacity: 1;
+  color: var(--vault-text-primary);
+}
+
+/* Hide bottom home indicator while virtual keyboard is open so typing has max space */
+[data-keyboard-open="true"] .vts-homebar {
+  display: none;
+}
+
+/* --------------------------------------------------------------------------
+   5. App Switcher (Phone Card Deck & iPadOS Multi-Column Grid)
+   -------------------------------------------------------------------------- */
+.vts-switcher {
+  position: fixed;
+  inset: 0;
+  padding: calc(var(--vault-phone-status-h, 44px) + var(--safe-top, 0px) + 10px)
+           calc(16px + var(--safe-right, 0px))
+           calc(40px + var(--safe-bottom, 0px))
+           calc(16px + var(--safe-left, 0px));
+  background: rgba(6, 7, 12, 0.78);
+  backdrop-filter: var(--vault-glass-blur-heavy);
+  -webkit-backdrop-filter: var(--vault-glass-blur-heavy);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  z-index: 970;
+  opacity: 0;
+  pointer-events: none;
+  transform: scale(1.04);
+  transition: opacity 180ms ease, transform 200ms var(--vault-ease-out);
+  box-sizing: border-box;
+}
+
+[data-theme="light"] .vts-switcher {
+  background: rgba(242, 241, 247, 0.84);
+}
+
+.vts-switcher.open {
+  opacity: 1;
+  pointer-events: auto;
+  transform: scale(1);
+}
+
+.vts-switcher-head,
+.vts-sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.vts-switcher-title,
+.vts-sheet-title {
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--vault-text-primary);
+}
+
+.vts-switcher-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.vts-chip-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 0 13px;
+  border-radius: 999px;
+  border: 1px solid var(--vault-border-default);
+  background: var(--vault-surface-elevated);
+  color: var(--vault-text-primary);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.vts-chip-btn.primary {
+  background: var(--vault-accent-primary);
+  border-color: var(--vault-accent-primary);
+  color: #ffffff;
+}
+
+/* Phone Horizontal Snap Deck */
+.vts-switcher-deck {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  padding: 12px 10px;
+}
+
+.vts-switcher-deck .vts-sw-card {
+  flex: 0 0 min(78vw, 310px);
+  height: min(64vh, 460px);
+  scroll-snap-align: center;
+}
+
+/* iPadOS Multi-Column Grid */
+.vts-switcher-grid {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  align-content: start;
+  gap: 18px;
+  overflow-y: auto;
+  padding: 8px 4px;
+}
+
+.vts-switcher-grid .vts-sw-card {
+  height: 230px;
+}
+
+.vts-sw-card {
+  display: flex;
+  flex-direction: column;
+  border-radius: 22px;
+  background: var(--vault-window-bg);
+  border: 1px solid var(--vault-border-default);
+  box-shadow: var(--vault-shadow-lg);
+  overflow: hidden;
+  cursor: pointer;
+  transition: transform 150ms var(--vault-ease-out), border-color 150ms ease;
+}
+
+.vts-sw-card.is-focused {
+  border-color: var(--vault-accent-border);
+}
+
+.vts-sw-card:active {
+  transform: scale(0.97);
+}
+
+.vts-sw-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--vault-border-subtle);
+  background: var(--vault-titlebar-bg);
+}
+
+.vts-sw-card-ident {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.vts-sw-card-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--vault-text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.vts-sw-close {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 1px solid var(--vault-border-subtle);
+  background: var(--vault-surface-hover);
+  color: var(--vault-text-secondary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.vts-sw-preview {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 18px;
+  background: var(--vault-window-content-bg);
+}
+
+.vts-sw-preview-sub {
+  font-size: 12px;
+  color: var(--vault-text-muted);
+  text-align: center;
+  max-width: 220px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.vts-sw-role {
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--vault-accent-soft);
+  color: var(--vault-accent-secondary);
+  border: 1px solid var(--vault-accent-border);
+}
+
+.vts-switcher-empty {
+  margin: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 8px;
+  color: var(--vault-text-muted);
+  padding: 28px;
+}
+
+.vts-switcher-empty-title {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--vault-text-primary);
+}
+
+.vts-switcher-empty-sub {
+  font-size: 12.5px;
+  color: var(--vault-text-secondary);
+  max-width: 280px;
+}
+
+/* --------------------------------------------------------------------------
+   6. iPadOS Split View Divider & Multitasking Popover (•••)
+   -------------------------------------------------------------------------- */
+.vts-split-divider {
+  position: fixed;
+  width: 32px;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  pointer-events: auto;
+  cursor: col-resize;
+  touch-action: none;
+  z-index: 895;
+}
+
+.vts-split-divider.active {
+  display: flex;
+}
+
+.vts-split-handle {
+  width: 5px;
+  height: 44px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.36);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.45);
+  transition: background 140ms ease, transform 140ms ease;
+}
+
+.vts-split-divider:hover .vts-split-handle,
+.vts-split-divider:active .vts-split-handle {
+  background: var(--vault-accent-primary);
+  transform: scaleY(1.15);
+}
+
+.vts-ipad-menu {
+  position: fixed;
+  min-width: 296px;
+  max-width: min(370px, calc(100vw - 24px));
+  padding: 12px;
+  border-radius: 18px;
+  background: var(--vault-popover-bg);
+  backdrop-filter: var(--vault-glass-blur-heavy);
+  -webkit-backdrop-filter: var(--vault-glass-blur-heavy);
+  border: 1px solid var(--vault-border-default);
+  box-shadow: var(--vault-shadow-lg);
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(-6px) scale(0.96);
+  transition: opacity 150ms ease, transform 160ms var(--vault-ease-out);
+  z-index: 960;
+}
+
+.vts-ipad-menu.open {
+  pointer-events: auto;
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+
+.vts-ipad-menu-row {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.vts-ipad-menu-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 62px;
+  padding: 8px 4px;
+  border-radius: 12px;
+  border: 1px solid var(--vault-border-subtle);
+  background: var(--vault-card-bg);
+  color: var(--vault-text-primary);
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.vts-ipad-menu-btn.active {
+  background: var(--vault-accent-soft);
+  border-color: var(--vault-accent-border);
+  color: var(--vault-text-primary);
+}
+
+.vts-ipad-menu-extra {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--vault-border-subtle);
+  display: flex;
+  justify-content: center;
+}
+
+.vts-ipad-split-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--vault-text-primary);
+}
+
+.vts-ipad-split-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  max-height: 240px;
+  overflow-y: auto;
+}
+
+.vts-ipad-split-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 9px 6px;
+  border-radius: 12px;
+  border: 1px solid var(--vault-border-subtle);
+  background: var(--vault-card-bg);
+  color: var(--vault-text-primary);
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 500;
+  cursor: pointer;
+  text-align: center;
+}
+
+.vts-ipad-split-item span {
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* --------------------------------------------------------------------------
+   7. Glass Control Center, Notification Shade & Pull-Down Spotlight
+   -------------------------------------------------------------------------- */
+.vts-sheet {
+  position: fixed;
+  inset: 0;
+  background: rgba(5, 6, 10, 0.72);
+  backdrop-filter: var(--vault-glass-blur-heavy);
+  -webkit-backdrop-filter: var(--vault-glass-blur-heavy);
+  z-index: 985;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 180ms ease;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  overflow-y: auto;
+  padding: calc(var(--vault-phone-status-h, 44px) + var(--safe-top, 0px) + 8px)
+           calc(16px + var(--safe-right, 0px))
+           calc(36px + var(--safe-bottom, 0px))
+           calc(16px + var(--safe-left, 0px));
+  box-sizing: border-box;
+}
+
+[data-theme="light"] .vts-sheet {
+  background: rgba(242, 241, 247, 0.78);
+}
+
+.vts-sheet.open {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* iPadOS Control Center docks to top-right as a crisp floating panel */
+[data-shell-mode="tablet"] .vts-cc {
+  justify-content: flex-end;
+  padding-top: calc(var(--vault-tablet-status-h, 32px) + var(--safe-top, 0px) + 12px);
+}
+
+.vts-cc-inner,
+.vts-shade-inner,
+.vts-spot-inner {
+  width: 100%;
+  max-width: 420px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  transform: translateY(-10px);
+  transition: transform 200ms var(--vault-ease-out);
+}
+
+[data-shell-mode="tablet"] .vts-cc-inner {
+  max-width: 380px;
+  padding: 16px;
+  border-radius: 24px;
+  background: var(--vault-popover-bg);
+  border: 1px solid var(--vault-border-default);
+  box-shadow: var(--vault-shadow-lg);
+}
+
+.vts-sheet.open .vts-cc-inner,
+.vts-sheet.open .vts-shade-inner,
+.vts-sheet.open .vts-spot-inner {
+  transform: translateY(0);
+}
+
+.vts-cc-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.vts-cc-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  min-height: 82px;
+  padding: 12px;
+  border-radius: 18px;
+  border: 1px solid var(--vault-border-default);
+  background: var(--vault-surface-base);
+  color: var(--vault-text-primary);
+  font-family: inherit;
+  cursor: pointer;
+  text-align: left;
+  transition: transform 120ms ease, background 140ms ease, border-color 140ms ease;
+}
+
+.vts-cc-tile:active {
+  transform: scale(0.96);
+}
+
+.vts-cc-tile.active {
+  background: var(--vault-accent-soft);
+  border-color: var(--vault-accent-border);
+}
+
+.vts-cc-tile-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--vault-surface-hover);
+  margin-bottom: 6px;
+}
+
+.vts-cc-tile.active .vts-cc-tile-icon {
+  background: var(--vault-accent-primary);
+  color: #ffffff;
+}
+
+.vts-cc-accent-dot {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.7);
+}
+
+.vts-cc-tile-label {
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.vts-cc-tile-sub {
+  font-size: 10.5px;
+  color: var(--vault-text-muted);
+}
+
+.vts-cc-panel {
+  background: var(--vault-surface-base);
+  border: 1px solid var(--vault-border-default);
+  border-radius: 18px;
+  padding: 13px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.vts-cc-panel-kicker {
+  font-size: 10.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--vault-text-muted);
+}
+
+.vts-cc-media {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.vts-cc-media-meta {
+  min-width: 0;
+  flex: 1;
+}
+
+.vts-cc-media-title {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--vault-text-primary);
+}
+
+.vts-cc-media-sub {
+  font-size: 11.5px;
+  color: var(--vault-text-secondary);
+}
+
+.vts-cc-media-btns {
+  display: flex;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.vts-cc-slider-row {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.vts-cc-slider-top {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  color: var(--vault-text-secondary);
+}
+
+.vts-cc-slider-top strong {
+  color: var(--vault-text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.vts-cc-range {
+  width: 100%;
+  accent-color: var(--vault-accent-primary);
+  height: 24px;
+  cursor: pointer;
+}
+
+.vts-mode-seg {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.vts-mode-seg-btn {
+  min-height: 36px;
+  border-radius: 10px;
+  border: 1px solid var(--vault-border-subtle);
+  background: var(--vault-card-bg);
+  color: var(--vault-text-secondary);
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.vts-mode-seg-btn.active {
+  background: var(--vault-accent-primary);
+  border-color: var(--vault-accent-primary);
+  color: #ffffff;
+}
+
+.vts-cc-foot {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.vts-cc-foot .vts-chip-btn {
+  min-height: 42px;
+  border-radius: 14px;
+}
+
+/* Notification Shade */
+.vts-shade-inner {
+  max-width: 480px;
+}
+
+.vts-shade-clock {
+  text-align: center;
+  padding: 12px 0 8px;
+}
+
+.vts-shade-date {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--vault-text-secondary);
+}
+
+.vts-shade-time {
+  font-family: var(--vault-font-display);
+  font-size: 56px;
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  line-height: 1.05;
+  color: var(--vault-text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.vts-shade-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.vts-notif-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 13px 14px;
+  border-radius: 16px;
+  background: var(--vault-surface-base);
+  border: 1px solid var(--vault-border-default);
+}
+
+.vts-notif-card-body {
+  min-width: 0;
+  flex: 1;
+}
+
+.vts-notif-card-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.vts-notif-card-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--vault-text-primary);
+}
+
+.vts-notif-card-time {
+  font-size: 11px;
+  color: var(--vault-text-muted);
+  flex-shrink: 0;
+}
+
+.vts-notif-card-msg {
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--vault-text-secondary);
+  line-height: 1.4;
+}
+
+/* Pull-Down Spotlight Search */
+.vts-spot-inner {
+  max-width: 520px;
+}
+
+.vts-spot-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px 8px 14px;
+  border-radius: 16px;
+  background: var(--vault-surface-elevated);
+  border: 1px solid var(--vault-border-default);
+  color: var(--vault-text-muted);
+}
+
+.vts-spot-input {
+  flex: 1;
+  min-width: 0;
+  height: 34px;
+  border: none;
+  background: transparent;
+  color: var(--vault-text-primary);
+  font-family: inherit;
+  font-size: 15px;
+  outline: none;
+}
+
+.vts-spot-results {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.vts-spot-kicker {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--vault-text-muted);
+  padding: 4px 4px 0;
+}
+
+.vts-spot-app-row {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.vts-spot-app {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 6px;
+  border-radius: 16px;
+  border: 1px solid var(--vault-border-subtle);
+  background: var(--vault-surface-base);
+  color: var(--vault-text-primary);
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.vts-spot-app span {
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.vts-spot-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 46px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  border: 1px solid var(--vault-border-subtle);
+  background: var(--vault-surface-base);
+  color: var(--vault-text-primary);
+  font-family: inherit;
+  font-size: 13px;
+  cursor: pointer;
+  text-align: left;
+}
+
+.vts-spot-row-title {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-weight: 600;
+}
+
+.vts-spot-row-meta {
+  font-size: 11.5px;
+  color: var(--vault-text-muted);
+  flex-shrink: 0;
+}
+
+/* --------------------------------------------------------------------------
+   8. Tall Touch Lock Screen Styles (Phone & iPadOS strictly)
+   -------------------------------------------------------------------------- */
+#auth-required-overlay.vdesk-touch-lock {
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: space-between !important;
+  padding: calc(var(--safe-top, 0px) + 8px)
+           calc(var(--safe-right, 0px) + 16px)
+           calc(var(--safe-bottom, 0px) + 12px)
+           calc(var(--safe-left, 0px) + 16px) !important;
+  overflow-y: auto !important;
+  box-sizing: border-box;
+}
+
+.vdesk-touch-status {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  max-width: 520px;
+  margin: 0 auto;
+  min-height: 36px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: rgba(244, 244, 247, 0.88);
+  flex-shrink: 0;
+}
+
+.vdesk-touch-brand {
+  letter-spacing: 0.02em;
+  opacity: 0.9;
+}
+
+.vdesk-touch-status-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.vdesk-touch-main {
+  flex: 1;
+  width: 100%;
+  max-width: 440px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 10px 0 4px;
+  box-sizing: border-box;
+}
+
+.vdesk-touch-lock-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  margin-top: 12px;
+  gap: 6px;
+}
+
+.vdesk-touch-lock-glyph {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.10);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  color: #f4f4f7;
+  margin-bottom: 4px;
+}
+
+.vdesk-touch-lock-date {
+  font-size: 16px;
+  font-weight: 600;
+  color: rgba(244, 244, 247, 0.86);
+  letter-spacing: -0.01em;
+}
+
+.vdesk-touch-lock-time {
+  font-family: var(--vault-font-display);
+  font-size: clamp(64px, 19vw, 90px);
+  font-weight: 700;
+  line-height: 0.96;
+  letter-spacing: -0.04em;
+  color: #ffffff;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 12px 36px rgba(0, 0, 0, 0.45);
+}
+
+.vdesk-touch-stage {
+  width: 100% !important;
+  max-width: 360px !important;
+  padding: 20px 18px !important;
+  border-radius: 24px !important;
+  background: rgba(12, 13, 21, 0.72) !important;
+  backdrop-filter: blur(22px) saturate(145%) !important;
+  -webkit-backdrop-filter: blur(22px) saturate(145%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.13) !important;
+  box-shadow: 0 20px 56px rgba(0, 0, 0, 0.55) !important;
+  box-sizing: border-box;
+}
+
+.vdesk-touch-stage .vdesk-avatar-ring {
+  width: 76px !important;
+  height: 76px !important;
+}
+
+.vdesk-touch-stage .vdesk-user-name {
+  font-size: 20px !important;
+}
+
+.vdesk-touch-bottom {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.vdesk-touch-switcher {
+  display: flex !important;
+  flex-direction: row !important;
+  flex-wrap: wrap !important;
+  justify-content: center !important;
+  gap: 8px !important;
+  width: 100% !important;
+  max-width: 420px !important;
+}
+
+.vdesk-touch-switcher .vdesk-user-row {
+  flex: 1 1 132px !important;
+  min-width: 0 !important;
+  padding: 8px 10px !important;
+  border-radius: 14px !important;
+}
+
+.vdesk-touch-swipe-hint {
+  font-size: 12px;
+  font-weight: 500;
+  color: rgba(244, 244, 247, 0.68);
+  letter-spacing: 0.01em;
+}
+
+.vdesk-touch-lock-handle {
+  width: 134px;
+  height: 4.5px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.68);
+}
+
+/* --------------------------------------------------------------------------
+   9. Touch-First Core Built-In App Adaptations (Phone & Narrow iPad Panes)
+   -------------------------------------------------------------------------- */
+
+/* --- 9A. Profile & Friends App (.vp-root) -------------------------------- */
+[data-shell-mode="phone"] .vp-root,
+[data-touch-layout="tablet-slideover"] .vp-root {
+  flex-direction: column-reverse !important;
+}
+
+[data-shell-mode="phone"] .vp-sidebar,
+[data-touch-layout="tablet-slideover"] .vp-sidebar {
+  width: 100% !important;
+  height: auto !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: space-around !important;
+  padding: 6px 8px !important;
+  border-right: none !important;
+  border-top: 1px solid var(--vault-border-subtle) !important;
+  gap: 4px !important;
+}
+
+[data-shell-mode="phone"] .vp-me-tile,
+[data-shell-mode="phone"] .vp-tracker-box,
+[data-touch-layout="tablet-slideover"] .vp-me-tile,
+[data-touch-layout="tablet-slideover"] .vp-tracker-box {
+  display: none !important;
+}
+
+[data-shell-mode="phone"] .vp-nav,
+[data-touch-layout="tablet-slideover"] .vp-nav {
+  flex-direction: row !important;
+  width: 100% !important;
+  justify-content: space-around !important;
+  gap: 4px !important;
+}
+
+[data-shell-mode="phone"] .vp-nav-btn,
+[data-touch-layout="tablet-slideover"] .vp-nav-btn {
+  flex: 1 !important;
+  flex-direction: column !important;
+  justify-content: center !important;
+  align-items: center !important;
+  min-height: 44px !important;
+  padding: 6px 4px !important;
+  font-size: 10.5px !important;
+  gap: 3px !important;
+}
+
+[data-shell-mode="phone"] .vp-nav-left,
+[data-touch-layout="tablet-slideover"] .vp-nav-left {
+  flex-direction: column !important;
+  gap: 3px !important;
+}
+
+[data-shell-mode="phone"] .vp-header,
+[data-touch-layout="tablet-slideover"] .vp-header {
+  flex-wrap: wrap !important;
+  height: auto !important;
+  padding: 10px 14px !important;
+  gap: 8px !important;
+}
+
+[data-shell-mode="phone"] .vp-body,
+[data-touch-layout="tablet-slideover"] .vp-body {
+  padding: 14px !important;
+}
+
+[data-shell-mode="phone"] .vp-stats-grid,
+[data-shell-mode="phone"] .vp-two-col,
+[data-shell-mode="phone"] .vp-podium,
+[data-touch-layout="tablet-slideover"] .vp-stats-grid,
+[data-touch-layout="tablet-slideover"] .vp-two-col,
+[data-touch-layout="tablet-slideover"] .vp-podium {
+  grid-template-columns: 1fr !important;
+}
+
+/* --- 9B. Settings App (.vset-root) — Phone Drill-Down UX ----------------- */
+.vset-mobile-back {
+  display: none;
+}
+
+[data-shell-mode="phone"] .vset-root,
+[data-touch-layout="tablet-slideover"] .vset-root {
+  flex-direction: column;
+}
+
+[data-shell-mode="phone"] .vset-root .vset-sidebar,
+[data-touch-layout="tablet-slideover"] .vset-root .vset-sidebar {
+  width: 100%;
+  height: 100%;
+  border-right: none;
+  padding: 14px 16px 24px;
+}
+
+[data-shell-mode="phone"] .vset-root .vset-nav-btn,
+[data-touch-layout="tablet-slideover"] .vset-root .vset-nav-btn {
+  min-height: 48px;
+  font-size: 14px;
+  padding: 11px 14px;
+  border-radius: 12px;
+}
+
+[data-shell-mode="phone"] .vset-root:not(.vset-mobile-detail) .vset-main,
+[data-touch-layout="tablet-slideover"] .vset-root:not(.vset-mobile-detail) .vset-main {
+  display: none;
+}
+
+[data-shell-mode="phone"] .vset-root.vset-mobile-detail .vset-sidebar,
+[data-touch-layout="tablet-slideover"] .vset-root.vset-mobile-detail .vset-sidebar {
+  display: none;
+}
+
+[data-shell-mode="phone"] .vset-root.vset-mobile-detail .vset-main,
+[data-touch-layout="tablet-slideover"] .vset-root.vset-mobile-detail .vset-main {
+  display: block;
+  padding: 14px 16px 28px;
+}
+
+[data-shell-mode="phone"] .vset-mobile-back,
+[data-touch-layout="tablet-slideover"] .vset-mobile-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 12px;
+  margin-bottom: 12px;
+  border-radius: 10px;
+  border: 1px solid var(--vault-border-default);
+  background: var(--vault-surface-raised);
+  color: var(--vault-text-primary);
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+[data-shell-mode="phone"] .vset-row,
+[data-touch-layout="tablet-slideover"] .vset-row {
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 13px 14px;
+}
+
+/* --- 9C. Vault Browser (.browser-app-root) ------------------------------- */
+[data-shell-mode="phone"] .browser-tabs-bar,
+[data-touch-layout="tablet-slideover"] .browser-tabs-bar {
+  height: 38px !important;
+  min-height: 38px !important;
+  padding: 0 8px !important;
+}
+
+[data-shell-mode="phone"] .browser-navigation-bar,
+[data-touch-layout="tablet-slideover"] .browser-navigation-bar {
+  padding: 6px 8px !important;
+  gap: 6px !important;
+}
+
+[data-shell-mode="phone"] .browser-nav-icon-btn,
+[data-shell-mode="tablet"] .browser-nav-icon-btn {
+  min-width: 36px !important;
+  min-height: 36px !important;
+}
+
+/* --- 9D. File Explorer (.fe-root) ---------------------------------------- */
+[data-shell-mode="phone"] .fe-root,
+[data-touch-layout="tablet-slideover"] .fe-root {
+  flex-direction: column !important;
+}
+
+[data-shell-mode="phone"] .fe-sidebar,
+[data-touch-layout="tablet-slideover"] .fe-sidebar {
+  width: 100% !important;
+  flex-direction: row !important;
+  overflow-x: auto !important;
+  border-right: none !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
+  padding: 8px 10px !important;
+  gap: 6px !important;
+  flex-shrink: 0 !important;
+}
+
+[data-shell-mode="phone"] .fe-sidebar-label,
+[data-touch-layout="tablet-slideover"] .fe-sidebar-label {
+  display: none !important;
+}
+
+[data-shell-mode="phone"] .fe-nav-link,
+[data-touch-layout="tablet-slideover"] .fe-nav-link {
+  white-space: nowrap !important;
+  min-height: 36px !important;
+  padding: 6px 12px !important;
+  flex-shrink: 0 !important;
+}
+
+/* --- 9E. Notes App (.notes-root) ----------------------------------------- */
+.notes-mobile-back {
+  display: none;
+}
+
+[data-shell-mode="phone"] .notes-root,
+[data-touch-layout="tablet-slideover"] .notes-root {
+  flex-direction: column !important;
+}
+
+[data-shell-mode="phone"] .notes-root .notes-sidebar,
+[data-touch-layout="tablet-slideover"] .notes-root .notes-sidebar {
+  width: 100% !important;
+  height: 100% !important;
+  border-right: none !important;
+}
+
+[data-shell-mode="phone"] .notes-root:not(.notes-mobile-editing) .notes-editor-pane,
+[data-touch-layout="tablet-slideover"] .notes-root:not(.notes-mobile-editing) .notes-editor-pane {
+  display: none !important;
+}
+
+[data-shell-mode="phone"] .notes-root.notes-mobile-editing .notes-sidebar,
+[data-touch-layout="tablet-slideover"] .notes-root.notes-mobile-editing .notes-sidebar {
+  display: none !important;
+}
+
+[data-shell-mode="phone"] .notes-mobile-back,
+[data-touch-layout="tablet-slideover"] .notes-mobile-back {
+  display: inline-flex !important;
+  align-items: center;
+  gap: 5px;
+  min-height: 34px;
+  padding: 0 11px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.06);
+  color: #f4f4f7;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* --- 9F. VaultMath Studio (.vm-topbar / .vm-history) --------------------- */
+[data-shell-mode="phone"] .vm-topbar,
+[data-touch-layout="tablet-slideover"] .vm-topbar {
+  flex-wrap: wrap !important;
+  height: auto !important;
+  padding: 8px 10px !important;
+  gap: 8px !important;
+}
+
+[data-shell-mode="phone"] .vm-tabs,
+[data-touch-layout="tablet-slideover"] .vm-tabs {
+  overflow-x: auto !important;
+  max-width: 100% !important;
+}
+
+[data-shell-mode="phone"] .vm-history,
+[data-touch-layout="tablet-slideover"] .vm-history {
+  display: none !important;
+}
+
+[data-shell-mode="phone"] .vm-trig-grid,
+[data-shell-mode="phone"] .vm-graph-shell,
+[data-touch-layout="tablet-slideover"] .vm-trig-grid,
+[data-touch-layout="tablet-slideover"] .vm-graph-shell {
+  grid-template-columns: 1fr !important;
+  flex-direction: column !important;
+}
+
+/* --- 9G. Games App (.vg-root) & Vault Hub -------------------------------- */
+[data-shell-mode="phone"] .vg-header,
+[data-touch-layout="tablet-slideover"] .vg-header {
+  flex-wrap: wrap !important;
+  padding: 10px 12px !important;
+  gap: 8px !important;
+}
+
+[data-shell-mode="phone"] .vg-controls,
+[data-touch-layout="tablet-slideover"] .vg-controls {
+  width: 100% !important;
+  flex-wrap: wrap !important;
+}
+
+/* --------------------------------------------------------------------------
+   10. Reduced Motion & Light Theme Polish
+   -------------------------------------------------------------------------- */
+[data-reduced-motion="true"] .vtw-eq.is-playing i {
+  animation: none !important;
+  height: 8px;
+}

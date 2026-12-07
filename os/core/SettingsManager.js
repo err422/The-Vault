@@ -160,6 +160,7 @@ export const DEFAULT_SETTINGS = {
   starsMatchAccent: false,
 
   // Desktop & Dock
+  shellMode: 'auto', // auto, desktop, tablet, phone
   desktopIconSize: 'medium', // small, medium, large
   snapToGrid: true,
   dockAutoHide: true,
@@ -333,6 +334,7 @@ class SettingsManager {
     out.brightness = Math.max(35, Math.min(100, Math.round(Number(out.brightness ?? 100) || 100)));
     out.nightLight = Math.max(0, Math.min(80, Math.round(Number(out.nightLight ?? 0) || 0)));
     out.soundVolume = Math.max(0, Math.min(100, Math.round(Number(out.soundVolume ?? 55) || 55)));
+    if (!['auto', 'desktop', 'tablet', 'phone'].includes(out.shellMode)) out.shellMode = 'auto';
     if (!['small', 'medium', 'large'].includes(out.desktopIconSize)) out.desktopIconSize = 'medium';
     if (!FONT_PRESETS.some((f) => f.id === out.fontFamily)) out.fontFamily = 'obsidian';
     if (!Array.isArray(out.startupApps)) out.startupApps = [];
@@ -380,6 +382,7 @@ class SettingsManager {
     else if (key === 'starSpeed') nextValue = Math.max(0.4, Math.min(2.5, Number(value) || 1));
     else if (key === 'dockIconSize') nextValue = Math.max(34, Math.min(56, Math.round(Number(value) || 42)));
     else if (key === 'soundVolume') nextValue = Math.max(0, Math.min(100, Math.round(Number(value) || 55)));
+    else if (key === 'shellMode') nextValue = ['auto', 'desktop', 'tablet', 'phone'].includes(value) ? value : 'auto';
 
     this._settings[key] = nextValue;
     this._save();

@@ -15,6 +15,7 @@ import windowManager from './WindowManager.js';
 import appRegistry from './AppRegistry.js';
 import virtualFS from './VirtualFS.js';
 import settingsManager from './SettingsManager.js';
+import deviceModeManager from './DeviceModeManager.js';
 import notificationManager from './NotificationManager.js';
 import firebaseSync from '../services/FirebaseSync.js';
 import socialService from '../services/SocialService.js';
@@ -28,6 +29,7 @@ import StartLauncher from '../ui/StartLauncher.js';
 import QuickSettings from '../ui/QuickSettings.js';
 import OnboardingTour from '../ui/OnboardingTour.js';
 import SetupWizard from '../ui/SetupWizard.js';
+import TouchShell from '../ui/TouchShell.js';
 
 // Import core applications
 import VaultHubApp from '../apps/VaultHubApp.js';
@@ -155,9 +157,10 @@ export async function boot() {
   }
   await bootScreenUi.paceUnit(65);
 
-  /* ---- Unit 4: Initialize Settings ---- */
+  /* ---- Unit 4: Initialize Settings & Shell Form-Factor Engine ---- */
   try {
     await settingsManager.init();
+    deviceModeManager.init();
     if (safeMode) {
       _applySafeModeRuntime();
       bootScreenUi.logSysVinit('OK', 'Loading /etc/rc.conf (VGA Safe Mode fallback active):');
@@ -166,6 +169,7 @@ export async function boot() {
       bootScreenUi.logSysVinit('OK', 'Loading /etc/rc.conf & X11 theme preferences:');
     }
   } catch (err) {
+    deviceModeManager.init();
     bootScreenUi.logSysVinit('FAILED', `SettingsManager init error: ${err.message}`);
   }
   await bootScreenUi.paceUnit(60);
@@ -512,6 +516,7 @@ function _mountShell() {
   TopMenuBar.init();
   TaskbarDock.init();
   StartLauncher.init();
+  TouchShell.init();
 
   console.log('[Kernel] Shell UI mounted successfully.');
 }

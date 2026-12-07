@@ -21,6 +21,7 @@ import SnapOverlay, { getSnapWorkArea, computeSnapBounds } from './SnapOverlay.j
 import snapLayoutPicker from './SnapLayoutPicker.js';
 import settingsManager from '../core/SettingsManager.js';
 import soundEngine from '../core/SoundEngine.js';
+import store from '../core/Store.js';
 import { renderIconInto } from './IconRegistry.js';
 
 const STYLE_ID = 'vault-window-frame-styles';
@@ -692,7 +693,26 @@ export default class WindowFrame {
       }
     }
 
-    el.append(titlebar, content, ...handles);
+    /* -- iPadOS Centered Multitasking Pill Bar (shown only in tablet mode) -- */
+    const ipadBar = document.createElement('div');
+    ipadBar.className = 'vault-ipad-pill-bar';
+    const ipadPillBtn = document.createElement('button');
+    ipadPillBtn.type = 'button';
+    ipadPillBtn.className = 'vault-ipad-pill-btn';
+    ipadPillBtn.setAttribute('aria-label', 'Multitasking Options');
+    ipadPillBtn.title = 'Full Screen, Split View, Slide Over';
+    ipadPillBtn.innerHTML = '<span></span><span></span><span></span>';
+    ipadPillBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      soundEngine.playClick();
+      store.emit('ipad:multitaskMenu', {
+        instanceId: this.#instanceId,
+        anchorEl: ipadPillBtn
+      });
+    });
+    ipadBar.appendChild(ipadPillBtn);
+
+    el.append(ipadBar, titlebar, content, ...handles);
     this.#el = el;
 
     this._btnClose = btnClose;
@@ -700,6 +720,7 @@ export default class WindowFrame {
     this._btnMaximize = btnMaximize;
     this._titlebar = titlebar;
     this._dragRegion = dragRegion;
+    this._ipadBar = ipadBar;
   }
 
   #playOpenAnimation() {

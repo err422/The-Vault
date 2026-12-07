@@ -44,7 +44,7 @@ export const AppManifest = {
     containerEl.innerHTML = `
       <div class="notes-root" style="display:flex; height:100%; background:#100b1a; color:#f5f3ff; font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; overflow:hidden;">
         <!-- Left Sidebar: Note List -->
-        <div style="width:230px; background:rgba(18,12,32,0.95); border-right:1px solid rgba(168,85,247,0.18); display:flex; flex-direction:column; padding:12px; flex-shrink:0;">
+        <div class="notes-sidebar" style="width:230px; background:rgba(18,12,32,0.95); border-right:1px solid rgba(168,85,247,0.18); display:flex; flex-direction:column; padding:12px; flex-shrink:0;">
           <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
             <span style="font-size:14px; font-weight:700; color:#fff;">Notes</span>
             <button id="notes-new-btn" title="Create New Note" style="width:28px; height:28px; border-radius:6px; border:none; background:#8b5cf6; color:#fff; font-size:16px; cursor:pointer; display:flex; align-items:center; justify-content:center;">+</button>
@@ -59,9 +59,10 @@ export const AppManifest = {
         </div>
 
         <!-- Right Side: Editor -->
-        <div style="flex:1; display:flex; flex-direction:column; min-width:0; background:#0b0713;">
+        <div class="notes-editor-pane" style="flex:1; display:flex; flex-direction:column; min-width:0; background:#0b0713;">
           <!-- Editor Header -->
-          <div style="display:flex; align-items:center; justify-content:space-between; padding:10px 18px; border-bottom:1px solid rgba(255,255,255,0.06); background:rgba(255,255,255,0.02);">
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; padding:10px 18px; border-bottom:1px solid rgba(255,255,255,0.06); background:rgba(255,255,255,0.02);">
+            <button type="button" id="notes-mobile-back" class="notes-mobile-back">&lsaquo; Notes</button>
             <input type="text" id="note-title-input" placeholder="Note Title" style="background:transparent; border:none; outline:none; font-size:16px; font-weight:600; color:#fff; flex:1; min-width:0;">
             <div style="display:flex; gap:8px;">
               <span id="note-save-status" style="font-size:11.5px; color:#10b981; align-self:center;">Saved</span>
@@ -81,6 +82,8 @@ export const AppManifest = {
       </div>
     `;
 
+    const notesRoot = containerEl.querySelector('.notes-root');
+    const mobileBackBtn = containerEl.querySelector('#notes-mobile-back');
     const itemsList = containerEl.querySelector('#notes-items-list');
     const titleInput = containerEl.querySelector('#note-title-input');
     const contentArea = containerEl.querySelector('#note-content-area');
@@ -90,6 +93,10 @@ export const AppManifest = {
     const searchInput = containerEl.querySelector('#notes-search-input');
     const newBtn = containerEl.querySelector('#notes-new-btn');
     const deleteBtn = containerEl.querySelector('#note-delete-btn');
+
+    mobileBackBtn?.addEventListener('click', () => {
+      notesRoot?.classList.remove('notes-mobile-editing');
+    });
 
     const updateWordCount = () => {
       const text = contentArea.value || '';
@@ -141,7 +148,10 @@ export const AppManifest = {
 
         el.append(titleDiv, dateDiv);
 
-        el.addEventListener('click', () => openNote(note.path));
+        el.addEventListener('click', () => {
+          notesRoot?.classList.add('notes-mobile-editing');
+          openNote(note.path);
+        });
         itemsList.appendChild(el);
       }
     };
@@ -212,6 +222,7 @@ export const AppManifest = {
       }
       await virtualFS.writeFile(candidate, '# Untitled Note\n\n', 'text/markdown');
       await loadNotesList();
+      notesRoot?.classList.add('notes-mobile-editing');
       await openNote(candidate);
     });
 

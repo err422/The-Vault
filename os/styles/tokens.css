@@ -206,6 +206,18 @@ body.vault-os-active {
   --vault-desktop-padding-top: 40px;
   --vault-desktop-padding-bottom: 24px;
 
+  /* --- Touch / Safe-Area geometry (Phone & iPadOS) ---------------------- */
+  --safe-top:                  env(safe-area-inset-top, 0px);
+  --safe-bottom:               env(safe-area-inset-bottom, 0px);
+  --safe-left:                 env(safe-area-inset-left, 0px);
+  --safe-right:                env(safe-area-inset-right, 0px);
+  --vault-vh:                  100dvh;
+  --vault-vw:                  100vw;
+  --vault-vv-offset-top:       0px;
+  --vault-phone-status-h:      44px;
+  --vault-tablet-status-h:     32px;
+  --vault-homebar-h:           26px;
+
   /* --- Scrollbar styling ------------------------------------------------ */
   --vault-scrollbar-size:      6px;
   --vault-scrollbar-track:     transparent;

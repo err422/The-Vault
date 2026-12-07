@@ -874,6 +874,26 @@
         });
     }
 
+    function detectTouchLockMode() {
+        const live = window.VaultDeviceMode?.getMode?.() || document.documentElement.getAttribute('data-shell-mode');
+        if (live === 'phone' || live === 'tablet' || live === 'desktop') return live;
+
+        const pref = readSettings().shellMode;
+        if (pref === 'phone' || pref === 'tablet' || pref === 'desktop') return pref;
+
+        const w = window.innerWidth || 1280;
+        const h = window.innerHeight || 800;
+        const shortSide = Math.min(w, h);
+        const coarse = window.matchMedia?.('(pointer: coarse)')?.matches || (navigator.maxTouchPoints || 0) > 0;
+        const ua = navigator.userAgent || '';
+        const isIpad = /iPad/i.test(ua) || (/Macintosh/i.test(ua) && (navigator.maxTouchPoints || 0) > 1);
+        const isPhoneUa = /iPhone|iPod|Android.*Mobile|Windows Phone/i.test(ua);
+
+        if (isPhoneUa || w < 680 || (coarse && shortSide < 560)) return 'phone';
+        if (isIpad || (coarse && w <= 1280)) return 'tablet';
+        return 'desktop';
+    }
+
     function createDesktopShell(initialMode) {
         clearRuntimeListeners();
         document.getElementById('auth-required-overlay')?.remove();
@@ -881,75 +901,140 @@
         _activeQuip = LOCK_QUIPS[Math.floor(Math.random() * LOCK_QUIPS.length)];
         const settings = readSettings();
         let soundOn = settings.soundEnabled !== false;
+        const shellMode = detectTouchLockMode();
+        const isTouchLock = shellMode === 'phone' || shellMode === 'tablet';
 
         const overlay = document.createElement('div');
         overlay.id = 'auth-required-overlay';
+        if (isTouchLock) {
+            overlay.classList.add('vdesk-touch-lock', `vdesk-touch-lock--${shellMode}`);
+        }
         overlay.setAttribute('role', 'dialog');
         overlay.setAttribute('aria-modal', 'true');
         overlay.setAttribute('aria-label', 'VaultOS Sign In');
 
-        overlay.innerHTML = `
-            <header class="vdesk-topbar">
-                <div class="vdesk-topbar-brand">
-                    ${SVGS.dial}
-                    <span>VAULTOS 2.5</span>
-                </div>
-                <div class="vdesk-topbar-right">
-                    <span class="vdesk-status-chip vdesk-caps-chip" id="vdesk-caps-badge">CAPS LOCK</span>
-                    <span class="vdesk-status-chip" id="vdesk-net-badge">
+        if (isTouchLock) {
+            overlay.innerHTML = `
+                <div class="vdesk-touch-status">
+                    <span class="vdesk-touch-brand">VaultOS</span>
+                    <span class="vdesk-touch-status-right">
                         <span class="vdesk-net-dot ${navigator.onLine ? '' : 'offline'}" id="vdesk-net-dot"></span>
                         <span id="vdesk-net-text">${navigator.onLine ? 'Online' : 'Offline'}</span>
+                        <button type="button" class="vdesk-icon-btn" id="vdesk-audio-btn" title="Toggle UI Sounds" aria-label="Toggle UI Sounds">
+                            ${soundOn ? SVGS.volume : SVGS.volumeX}
+                        </button>
                     </span>
-                    <button type="button" class="vdesk-icon-btn" id="vdesk-audio-btn" title="Toggle UI Sounds" aria-label="Toggle UI Sounds">
-                        ${soundOn ? SVGS.volume : SVGS.volumeX}
-                    </button>
-                </div>
-            </header>
-
-            <main class="vdesk-center">
-                <div class="vdesk-clock-block">
-                    <div class="vdesk-date" id="vdesk-date"></div>
-                    <div class="vdesk-time" id="vdesk-time">00:00</div>
-                    <div class="vdesk-quip">${escapeHtml(_activeQuip)}</div>
-                </div>
-                <div class="vdesk-stage" id="vdesk-stage"></div>
-            </main>
-
-            <footer class="vdesk-bottom">
-                <nav class="vdesk-user-switcher" id="vdesk-user-switcher" aria-label="User Switcher"></nav>
-
-                <div class="vdesk-bottom-legal">
-                    By signing in you agree to our
-                    <a href="terms.html" target="_blank" rel="noopener noreferrer">Terms</a> &amp;
-                    <a href="terms.html#privacy" target="_blank" rel="noopener noreferrer">Privacy</a>
                 </div>
 
-                <div class="vdesk-power-wrap">
-                    <div class="vdesk-power-menu" id="vdesk-power-menu" role="menu">
-                        <button type="button" class="vdesk-power-item" id="vdesk-pwr-restart" role="menuitem">
-                            ${SVGS.refresh}
-                            <span>Restart VaultOS</span>
-                        </button>
-                        <button type="button" class="vdesk-power-item" id="vdesk-pwr-bios" role="menuitem">
-                            ${SVGS.terminal}
-                            <span>Reboot to BIOS / Safe Mode</span>
-                        </button>
-                        <button type="button" class="vdesk-power-item" id="vdesk-pwr-fs" role="menuitem">
-                            ${SVGS.fullscreen}
-                            <span id="vdesk-pwr-fs-label">${document.fullscreenElement ? 'Exit Fullscreen' : 'Enter Fullscreen'}</span>
+                <main class="vdesk-touch-main">
+                    <div class="vdesk-touch-lock-hero">
+                        <div class="vdesk-touch-lock-glyph" aria-hidden="true">${SVGS.lock}</div>
+                        <div class="vdesk-touch-lock-date" id="vdesk-date"></div>
+                        <div class="vdesk-touch-lock-time" id="vdesk-time">00:00</div>
+                    </div>
+
+                    <div class="vdesk-stage vdesk-touch-stage" id="vdesk-stage"></div>
+
+                    <footer class="vdesk-touch-bottom">
+                        <nav class="vdesk-user-switcher vdesk-touch-switcher" id="vdesk-user-switcher" aria-label="User Switcher"></nav>
+                        <div class="vdesk-touch-swipe-hint" id="vdesk-touch-swipe-hint">${initialMode === 'locked' ? 'Swipe up or tap Unlock' : 'Select profile or sign in'}</div>
+                        <div class="vdesk-touch-lock-handle" aria-hidden="true"></div>
+                    </footer>
+                </main>
+            `;
+        } else {
+            overlay.innerHTML = `
+                <header class="vdesk-topbar">
+                    <div class="vdesk-topbar-brand">
+                        ${SVGS.dial}
+                        <span>VAULTOS 2.5</span>
+                    </div>
+                    <div class="vdesk-topbar-right">
+                        <span class="vdesk-status-chip vdesk-caps-chip" id="vdesk-caps-badge">CAPS LOCK</span>
+                        <span class="vdesk-status-chip" id="vdesk-net-badge">
+                            <span class="vdesk-net-dot ${navigator.onLine ? '' : 'offline'}" id="vdesk-net-dot"></span>
+                            <span id="vdesk-net-text">${navigator.onLine ? 'Online' : 'Offline'}</span>
+                        </span>
+                        <button type="button" class="vdesk-icon-btn" id="vdesk-audio-btn" title="Toggle UI Sounds" aria-label="Toggle UI Sounds">
+                            ${soundOn ? SVGS.volume : SVGS.volumeX}
                         </button>
                     </div>
-                    <button type="button" class="vdesk-corner-btn" id="vdesk-fs-btn" title="Toggle Fullscreen" aria-label="Toggle Fullscreen">
-                        ${SVGS.fullscreen}
-                    </button>
-                    <button type="button" class="vdesk-corner-btn" id="vdesk-power-btn" title="Power Options" aria-label="Power Options" aria-expanded="false">
-                        ${SVGS.power}
-                    </button>
-                </div>
-            </footer>
-        `;
+                </header>
+
+                <main class="vdesk-center">
+                    <div class="vdesk-clock-block">
+                        <div class="vdesk-date" id="vdesk-date"></div>
+                        <div class="vdesk-time" id="vdesk-time">00:00</div>
+                        <div class="vdesk-quip">${escapeHtml(_activeQuip)}</div>
+                    </div>
+                    <div class="vdesk-stage" id="vdesk-stage"></div>
+                </main>
+
+                <footer class="vdesk-bottom">
+                    <nav class="vdesk-user-switcher" id="vdesk-user-switcher" aria-label="User Switcher"></nav>
+
+                    <div class="vdesk-bottom-legal">
+                        By signing in you agree to our
+                        <a href="terms.html" target="_blank" rel="noopener noreferrer">Terms</a> &amp;
+                        <a href="terms.html#privacy" target="_blank" rel="noopener noreferrer">Privacy</a>
+                    </div>
+
+                    <div class="vdesk-power-wrap">
+                        <div class="vdesk-power-menu" id="vdesk-power-menu" role="menu">
+                            <button type="button" class="vdesk-power-item" id="vdesk-pwr-restart" role="menuitem">
+                                ${SVGS.refresh}
+                                <span>Restart VaultOS</span>
+                            </button>
+                            <button type="button" class="vdesk-power-item" id="vdesk-pwr-bios" role="menuitem">
+                                ${SVGS.terminal}
+                                <span>Reboot to BIOS / Safe Mode</span>
+                            </button>
+                            <button type="button" class="vdesk-power-item" id="vdesk-pwr-fs" role="menuitem">
+                                ${SVGS.fullscreen}
+                                <span id="vdesk-pwr-fs-label">${document.fullscreenElement ? 'Exit Fullscreen' : 'Enter Fullscreen'}</span>
+                            </button>
+                        </div>
+                        <button type="button" class="vdesk-corner-btn" id="vdesk-fs-btn" title="Toggle Fullscreen" aria-label="Toggle Fullscreen">
+                            ${SVGS.fullscreen}
+                        </button>
+                        <button type="button" class="vdesk-corner-btn" id="vdesk-power-btn" title="Power Options" aria-label="Power Options" aria-expanded="false">
+                            ${SVGS.power}
+                        </button>
+                    </div>
+                </footer>
+            `;
+        }
 
         document.body.appendChild(overlay);
+
+        // Swipe-up anywhere on the tall touch lock screen to unlock when session is locked
+        if (isTouchLock) {
+            let swipeStartY = 0;
+            let swiping = false;
+            const onTouchStart = (e) => {
+                if (_activeMode !== 'locked' || e.target.closest('button, input, a')) return;
+                swipeStartY = e.clientY;
+                swiping = true;
+            };
+            const onTouchEnd = (e) => {
+                if (!swiping) return;
+                swiping = false;
+                if (_activeMode === 'locked' && swipeStartY - e.clientY > 64) {
+                    const bootEl = document.getElementById('retro-boot-screen');
+                    if (bootEl && !bootEl.classList.contains('vb-fading')) return;
+                    _isLockedSession = false;
+                    _bootLockPending = false;
+                    window.VaultSound?.playUnlock?.();
+                    window.AuthUI.hideModal({ zoom: true });
+                }
+            };
+            overlay.addEventListener('pointerdown', onTouchStart);
+            overlay.addEventListener('pointerup', onTouchEnd);
+            _runtimeCleanups.push(() => {
+                overlay.removeEventListener('pointerdown', onTouchStart);
+                overlay.removeEventListener('pointerup', onTouchEnd);
+            });
+        }
 
         // ── Live Clock ──
         const updateClock = () => {

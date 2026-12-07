@@ -39,6 +39,7 @@ import settingsManager, {
   eventToKeyCombo
 } from '../core/SettingsManager.js';
 import soundEngine from '../core/SoundEngine.js';
+import deviceModeManager, { SHELL_MODES } from '../core/DeviceModeManager.js';
 import store from '../core/Store.js';
 import appRegistry from '../core/AppRegistry.js';
 import windowManager from '../core/WindowManager.js';
@@ -966,10 +967,30 @@ export const AppManifest = {
       }
 
       if (sectionId === 'desktop') {
+        const modePref = deviceModeManager.getPreference();
+        const activeMode = deviceModeManager.getMode();
+        const activeModeLabel = SHELL_MODES.find((m) => m.id === activeMode)?.label || 'Desktop';
         return `
           <div class="vset-header">
             <h2>Desktop &amp; Dock</h2>
-            <p>Icon sizing, freeform desktop positioning, Tidy Up alignment, and floating dock behavior.</p>
+            <p>Interface form factor, icon sizing, freeform desktop positioning, Tidy Up alignment, and floating dock behavior.</p>
+          </div>
+
+          <div class="vset-group" data-search="interface mode form factor auto desktop ipad ipados tablet phone mobile shell layout">
+            <div class="vset-group-label">Interface Mode</div>
+            <div class="vset-panel">
+              <div class="vset-row vset-row--stack">
+                <div class="vset-row-info">
+                  <div class="vset-row-title">Device Shell Form Factor</div>
+                  <div class="vset-row-desc">Automatically adapts between Desktop, iPadOS, and Phone shells — or lock to a specific interface (${modePref === 'auto' ? `Auto active: ${activeModeLabel}` : `Locked to ${activeModeLabel}`}).</div>
+                </div>
+                <div class="vset-segmented" style="width:fit-content;flex-wrap:wrap;">
+                  ${SHELL_MODES.map(m => `
+                    <button type="button" class="vset-seg-btn ${modePref === m.id ? 'active' : ''}" data-shell-mode-val="${m.id}">${m.label}</button>
+                  `).join('')}
+                </div>
+              </div>
+            </div>
           </div>
 
           <div class="vset-group" data-search="desktop icon size small medium large snap grid freeform tidy up">
@@ -1555,6 +1576,14 @@ export const AppManifest = {
       });
 
       // Desktop & Dock bindings
+      mainEl.querySelectorAll('[data-shell-mode-val]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          deviceModeManager.setModePreference(btn.dataset.shellModeVal);
+          soundEngine.playClick();
+          render();
+        });
+      });
+
       mainEl.querySelectorAll('[data-icon-sz]').forEach(btn => {
         btn.addEventListener('click', () => {
           settingsManager.set('desktopIconSize', btn.dataset.iconSz);
@@ -1891,7 +1920,14 @@ export const AppManifest = {
       });
 
       if (!q) {
-        mainEl.innerHTML = buildSectionHtml(activeSection, s);
+        mainEl.innerHTML = `
+          <button type="button" class="vset-mobile-back" id="vset-mobile-back">&lsaquo; Settings</button>
+          ${buildSectionHtml(activeSection, s)}
+        `;
+        mainEl.querySelector('#vset-mobile-back')?.addEventListener('click', () => {
+          soundEngine.playClick();
+          rootEl.classList.remove('vset-mobile-detail');
+        });
         bindSectionHandlers();
         return;
       }
@@ -1935,6 +1971,7 @@ export const AppManifest = {
         searchQuery = '';
         if (searchInput) searchInput.value = '';
         activeSection = btn.dataset.sec;
+        rootEl.classList.add('vset-mobile-detail');
         soundEngine.playClick();
         render();
       });
@@ -1943,6 +1980,7 @@ export const AppManifest = {
     // Live search input
     searchInput?.addEventListener('input', (e) => {
       searchQuery = e.target.value || '';
+      if (searchQuery.trim()) rootEl.classList.add('vset-mobile-detail');
       render();
     });
 
@@ -1972,6 +2010,10 @@ export const AppManifest = {
       if (activeSection === 'account') render();
     });
 
+    const unsubShellMode = store.on('shell:modeChanged', () => {
+      if (activeSection === 'desktop') render();
+    });
+
     render();
 
     return () => {
@@ -1980,6 +2022,7 @@ export const AppManifest = {
       unsubExport?.();
       unsubClose?.();
       unsubSession?.();
+      unsubShellMode?.();
     };
   }
 };

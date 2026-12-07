@@ -64,9 +64,9 @@ export const AppManifest = {
     containerEl.innerHTML = `
       <div class="fe-root" style="display:flex; height:100%; background:#100b1a; color:#f5f3ff; font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; overflow:hidden;">
         <!-- Sidebar -->
-        <div style="width:190px; background:rgba(18,12,32,0.95); border-right:1px solid rgba(168,85,247,0.18); display:flex; flex-direction:column; padding:12px 8px; flex-shrink:0;">
-          <div style="font-size:11px; font-weight:700; color:#7c6f9f; text-transform:uppercase; letter-spacing:0.05em; padding:6px 10px;">Quick Access</div>
-          <div style="display:flex; flex-direction:column; gap:2px; margin-top:4px;">
+        <div class="fe-sidebar" style="width:190px; background:rgba(18,12,32,0.95); border-right:1px solid rgba(168,85,247,0.18); display:flex; flex-direction:column; padding:12px 8px; flex-shrink:0;">
+          <div class="fe-sidebar-label" style="font-size:11px; font-weight:700; color:#7c6f9f; text-transform:uppercase; letter-spacing:0.05em; padding:6px 10px;">Quick Access</div>
+          <div style="display:flex; flex-direction:inherit; gap:4px; margin-top:4px;">
             ${QUICK_LINKS.map(link => `
               <div class="fe-nav-link" data-path="${link.path}" style="display:flex; align-items:center; gap:8px; padding:7px 10px; border-radius:8px; cursor:pointer; font-size:12.5px; color:#c4b5fd; transition:background 0.15s;">
                 <span style="display:inline-flex;align-items:center;opacity:0.85;">${getUiIconSvg(link.icon, { size: 15 })}</span>
@@ -228,6 +228,11 @@ export const AppManifest = {
 
           el.addEventListener('click', (e) => {
             e.stopPropagation();
+            const isTouch = document.documentElement.dataset.shellMode === 'phone' || document.documentElement.dataset.shellMode === 'tablet';
+            if (isTouch) {
+              openItem(item);
+              return;
+            }
             selectedPath = item.path;
             statusSelected.textContent = `${item.name} (${item.type === 'dir' ? 'Folder' : formatBytes(item.size)})`;
             renderFiles();
@@ -284,6 +289,11 @@ export const AppManifest = {
 
           el.addEventListener('click', (e) => {
             e.stopPropagation();
+            const isTouch = document.documentElement.dataset.shellMode === 'phone' || document.documentElement.dataset.shellMode === 'tablet';
+            if (isTouch) {
+              openItem(item);
+              return;
+            }
             selectedPath = item.path;
             statusSelected.textContent = item.name;
             renderFiles();
@@ -464,7 +474,7 @@ export const AppManifest = {
     const unsub = store.on('vfs:change', () => renderFiles());
     if (context) context._feUnsub = unsub;
 
-    navigateTo('/Desktop');
+    navigateTo(context?.launchOptions?.path || '/Desktop');
   }
 };
 
