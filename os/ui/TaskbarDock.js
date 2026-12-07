@@ -26,7 +26,7 @@ import WindowManager from '../core/WindowManager.js';
 import { showContextMenu } from './ContextMenu.js';
 import { renderIconInto } from './IconRegistry.js';
 
-const PINNED_IDS = ['file-explorer', 'browser', 'games', 'profile', 'terminal', 'notes', 'settings', 'vault-hub'];
+const PINNED_IDS = ['file-explorer', 'browser', 'games', 'profile', 'terminal', 'notes', 'vault-math', 'settings', 'vault-hub'];
 const REMOVED_APP_IDS = new Set(['bell', 'lounge']);
 const HOTZONE_EDGE_PX = 16;
 
@@ -43,7 +43,7 @@ let _peekTimer = 0;
 let _docPointerMoveHandler = null;
 
 function _isAutoHideEnabled() {
-  return settingsManager.get('dockAutoHide') !== false;
+  return settingsManager.get('dockAutoHide') !== false || document.body.classList.contains('os-window-maximized');
 }
 
 function _isMagnificationEnabled() {
@@ -90,6 +90,7 @@ function _injectStyles() {
       width: 88px;
       background: var(--vault-accent-primary, #8b5cf6);
     }
+    body.os-window-maximized .vault-dock-hint { opacity: 0.28; }
     .vault-dock-hotzone.dock-visible .vault-dock-hint { opacity: 0; }
 
     .vault-dock {

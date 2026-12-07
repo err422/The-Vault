@@ -146,11 +146,11 @@ function injectStyles() {
       width: 28px;
       height: 28px;
       border-radius: 7px;
-      background: rgba(255, 255, 255, 0.07);
+      background: rgba(255, 255, 255, 0.05);
       display: flex;
       align-items: center;
       justify-content: center;
-      overflow: hidden;
+      overflow: visible;
       flex: none;
     }
     .vnp-info { min-width: 0; flex: 1; }
@@ -332,11 +332,18 @@ export function mountNowPlayingTrigger(rightTrayEl, insertBeforeEl = null) {
     const head = el('div', 'vnp-head');
     const headTop = el('div', 'vnp-head-top');
     const meBox = el('div', 'vnp-me');
+    const myAct = activitySnap.activeActivity;
+    const myStatus = isHidden ? 'offline' : (myAct ? 'playing' : 'online');
     const meAv = el('div', 'vnp-av');
-    meAv.style.width = '22px';
-    meAv.style.height = '22px';
+    meAv.style.width = '24px';
+    meAv.style.height = '24px';
     meAv.style.borderRadius = '6px';
-    meAv.appendChild(createAvatarEl(me?.avatar || 'av_cipher', { size: 22 }));
+    meAv.style.background = 'transparent';
+    meAv.appendChild(createAvatarEl(me?.avatar || 'av_cipher', {
+      size: 24,
+      frame: me?.avatarFrame || 'none',
+      status: myStatus
+    }));
     meBox.append(meAv, el('span', '', `@${me?.username || 'user'}`));
 
     const seg = el('div', 'vnp-seg');
@@ -349,7 +356,6 @@ export function mountNowPlayingTrigger(rightTrayEl, insertBeforeEl = null) {
     seg.append(onBtn, offBtn);
     headTop.append(meBox, seg);
 
-    const myAct = activitySnap.activeActivity;
     const actText = isHidden
       ? 'Appearing Offline — activity hidden from friends'
       : (myAct ? `${myAct.type === 'game' ? 'Playing' : 'Browsing'} ${myAct.title}` : 'Online · Open a game or site to share activity');
@@ -440,7 +446,12 @@ export function mountNowPlayingTrigger(rightTrayEl, insertBeforeEl = null) {
           AppRegistry.launch('profile', { tab: 'profile', inspectUid: f.uid });
         });
         const fAv = el('div', 'vnp-av');
-        fAv.appendChild(createAvatarEl(f.profile?.avatar || 'av_cipher', { size: 28 }));
+        fAv.style.background = 'transparent';
+        fAv.appendChild(createAvatarEl(f.profile?.avatar || 'av_cipher', {
+          size: 28,
+          frame: f.profile?.avatarFrame || 'none',
+          status: f.presence?.state === 'playing' ? 'playing' : 'online'
+        }));
         left.appendChild(fAv);
         const info = el('div', 'vnp-info');
         const nameEl = el('div', 'vnp-name');

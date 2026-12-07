@@ -37,14 +37,19 @@ body.vault-os-active {
   --vault-surface-overlay:     rgba(4, 4, 8, 0.62);
   --vault-surface-hover:       rgba(255, 255, 255, 0.07);
 
-  /* Window, Bar & Dock semantic hooks */
-  --vault-window-bg:           rgba(13, 13, 19, 0.90);
-  --vault-window-content-bg:   #0a0a10;
-  --vault-titlebar-bg:         rgba(18, 18, 26, 0.92);
-  --vault-titlebar-bg-blur:    rgba(13, 13, 19, 0.86);
-  --vault-topbar-bg:           rgba(10, 10, 16, 0.84);
-  --vault-dock-bg:             rgba(14, 14, 21, 0.86);
-  --vault-popover-bg:          rgba(16, 16, 24, 0.94);
+  /* Window, Bar & Dock semantic hooks (Precision Obsidian) */
+  --vault-window-bg:           rgba(15, 16, 22, 0.90);
+  --vault-window-bg-unfocused: rgba(13, 14, 19, 0.86);
+  --vault-window-content-bg:   #0c0d13;
+  --vault-titlebar-bg:         rgba(22, 23, 31, 0.94);
+  --vault-titlebar-bg-blur:    rgba(16, 17, 23, 0.88);
+  --vault-window-border:       rgba(255, 255, 255, 0.085);
+  --vault-window-border-focused: rgba(255, 255, 255, 0.17);
+  --vault-window-bevel:        rgba(255, 255, 255, 0.075);
+  --vault-window-bevel-focused: rgba(255, 255, 255, 0.16);
+  --vault-topbar-bg:           rgba(10, 11, 16, 0.84);
+  --vault-dock-bg:             rgba(14, 15, 22, 0.86);
+  --vault-popover-bg:          rgba(18, 19, 27, 0.96);
   --vault-input-bg:            rgba(8, 8, 14, 0.78);
   --vault-card-bg:             rgba(255, 255, 255, 0.032);
   --vault-sidebar-bg:          rgba(14, 14, 22, 0.94);
@@ -134,18 +139,19 @@ body.vault-os-active {
   --vault-radius-sm:           6px;
   --vault-radius-control:      8px;
   --vault-radius-md:           10px;
-  --vault-radius-window:       12px;
-  --vault-radius-panel:        14px;
+  --vault-radius-window:       10px;
+  --vault-radius-panel:        12px;
   --vault-radius-lg:           16px;
   --vault-radius-xl:           20px;
   --vault-radius-full:         9999px;
 
-  /* --- Shadows ---------------------------------------------------------- */
+  /* --- Shadows (Multi-Stage Physical Elevation, Zero Neon Glow) --------- */
   --vault-shadow-sm:           0 1px 3px rgba(0, 0, 0, 0.35), 0 1px 2px rgba(0, 0, 0, 0.24);
   --vault-shadow-md:           0 6px 18px rgba(0, 0, 0, 0.42), 0 2px 6px rgba(0, 0, 0, 0.28);
   --vault-shadow-lg:           0 12px 32px rgba(0, 0, 0, 0.50), 0 4px 10px rgba(0, 0, 0, 0.32);
-  --vault-shadow-window:       0 14px 40px rgba(0, 0, 0, 0.56), 0 2px 8px rgba(0, 0, 0, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.05);
-  --vault-shadow-focused:      0 22px 60px rgba(0, 0, 0, 0.72), 0 0 0 1px var(--vault-accent-glow), inset 0 1px 0 rgba(255, 255, 255, 0.09);
+  --vault-shadow-window:       0 12px 32px rgba(0, 0, 0, 0.48), 0 3px 8px rgba(0, 0, 0, 0.32), 0 0 0 0.5px rgba(0, 0, 0, 0.65);
+  --vault-shadow-focused:      0 26px 68px rgba(0, 0, 0, 0.72), 0 10px 24px rgba(0, 0, 0, 0.48), 0 0 0 0.5px rgba(0, 0, 0, 0.78);
+  --vault-shadow-dragging:     0 38px 92px rgba(0, 0, 0, 0.78), 0 14px 32px rgba(0, 0, 0, 0.52), 0 0 0 0.5px rgba(0, 0, 0, 0.80);
   --vault-shadow-dock:         0 14px 36px rgba(0, 0, 0, 0.62), inset 0 1px 0 rgba(255, 255, 255, 0.08);
   --vault-shadow-menubar:      0 1px 0 rgba(255, 255, 255, 0.06);
   --vault-shadow-notification: 0 10px 28px rgba(0, 0, 0, 0.52), 0 2px 6px rgba(0, 0, 0, 0.32);
@@ -196,7 +202,7 @@ body.vault-os-active {
   --vault-taskbar-height:      0px;
   --vault-dock-icon-size:      42px;
   --vault-dock-padding:        6px;
-  --vault-titlebar-height:     36px;
+  --vault-titlebar-height:     38px;
   --vault-desktop-padding-top: 40px;
   --vault-desktop-padding-bottom: 24px;
 
@@ -232,12 +238,17 @@ body.vault-os-active {
   --vault-surface-hover:       rgba(15, 16, 28, 0.055);
 
   --vault-window-bg:           rgba(250, 250, 253, 0.94);
+  --vault-window-bg-unfocused: rgba(243, 243, 248, 0.92);
   --vault-window-content-bg:   #fafafe;
-  --vault-titlebar-bg:         rgba(244, 243, 249, 0.95);
-  --vault-titlebar-bg-blur:    rgba(238, 237, 244, 0.90);
+  --vault-titlebar-bg:         rgba(244, 244, 249, 0.96);
+  --vault-titlebar-bg-blur:    rgba(236, 236, 242, 0.92);
+  --vault-window-border:       rgba(18, 20, 34, 0.10);
+  --vault-window-border-focused: rgba(18, 20, 34, 0.18);
+  --vault-window-bevel:        rgba(255, 255, 255, 0.68);
+  --vault-window-bevel-focused: rgba(255, 255, 255, 0.96);
   --vault-topbar-bg:           rgba(248, 247, 252, 0.86);
   --vault-dock-bg:             rgba(255, 255, 255, 0.84);
-  --vault-popover-bg:          rgba(255, 255, 255, 0.95);
+  --vault-popover-bg:          rgba(255, 255, 255, 0.97);
   --vault-input-bg:            #ffffff;
   --vault-card-bg:             rgba(15, 16, 28, 0.03);
   --vault-sidebar-bg:          #f1f0f7;
@@ -257,8 +268,9 @@ body.vault-os-active {
   --vault-shadow-sm:           0 1px 3px rgba(15, 16, 30, 0.07), 0 1px 2px rgba(15, 16, 30, 0.04);
   --vault-shadow-md:           0 6px 16px rgba(15, 16, 30, 0.09), 0 2px 5px rgba(15, 16, 30, 0.05);
   --vault-shadow-lg:           0 14px 32px rgba(15, 16, 30, 0.12), 0 4px 10px rgba(15, 16, 30, 0.06);
-  --vault-shadow-window:       0 12px 34px rgba(15, 16, 30, 0.13), 0 2px 8px rgba(15, 16, 30, 0.07), inset 0 1px 0 rgba(255, 255, 255, 0.9);
-  --vault-shadow-focused:      0 20px 52px rgba(15, 16, 30, 0.17), 0 0 0 1px var(--vault-accent-border), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+  --vault-shadow-window:       0 12px 30px rgba(15, 18, 34, 0.11), 0 3px 8px rgba(15, 18, 34, 0.06);
+  --vault-shadow-focused:      0 24px 58px rgba(15, 18, 34, 0.18), 0 8px 20px rgba(15, 18, 34, 0.09);
+  --vault-shadow-dragging:     0 34px 76px rgba(15, 18, 34, 0.22), 0 12px 28px rgba(15, 18, 34, 0.11);
   --vault-shadow-dock:         0 10px 30px rgba(15, 16, 30, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.9);
   --vault-shadow-menubar:      0 1px 0 rgba(15, 16, 30, 0.08);
   --vault-shadow-notification: 0 10px 26px rgba(15, 16, 30, 0.12), 0 2px 6px rgba(15, 16, 30, 0.06);
@@ -290,13 +302,18 @@ body.vault-os-active {
   --vault-surface-overlay:     rgba(0, 0, 0, 0.78);
   --vault-surface-hover:       rgba(255, 255, 255, 0.06);
 
-  --vault-window-bg:           rgba(3, 3, 5, 0.96);
+  --vault-window-bg:           rgba(5, 5, 8, 0.96);
+  --vault-window-bg-unfocused: rgba(2, 2, 4, 0.96);
   --vault-window-content-bg:   #000000;
-  --vault-titlebar-bg:         rgba(7, 7, 10, 0.98);
-  --vault-titlebar-bg-blur:    rgba(2, 2, 4, 0.96);
+  --vault-titlebar-bg:         rgba(9, 10, 14, 0.98);
+  --vault-titlebar-bg-blur:    rgba(4, 4, 6, 0.96);
+  --vault-window-border:       rgba(255, 255, 255, 0.11);
+  --vault-window-border-focused: rgba(255, 255, 255, 0.22);
+  --vault-window-bevel:        rgba(255, 255, 255, 0.08);
+  --vault-window-bevel-focused: rgba(255, 255, 255, 0.18);
   --vault-topbar-bg:           rgba(0, 0, 0, 0.92);
   --vault-dock-bg:             rgba(4, 4, 7, 0.94);
-  --vault-popover-bg:          rgba(5, 5, 8, 0.98);
+  --vault-popover-bg:          rgba(7, 7, 11, 0.98);
   --vault-input-bg:            #050508;
   --vault-card-bg:             rgba(255, 255, 255, 0.025);
   --vault-sidebar-bg:          #030305;
@@ -309,8 +326,9 @@ body.vault-os-active {
   --vault-text-secondary:      #b4b4c2;
   --vault-text-muted:          #737384;
 
-  --vault-shadow-window:       0 18px 46px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.06);
-  --vault-shadow-focused:      0 24px 64px rgba(0, 0, 0, 0.95), 0 0 0 1px var(--vault-accent-border);
+  --vault-shadow-window:       0 16px 42px rgba(0, 0, 0, 0.88), 0 0 0 0.5px rgba(255, 255, 255, 0.06);
+  --vault-shadow-focused:      0 28px 72px rgba(0, 0, 0, 0.96), 0 8px 24px rgba(0, 0, 0, 0.85);
+  --vault-shadow-dragging:     0 38px 94px rgba(0, 0, 0, 0.98), 0 14px 34px rgba(0, 0, 0, 0.90);
   --vault-shadow-dock:         0 14px 40px rgba(0, 0, 0, 0.92), inset 0 1px 0 rgba(255, 255, 255, 0.08);
 }
 

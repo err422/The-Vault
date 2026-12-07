@@ -12,6 +12,16 @@
  * @module os/ui/IconRegistry
  */
 
+import {
+  AVATAR_CATALOG as ENGINE_AVATAR_CATALOG,
+  AVATAR_IDS as ENGINE_AVATAR_IDS,
+  AVATAR_FRAMES as ENGINE_AVATAR_FRAMES,
+  normalizeAvatarValue,
+  normalizeAvatarFrame as engineNormalizeAvatarFrame,
+  getAvatarMarkup,
+  createAvatarNode
+} from './AvatarEngine.js';
+
 let _svgUid = 0;
 function uid(prefix) {
   _svgUid += 1;
@@ -110,34 +120,19 @@ const LEGACY_AVATAR_MAP = {
   '\u{1F30C}': 'av_orbit'
 };
 
-export const AVATAR_CATALOG = [
-  { id: 'av_cipher',   name: 'Cipher',   accent: '#8b5cf6', accent2: '#c4b5fd' },
-  { id: 'av_orbit',    name: 'Orbit',    accent: '#38bdf8', accent2: '#7dd3fc' },
-  { id: 'av_prism',    name: 'Prism',    accent: '#a855f7', accent2: '#e9d5ff' },
-  { id: 'av_hex',      name: 'Hex',      accent: '#10b981', accent2: '#6ee7b7' },
-  { id: 'av_vortex',   name: 'Vortex',   accent: '#6366f1', accent2: '#a5b4fc' },
-  { id: 'av_beacon',   name: 'Beacon',   accent: '#06b6d4', accent2: '#67e8f9' },
-  { id: 'av_nova',     name: 'Nova',     accent: '#f43f5e', accent2: '#fda4af' },
-  { id: 'av_pulse',    name: 'Pulse',    accent: '#f59e0b', accent2: '#fcd34d' },
-  { id: 'av_apex',     name: 'Apex',     accent: '#f97316', accent2: '#fdba74' },
-  { id: 'av_crescent', name: 'Crescent', accent: '#818cf8', accent2: '#c7d2fe' },
-  { id: 'av_halo',     name: 'Halo',     accent: '#14b8a6', accent2: '#5eead4' },
-  { id: 'av_grid',     name: 'Grid',     accent: '#ec4899', accent2: '#f9a8d4' },
-  { id: 'av_echo',     name: 'Echo',     accent: '#0ea5e9', accent2: '#7dd3fc' },
-  { id: 'av_crest',    name: 'Crest',    accent: '#eab308', accent2: '#fef08a' },
-  { id: 'av_flux',     name: 'Flux',     accent: '#ef4444', accent2: '#fca5a5' },
-  { id: 'av_zenith',   name: 'Zenith',   accent: '#c084fc', accent2: '#f5d0fe' }
-];
-
-export const AVATAR_IDS = AVATAR_CATALOG.map(a => a.id);
-const VALID_AVATAR_SET = new Set(AVATAR_IDS);
+export const AVATAR_CATALOG = ENGINE_AVATAR_CATALOG;
+export const AVATAR_IDS = ENGINE_AVATAR_IDS;
+export const AVATAR_FRAMES = ENGINE_AVATAR_FRAMES;
 
 export function normalizeAvatarId(raw) {
   if (typeof raw !== 'string') return 'av_cipher';
   const trimmed = raw.trim();
-  if (VALID_AVATAR_SET.has(trimmed)) return trimmed;
   if (LEGACY_AVATAR_MAP[trimmed]) return LEGACY_AVATAR_MAP[trimmed];
-  return 'av_cipher';
+  return normalizeAvatarValue(trimmed);
+}
+
+export function normalizeAvatarFrame(raw) {
+  return engineNormalizeAvatarFrame(raw);
 }
 
 // ── Shared Layered Dark-Glass Squircle Frame Builder ─────────────────
@@ -449,6 +444,26 @@ const APP_ICON_SPECS = {
     `
   },
 
+  // 11b. VaultMath Studio: Luminous coordinate axes, smooth sine curve, and crisp integral accent
+  'vault-math': {
+    accent: '#38bdf8',
+    glow: '#818cf8',
+    tile: () => `
+      <rect x="9.5" y="9.5" width="29" height="29" rx="6" fill="rgba(56,189,248,0.08)" stroke="rgba(129,140,248,0.34)" stroke-width="1.2"/>
+      <line x1="13" y1="24" x2="35" y2="24" stroke="rgba(248,250,252,0.28)" stroke-width="1.1"/>
+      <line x1="24" y1="13" x2="24" y2="35" stroke="rgba(248,250,252,0.28)" stroke-width="1.1"/>
+      <path d="M12.5 29.5 C16.5 14, 20.5 14, 24 24 C27.5 34, 31.5 34, 35.5 18.5" fill="none" stroke="#38bdf8" stroke-width="2.4" stroke-linecap="round"/>
+      <circle cx="18.2" cy="18.2" r="2.3" fill="#f472b6" stroke="#0b0f17" stroke-width="1"/>
+      <circle cx="29.8" cy="29.8" r="2.3" fill="#fbbf24" stroke="#0b0f17" stroke-width="1"/>
+    `,
+    glyph: () => `
+      <rect x="3.5" y="3.5" width="17" height="17" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/>
+      <line x1="5.5" y1="12" x2="18.5" y2="12" stroke="currentColor" stroke-width="1" opacity="0.4"/>
+      <line x1="12" y1="5.5" x2="12" y2="18.5" stroke="currentColor" stroke-width="1" opacity="0.4"/>
+      <path d="M5.5 15.2 C8 7, 10 7, 12 12 C14 17, 16 17, 18.5 8.8" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/>
+    `
+  },
+
   // 12. System Monitor: Crisp live EKG heartbeat pulse wave inside dark monitor frame
   'system-monitor': {
     accent: '#10b981',
@@ -647,21 +662,9 @@ export function getUiIconSvg(nameOrLegacy, { size = 16, strokeWidth = 1.75, colo
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="${color}" stroke-width="${strokeWidth}" stroke-linecap="round" stroke-linejoin="round" class="vault-svg-icon ${className}" aria-hidden="true" focusable="false" style="display:inline-block;vertical-align:middle;flex-shrink:0;">${body}</svg>`;
 }
 
-export function getAvatarSvg(rawId, { size = 36, className = '' } = {}) {
+export function getAvatarSvg(rawId, opts = {}) {
   const id = normalizeAvatarId(rawId);
-  const meta = AVATAR_CATALOG.find(a => a.id === id) || AVATAR_CATALOG[0];
-  const geom = AVATAR_GEOMETRY[id] || AVATAR_GEOMETRY['av_cipher'];
-  const bgId = uid('vav');
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" width="${size}" height="${size}" class="vault-svg-icon vault-avatar-svg ${className}" aria-hidden="true" focusable="false" style="display:block;flex-shrink:0;">
-    <defs>
-      <radialGradient id="${bgId}" cx="28%" cy="22%" r="82%">
-        <stop offset="0%" stop-color="${meta.accent}" stop-opacity="0.34"/>
-        <stop offset="100%" stop-color="#0d0919" stop-opacity="1"/>
-      </radialGradient>
-    </defs>
-    <rect x="0.75" y="0.75" width="38.5" height="38.5" rx="9.5" fill="url(#${bgId})" stroke="${meta.accent}" stroke-opacity="0.45" stroke-width="1.2"/>
-    ${geom(meta.accent, meta.accent2)}
-  </svg>`;
+  return getAvatarMarkup(id, opts);
 }
 
 export function getCategoryIconKey(category, itemType = 'game') {
@@ -691,7 +694,7 @@ export function createUiIconEl(name, opts = {}) {
 }
 
 export function createAvatarEl(avatarId, opts = {}) {
-  return createSvgEl(getAvatarSvg(avatarId, opts));
+  return createAvatarNode(normalizeAvatarId(avatarId), opts);
 }
 
 export function createCrownEl(opts = {}) {
@@ -722,10 +725,13 @@ export function isAppIconKey(key) {
 const IconRegistry = {
   AVATAR_CATALOG,
   AVATAR_IDS,
+  AVATAR_FRAMES,
   normalizeAvatarId,
+  normalizeAvatarFrame,
   getAppIconSvg,
   getUiIconSvg,
   getAvatarSvg,
+  getAvatarMarkup,
   getCrownSvg,
   getCategoryIconKey,
   createSvgEl,

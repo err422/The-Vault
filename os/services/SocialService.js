@@ -16,20 +16,57 @@
 import store from '../core/Store.js';
 import notificationManager from '../core/NotificationManager.js';
 import AppRegistry from '../core/AppRegistry.js';
-import { AVATAR_IDS, normalizeAvatarId } from '../ui/IconRegistry.js';
+import { AVATAR_IDS, normalizeAvatarId, normalizeAvatarFrame } from '../ui/IconRegistry.js';
 
 export const AVATARS = AVATAR_IDS;
 
 export const BANNERS = [
-  { id: 'nebula',   name: 'Nebula Dusk',     css: 'linear-gradient(135deg, #2e1065 0%, #4c1d95 45%, #1e1b4b 100%)' },
-  { id: 'aurora',   name: 'Aurora Mint',     css: 'linear-gradient(135deg, #064e3b 0%, #0f766e 50%, #172554 100%)' },
-  { id: 'ember',    name: 'Ember Horizon',   css: 'linear-gradient(135deg, #7c2d12 0%, #9a3412 45%, #450a0a 100%)' },
-  { id: 'midnight', name: 'Midnight Cobalt', css: 'linear-gradient(135deg, #0f172a 0%, #1d4ed8 55%, #1e1b4b 100%)' },
-  { id: 'crimson',  name: 'Velvet Rose',     css: 'linear-gradient(135deg, #4c0519 0%, #9f1239 50%, #3b0764 100%)' },
-  { id: 'cyber',    name: 'Cyber Cyan',      css: 'linear-gradient(135deg, #083344 0%, #0e7490 50%, #312e81 100%)' },
-  { id: 'gold',     name: 'Obsidian Gold',   css: 'linear-gradient(135deg, #292524 0%, #92400e 55%, #451a03 100%)' },
-  { id: 'slate',    name: 'Carbon Slate',    css: 'linear-gradient(135deg, #18181b 0%, #27272a 55%, #09090b 100%)' }
+  { id: 'nebula',   name: 'Obsidian Violet', css: 'radial-gradient(circle at 18% 20%, rgba(139, 92, 246, 0.34), transparent 52%), linear-gradient(135deg, #161326 0%, #241942 48%, #0f111a 100%)' },
+  { id: 'slate',    name: 'Carbon Slate',    css: 'radial-gradient(circle at 80% 15%, rgba(148, 163, 184, 0.18), transparent 48%), linear-gradient(135deg, #13151b 0%, #1e222b 52%, #0c0e13 100%)' },
+  { id: 'midnight', name: 'Midnight Cobalt', css: 'radial-gradient(circle at 22% 24%, rgba(59, 130, 246, 0.32), transparent 52%), linear-gradient(135deg, #0d1324 0%, #172a54 50%, #0b101d 100%)' },
+  { id: 'aurora',   name: 'Aurora Emerald',  css: 'radial-gradient(circle at 78% 22%, rgba(16, 185, 129, 0.28), transparent 50%), linear-gradient(135deg, #091d1c 0%, #0d3b38 50%, #0d1628 100%)' },
+  { id: 'ember',    name: 'Ember Copper',    css: 'radial-gradient(circle at 24% 20%, rgba(249, 115, 22, 0.28), transparent 52%), linear-gradient(135deg, #1d120e 0%, #431d12 50%, #120d0d 100%)' },
+  { id: 'crimson',  name: 'Velvet Crimson',  css: 'radial-gradient(circle at 75% 24%, rgba(244, 63, 94, 0.28), transparent 52%), linear-gradient(135deg, #1d0c16 0%, #4a1228 50%, #140e1f 100%)' },
+  { id: 'cyber',    name: 'Glacier Cyan',    css: 'radial-gradient(circle at 20% 25%, rgba(6, 182, 212, 0.30), transparent 52%), linear-gradient(135deg, #091a22 0%, #0f3a4a 50%, #12172a 100%)' },
+  { id: 'gold',     name: 'Brushed Amber',   css: 'radial-gradient(circle at 76% 20%, rgba(245, 158, 11, 0.26), transparent 52%), linear-gradient(135deg, #191612 0%, #3d2810 52%, #11100e 100%)' }
 ];
+
+const svgDataUri = (svg) => `url("data:image/svg+xml,${encodeURIComponent(svg.replace(/\s+/g, ' ').trim())}")`;
+
+export const BANNER_PATTERNS = [
+  {
+    id: 'pat_grid',
+    name: 'Tactical Grid',
+    css: `${svgDataUri('<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32"><path d="M32 0H0v32" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="1"/><circle cx="0" cy="0" r="1.3" fill="rgba(255,255,255,0.16)"/></svg>')} 0 0 / 32px 32px repeat, radial-gradient(circle at 22% 18%, rgba(148,163,184,0.22), transparent 55%), linear-gradient(135deg, #12141c 0%, #1a1e29 55%, #0c0e14 100%)`
+  },
+  {
+    id: 'pat_topo',
+    name: 'Topographic',
+    css: `${svgDataUri('<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120"><path d="M-10 30 Q 30 5 60 30 T 130 30 M-10 60 Q 30 35 60 60 T 130 60 M-10 90 Q 30 65 60 90 T 130 90 M-10 120 Q 30 95 60 120 T 130 120" fill="none" stroke="rgba(255,255,255,0.085)" stroke-width="1.1"/></svg>')} 0 0 / 120px 120px repeat, radial-gradient(circle at 80% 20%, rgba(99,102,241,0.26), transparent 55%), linear-gradient(135deg, #101222 0%, #1b1d36 52%, #0c0e18 100%)`
+  },
+  {
+    id: 'pat_prism',
+    name: 'Obsidian Prism',
+    css: `${svgDataUri('<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64"><path d="M0 64 L32 0 L64 64 Z" fill="rgba(255,255,255,0.03)" stroke="rgba(255,255,255,0.075)" stroke-width="0.9"/></svg>')} 0 0 / 64px 64px repeat, radial-gradient(circle at 24% 25%, rgba(139,92,246,0.26), transparent 55%), linear-gradient(135deg, #13111f 0%, #211b36 52%, #0d0d14 100%)`
+  },
+  {
+    id: 'pat_mesh',
+    name: 'Isometric Mesh',
+    css: `${svgDataUri('<svg xmlns="http://www.w3.org/2000/svg" width="48" height="28" viewBox="0 0 48 28"><path d="M24 0 L48 14 L24 28 L0 14 Z" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="0.9"/></svg>')} 0 0 / 48px 28px repeat, radial-gradient(circle at 78% 18%, rgba(56,189,248,0.24), transparent 55%), linear-gradient(135deg, #0d1420 0%, #15253a 52%, #0a0f18 100%)`
+  },
+  {
+    id: 'pat_circuit',
+    name: 'Circuit Trace',
+    css: `${svgDataUri('<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80" viewBox="0 0 80 80"><path d="M10 0 V24 L26 40 H54 M80 56 H58 L44 70 V80" fill="none" stroke="rgba(255,255,255,0.085)" stroke-width="1.1"/><circle cx="54" cy="40" r="2.2" fill="rgba(16,185,129,0.35)"/><circle cx="10" cy="24" r="1.8" fill="rgba(255,255,255,0.2)"/></svg>')} 0 0 / 80px 80px repeat, radial-gradient(circle at 20% 24%, rgba(16,185,129,0.22), transparent 52%), linear-gradient(135deg, #0b1919 0%, #122b2b 52%, #0a1014 100%)`
+  },
+  {
+    id: 'pat_horizon',
+    name: 'Horizon Louver',
+    css: `repeating-linear-gradient(180deg, rgba(255,255,255,0.055) 0px, rgba(255,255,255,0.055) 1px, transparent 1px, transparent 10px), radial-gradient(circle at 75% 22%, rgba(245,158,11,0.24), transparent 54%), linear-gradient(135deg, #171310 0%, #2c2017 52%, #0e0d0c 100%)`
+  }
+];
+
+export const ALL_BANNER_PRESETS = [...BANNERS, ...BANNER_PATTERNS];
 
 export const ACCENT_COLORS = [
   { id: 'violet',  name: 'Vault Violet',  hex: '#8b5cf6' },
@@ -52,12 +89,70 @@ const NUDGE_COOLDOWN_MS = 15_000;
 const NUDGE_TTL_MS = 24 * 60 * 60 * 1000;
 const SENT_REQUESTS_STORAGE_PREFIX = 'vault_sent_requests_v1_';
 
-const VALID_BANNER_IDS = new Set(BANNERS.map(b => b.id));
+const VALID_BANNER_IDS = new Set(ALL_BANNER_PRESETS.map(b => b.id));
+const PATTERN_BANNER_IDS = new Set(BANNER_PATTERNS.map(b => b.id));
 const VALID_ACCENTS = new Set(ACCENT_COLORS.map(c => c.hex.toLowerCase()));
 
+export function normalizeBannerValue(raw) {
+  if (typeof raw !== 'string') return 'nebula';
+  const trimmed = raw.trim();
+  if (!trimmed) return 'nebula';
+  if (VALID_BANNER_IDS.has(trimmed)) return trimmed;
+  if (trimmed.startsWith('url:')) {
+    const candidate = trimmed.slice(4).trim();
+    if (isSafeHttpUrl(candidate) && candidate.length <= 2040) {
+      return `url:${candidate}`;
+    }
+  }
+  return 'nebula';
+}
+
+export function parseBanner(raw) {
+  const normalized = normalizeBannerValue(raw);
+  if (normalized.startsWith('url:')) {
+    return {
+      kind: 'image',
+      id: normalized,
+      css: BANNERS[1].css,
+      imageUrl: normalized.slice(4)
+    };
+  }
+  const found = ALL_BANNER_PRESETS.find(b => b.id === normalized) || BANNERS[0];
+  return {
+    kind: PATTERN_BANNER_IDS.has(found.id) ? 'pattern' : 'gradient',
+    id: found.id,
+    css: found.css,
+    imageUrl: ''
+  };
+}
+
 export function getBannerCss(bannerId) {
-  const found = BANNERS.find(b => b.id === bannerId);
-  return found ? found.css : BANNERS[0].css;
+  return parseBanner(bannerId).css;
+}
+
+export function applyBannerToElement(containerEl, bannerValue, options = {}) {
+  if (!containerEl) return;
+  const parsed = parseBanner(bannerValue);
+  containerEl.style.background = parsed.css;
+  const existingImg = containerEl.querySelector(':scope > img.vp-banner-img');
+  if (parsed.kind === 'image' && parsed.imageUrl) {
+    const img = existingImg || document.createElement('img');
+    img.className = 'vp-banner-img';
+    img.alt = 'Profile cover banner';
+    img.referrerPolicy = 'no-referrer';
+    img.decoding = 'async';
+    img.onerror = () => {
+      img.remove();
+      options.onImageError?.();
+    };
+    img.onload = () => {
+      options.onImageLoad?.();
+    };
+    if (img.src !== parsed.imageUrl) img.src = parsed.imageUrl;
+    if (!existingImg) containerEl.prepend(img);
+  } else if (existingImg) {
+    existingImg.remove();
+  }
 }
 
 export function isSafeHttpUrl(rawUrl) {
@@ -186,7 +281,8 @@ export function normalizeProfile(raw, uid, fallbackUsername = '') {
       ? data.displayName.trim().slice(0, 40)
       : ((typeof data.username === 'string' && data.username.trim()) || fallbackUsername || 'Vault User'),
     avatar: normalizeAvatarId(data.avatar),
-    banner: VALID_BANNER_IDS.has(data.banner) ? data.banner : 'nebula',
+    avatarFrame: normalizeAvatarFrame(data.avatarFrame),
+    banner: normalizeBannerValue(data.banner),
     accentColor: (typeof data.accentColor === 'string' && VALID_ACCENTS.has(data.accentColor.toLowerCase()))
       ? data.accentColor.toLowerCase()
       : '#8b5cf6',
@@ -612,13 +708,46 @@ class SocialService {
     const db = window.database;
     if (!db) return;
 
-    // 1. Own profile
+    // 1. Own profile (merged with webos rich avatar fallback if live RTDB rules cap profile.avatar)
     this._addRootSub(db.ref(`profiles/${uid}`), 'value', (snap) => {
       const val = snap.val();
       if (val) {
-        this.state.myProfile = normalizeProfile(val, uid, this._username || 'user');
+        const norm = normalizeProfile(val, uid, this._username || 'user');
+        const sessionAv = store.getState('session.avatar');
+        const sessionFr = store.getState('session.avatarFrame');
+        const sessionBanner = store.getState('session.banner');
+        if (norm.avatar.startsWith('av_') && typeof sessionAv === 'string' && (sessionAv.startsWith('emb:') || sessionAv.startsWith('url:') || sessionAv.startsWith('mono:'))) {
+          norm.avatar = normalizeAvatarId(sessionAv);
+        } else {
+          store.setState('session.avatar', norm.avatar);
+        }
+        if (norm.avatarFrame === 'none' && sessionFr && sessionFr !== 'none') {
+          norm.avatarFrame = normalizeAvatarFrame(sessionFr);
+        } else {
+          store.setState('session.avatarFrame', norm.avatarFrame);
+        }
+        if (!norm.banner.startsWith('url:') && typeof sessionBanner === 'string' && sessionBanner.startsWith('url:')) {
+          norm.banner = normalizeBannerValue(sessionBanner);
+        } else {
+          store.setState('session.banner', norm.banner);
+        }
+        this.state.myProfile = norm;
         this.state.ready = true;
+        this._syncRememberedAvatar(norm);
         this._notify();
+      }
+    });
+
+    // Hydrate mirrored custom banner URL if stored under users/$uid/webos
+    this._addRootSub(db.ref(`users/${uid}/webos/banner`), 'value', (snap) => {
+      const mirrored = snap.val();
+      if (typeof mirrored === 'string' && mirrored.startsWith('url:')) {
+        const clean = normalizeBannerValue(mirrored);
+        store.setState('session.banner', clean);
+        if (this.state.myProfile && !this.state.myProfile.banner.startsWith('url:')) {
+          this.state.myProfile = { ...this.state.myProfile, banner: clean };
+          this._notify();
+        }
       }
     });
 
@@ -811,8 +940,11 @@ class SocialService {
     if (typeof patch.avatar === 'string' && patch.avatar.trim()) {
       updates.avatar = normalizeAvatarId(patch.avatar);
     }
-    if (typeof patch.banner === 'string' && VALID_BANNER_IDS.has(patch.banner)) {
-      updates.banner = patch.banner;
+    if (typeof patch.avatarFrame === 'string') {
+      updates.avatarFrame = normalizeAvatarFrame(patch.avatarFrame);
+    }
+    if (typeof patch.banner === 'string' && patch.banner.trim()) {
+      updates.banner = normalizeBannerValue(patch.banner);
     }
     if (typeof patch.accentColor === 'string' && VALID_ACCENTS.has(patch.accentColor.toLowerCase())) {
       updates.accentColor = patch.accentColor.toLowerCase();
@@ -846,9 +978,75 @@ class SocialService {
       updates.pinnedItems = cleanedPins.length > 0 ? cleanedPins : null;
     }
 
-    await window.database.ref(`profiles/${this._uid}`).update(updates);
+    // Mirror rich avatar, frame, and banner into users/$uid/webos so Lock Screen, Settings & Profile always sync
+    const webosMirror = {};
+    if (updates.avatar) webosMirror.avatar = updates.avatar;
+    if (updates.avatarFrame !== undefined) webosMirror.avatarFrame = updates.avatarFrame;
+    if (updates.banner !== undefined) webosMirror.banner = updates.banner;
+    if (updates.displayName) webosMirror.displayName = updates.displayName;
+    if (Object.keys(webosMirror).length > 0) {
+      window.database.ref(`users/${this._uid}/webos`).update(webosMirror).catch(() => {});
+    }
+
+    try {
+      await window.database.ref(`profiles/${this._uid}`).update(updates);
+    } catch (err) {
+      // Graceful fallback if deployed RTDB rules haven't been updated past legacy string length caps yet
+      const isPerm = String(err?.code || err?.message || '').toLowerCase().includes('permission');
+      if (isPerm && (updates.avatar || updates.avatarFrame !== undefined || (updates.banner && updates.banner.length > 32))) {
+        const legacySafe = { ...updates };
+        if (legacySafe.avatar && legacySafe.avatar.length > 12) {
+          legacySafe.avatar = 'av_wolf';
+        }
+        if (legacySafe.banner && legacySafe.banner.length > 32) {
+          legacySafe.banner = 'nebula';
+        }
+        delete legacySafe.avatarFrame;
+        await window.database.ref(`profiles/${this._uid}`).update(legacySafe);
+      } else {
+        throw err;
+      }
+    }
+
+    // Update live reactive session state & local remembered lock-screen profile immediately
+    const nextAvatar = updates.avatar || current.avatar;
+    const nextFrame = updates.avatarFrame !== undefined ? updates.avatarFrame : current.avatarFrame;
+    const nextBanner = updates.banner !== undefined ? updates.banner : current.banner;
+    store.setState('session.avatar', nextAvatar);
+    store.setState('session.avatarFrame', nextFrame);
+    store.setState('session.banner', nextBanner);
+    if (updates.displayName) store.setState('session.displayName', updates.displayName);
+
+    if (this.state.myProfile) {
+      this.state.myProfile = {
+        ...this.state.myProfile,
+        ...updates,
+        avatar: nextAvatar,
+        avatarFrame: nextFrame,
+        banner: nextBanner
+      };
+      this._syncRememberedAvatar(this.state.myProfile);
+      this._notify();
+    }
+
     store.emit('social:privacy-updated', updates.privacy || current.privacy);
+    store.emit('session:avatar-updated', { avatar: nextAvatar, avatarFrame: nextFrame });
     return true;
+  }
+
+  _syncRememberedAvatar(profile) {
+    try {
+      const raw = localStorage.getItem('vaultos_last_profile_v1');
+      const prev = raw ? JSON.parse(raw) : {};
+      localStorage.setItem('vaultos_last_profile_v1', JSON.stringify({
+        ...prev,
+        displayName: profile.displayName || prev.displayName || 'Vault User',
+        username: profile.username || prev.username || '',
+        avatar: profile.avatar || 'av_cipher',
+        avatarFrame: profile.avatarFrame || 'none',
+        updatedAt: Date.now()
+      }));
+    } catch {}
   }
 
   /**
@@ -1093,6 +1291,7 @@ class SocialService {
         username: profile.username,
         displayName: profile.displayName,
         avatar: profile.avatar,
+        avatarFrame: profile.avatarFrame || 'none',
         accentColor: profile.accentColor,
         isVaultPlus: !!isVaultPlus,
         isSelf,

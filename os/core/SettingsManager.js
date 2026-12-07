@@ -147,6 +147,7 @@ export const DEFAULT_SETTINGS = {
   wallpaper: 'vault-default',
   customWallpaperUrl: '',
   glassBlur: 18, // 0..28 px
+  monochromeWindowControls: false,
   fontFamily: 'obsidian',
   uiScale: 100, // 90..115
 
@@ -668,6 +669,10 @@ class SettingsManager {
 
       case 'glassBlur':
         this._applyGlassBlur();
+        break;
+
+      case 'monochromeWindowControls':
+        doc.setAttribute('data-window-controls', value ? 'mono' : 'color');
         break;
 
       case 'fontFamily': {

@@ -29,6 +29,7 @@ const DEFAULT_ICONS = [
   { appId: 'games',         label: 'Games',         icon: 'games' },
   { appId: 'terminal',      label: 'Terminal',      icon: 'terminal' },
   { appId: 'notes',         label: 'Notes',         icon: 'notes' },
+  { appId: 'vault-math',    label: 'VaultMath',     icon: 'vault-math' },
   { appId: 'settings',      label: 'Settings',      icon: 'settings' },
   { appId: 'vault-hub',     label: 'Vault Hub',     icon: 'vault-hub' },
   { appId: 'profile',       label: 'Profile',       icon: 'profile' }

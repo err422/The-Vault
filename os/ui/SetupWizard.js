@@ -32,7 +32,9 @@ import soundEngine from '../core/SoundEngine.js';
 import store from '../core/Store.js';
 import {
   AVATAR_CATALOG,
+  AVATAR_FRAMES,
   normalizeAvatarId,
+  normalizeAvatarFrame,
   getAvatarSvg,
   getAppIconSvg,
   getUiIconSvg
@@ -95,6 +97,7 @@ class SetupWizard {
         (isGuest ? 'Guest' : (user?.email?.split('@')[0] || 'User'))
       ).trim().slice(0, 24),
       avatar: normalizeAvatarId(cloudPrefs.avatar || store.getState('session.avatar') || 'av_cipher'),
+      avatarFrame: normalizeAvatarFrame(cloudPrefs.avatarFrame || store.getState('session.avatarFrame') || 'none'),
       theme: cloudPrefs.theme || s.theme || 'dark',
       accent: cloudPrefs.accent || s.accent || 'violet',
       customAccentHex: cloudPrefs.customAccentHex || s.customAccentHex || '#8b5cf6',
@@ -171,21 +174,30 @@ class SetupWizard {
       if (step === 0) {
         bodyEl.innerHTML = `
           <h1 class="vsw-title" id="vsw-step-title">First things first: who are you?</h1>
-          <p class="vsw-sub">Pick a display name and geometric avatar. Everything you choose updates live and can be changed anytime in Settings.</p>
+          <p class="vsw-sub">Pick a display name, avatar, and optional frame. You can also build a custom emblem or paste an image URL anytime in Profile.</p>
 
           <div class="vsw-identity-preview">
-            <div class="vsw-avatar-big" id="vsw-avatar-big">${getAvatarSvg(state.avatar, { size: 54 })}</div>
+            <div class="vsw-avatar-big" id="vsw-avatar-big">${getAvatarSvg(state.avatar, { size: 54, frame: state.avatarFrame })}</div>
             <div style="flex:1;min-width:0;">
               <label class="vsw-field-label" for="vsw-display-name">Display Name</label>
               <input type="text" id="vsw-display-name" class="vsw-input" maxlength="24" placeholder="What should VaultOS call you?" value="${escapeHtml(state.displayName)}">
             </div>
           </div>
 
-          <label class="vsw-field-label" style="margin-top:16px;">Choose an Avatar</label>
+          <label class="vsw-field-label" style="margin-top:14px;">Choose an Avatar</label>
           <div class="vsw-avatar-grid">
             ${AVATAR_CATALOG.map(av => `
               <button type="button" class="vsw-avatar-btn ${state.avatar === av.id ? 'active' : ''}" data-avatar="${av.id}" title="${av.name}" aria-label="${av.name}">
-                ${getAvatarSvg(av.id, { size: 36 })}
+                ${getAvatarSvg(av.id, { size: 34 })}
+              </button>
+            `).join('')}
+          </div>
+
+          <label class="vsw-field-label" style="margin-top:12px;">Avatar Frame</label>
+          <div class="vsw-frame-row">
+            ${AVATAR_FRAMES.map(fr => `
+              <button type="button" class="vsw-frame-pill ${state.avatarFrame === fr.id ? 'active' : ''}" data-frame="${fr.id}">
+                ${fr.name}
               </button>
             `).join('')}
           </div>
@@ -196,13 +208,26 @@ class SetupWizard {
           state.displayName = e.target.value.slice(0, 24);
         });
 
+        const refreshBig = () => {
+          const big = bodyEl.querySelector('#vsw-avatar-big');
+          if (big) big.innerHTML = getAvatarSvg(state.avatar, { size: 54, frame: state.avatarFrame });
+        };
+
         bodyEl.querySelectorAll('[data-avatar]').forEach(btn => {
           btn.addEventListener('click', () => {
             state.avatar = btn.dataset.avatar;
             soundEngine.playClick();
             bodyEl.querySelectorAll('[data-avatar]').forEach(b => b.classList.toggle('active', b === btn));
-            const big = bodyEl.querySelector('#vsw-avatar-big');
-            if (big) big.innerHTML = getAvatarSvg(state.avatar, { size: 54 });
+            refreshBig();
+          });
+        });
+
+        bodyEl.querySelectorAll('[data-frame]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.avatarFrame = normalizeAvatarFrame(btn.dataset.frame);
+            soundEngine.playClick();
+            bodyEl.querySelectorAll('[data-frame]').forEach(b => b.classList.toggle('active', b === btn));
+            refreshBig();
           });
         });
       } else if (step === 1) {
@@ -557,6 +582,7 @@ class SetupWizard {
 
         store.setState('session.displayName', finalDisplayName);
         store.setState('session.avatar', state.avatar);
+        store.setState('session.avatarFrame', state.avatarFrame);
         window.dispatchEvent(new CustomEvent('vaultos:desktop-apps-changed', { detail: { desktopApps: state.desktopApps } }));
       }
 
@@ -567,6 +593,7 @@ class SetupWizard {
             setupVersion: 2,
             displayName: finalDisplayName,
             avatar: state.avatar,
+            avatarFrame: state.avatarFrame,
             updatedAt: Date.now()
           });
         } catch (err) {
@@ -775,13 +802,19 @@ class SetupWizard {
         width: 54px;
         height: 54px;
         border-radius: 13px;
-        overflow: hidden;
+        overflow: visible;
         flex-shrink: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
       }
       .vsw-avatar-grid {
         display: grid;
         grid-template-columns: repeat(8, minmax(0, 1fr));
-        gap: 8px;
+        gap: 7px;
+        max-height: 158px;
+        overflow-y: auto;
+        padding-right: 2px;
       }
       .vsw-avatar-btn {
         aspect-ratio: 1;
@@ -799,6 +832,32 @@ class SetupWizard {
       .vsw-avatar-btn.active {
         border-color: var(--vault-accent-primary);
         background: var(--vault-accent-soft);
+      }
+      .vsw-frame-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+      .vsw-frame-pill {
+        padding: 5px 10px;
+        border-radius: 7px;
+        border: 1px solid var(--vault-border-subtle);
+        background: var(--vault-surface-raised);
+        color: var(--vault-text-secondary);
+        font-size: 11.5px;
+        font-weight: 600;
+        font-family: inherit;
+        cursor: pointer;
+        transition: border-color 140ms ease, background 140ms ease, color 140ms ease;
+      }
+      .vsw-frame-pill:hover {
+        border-color: var(--vault-border-strong);
+        color: var(--vault-text-primary);
+      }
+      .vsw-frame-pill.active {
+        border-color: var(--vault-accent-primary);
+        background: var(--vault-accent-soft);
+        color: var(--vault-text-primary);
       }
 
       .vsw-theme-row {

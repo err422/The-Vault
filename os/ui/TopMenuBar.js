@@ -160,8 +160,10 @@ function _injectStyles() {
       color: var(--vault-text-primary, #ffffff);
       background: var(--vault-surface-hover, rgba(255, 255, 255, 0.09));
     }
-    .vault-topbar__bell.dnd-active {
+    .vault-topbar__bell.dnd-active,
+    .vault-topbar__bell.is-active {
       color: var(--vault-accent-primary, #8b5cf6);
+      background: var(--vault-surface-hover, rgba(255, 255, 255, 0.09));
     }
   `;
   document.head.appendChild(s);
@@ -340,6 +342,20 @@ export function init() {
   _clockEl = document.createElement('span');
   _clockEl.className = 'vault-topbar__clock';
 
+  const missionBtn = document.createElement('span');
+  missionBtn.className = 'vault-topbar__bell vault-topbar__mission-trigger';
+  missionBtn.appendChild(createUiIconEl('layout', { size: 14 }));
+  missionBtn.title = 'Mission Control (F3 / Alt+M)';
+  missionBtn.setAttribute('aria-label', 'Mission Control');
+  missionBtn.addEventListener('click', () => {
+    soundEngine.playClick();
+    Store.emit('mission-control:toggle');
+  });
+  _unsubs.push(Store.on('mission-control:changed', ({ open }) => {
+    missionBtn.classList.toggle('is-active', Boolean(open));
+  }));
+
+  right.appendChild(missionBtn);
   right.appendChild(_bellEl);
   right.appendChild(controlCenter);
   right.appendChild(lockBtn);

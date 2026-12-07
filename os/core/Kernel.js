@@ -38,6 +38,7 @@ import TerminalApp from '../apps/TerminalApp.js';
 import SettingsApp from '../apps/SettingsApp.js';
 import NotesApp from '../apps/NotesApp.js';
 import CalculatorApp from '../apps/CalculatorApp.js';
+import VaultMathApp from '../apps/VaultMathApp.js';
 import SystemMonitorApp from '../apps/SystemMonitorApp.js';
 import AppStoreApp from '../apps/AppStoreApp.js';
 import ProfileApp from '../apps/ProfileApp.js';
@@ -464,6 +465,7 @@ function _registerCoreApps() {
     SettingsApp,
     NotesApp,
     CalculatorApp,
+    VaultMathApp,
     SystemMonitorApp,
     AppStoreApp,
     ProfileApp,

@@ -107,6 +107,7 @@ class FirebaseSync {
         username: profile.username || '',
         email: profile.email || '',
         avatar: profile.avatar || 'av_cipher',
+        avatarFrame: profile.avatarFrame || 'none',
         updatedAt: Date.now()
       }));
     } catch {}
@@ -126,12 +127,13 @@ class FirebaseSync {
 
     store.emit('user:changed', store.getState('session'));
 
-    if (user) {
+      if (user) {
       this._rememberProfile({
         displayName: username || user.displayName || user.email?.split('@')[0],
         username: username || '',
         email: user.email || '',
-        avatar: store.getState('session.avatar') || 'av_cipher'
+        avatar: store.getState('session.avatar') || 'av_cipher',
+        avatarFrame: store.getState('session.avatarFrame') || 'none'
       });
       this._preferencesPromise = this._pullCloudPreferences(user.uid);
     }
@@ -145,12 +147,14 @@ class FirebaseSync {
       this._cloudPrefs = cloudPrefs;
       if (cloudPrefs.displayName) store.setState('session.displayName', cloudPrefs.displayName);
       if (cloudPrefs.avatar) store.setState('session.avatar', cloudPrefs.avatar);
+      if (cloudPrefs.avatarFrame) store.setState('session.avatarFrame', cloudPrefs.avatarFrame);
 
       this._rememberProfile({
         displayName: cloudPrefs.displayName || store.getState('session.displayName'),
         username: store.getState('session.username'),
         email: store.getState('session.email'),
-        avatar: cloudPrefs.avatar || 'av_cipher'
+        avatar: cloudPrefs.avatar || 'av_cipher',
+        avatarFrame: cloudPrefs.avatarFrame || 'none'
       });
 
       if (cloudPrefs && typeof cloudPrefs === 'object' && Object.keys(cloudPrefs).length) {

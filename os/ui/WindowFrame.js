@@ -1,44 +1,50 @@
 /**
  * ============================================================================
- *  WindowFrame.js — Individual Window Chrome & Physics for VaultOS
+ *  WindowFrame.js — Precision Obsidian Window Chrome & Physics for VaultOS
  * ============================================================================
  *
- *  2AM DEV JOURNAL:
- *  This bad boy wraps every VaultOS app in an actual draggable, resizable,
- *  snappable desktop window. You started hand-coding this whole OS at 17 and
- *  honestly? Doing GPU translate3d + pointer capture + RAF batching in pure
- *  vanilla JS is still a massive flex.
+ *  Precision matte obsidian glass frames with 10px corners, continuous 1px
+ *  inner specular bevels, refined left-aligned traffic lights (+ monochrome
+ *  mode), centered title + optional subtitle, Snap Layout hover picker,
+ *  halves/thirds/quarters drag snapping, magnetic window-to-window edge
+ *  alignment, drag elevation lift, and dock-targeted minimize pull.
  *
- *  FRAGILE-CODE WARNINGS (DO NOT TOUCH WITHOUT COFFEE):
+ *  FRAGILE-CODE INVARIANTS PRESERVED:
  *  1. `body.is-dragging-window iframe { pointer-events: none !important; }`
- *     If you delete this, dragging a window over Games or Browser will let
- *     the iframe swallow your mouse events and glue the window to your cursor.
- *  2. `setPointerCapture` on drag/resize handles keeps fast flicks from
- *     losing focus when your cursor outruns the titlebar.
+ *  2. `setPointerCapture` on drag & 8-way resize handles
  *  3. Minimize race-condition guard (`if (this.#state === 'minimized')`)
- *     stops a stale transitionend from re-hiding a window you just restored.
- *
- *  FUTURE-YOU TODO:
- *  - Add Alt+Click on the green traffic light to cycle left/right/full snap.
- *  - Add subtle window-open pop-in spring on first mount.
+ *  4. Embedded iframe fullscreen cover system (`#setupFullscreenIframeCovers`)
  * ============================================================================
  */
 
-import SnapOverlay from './SnapOverlay.js';
+import SnapOverlay, { getSnapWorkArea, computeSnapBounds } from './SnapOverlay.js';
+import snapLayoutPicker from './SnapLayoutPicker.js';
 import settingsManager from '../core/SettingsManager.js';
 import soundEngine from '../core/SoundEngine.js';
 import { renderIconInto } from './IconRegistry.js';
 
-/* ------------------------------------------------------------------ */
-/*  Style injection (once per document)                                */
-/* ------------------------------------------------------------------ */
+const STYLE_ID = 'vault-window-frame-styles';
+const SNAP_EDGE_PX = 14;
+const MAGNET_THRESHOLD_PX = 10;
+const TITLEBAR_HEIGHT = 38;
+const RESIZE_HANDLES = ['n', 's', 'e', 'w', 'nw', 'ne', 'sw', 'se'];
+
+// Replace this placeholder with the approved Vault support-page URL when ready.
+const SUPPORT_PAGE_URL = 'https://asiafilm.org/4/ef24d6c489753d45db16a7d6b10ab991';
+
+const CONTROL_SVGS = {
+  close: '<svg viewBox="0 0 8 8" width="7" height="7" aria-hidden="true"><path d="M1.6 1.6L6.4 6.4M6.4 1.6L1.6 6.4" stroke="currentColor" stroke-width="1.35" stroke-linecap="round"/></svg>',
+  minimize: '<svg viewBox="0 0 8 8" width="7" height="7" aria-hidden="true"><path d="M1.4 4H6.6" stroke="currentColor" stroke-width="1.35" stroke-linecap="round"/></svg>',
+  maximize: '<svg viewBox="0 0 8 8" width="7" height="7" aria-hidden="true"><path d="M1.7 4.7V1.7H4.7M6.3 3.3V6.3H3.3" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+};
+
 function injectStyles() {
-  if (document.getElementById('vault-window-frame-styles')) return;
+  if (typeof document === 'undefined' || document.getElementById(STYLE_ID)) return;
 
   const style = document.createElement('style');
-  style.id = 'vault-window-frame-styles';
+  style.id = STYLE_ID;
   style.textContent = /* css */ `
-    /* ---- Drag safety (LOAD-BEARING: iframes are hungry event thieves) ---- */
+    /* ---- Drag & Resize Iframe Safety ---- */
     body.is-dragging-window iframe,
     body.is-dragging-window webview {
       pointer-events: none !important;
@@ -49,162 +55,273 @@ function injectStyles() {
       -webkit-user-select: none !important;
     }
 
-    /* ---- Window root (Theme & Blur Reactive Glass) ---- */
+    /* ---- Precision Obsidian Window Root ---- */
     .vault-window {
       position: absolute;
-      display: flex;
-      flex-direction: column;
-      border-radius: 12px;
-      overflow: hidden;
-      background: var(--vault-window-bg, rgba(13, 13, 19, 0.90));
-      backdrop-filter: var(--vault-glass-blur, blur(18px) saturate(140%));
-      -webkit-backdrop-filter: var(--vault-glass-blur, blur(18px) saturate(140%));
-      border: 1px solid var(--vault-border-subtle, rgba(255, 255, 255, 0.08));
-      box-shadow: var(--vault-shadow-window, 0 14px 40px rgba(0, 0, 0, 0.56));
-      will-change: transform;
-      contain: layout style;
       top: 0;
       left: 0;
-      transition: border-color 150ms cubic-bezier(0.16, 1, 0.3, 1),
-                  box-shadow 150ms cubic-bezier(0.16, 1, 0.3, 1);
+      display: flex;
+      flex-direction: column;
+      border-radius: var(--vault-radius-window, 10px);
+      overflow: hidden;
+      background: var(--vault-window-bg, rgba(15, 16, 22, 0.90));
+      backdrop-filter: var(--vault-glass-blur, blur(18px) saturate(140%));
+      -webkit-backdrop-filter: var(--vault-glass-blur, blur(18px) saturate(140%));
+      border: 1px solid var(--vault-window-border, rgba(255, 255, 255, 0.085));
+      box-shadow: var(--vault-shadow-window, 0 12px 32px rgba(0, 0, 0, 0.48));
+      will-change: transform, opacity;
+      contain: layout style;
+      transition:
+        border-color 160ms cubic-bezier(0.16, 1, 0.3, 1),
+        box-shadow 180ms cubic-bezier(0.16, 1, 0.3, 1),
+        background-color 160ms cubic-bezier(0.16, 1, 0.3, 1),
+        filter 160ms cubic-bezier(0.16, 1, 0.3, 1);
     }
 
+    /* Continuous 1px inner specular highlight bevel (crisp top rim light) */
+    .vault-window::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      pointer-events: none;
+      z-index: 4;
+      box-shadow:
+        inset 0 1px 0 var(--vault-window-bevel, rgba(255, 255, 255, 0.075)),
+        inset 0 0 0 0.5px rgba(255, 255, 255, 0.04);
+      transition: box-shadow 160ms cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    /* Focused window: crisp neutral specular rim + deeper physical elevation (zero neon glow) */
     .vault-window.focused {
-      border-color: var(--vault-border-focused, rgba(139, 92, 246, 0.45));
-      box-shadow: var(--vault-shadow-focused, 0 22px 60px rgba(0, 0, 0, 0.72));
+      border-color: var(--vault-window-border-focused, rgba(255, 255, 255, 0.17));
+      box-shadow: var(--vault-shadow-focused, 0 26px 68px rgba(0, 0, 0, 0.72));
     }
 
-    /* ---- Titlebar ---- */
+    .vault-window.focused::after {
+      box-shadow:
+        inset 0 1px 0 var(--vault-window-bevel-focused, rgba(255, 255, 255, 0.16)),
+        inset 0 0 0 0.5px rgba(255, 255, 255, 0.07);
+    }
+
+    /* Unfocused window: gently recede into background hierarchy */
+    .vault-window:not(.focused) {
+      background: var(--vault-window-bg-unfocused, rgba(13, 14, 19, 0.86));
+      filter: brightness(0.93) saturate(0.92);
+    }
+
+    [data-theme="light"] .vault-window:not(.focused) {
+      filter: brightness(0.985) saturate(0.94);
+    }
+
+    /* Active drag elevation lift + soft shadow expansion */
+    .vault-window.is-dragging {
+      box-shadow: var(--vault-shadow-dragging, 0 38px 92px rgba(0, 0, 0, 0.78));
+      border-color: var(--vault-window-border-focused, rgba(255, 255, 255, 0.22));
+      transition: box-shadow 140ms cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    /* ---- Balanced 38px Titlebar ---- */
     .window-titlebar {
-      height: 36px;
-      min-height: 36px;
+      height: var(--vault-titlebar-height, 38px);
+      min-height: var(--vault-titlebar-height, 38px);
       display: flex;
       align-items: center;
-      padding: 0 12px;
-      background: var(--vault-titlebar-bg, rgba(18, 18, 26, 0.92));
+      padding: 0 13px;
+      background: linear-gradient(
+        180deg,
+        rgba(255, 255, 255, 0.032) 0%,
+        rgba(255, 255, 255, 0.008) 100%
+      ), var(--vault-titlebar-bg, rgba(22, 23, 31, 0.94));
       border-bottom: 1px solid var(--vault-border-muted, rgba(255, 255, 255, 0.06));
       user-select: none;
       -webkit-user-select: none;
       position: relative;
-      z-index: 1;
-      transition: background 150ms cubic-bezier(0.16, 1, 0.3, 1);
+      z-index: 2;
+      transition: background 160ms cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    [data-theme="light"] .window-titlebar {
+      background: linear-gradient(
+        180deg,
+        rgba(255, 255, 255, 0.65) 0%,
+        rgba(255, 255, 255, 0.15) 100%
+      ), var(--vault-titlebar-bg, rgba(244, 244, 249, 0.96));
     }
 
     .vault-window:not(.focused) .window-titlebar {
-      background: var(--vault-titlebar-bg-blur, rgba(13, 13, 19, 0.86));
+      background: var(--vault-titlebar-bg-blur, rgba(16, 17, 23, 0.88));
     }
 
-    /* ---- Traffic-light controls (clean modern macOS style w/ hover glyphs) ---- */
+    /* ---- Left-Aligned Refined macOS Traffic Lights ---- */
     .window-controls {
       display: flex;
       align-items: center;
       gap: 8px;
+      width: 68px;
       flex-shrink: 0;
-      padding-right: 10px;
+      position: relative;
+      z-index: 2;
     }
 
     .window-controls button {
       width: 12px;
       height: 12px;
       border-radius: 50%;
-      border: 0.5px solid rgba(0, 0, 0, 0.28);
+      border: 0.5px solid rgba(0, 0, 0, 0.32);
       padding: 0;
       cursor: pointer;
       position: relative;
       display: flex;
       align-items: center;
       justify-content: center;
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22);
-      transition: transform 150ms cubic-bezier(0.16, 1, 0.3, 1),
-                  filter 150ms cubic-bezier(0.16, 1, 0.3, 1),
-                  background-color 150ms cubic-bezier(0.16, 1, 0.3, 1);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28);
+      transition:
+        transform 130ms cubic-bezier(0.22, 1.12, 0.36, 1),
+        filter 130ms ease,
+        background-color 140ms ease,
+        border-color 140ms ease,
+        opacity 140ms ease;
+    }
+
+    .window-controls button svg {
+      opacity: 0;
+      transform: scale(0.76);
+      pointer-events: none;
+      transition:
+        opacity 120ms cubic-bezier(0.16, 1, 0.3, 1),
+        transform 130ms cubic-bezier(0.22, 1.12, 0.36, 1);
+    }
+
+    .window-controls:hover button svg,
+    .window-controls:focus-within button svg {
+      opacity: 0.92;
+      transform: scale(1);
     }
 
     .window-controls button:hover {
-      filter: brightness(1.08);
+      filter: brightness(1.07);
     }
 
     .window-controls button:active {
-      transform: scale(0.9);
-      filter: brightness(0.88);
+      transform: scale(0.88);
+      filter: brightness(0.9);
     }
 
-    /* Crisp dark-stroke hover glyphs (fade in cleanly on group hover) */
-    .window-controls button::after {
-      content: '';
-      display: block;
-      opacity: 0;
-      transform: scale(0.85);
-      transition: opacity 150ms cubic-bezier(0.16, 1, 0.3, 1),
-                  transform 150ms cubic-bezier(0.16, 1, 0.3, 1);
-    }
-
-    .window-controls:hover button::after,
-    .window-titlebar:hover .window-controls button::after {
-      opacity: 0.85;
-      transform: scale(1);
-    }
-
-    /* Close (red) */
+    /* Classic color traffic lights */
     .btn-close {
       background: #ff5f57;
+      color: #540906;
     }
-    .btn-close::after {
-      width: 6.5px;
-      height: 6.5px;
-      background:
-        linear-gradient(45deg, transparent 41%, #4a0605 41%, #4a0605 59%, transparent 59%),
-        linear-gradient(-45deg, transparent 41%, #4a0605 41%, #4a0605 59%, transparent 59%);
-    }
-
-    /* Minimize (amber) */
     .btn-minimize {
       background: #febc2e;
+      color: #6b4200;
     }
-    .btn-minimize::after {
-      width: 7px;
-      height: 1.5px;
-      background: #6e4500;
-      border-radius: 1px;
-    }
-
-    /* Maximize (green) */
     .btn-maximize {
       background: #28c840;
-    }
-    .btn-maximize::after {
-      width: 6px;
-      height: 6px;
-      background:
-        linear-gradient(135deg, #064d11 0%, #064d11 36%, transparent 36%, transparent 64%, #064d11 64%, #064d11 100%);
+      color: #064a12;
     }
 
-    /* Unfocused windows mute traffic lights until hovered (just like macOS) */
+    /* Unfocused windows gently mute traffic lights until hovered */
     .vault-window:not(.focused) .window-controls button {
-      background: rgba(255, 255, 255, 0.13);
+      background: rgba(255, 255, 255, 0.14);
+      border-color: rgba(255, 255, 255, 0.08);
       box-shadow: none;
+      color: rgba(255, 255, 255, 0.72);
     }
-    .vault-window:not(.focused) .window-controls button::after {
-      opacity: 0;
+    [data-theme="light"] .vault-window:not(.focused) .window-controls button {
+      background: rgba(15, 18, 34, 0.14);
+      border-color: rgba(15, 18, 34, 0.08);
+      color: rgba(15, 18, 34, 0.65);
     }
     .vault-window:not(.focused) .window-controls:hover .btn-close {
       background: #ff5f57;
+      border-color: rgba(0, 0, 0, 0.28);
+      color: #540906;
     }
     .vault-window:not(.focused) .window-controls:hover .btn-minimize {
       background: #febc2e;
+      border-color: rgba(0, 0, 0, 0.28);
+      color: #6b4200;
     }
     .vault-window:not(.focused) .window-controls:hover .btn-maximize {
       background: #28c840;
-    }
-    .vault-window:not(.focused) .window-controls:hover button::after {
-      opacity: 0.85;
-      transform: scale(1);
+      border-color: rgba(0, 0, 0, 0.28);
+      color: #064a12;
     }
 
-    /* ---- Title text ---- */
+    /* ---- Monochrome Window Controls Mode (Settings -> Appearance) ---- */
+    [data-window-controls="mono"] .window-controls button {
+      background: rgba(255, 255, 255, 0.17);
+      border-color: rgba(255, 255, 255, 0.12);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+      color: #0d0e14;
+    }
+    [data-window-controls="mono"] .vault-window:not(.focused) .window-controls button {
+      background: rgba(255, 255, 255, 0.09);
+      border-color: rgba(255, 255, 255, 0.06);
+      color: rgba(255, 255, 255, 0.72);
+    }
+    [data-window-controls="mono"] .window-controls:hover button {
+      background: rgba(255, 255, 255, 0.30);
+      border-color: rgba(255, 255, 255, 0.24);
+      color: #0b0c11;
+    }
+    [data-window-controls="mono"] .window-controls .btn-close:hover {
+      background: rgba(248, 113, 113, 0.85);
+      border-color: rgba(248, 113, 113, 0.65);
+      color: #2b0606;
+    }
+    [data-window-controls="mono"] .window-controls .btn-minimize:hover,
+    [data-window-controls="mono"] .window-controls .btn-maximize:hover {
+      background: rgba(255, 255, 255, 0.82);
+      border-color: rgba(255, 255, 255, 0.9);
+      color: #0d0e14;
+    }
+
+    [data-theme="light"][data-window-controls="mono"] .window-controls button {
+      background: rgba(15, 18, 34, 0.16);
+      border-color: rgba(15, 18, 34, 0.12);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45);
+      color: #ffffff;
+    }
+    [data-theme="light"][data-window-controls="mono"] .window-controls:hover button {
+      background: rgba(15, 18, 34, 0.32);
+      border-color: rgba(15, 18, 34, 0.24);
+      color: #ffffff;
+    }
+    [data-theme="light"][data-window-controls="mono"] .window-controls .btn-close:hover {
+      background: #ef4444;
+      border-color: rgba(0, 0, 0, 0.16);
+      color: #ffffff;
+    }
+
+    /* ---- Centered Title + Optional Subtle Subtitle ---- */
     .window-title {
       flex: 1;
-      text-align: center;
+      min-width: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 0 8px;
+      pointer-events: none;
+      position: relative;
+      z-index: 1;
+      font-family: var(--vault-font-sans, system-ui, sans-serif);
+    }
+
+    .window-title-icon {
+      width: 14px;
+      height: 14px;
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0.9;
+    }
+
+    .window-title-text {
       font-size: 12.5px;
       font-weight: 500;
       letter-spacing: -0.01em;
@@ -212,25 +329,47 @@ function injectStyles() {
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
-      pointer-events: none;
-      font-family: var(--vault-font-sans, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif);
-      transition: color 150ms cubic-bezier(0.16, 1, 0.3, 1);
+      transition: color 150ms ease;
     }
 
-    .vault-window:not(.focused) .window-title {
-      color: var(--vault-text-muted, rgba(244, 244, 247, 0.42));
+    .window-title-sep {
+      font-size: 11.5px;
+      color: var(--vault-text-muted, #78788a);
+      opacity: 0.65;
+      flex-shrink: 0;
+      display: none;
     }
 
-    .window-title-icon {
-      width: 14px;
-      height: 14px;
-      margin-right: 6px;
-      vertical-align: middle;
-      display: inline-block;
-      opacity: 0.9;
+    .window-title-sub {
+      font-size: 11.5px;
+      font-weight: 400;
+      color: var(--vault-text-muted, #78788a);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      max-width: 38%;
+      display: none;
+      transition: color 150ms ease;
     }
 
-    /* ---- Drag region (fills remaining space behind controls + title) ---- */
+    .window-title.has-subtitle .window-title-sep,
+    .window-title.has-subtitle .window-title-sub {
+      display: inline;
+    }
+
+    .vault-window:not(.focused) .window-title-text {
+      color: var(--vault-text-muted, rgba(244, 244, 247, 0.52));
+    }
+    .vault-window:not(.focused) .window-title-icon {
+      opacity: 0.52;
+    }
+
+    .window-titlebar-spacer {
+      width: 68px;
+      flex-shrink: 0;
+    }
+
+    /* ---- Drag region ---- */
     .window-drag-region {
       position: absolute;
       inset: 0;
@@ -238,248 +377,192 @@ function injectStyles() {
       cursor: default;
     }
 
-    /* ---- Content area ---- */
+    /* ---- Content Stage ---- */
     .window-content {
       flex: 1;
       overflow: hidden;
       position: relative;
-      background: var(--vault-window-content-bg, #0a0a10);
+      background: var(--vault-window-content-bg, #0c0d13);
     }
 
-    /* ---- Resize handles ---- */
+    /* ---- 8-Way Resize Handles ---- */
     .vault-resize-handle {
       position: absolute;
-      z-index: 2;
+      z-index: 5;
       background: transparent;
     }
+    .vault-resize-handle.handle-n  { top: -3px; left: 10px; right: 10px; height: 6px; cursor: n-resize; }
+    .vault-resize-handle.handle-s  { bottom: -3px; left: 10px; right: 10px; height: 6px; cursor: s-resize; }
+    .vault-resize-handle.handle-e  { right: -3px; top: 10px; bottom: 10px; width: 6px; cursor: e-resize; }
+    .vault-resize-handle.handle-w  { left: -3px; top: 10px; bottom: 10px; width: 6px; cursor: w-resize; }
+    .vault-resize-handle.handle-nw { top: -3px; left: -3px; width: 12px; height: 12px; cursor: nw-resize; }
+    .vault-resize-handle.handle-ne { top: -3px; right: -3px; width: 12px; height: 12px; cursor: ne-resize; }
+    .vault-resize-handle.handle-sw { bottom: -3px; left: -3px; width: 12px; height: 12px; cursor: sw-resize; }
+    .vault-resize-handle.handle-se { bottom: -3px; right: -3px; width: 12px; height: 12px; cursor: se-resize; }
 
-    .vault-resize-handle.handle-n {
-      top: -3px; left: 12px; right: 12px; height: 6px;
-      cursor: n-resize;
-    }
-    .vault-resize-handle.handle-s {
-      bottom: -3px; left: 12px; right: 12px; height: 6px;
-      cursor: s-resize;
-    }
-    .vault-resize-handle.handle-e {
-      right: -3px; top: 12px; bottom: 12px; width: 6px;
-      cursor: e-resize;
-    }
-    .vault-resize-handle.handle-w {
-      left: -3px; top: 12px; bottom: 12px; width: 6px;
-      cursor: w-resize;
-    }
-    .vault-resize-handle.handle-nw {
-      top: -3px; left: -3px; width: 12px; height: 12px;
-      cursor: nw-resize;
-    }
-    .vault-resize-handle.handle-ne {
-      top: -3px; right: -3px; width: 12px; height: 12px;
-      cursor: ne-resize;
-    }
-    .vault-resize-handle.handle-sw {
-      bottom: -3px; left: -3px; width: 12px; height: 12px;
-      cursor: sw-resize;
-    }
-    .vault-resize-handle.handle-se {
-      bottom: -3px; right: -3px; width: 12px; height: 12px;
-      cursor: se-resize;
-    }
-
-    /* ---- Crisp 150ms state transitions ---- */
+    /* ---- Snappy Spring-Damped State Transitions ---- */
     .vault-window.animating {
-      transition: transform 150ms cubic-bezier(0.16, 1, 0.3, 1),
-                  width     150ms cubic-bezier(0.16, 1, 0.3, 1),
-                  height    150ms cubic-bezier(0.16, 1, 0.3, 1),
-                  opacity   150ms cubic-bezier(0.16, 1, 0.3, 1),
-                  border-radius 150ms cubic-bezier(0.16, 1, 0.3, 1);
+      transition:
+        transform 210ms cubic-bezier(0.22, 1.10, 0.36, 1),
+        width     200ms cubic-bezier(0.16, 1, 0.3, 1),
+        height    200ms cubic-bezier(0.16, 1, 0.3, 1),
+        opacity   170ms cubic-bezier(0.16, 1, 0.3, 1),
+        border-radius 180ms cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .vault-window.animating-minimize {
+      transition:
+        transform 210ms cubic-bezier(0.32, 0.04, 0.24, 1),
+        opacity   175ms cubic-bezier(0.4, 0, 0.2, 1);
     }
 
     .vault-window.state-maximized {
       border-radius: 0;
-      border-top-width: 0;
-      border-left-width: 0;
-      border-right-width: 0;
-      border-bottom-width: 0;
+      border-width: 0;
+      box-shadow: none;
+    }
+    .vault-window.state-maximized::after {
+      display: none;
+    }
+    .vault-window.state-maximized .vault-resize-handle {
+      display: none;
+    }
+
+    .vault-window.state-snapped {
+      border-radius: 8px;
     }
 
     .vault-window.state-minimized {
       pointer-events: none;
+    }
+
+    /* Mission Control live overview mode */
+    .vault-window.mc-overview-tile {
+      pointer-events: none !important;
+      filter: none !important;
+      box-shadow: 0 22px 54px rgba(0, 0, 0, 0.58) !important;
+      transition:
+        transform 230ms cubic-bezier(0.16, 1, 0.3, 1),
+        opacity   180ms cubic-bezier(0.16, 1, 0.3, 1),
+        border-radius 180ms ease !important;
     }
   `;
   document.head.appendChild(style);
 }
 
 /* ------------------------------------------------------------------ */
-/*  Shared snap overlay singleton                                       */
+/*  Shared SnapOverlay Singleton                                       */
 /* ------------------------------------------------------------------ */
 let sharedSnapOverlay = null;
-function getSnapOverlay() {
+export function getSharedSnapOverlay() {
   if (!sharedSnapOverlay) sharedSnapOverlay = new SnapOverlay();
   return sharedSnapOverlay;
 }
 
-/* ------------------------------------------------------------------ */
-/*  Constants                                                           */
-/* ------------------------------------------------------------------ */
-const SNAP_EDGE_PX = 12;
-const TITLEBAR_HEIGHT = 36;
-const RESIZE_HANDLES = ['n', 's', 'e', 'w', 'nw', 'ne', 'sw', 'se'];
-
-// Replace this placeholder with the approved Vault support-page URL when ready.
-const SUPPORT_PAGE_URL = 'https://asiafilm.org/4/ef24d6c489753d45db16a7d6b10ab991';
-
-/* ------------------------------------------------------------------ */
-/*  Helpers                                                             */
-/* ------------------------------------------------------------------ */
-
 /**
- * Returns the usable work area (below TopMenuBar, and respecting dock space
- * if a fixed dock height is set).
- *
- * PLAIN-ENGLISH WORKAROUND RECAP:
- * 1. TopMenuBar uses `.vault-topbar` — older versions forgot to list it here,
- *    so maximized windows would slide right under the top menu bar like
- *    embarrassed housecats. Fixed!
- * 2. Because the dock now auto-hides, `--vault-taskbar-height` is `0px`.
- *    Using `Number.isFinite(parsed)` instead of `|| 48` stops JS from
- *    treating `0` as falsy and stealing 48px of screen back. Classic JS trap.
- */
-function getWorkArea(ignoreDock = false, ignoreTopBar = false) {
-  let topOffset = 0;
-  if (!ignoreTopBar) {
-    const topBar = document.querySelector(
-      '.vault-topbar, .vault-menubar, #vault-top-bar, #top-menu-bar, .vault-top-menu, .top-menu-bar',
-    );
-    topOffset = topBar && topBar.getClientRects().length
-      ? topBar.getBoundingClientRect().height
-      : 32;
-  }
-  const root = document.documentElement;
-  const taskbarValue = getComputedStyle(root).getPropertyValue('--vault-taskbar-height').trim();
-  const parsedTaskbar = Number.parseFloat(taskbarValue);
-  const taskbarH = Number.isFinite(parsedTaskbar) ? parsedTaskbar : 0;
-  const reserveDock = !ignoreDock && !document.body.classList.contains('os-window-maximized');
-
-  return {
-    x: 0,
-    y: topOffset,
-    width: window.innerWidth,
-    height: Math.max(0, window.innerHeight - topOffset - (reserveDock ? taskbarH : 0)),
-  };
-}
-
-/**
- * Detect which snap zone (if any) a pointer position is near.
- * @param {number} px  pointer clientX
- * @param {number} py  pointer clientY
- * @returns {string|null}
+ * Detect snap zone while dragging near screen edges or corners.
+ * Supports: quarters (corners), fullscreen (top edge), halves (left/right),
+ * and thirds (bottom edge divided into 3 equal bands).
  */
 function detectSnapZone(px, py) {
-  const wa = getWorkArea();
-  const nearLeft   = px < SNAP_EDGE_PX;
-  const nearRight  = px > window.innerWidth - SNAP_EDGE_PX;
-  const nearTop    = py < wa.y + SNAP_EDGE_PX;
-  const nearBottom = py > wa.y + wa.height - SNAP_EDGE_PX;
+  const wa = getSnapWorkArea(false, false);
+  const vw = window.innerWidth;
+  const cornerBand = 46;
 
-  if (nearTop && nearLeft)     return 'top-left';
-  if (nearTop && nearRight)    return 'top-right';
-  if (nearBottom && nearLeft)  return 'bottom-left';
-  if (nearBottom && nearRight) return 'bottom-right';
-  if (nearTop)   return 'full';
-  if (nearLeft)  return 'left';
+  const nearLeft = px <= SNAP_EDGE_PX;
+  const nearRight = px >= vw - SNAP_EDGE_PX;
+  const nearTop = py <= wa.y + SNAP_EDGE_PX;
+  const nearBottom = py >= wa.y + wa.height - SNAP_EDGE_PX;
+
+  // Corners -> Quarters
+  if ((nearTop && px <= cornerBand) || (nearLeft && py <= wa.y + cornerBand)) return 'top-left';
+  if ((nearTop && px >= vw - cornerBand) || (nearRight && py <= wa.y + cornerBand)) return 'top-right';
+  if ((nearBottom && px <= cornerBand) || (nearLeft && py >= wa.y + wa.height - cornerBand)) return 'bottom-left';
+  if ((nearBottom && px >= vw - cornerBand) || (nearRight && py >= wa.y + wa.height - cornerBand)) return 'bottom-right';
+
+  // Top center -> Edge-to-edge Fullscreen
+  if (nearTop) return 'full';
+
+  // Left / Right edges -> Halves
+  if (nearLeft) return 'left';
   if (nearRight) return 'right';
+
+  // Bottom edge bands -> Thirds (Left / Center / Right)
+  if (nearBottom) {
+    if (px < vw / 3) return 'left-third';
+    if (px > (vw * 2) / 3) return 'right-third';
+    return 'center-third';
+  }
+
   return null;
 }
 
 /**
- * Get the actual pixel bounds for a snap zone, suitable for setting window size.
- * @param {string} zone
- * @returns {{ x:number, y:number, width:number, height:number }}
+ * Compute dock target center coordinates for dock-targeted minimize pull.
  */
-function getSnapBounds(zone) {
-  const wa = getWorkArea();
-  const halfW = Math.round(wa.width / 2);
-  const halfH = Math.round(wa.height / 2);
-
-  switch (zone) {
-    case 'full':         return { x: 0, y: 0, width: window.innerWidth, height: window.innerHeight };
-    case 'left':         return { x: wa.x, y: wa.y, width: halfW,    height: wa.height };
-    case 'right':        return { x: wa.x + halfW, y: wa.y, width: wa.width - halfW, height: wa.height };
-    case 'top-left':     return { x: wa.x, y: wa.y, width: halfW, height: halfH };
-    case 'top-right':    return { x: wa.x + halfW, y: wa.y, width: wa.width - halfW, height: halfH };
-    case 'bottom-left':  return { x: wa.x, y: wa.y + halfH, width: halfW, height: wa.height - halfH };
-    case 'bottom-right': return { x: wa.x + halfW, y: wa.y + halfH, width: wa.width - halfW, height: wa.height - halfH };
-    default: return null;
+function getDockTargetPoint(appId) {
+  if (typeof document !== 'undefined') {
+    const icon = appId
+      ? document.querySelector(`.vault-dock__icon[data-app-id="${CSS.escape(appId)}"]`)
+      : null;
+    if (icon) {
+      const r = icon.getBoundingClientRect();
+      if (r.width > 0) {
+        return {
+          x: r.left + r.width / 2,
+          y: Math.min(window.innerHeight - 16, r.top + r.height / 2)
+        };
+      }
+    }
   }
+  return { x: window.innerWidth / 2, y: window.innerHeight - 20 };
 }
 
-/* ================================================================== */
-/*  WindowFrame                                                         */
-/* ================================================================== */
-
 export default class WindowFrame {
-  /* ---- Instance fields ---- */
-  /** @type {string} */
   #instanceId;
-  /** @type {HTMLDivElement} */
+  #appId;
   #el;
-  /** @type {HTMLDivElement} */
   #contentEl;
-  /** @type {HTMLSpanElement} */
   #titleEl;
+  #titleTextEl;
+  #subtitleEl;
 
-  /** Current pixel bounds {x, y, width, height} */
   #bounds = { x: 100, y: 100, width: 800, height: 500 };
-  /** Saved bounds before maximize/snap */
   #restoreBounds = null;
-  /** 'normal' | 'maximized' | 'minimized' | 'snapped' */
   #state = 'normal';
-  /** Minimum size */
+  #snapZone = null;
   #minSize = { width: 320, height: 200 };
-
-  /** Options passed from WindowManager */
   #options;
 
-  /** Drag state */
-  #drag = { active: false, offsetX: 0, offsetY: 0, rafId: 0 };
-  /** Resize state */
+  #drag = {
+    active: false,
+    offsetX: 0,
+    offsetY: 0,
+    rafId: 0,
+    pendingUnmax: false,
+    startX: 0,
+    startY: 0
+  };
   #resize = { active: false, handle: '', startBounds: null, startX: 0, startY: 0, rafId: 0 };
 
-  /** Bound event handlers for cleanup */
+  #snapHoverTimer = 0;
+  #animTimer = 0;
   #handlers = {};
-
-  /** Store subscription unsub function */
   #unsubStore = null;
+
   #iframeCovers = new Map();
   #iframeCoverObserver = null;
   #iframeCoverResizeObserver = null;
   #iframeCoverSettingsUnsubscribe = null;
   #syncFullscreenIframeCovers = null;
 
-  /**
-   * @param {string} instanceId - unique window instance id from WindowManager
-   * @param {object} options
-   * @param {string}  options.title
-   * @param {string} [options.icon]         - URL or emoji for title icon
-   * @param {number} [options.x]
-   * @param {number} [options.y]
-   * @param {number} [options.width]
-   * @param {number} [options.height]
-   * @param {number} [options.minWidth]
-   * @param {number} [options.minHeight]
-   * @param {boolean}[options.resizable=true]
-   * @param {Function}[options.onClose]     - callback when close button is clicked
-   * @param {Function}[options.onMinimize]
-   * @param {Function}[options.onFocus]
-   */
   constructor(instanceId, options = {}) {
     injectStyles();
 
     this.#instanceId = instanceId;
+    this.#appId = options.appId || '';
     this.#options = options;
 
-    // Initial bounds
     if (options.x != null) this.#bounds.x = options.x;
     if (options.y != null) this.#bounds.y = options.y;
     if (options.width != null) this.#bounds.width = options.width;
@@ -490,9 +573,8 @@ export default class WindowFrame {
     this.#buildDOM();
     this.#attachListeners();
     this.#applyBounds();
+    this.#playOpenAnimation();
     this.#setupFullscreenIframeCovers();
-
-    // Try subscribing to the store if available
     this.#trySubscribeStore();
   }
 
@@ -504,6 +586,7 @@ export default class WindowFrame {
     const el = document.createElement('div');
     el.className = 'vault-window focused';
     el.dataset.instanceId = this.#instanceId;
+    if (this.#appId) el.dataset.appId = this.#appId;
     el.setAttribute('role', 'dialog');
     el.setAttribute('aria-label', this.#options.title || 'Window');
 
@@ -511,39 +594,43 @@ export default class WindowFrame {
     const titlebar = document.createElement('div');
     titlebar.className = 'window-titlebar';
 
-    // Drag region (full titlebar, behind everything)
     const dragRegion = document.createElement('div');
     dragRegion.className = 'window-drag-region';
     titlebar.appendChild(dragRegion);
 
-    // Controls
+    // Left-aligned refined macOS traffic lights with crisp inline SVG glyphs
     const controls = document.createElement('div');
     controls.className = 'window-controls';
-    controls.style.position = 'relative';
-    controls.style.zIndex = '1';
 
     const btnClose = document.createElement('button');
+    btnClose.type = 'button';
     btnClose.className = 'btn-close';
     btnClose.setAttribute('aria-label', 'Close');
+    btnClose.title = 'Close';
     btnClose.tabIndex = -1;
+    btnClose.innerHTML = CONTROL_SVGS.close;
 
     const btnMinimize = document.createElement('button');
+    btnMinimize.type = 'button';
     btnMinimize.className = 'btn-minimize';
     btnMinimize.setAttribute('aria-label', 'Minimize');
+    btnMinimize.title = 'Minimize';
     btnMinimize.tabIndex = -1;
+    btnMinimize.innerHTML = CONTROL_SVGS.minimize;
 
     const btnMaximize = document.createElement('button');
+    btnMaximize.type = 'button';
     btnMaximize.className = 'btn-maximize';
-    btnMaximize.setAttribute('aria-label', 'Maximize');
+    btnMaximize.setAttribute('aria-label', 'Maximize or Snap');
+    btnMaximize.title = 'Click for Fullscreen · Hover for Snap Layouts';
     btnMaximize.tabIndex = -1;
+    btnMaximize.innerHTML = CONTROL_SVGS.maximize;
 
     controls.append(btnClose, btnMinimize, btnMaximize);
 
-    // Title
-    const titleSpan = document.createElement('span');
-    titleSpan.className = 'window-title';
-    titleSpan.style.position = 'relative';
-    titleSpan.style.zIndex = '1';
+    // Centered title + optional subtitle
+    const titleWrap = document.createElement('div');
+    titleWrap.className = 'window-title';
 
     if (this.#options.icon) {
       if (this.#options.icon.startsWith('http') || this.#options.icon.startsWith('/') || this.#options.icon.startsWith('.')) {
@@ -552,27 +639,41 @@ export default class WindowFrame {
         img.src = this.#options.icon;
         img.alt = '';
         img.draggable = false;
-        titleSpan.appendChild(img);
+        titleWrap.appendChild(img);
       } else {
         const iconSpan = document.createElement('span');
         iconSpan.className = 'window-title-icon';
-        iconSpan.style.display = 'inline-flex';
-        iconSpan.style.alignItems = 'center';
-        iconSpan.style.justifyContent = 'center';
-        renderIconInto(iconSpan, this.#options.icon, { size: 15, variant: 'glyph' });
-        titleSpan.appendChild(iconSpan);
+        renderIconInto(iconSpan, this.#options.icon, { size: 14, variant: 'glyph' });
+        titleWrap.appendChild(iconSpan);
       }
     }
-    const titleText = document.createTextNode(this.#options.title || '');
-    titleSpan.appendChild(titleText);
-    this.#titleEl = titleSpan;
 
-    // Spacer on right to balance the controls on left (keeps title centered)
+    const titleTextEl = document.createElement('span');
+    titleTextEl.className = 'window-title-text';
+    titleTextEl.textContent = this.#options.title || '';
+
+    const sepEl = document.createElement('span');
+    sepEl.className = 'window-title-sep';
+    sepEl.setAttribute('aria-hidden', 'true');
+    sepEl.textContent = '\u00B7';
+
+    const subtitleEl = document.createElement('span');
+    subtitleEl.className = 'window-title-sub';
+    if (this.#options.subtitle) {
+      subtitleEl.textContent = this.#options.subtitle;
+      titleWrap.classList.add('has-subtitle');
+    }
+
+    titleWrap.append(titleTextEl, sepEl, subtitleEl);
+    this.#titleEl = titleWrap;
+    this.#titleTextEl = titleTextEl;
+    this.#subtitleEl = subtitleEl;
+
     const spacer = document.createElement('div');
-    spacer.style.width = '62px'; // approximate width of controls
-    spacer.style.flexShrink = '0';
+    spacer.className = 'window-titlebar-spacer';
+    spacer.setAttribute('aria-hidden', 'true');
 
-    titlebar.append(controls, titleSpan, spacer);
+    titlebar.append(controls, titleWrap, spacer);
 
     /* -- Content -- */
     const content = document.createElement('div');
@@ -580,10 +681,9 @@ export default class WindowFrame {
     content.dataset.windowContent = this.#instanceId;
     this.#contentEl = content;
 
-    /* -- Resize handles -- */
+    /* -- 8-Way Resize Handles -- */
     const handles = [];
-    const resizable = this.#options.resizable !== false;
-    if (resizable) {
+    if (this.#options.resizable !== false) {
       for (const dir of RESIZE_HANDLES) {
         const h = document.createElement('div');
         h.className = `vault-resize-handle handle-${dir}`;
@@ -592,11 +692,9 @@ export default class WindowFrame {
       }
     }
 
-    /* -- Assemble -- */
     el.append(titlebar, content, ...handles);
     this.#el = el;
 
-    // Store references
     this._btnClose = btnClose;
     this._btnMinimize = btnMinimize;
     this._btnMaximize = btnMaximize;
@@ -604,62 +702,112 @@ export default class WindowFrame {
     this._dragRegion = dragRegion;
   }
 
+  #playOpenAnimation() {
+    if (settingsManager.get('reducedMotion')) return;
+    const { x, y } = this.#bounds;
+    this.#el.style.opacity = '0';
+    this.#el.style.transform = `translate3d(${x}px, ${y + 10}px, 0) scale(0.955)`;
+    requestAnimationFrame(() => {
+      if (!this.#el || this.#state === 'minimized') return;
+      this.#el.classList.add('animating');
+      this.#el.style.opacity = '1';
+      this.#el.style.transform = `translate3d(${this.#bounds.x}px, ${this.#bounds.y}px, 0) scale(1)`;
+      window.clearTimeout(this.#animTimer);
+      this.#animTimer = window.setTimeout(() => {
+        if (!this.#el) return;
+        this.#el.classList.remove('animating');
+        this.#el.style.transform = `translate3d(${this.#bounds.x}px, ${this.#bounds.y}px, 0)`;
+      }, 240);
+    });
+  }
+
   /* ================================================================ */
-  /*  Event listeners                                                  */
+  /*  Event Listeners                                                  */
   /* ================================================================ */
 
   #attachListeners() {
-    // ---- Focus on click anywhere in the window ----
-    this.#handlers.onPointerDownWindow = (e) => {
+    this.#handlers.onPointerDownWindow = () => {
       if (this.#options.onFocus) this.#options.onFocus(this.#instanceId);
     };
     this.#el.addEventListener('pointerdown', this.#handlers.onPointerDownWindow);
 
-    // ---- Close ----
+    // Close
     this.#handlers.onClose = (e) => {
       e.stopPropagation();
-
-      // Open the support page directly from the user's click so browsers don't
-      // treat it as a popup. The placeholder intentionally does nothing until
-      // a real HTTPS support URL is configured.
+      snapLayoutPicker.hide(true);
       if (window.VaultAds?.canShowAds?.() === true && SUPPORT_PAGE_URL.startsWith('https://') && !SUPPORT_PAGE_URL.includes('REPLACE_WITH_SUPPORT_LINK')) {
         window.open(SUPPORT_PAGE_URL, '_blank', 'noopener,noreferrer');
       }
-
       if (this.#options.onClose) this.#options.onClose(this.#instanceId);
     };
     this._btnClose.addEventListener('click', this.#handlers.onClose);
 
-    // ---- Minimize ----
+    // Minimize (delegate through onMinimize so WindowManager + WindowFrame stay synced)
     this.#handlers.onMinimize = (e) => {
       e.stopPropagation();
-      this.minimize();
-      if (this.#options.onMinimize) this.#options.onMinimize(this.#instanceId);
+      snapLayoutPicker.hide(true);
+      if (this.#options.onMinimize) {
+        this.#options.onMinimize(this.#instanceId);
+      } else {
+        this.minimize();
+      }
     };
     this._btnMinimize.addEventListener('click', this.#handlers.onMinimize);
 
-    // ---- Maximize toggle ----
+    // Maximize toggle + Hover Snap Layout Picker on green dot
     this.#handlers.onMaxToggle = (e) => {
       e.stopPropagation();
+      window.clearTimeout(this.#snapHoverTimer);
+      snapLayoutPicker.hide(true);
       this.#toggleMaximize();
     };
     this._btnMaximize.addEventListener('click', this.#handlers.onMaxToggle);
 
-    // ---- Double-click titlebar → toggle maximize ----
+    this.#handlers.onMaxEnter = () => {
+      if (settingsManager.get('windowSnapping') === false) return;
+      snapLayoutPicker.cancelHide();
+      window.clearTimeout(this.#snapHoverTimer);
+      this.#snapHoverTimer = window.setTimeout(() => {
+        if (!this.#el || this.#drag.active || this.#state === 'minimized') return;
+        const overlay = getSharedSnapOverlay();
+        snapLayoutPicker.show(this._btnMaximize, {
+          onPreview: (zone) => {
+            if (zone) overlay.show(zone);
+            else overlay.hide();
+          },
+          onSelect: (zone) => {
+            overlay.hide();
+            if (this.#options.onSnap) {
+              this.#options.onSnap(this.#instanceId, zone);
+            } else {
+              this.snapToZone(zone);
+            }
+          }
+        });
+      }, 250);
+    };
+    this.#handlers.onMaxLeave = () => {
+      window.clearTimeout(this.#snapHoverTimer);
+      snapLayoutPicker.scheduleHide(220);
+    };
+    this._btnMaximize.addEventListener('pointerenter', this.#handlers.onMaxEnter);
+    this._btnMaximize.addEventListener('pointerleave', this.#handlers.onMaxLeave);
+
+    // Double-click titlebar -> toggle fullscreen maximize
     this.#handlers.onDblClick = (e) => {
-      // Don't toggle if double-clicking a button
       if (e.target.closest('.window-controls')) return;
+      snapLayoutPicker.hide(true);
       this.#toggleMaximize();
     };
     this._titlebar.addEventListener('dblclick', this.#handlers.onDblClick);
 
-    // ---- Drag on titlebar ----
+    // Drag on titlebar
     this.#handlers.onDragStart = (e) => this.#onDragStart(e);
     this.#handlers.onDragMove = (e) => this.#onDragMove(e);
     this.#handlers.onDragEnd = (e) => this.#onDragEnd(e);
     this._dragRegion.addEventListener('pointerdown', this.#handlers.onDragStart);
 
-    // ---- Resize handles ----
+    // 8-Way Resize handles
     if (this.#options.resizable !== false) {
       this.#handlers.onResizeStart = (e) => this.#onResizeStart(e);
       this.#handlers.onResizeMove = (e) => this.#onResizeMove(e);
@@ -670,10 +818,8 @@ export default class WindowFrame {
     }
   }
 
-
   /**
-   * Cover embedded iframes while click-to-fullscreen is enabled and the
-   * document is not fullscreen. Iframe clicks do not bubble to the parent.
+   * Cover embedded iframes while click-to-fullscreen is enabled and document is not fullscreen.
    */
   #setupFullscreenIframeCovers() {
     const isFullscreen = () => Boolean(document.fullscreenElement || document.webkitFullscreenElement);
@@ -702,7 +848,6 @@ export default class WindowFrame {
         cover.addEventListener('click', (event) => {
           event.preventDefault();
           event.stopPropagation();
-          // Remove cover immediately on first click so user can interact
           cover.remove();
           this.#iframeCovers.delete(frame);
           try { this.#iframeCoverResizeObserver?.unobserve(frame); } catch {}
@@ -714,11 +859,9 @@ export default class WindowFrame {
             try {
               const result = request.call(root);
               if (result && typeof result.catch === 'function') {
-                result.catch((error) => console.debug('[WebOS] Fullscreen request from iframe cover was blocked:', error));
+                result.catch(() => {});
               }
-            } catch (error) {
-              console.debug('[WebOS] Fullscreen request from iframe cover was blocked:', error);
-            }
+            } catch {}
           }
         });
         this.#contentEl.appendChild(cover);
@@ -747,7 +890,6 @@ export default class WindowFrame {
     document.addEventListener('webkitfullscreenchange', syncCovers);
     window.addEventListener('resize', syncCovers);
 
-    // SettingsManager emits this event when the user toggles auto-fullscreen.
     import('../core/Store.js').then(({ default: store }) => {
       this.#iframeCoverSettingsUnsubscribe = store.on('settings:changed', syncCovers);
     }).catch(() => {});
@@ -755,147 +897,258 @@ export default class WindowFrame {
   }
 
   /* ================================================================ */
-  /*  Drag system                                                      */
+  /*  Drag System (Lift Shadow + Drag-Down Unmax + Magnetic Edges)     */
   /* ================================================================ */
 
   #onDragStart(e) {
-    if (e.button !== 0) return; // left button only
+    if (e.button !== 0) return;
 
     e.preventDefault();
     e.stopPropagation();
-
-    // If maximized or snapped, restore to normal before dragging
-    if (this.#state === 'maximized' || this.#state === 'snapped') {
-      this.#restoreForDrag(e.clientX, e.clientY);
-    }
+    snapLayoutPicker.hide(true);
 
     document.body.classList.add('is-dragging-window');
     this._dragRegion.setPointerCapture(e.pointerId);
 
     this.#drag.active = true;
+    this.#drag.startX = e.clientX;
+    this.#drag.startY = e.clientY;
+    this.#drag.pendingUnmax = (this.#state === 'maximized' || this.#state === 'snapped');
     this.#drag.offsetX = e.clientX - this.#bounds.x;
     this.#drag.offsetY = e.clientY - this.#bounds.y;
 
-    // Bind move/up on the drag region (pointer is captured)
     this._dragRegion.addEventListener('pointermove', this.#handlers.onDragMove);
     this._dragRegion.addEventListener('pointerup', this.#handlers.onDragEnd);
     this._dragRegion.addEventListener('pointercancel', this.#handlers.onDragEnd);
   }
 
+  /**
+   * Computes magnetic edge alignment against peer windows & desktop work-area.
+   */
+  #applyMagneticSnap(rawX, rawY) {
+    const wa = getSnapWorkArea(false, false);
+    const w = this.#bounds.width;
+    const h = this.#bounds.height;
+    const peers = this.#options.getSnapPeers ? this.#options.getSnapPeers(this.#instanceId) : [];
+
+    let bestDx = MAGNET_THRESHOLD_PX + 1;
+    let bestDy = MAGNET_THRESHOLD_PX + 1;
+    let snappedX = rawX;
+    let snappedY = rawY;
+    let guideX = null;
+    let guideY = null;
+
+    const tryX = (candidateX, lineX) => {
+      const d = Math.abs(rawX - candidateX);
+      if (d < bestDx) {
+        bestDx = d;
+        snappedX = candidateX;
+        guideX = lineX;
+      }
+    };
+    const tryY = (candidateY, lineY) => {
+      const d = Math.abs(rawY - candidateY);
+      if (d < bestDy) {
+        bestDy = d;
+        snappedY = candidateY;
+        guideY = lineY;
+      }
+    };
+
+    // Desktop work-area edges (keep top edge cleanly aligned below TopMenuBar)
+    tryX(wa.x, wa.x);
+    tryX(wa.x + wa.width - w, wa.x + wa.width);
+    tryY(wa.y, wa.y);
+    tryY(wa.y + wa.height - h, wa.y + wa.height);
+
+    // Sibling window edges (magnetic window-to-window edge snapping)
+    for (const peer of peers) {
+      if (!peer) continue;
+      const pRight = peer.x + peer.width;
+      const pBottom = peer.y + peer.height;
+
+      // Only align X when vertical intervals are reasonably near each other
+      const yOverlap = (rawY < pBottom + 48) && (rawY + h > peer.y - 48);
+      if (yOverlap) {
+        tryX(pRight, pRight);       // our left -> peer right
+        tryX(peer.x - w, peer.x);   // our right -> peer left
+        tryX(peer.x, peer.x);       // left edges flush
+        tryX(pRight - w, pRight);   // right edges flush
+      }
+
+      const xOverlap = (rawX < pRight + 48) && (rawX + w > peer.x - 48);
+      if (xOverlap) {
+        tryY(pBottom, pBottom);     // our top -> peer bottom
+        tryY(peer.y - h, peer.y);   // our bottom -> peer top
+        tryY(peer.y, peer.y);       // top edges flush
+        tryY(pBottom - h, pBottom); // bottom edges flush
+      }
+    }
+
+    return {
+      x: snappedX,
+      y: Math.max(0, snappedY),
+      guideX: bestDx <= MAGNET_THRESHOLD_PX ? guideX : null,
+      guideY: bestDy <= MAGNET_THRESHOLD_PX ? guideY : null
+    };
+  }
+
   #onDragMove(e) {
     if (!this.#drag.active) return;
 
-    const newX = e.clientX - this.#drag.offsetX;
-    const newY = e.clientY - this.#drag.offsetY;
+    // Wait for a 5px intentional pull before un-maximizing so double-clicks stay crisp!
+    if (this.#drag.pendingUnmax) {
+      const dist = Math.hypot(e.clientX - this.#drag.startX, e.clientY - this.#drag.startY);
+      if (dist < 5) return;
+      this.#drag.pendingUnmax = false;
+      this.#restoreForDrag(e.clientX, e.clientY);
+    }
 
-    // RAF-batched position update
-    if (this.#drag.rafId) cancelAnimationFrame(this.#drag.rafId);
-    this.#drag.rafId = requestAnimationFrame(() => {
-      this.#bounds.x = newX;
-      this.#bounds.y = newY;
-      this.#el.style.transform = `translate3d(${newX}px, ${newY}px, 0)`;
-    });
+    if (!this.#el.classList.contains('is-dragging')) {
+      this.#el.classList.add('is-dragging');
+    }
 
-    // Snap zone detection (now ACTUALLY respects Settings -> Window Snapping!)
-    const overlay = getSnapOverlay();
-    if (settingsManager.get('windowSnapping') !== false) {
-      const zone = detectSnapZone(e.clientX, e.clientY);
-      if (zone) {
-        overlay.show(zone);
+    let newX = e.clientX - this.#drag.offsetX;
+    let newY = e.clientY - this.#drag.offsetY;
+
+    const overlay = getSharedSnapOverlay();
+    const snappingEnabled = settingsManager.get('windowSnapping') !== false;
+    let activeZone = null;
+
+    if (snappingEnabled) {
+      activeZone = detectSnapZone(e.clientX, e.clientY);
+      if (activeZone) {
+        overlay.hideGuides();
+        overlay.show(activeZone);
       } else {
         overlay.hide();
+        // Magnetic window-to-window snapping (hold Shift to temporarily bypass)
+        if (!e.shiftKey) {
+          const mag = this.#applyMagneticSnap(newX, newY);
+          newX = mag.x;
+          newY = mag.y;
+          overlay.showGuides({ x: mag.guideX, y: mag.guideY });
+        } else {
+          overlay.hideGuides();
+        }
       }
     } else {
       overlay.hide();
+      overlay.hideGuides();
     }
+
+    // Clamp top so user can't lose titlebar above the viewport
+    newY = Math.max(0, newY);
+
+    if (this.#drag.rafId) cancelAnimationFrame(this.#drag.rafId);
+    this.#drag.rafId = requestAnimationFrame(() => {
+      if (!this.#el) return;
+      this.#bounds.x = newX;
+      this.#bounds.y = newY;
+      const liftScale = settingsManager.get('reducedMotion') ? '' : ' scale(1.005)';
+      this.#el.style.transform = `translate3d(${newX}px, ${newY}px, 0)${liftScale}`;
+    });
   }
 
   #onDragEnd(e) {
     if (!this.#drag.active) return;
     this.#drag.active = false;
+    this.#drag.pendingUnmax = false;
 
     document.body.classList.remove('is-dragging-window');
-    this._dragRegion.releasePointerCapture(e.pointerId);
+    this.#el.classList.remove('is-dragging');
+
+    try { this._dragRegion.releasePointerCapture(e.pointerId); } catch {}
     this._dragRegion.removeEventListener('pointermove', this.#handlers.onDragMove);
     this._dragRegion.removeEventListener('pointerup', this.#handlers.onDragEnd);
     this._dragRegion.removeEventListener('pointercancel', this.#handlers.onDragEnd);
 
     if (this.#drag.rafId) cancelAnimationFrame(this.#drag.rafId);
 
-    const overlay = getSnapOverlay();
+    const overlay = getSharedSnapOverlay();
     const zone = settingsManager.get('windowSnapping') !== false ? overlay.currentZone : null;
     overlay.hide();
+    overlay.hideGuides();
 
     if (zone) {
-      this.snapToZone(zone);
+      if (this.#options.onSnap) {
+        this.#options.onSnap(this.#instanceId, zone);
+      } else {
+        this.snapToZone(zone);
+      }
     } else {
-      // Commit final position
+      // Smoothly settle scale back from 1.005 to 1.0
+      this.#el.style.transform = `translate3d(${this.#bounds.x}px, ${this.#bounds.y}px, 0)`;
       this.#commitToStore();
     }
   }
 
   /**
-   * Snap this window programmatically to any zone ('left', 'right', 'full',
-   * 'top-left', 'top-right', 'bottom-left', 'bottom-right'). Used by both
-   * drag snapping and Alt+Arrow keyboard shortcuts.
+   * Snap this window programmatically to any supported zone.
    */
   snapToZone(zone) {
-    const snapBounds = getSnapBounds(zone);
+    const snapBounds = computeSnapBounds(zone);
     if (!snapBounds) return false;
+
     if (this.#state === 'normal') {
       this.#restoreBounds = { ...this.#bounds };
     }
+
+    const isFull = zone === 'full';
     this.#bounds = snapBounds;
-    this.#state = zone === 'full' ? 'maximized' : 'snapped';
-    this.#el.classList.toggle('state-maximized', zone === 'full');
-    document.body.classList.toggle('os-window-maximized', zone === 'full');
+    this.#state = isFull ? 'maximized' : 'snapped';
+    this.#snapZone = isFull ? null : zone;
+    this.#el.classList.toggle('state-maximized', isFull);
+    this.#el.classList.toggle('state-snapped', !isFull);
+    document.body.classList.toggle('os-window-maximized', isFull);
     soundEngine.playSnap();
     this.#animateToBounds();
+    this.#commitToStore();
     return true;
   }
 
   /**
-   * When the user starts dragging a maximized/snapped window,
-   * restore it to its previous size, centering proportionally under the cursor.
+   * Proportionally un-maximize or un-snap under the cursor when dragging down from titlebar.
    */
   #restoreForDrag(pointerX, pointerY) {
     const prevBounds = this.#restoreBounds || {
-      x: 100, y: 100,
-      width: this.#minSize.width + 200,
-      height: this.#minSize.height + 100,
+      x: 100,
+      y: 80,
+      width: Math.max(this.#minSize.width + 240, 720),
+      height: Math.max(this.#minSize.height + 160, 480)
     };
 
-    // Position so cursor is proportionally at the same horizontal % within the restored window
-    const ratio = (pointerX - this.#bounds.x) / this.#bounds.width;
-    const newX = pointerX - prevBounds.width * ratio;
-    const newY = pointerY - TITLEBAR_HEIGHT / 2;
+    const ratio = Math.max(0.12, Math.min(0.88, (pointerX - this.#bounds.x) / Math.max(1, this.#bounds.width)));
+    const newX = Math.round(pointerX - prevBounds.width * ratio);
+    const newY = Math.max(0, Math.round(pointerY - TITLEBAR_HEIGHT / 2));
 
     this.#bounds = {
       x: newX,
-      y: Math.max(0, newY),
+      y: newY,
       width: prevBounds.width,
-      height: prevBounds.height,
+      height: prevBounds.height
     };
     this.#state = 'normal';
-    this.#el.classList.remove('state-maximized');
+    this.#snapZone = null;
+    this.#restoreBounds = null;
+    this.#el.classList.remove('state-maximized', 'state-snapped');
     document.body.classList.remove('os-window-maximized');
     this.#applyBounds();
 
-    // Update drag offset for the new position
     this.#drag.offsetX = pointerX - this.#bounds.x;
     this.#drag.offsetY = pointerY - this.#bounds.y;
   }
 
   /* ================================================================ */
-  /*  Resize system                                                    */
+  /*  8-Way Resize System                                              */
   /* ================================================================ */
 
   #onResizeStart(e) {
-    if (e.button !== 0) return;
-    if (this.#state === 'maximized') return; // Can't resize maximized
+    if (e.button !== 0 || this.#state === 'maximized') return;
 
     e.preventDefault();
     e.stopPropagation();
+    snapLayoutPicker.hide(true);
 
     const handle = e.currentTarget.dataset.handle;
     document.body.classList.add('is-dragging-window');
@@ -924,28 +1177,26 @@ export default class WindowFrame {
 
     let { x, y, width, height } = { ...sb };
 
-    // Horizontal
     if (handle.includes('e')) {
       width = Math.max(min.width, sb.width + dx);
     }
     if (handle.includes('w')) {
       const newW = Math.max(min.width, sb.width - dx);
-      x = sb.x + sb.width - newW;     // anchor right edge
+      x = sb.x + sb.width - newW;
       width = newW;
     }
-
-    // Vertical
     if (handle.includes('s')) {
       height = Math.max(min.height, sb.height + dy);
     }
     if (handle.includes('n')) {
       const newH = Math.max(min.height, sb.height - dy);
-      y = sb.y + sb.height - newH;    // anchor bottom edge
-      height = newH;
+      y = Math.max(0, sb.y + sb.height - newH);
+      height = sb.y + sb.height - y;
     }
 
     if (this.#resize.rafId) cancelAnimationFrame(this.#resize.rafId);
     this.#resize.rafId = requestAnimationFrame(() => {
+      if (!this.#el) return;
       this.#bounds = { x, y, width, height };
       this.#el.style.transform = `translate3d(${x}px, ${y}px, 0)`;
       this.#el.style.width = `${width}px`;
@@ -960,7 +1211,7 @@ export default class WindowFrame {
     document.body.classList.remove('is-dragging-window');
     const target = this.#resize._target;
     if (target) {
-      target.releasePointerCapture(e.pointerId);
+      try { target.releasePointerCapture(e.pointerId); } catch {}
       target.removeEventListener('pointermove', this.#handlers.onResizeMove);
       target.removeEventListener('pointerup', this.#handlers.onResizeEnd);
       target.removeEventListener('pointercancel', this.#handlers.onResizeEnd);
@@ -968,26 +1219,30 @@ export default class WindowFrame {
 
     if (this.#resize.rafId) cancelAnimationFrame(this.#resize.rafId);
 
-    // If it was snapped, it's now normal
     if (this.#state === 'snapped') {
       this.#state = 'normal';
+      this.#snapZone = null;
+      this.#el.classList.remove('state-snapped');
     }
 
     this.#commitToStore();
   }
 
   /* ================================================================ */
-  /*  Window state transitions                                         */
+  /*  Window State Transitions (Spring Scale + Dock-Pull Minimize)     */
   /* ================================================================ */
 
   maximize() {
     if (this.#state === 'maximized') return;
-    this.#restoreBounds = { ...this.#bounds };
-    // Maximized windows fill the full viewport as the top bar slides smoothly up out of sight.
+    if (this.#state === 'normal') {
+      this.#restoreBounds = { ...this.#bounds };
+    }
     document.body.classList.add('os-window-maximized');
-    const wa = getWorkArea(true, true);
+    const wa = getSnapWorkArea(true, true);
     this.#bounds = { x: wa.x, y: wa.y, width: wa.width, height: wa.height };
     this.#state = 'maximized';
+    this.#snapZone = null;
+    this.#el.classList.remove('state-snapped');
     this.#el.classList.add('state-maximized');
     this.#animateToBounds();
     this.#commitToStore();
@@ -1005,43 +1260,62 @@ export default class WindowFrame {
       document.body.classList.remove('os-window-maximized');
     }
 
-    // Animate out: scale down and fade
-    this.#el.classList.add('animating');
-    this.#el.style.transform = `translate3d(${this.#bounds.x}px, ${this.#bounds.y}px, 0) scale(0.5)`;
+    if (settingsManager.get('reducedMotion')) {
+      this.#el.style.display = 'none';
+      this.#el.style.pointerEvents = 'none';
+      this.#commitToStore();
+      return;
+    }
+
+    // Dock-targeted minimize pull: translate window center directly toward matching Dock icon
+    const dockPt = getDockTargetPoint(this.#appId);
+    const winCx = this.#bounds.x + this.#bounds.width / 2;
+    const winCy = this.#bounds.y + this.#bounds.height / 2;
+    const targetX = this.#bounds.x + (dockPt.x - winCx);
+    const targetY = this.#bounds.y + (dockPt.y - winCy);
+
+    this.#el.classList.remove('animating');
+    this.#el.classList.add('animating-minimize');
+    this.#el.style.transform = `translate3d(${targetX}px, ${targetY}px, 0) scale(0.18)`;
     this.#el.style.opacity = '0';
 
-    const onEnd = () => {
-      this.#el.removeEventListener('transitionend', onEnd);
-      this.#el.classList.remove('animating');
-      // A quick dock restore may happen before the minimize transition ends.
-      // Never let the stale transition hide a window that has already restored.
+    const finishHide = () => {
+      if (!this.#el) return;
+      this.#el.classList.remove('animating-minimize');
+      // Race-condition guard: never hide if user restored before animation finished
       if (this.#state === 'minimized') {
         this.#el.style.display = 'none';
         this.#el.style.pointerEvents = 'none';
       }
     };
-    this.#el.addEventListener('transitionend', onEnd, { once: true });
 
-    // Safety timeout in case transitionend doesn't fire (150ms anim + buffer)
-    setTimeout(() => {
-      if (this.#state === 'minimized') {
-        this.#el.classList.remove('animating');
-        this.#el.style.display = 'none';
-      }
-    }, 220);
+    const onEnd = (e) => {
+      if (e.target !== this.#el) return;
+      this.#el.removeEventListener('transitionend', onEnd);
+      finishHide();
+    };
+    this.#el.addEventListener('transitionend', onEnd);
 
+    window.clearTimeout(this.#animTimer);
+    this.#animTimer = window.setTimeout(finishHide, 250);
     this.#commitToStore();
   }
 
   restore() {
     const wasMinimized = this.#state === 'minimized';
     this.#state = 'normal';
+    this.#snapZone = null;
     document.body.classList.remove('os-window-maximized');
-    this.#el.classList.remove('state-maximized', 'state-minimized', 'minimized', 'vault-window--minimized');
-    // Minimize uses inline styles for performance; always clear them on restore.
+    this.#el.classList.remove(
+      'state-maximized',
+      'state-snapped',
+      'state-minimized',
+      'animating-minimize',
+      'minimized',
+      'vault-window--minimized'
+    );
     this.#el.style.display = '';
     this.#el.style.visibility = 'visible';
-    this.#el.style.opacity = '1';
     this.#el.style.pointerEvents = 'auto';
 
     if (this.#restoreBounds) {
@@ -1049,30 +1323,39 @@ export default class WindowFrame {
       this.#restoreBounds = null;
     }
 
-    if (wasMinimized) {
-      // Animate in from scaled down
-      this.#el.style.transform = `translate3d(${this.#bounds.x}px, ${this.#bounds.y}px, 0) scale(0.5)`;
-      // Force reflow
+    if (wasMinimized && !settingsManager.get('reducedMotion')) {
+      const dockPt = getDockTargetPoint(this.#appId);
+      const winCx = this.#bounds.x + this.#bounds.width / 2;
+      const winCy = this.#bounds.y + this.#bounds.height / 2;
+      const startX = this.#bounds.x + (dockPt.x - winCx) * 0.65;
+      const startY = this.#bounds.y + (dockPt.y - winCy) * 0.65;
+
+      this.#el.style.width = `${this.#bounds.width}px`;
+      this.#el.style.height = `${this.#bounds.height}px`;
+      this.#el.style.opacity = '0';
+      this.#el.style.transform = `translate3d(${startX}px, ${startY}px, 0) scale(0.28)`;
       void this.#el.offsetHeight;
     }
 
+    this.#el.style.opacity = '1';
     this.#animateToBounds();
     this.#commitToStore();
   }
 
   #toggleMaximize() {
     if (this.#state === 'maximized') {
-      this.restore();
+      if (this.#options.onRestore) this.#options.onRestore(this.#instanceId);
+      else this.restore();
     } else {
-      this.maximize();
+      if (this.#options.onMaximize) this.#options.onMaximize(this.#instanceId);
+      else this.maximize();
     }
   }
 
   /* ================================================================ */
-  /*  Bounds & rendering                                               */
+  /*  Bounds & Rendering                                               */
   /* ================================================================ */
 
-  /** Immediately set position & size (no animation) */
   #applyBounds() {
     const { x, y, width, height } = this.#bounds;
     this.#el.style.width = `${width}px`;
@@ -1080,61 +1363,54 @@ export default class WindowFrame {
     this.#el.style.transform = `translate3d(${x}px, ${y}px, 0)`;
   }
 
-  /** Animate to current bounds with CSS transition */
   #animateToBounds() {
+    if (settingsManager.get('reducedMotion')) {
+      this.#applyBounds();
+      return;
+    }
     this.#el.classList.add('animating');
     this.#applyBounds();
 
-    const cleanup = () => {
-      this.#el.removeEventListener('transitionend', cleanup);
-      this.#el.classList.remove('animating');
+    const cleanup = (e) => {
+      if (e && e.target !== this.#el) return;
+      this.#el?.removeEventListener('transitionend', cleanup);
+      this.#el?.classList.remove('animating');
     };
-    this.#el.addEventListener('transitionend', cleanup, { once: true });
+    this.#el.addEventListener('transitionend', cleanup);
 
-    // Safety timeout (matches our crisp 150ms transition + headroom)
-    setTimeout(() => {
-      this.#el.classList.remove('animating');
-    }, 220);
+    window.clearTimeout(this.#animTimer);
+    this.#animTimer = window.setTimeout(() => {
+      this.#el?.removeEventListener('transitionend', cleanup);
+      this.#el?.classList.remove('animating');
+    }, 260);
   }
 
   /* ================================================================ */
-  /*  Store integration                                                */
+  /*  Store Integration                                                */
   /* ================================================================ */
 
-  /**
-   * Try to subscribe to the Store for this window's state.
-   * Fails gracefully if Store/WindowManager are not yet loaded.
-   */
   #trySubscribeStore() {
     try {
-      // Dynamic late-binding: other agents are building these modules.
-      // We try to import but handle failure gracefully.
       import('../core/Store.js').then((mod) => {
         const Store = mod.default || mod;
         if (Store && typeof Store.subscribe === 'function') {
           this.#unsubStore = Store.subscribe(
             (state) => state.windows?.[this.#instanceId],
             (windowState) => {
-              if (!windowState) return;
-              // External updates (e.g., another module changed z-index)
+              if (!windowState || !this.#el) return;
               if (windowState.zIndex != null) {
                 this.#el.style.zIndex = windowState.zIndex;
               }
               if (windowState.focused != null) {
                 this.#el.classList.toggle('focused', windowState.focused);
               }
-            },
+            }
           );
         }
-      }).catch(() => {
-        // Store not yet available — that's fine, we work standalone too.
-      });
-    } catch {
-      // Ignore — store may not exist yet.
-    }
+      }).catch(() => {});
+    } catch {}
   }
 
-  /** Push current bounds to the WindowManager store */
   #commitToStore() {
     try {
       import('../core/WindowManager.js').then((mod) => {
@@ -1143,62 +1419,39 @@ export default class WindowFrame {
           WindowManager.updateWindow(this.#instanceId, {
             bounds: { ...this.#bounds },
             state: this.#state,
+            snapZone: this.#snapZone
           });
         }
       }).catch(() => {});
-    } catch {
-      // WindowManager not available — operating standalone.
-    }
+    } catch {}
   }
 
   /* ================================================================ */
   /*  Public API                                                       */
   /* ================================================================ */
 
-  /** @returns {HTMLDivElement} the root window element */
-  get element() {
-    return this.#el;
-  }
+  get element() { return this.#el; }
+  get contentElement() { return this.#contentEl; }
+  get instanceId() { return this.#instanceId; }
+  get appId() { return this.#appId; }
+  get bounds() { return { ...this.#bounds }; }
+  get state() { return this.#state; }
 
-  /** @returns {HTMLDivElement} where the app should mount its content */
-  get contentElement() {
-    return this.#contentEl;
-  }
-
-  /** @returns {string} */
-  get instanceId() {
-    return this.#instanceId;
-  }
-
-  /** @returns {{ x:number, y:number, width:number, height:number }} */
-  get bounds() {
-    return { ...this.#bounds };
-  }
-
-  /** @returns {'normal'|'maximized'|'minimized'|'snapped'} */
-  get state() {
-    return this.#state;
-  }
-
-  /**
-   * Update the window's title text.
-   * @param {string} title
-   */
   updateTitle(title) {
-    // Find the text node (last child is the text)
-    const nodes = this.#titleEl.childNodes;
-    const textNode = nodes[nodes.length - 1];
-    if (textNode && textNode.nodeType === Node.TEXT_NODE) {
-      textNode.textContent = title;
+    if (this.#titleTextEl) {
+      this.#titleTextEl.textContent = title || '';
     }
-    this.#el.setAttribute('aria-label', title);
+    this.#el?.setAttribute('aria-label', title || 'Window');
   }
 
-  /**
-   * Update bounds from an external source (e.g. store sync).
-   * @param {{ x?:number, y?:number, width?:number, height?:number }} bounds
-   * @param {boolean} [animate=false]
-   */
+  updateSubtitle(subtitle) {
+    const clean = String(subtitle || '').trim();
+    if (this.#subtitleEl) {
+      this.#subtitleEl.textContent = clean;
+    }
+    this.#titleEl?.classList.toggle('has-subtitle', Boolean(clean));
+  }
+
   updateBounds(bounds, animate = false) {
     if (bounds.x != null) this.#bounds.x = bounds.x;
     if (bounds.y != null) this.#bounds.y = bounds.y;
@@ -1212,60 +1465,57 @@ export default class WindowFrame {
     }
   }
 
-  /**
-   * Update the window state from an external source.
-   * @param {'normal'|'maximized'|'minimized'|'snapped'} state
-   */
   updateState(state) {
     if (state === this.#state) return;
-
     switch (state) {
-      case 'maximized': this.maximize(); break;
-      case 'minimized': this.minimize(); break;
-      case 'normal':    this.restore(); break;
-      case 'snapped':   /* snapped handled via updateBounds */ break;
+      case 'maximized':
+        this.maximize();
+        break;
+      case 'minimized':
+        this.minimize();
+        break;
+      case 'normal':
+        this.restore();
+        break;
+      case 'snapped':
+        this.#state = 'snapped';
+        this.#el.classList.remove('state-maximized');
+        this.#el.classList.add('state-snapped');
+        document.body.classList.remove('os-window-maximized');
+        break;
     }
   }
 
-  /**
-   * Set the focused visual state.
-   * @param {boolean} focused
-   */
   setFocused(focused) {
-    this.#el.classList.toggle('focused', focused);
+    this.#el?.classList.toggle('focused', Boolean(focused));
   }
 
-  /**
-   * Set z-index directly.
-   * @param {number} z
-   */
   setZIndex(z) {
-    this.#el.style.zIndex = z;
+    if (this.#el) this.#el.style.zIndex = z;
   }
 
-  /**
-   * Clean up everything — remove DOM, listeners, store subscriptions.
-   */
   destroy() {
-    // Cancel any pending RAFs
+    window.clearTimeout(this.#snapHoverTimer);
+    window.clearTimeout(this.#animTimer);
     if (this.#drag.rafId) cancelAnimationFrame(this.#drag.rafId);
     if (this.#resize.rafId) cancelAnimationFrame(this.#resize.rafId);
 
-    // Remove all event listeners
+    snapLayoutPicker.hide(false);
+
     this.#el.removeEventListener('pointerdown', this.#handlers.onPointerDownWindow);
     this._btnClose.removeEventListener('click', this.#handlers.onClose);
     this._btnMinimize.removeEventListener('click', this.#handlers.onMinimize);
     this._btnMaximize.removeEventListener('click', this.#handlers.onMaxToggle);
+    this._btnMaximize.removeEventListener('pointerenter', this.#handlers.onMaxEnter);
+    this._btnMaximize.removeEventListener('pointerleave', this.#handlers.onMaxLeave);
     this._titlebar.removeEventListener('dblclick', this.#handlers.onDblClick);
     this._dragRegion.removeEventListener('pointerdown', this.#handlers.onDragStart);
 
-    // Clean up any lingering drag/resize state
     document.body.classList.remove('is-dragging-window');
     if (this.#state === 'maximized') {
       document.body.classList.remove('os-window-maximized');
     }
 
-    // Clean up iframe fullscreen covers and observers
     this.#iframeCoverObserver?.disconnect();
     this.#iframeCoverResizeObserver?.disconnect();
     document.removeEventListener('fullscreenchange', this.#handlers.onFullscreenCoverChange);
@@ -1275,19 +1525,17 @@ export default class WindowFrame {
     for (const cover of this.#iframeCovers.values()) cover.remove();
     this.#iframeCovers.clear();
 
-    // Unsubscribe from store
     if (this.#unsubStore) {
       this.#unsubStore();
       this.#unsubStore = null;
     }
 
-    // Remove from DOM
     this.#el.remove();
-
-    // Null out references
     this.#el = null;
     this.#contentEl = null;
     this.#titleEl = null;
+    this.#titleTextEl = null;
+    this.#subtitleEl = null;
     this._btnClose = null;
     this._btnMinimize = null;
     this._btnMaximize = null;

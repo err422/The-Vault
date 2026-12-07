@@ -106,10 +106,15 @@
         }
     }
 
-    function getAvatarMarkup(avatarId, size) {
+    function getAvatarMarkup(avatarId, size, frame, shape) {
         const sz = size || 84;
+        const fr = frame || 'none';
+        const sh = shape || 'circle';
+        if (window.VaultIcons && typeof window.VaultIcons.getAvatarMarkup === 'function') {
+            return window.VaultIcons.getAvatarMarkup(avatarId || 'av_cipher', { size: sz, frame: fr, shape: sh });
+        }
         if (window.VaultIcons && typeof window.VaultIcons.getAvatarSvg === 'function') {
-            return window.VaultIcons.getAvatarSvg(avatarId || 'av_cipher', { size: sz });
+            return window.VaultIcons.getAvatarSvg(avatarId || 'av_cipher', { size: sz, frame: fr, shape: sh });
         }
         return '<div style="width:' + sz + 'px;height:' + sz + 'px;border-radius:50%;background:rgba(139,92,246,0.22);border:1px solid rgba(167,139,250,0.45);display:flex;align-items:center;justify-content:center;color:#e9d5ff;">' + SVGS.user + '</div>';
     }
@@ -388,15 +393,20 @@
                 justify-content: center;
                 margin-bottom: 13px;
             }
+            .vdesk-avatar-ring--framed {
+                background: transparent;
+                box-shadow: 0 18px 46px rgba(0, 0, 0, 0.52);
+                padding: 0;
+            }
             .vdesk-avatar-inner {
                 width: 84px;
                 height: 84px;
                 border-radius: 50%;
-                overflow: hidden;
+                overflow: visible;
                 display: flex;
                 align-items: center;
                 justify-content: center;
-                background: rgba(12, 12, 22, 0.72);
+                background: transparent;
             }
             .vdesk-user-name {
                 margin: 0;
@@ -1064,11 +1074,12 @@
             const user = window.AuthCore?.currentUser || null;
             const activeName = window.AuthCore?.currentUsername || user?.displayName || remembered?.displayName || 'Guest';
             const activeAvatar = remembered?.avatar || 'av_cipher';
+            const activeFrame = remembered?.avatarFrame || 'none';
             items.push({
                 id: 'locked',
                 name: activeName,
                 sub: user ? 'Locked session' : 'Guest session',
-                iconHtml: getAvatarMarkup(activeAvatar, 28)
+                iconHtml: getAvatarMarkup(activeAvatar, 28, activeFrame, 'circle')
             });
             items.push({
                 id: 'switch-out',
@@ -1082,7 +1093,7 @@
                     id: 'remembered',
                     name: remembered.displayName || remembered.username || 'Saved Account',
                     sub: remembered.username ? '@' + remembered.username : remembered.email,
-                    iconHtml: getAvatarMarkup(remembered.avatar, 28),
+                    iconHtml: getAvatarMarkup(remembered.avatar, 28, remembered.avatarFrame || 'none', 'circle'),
                     forgettable: true
                 });
             }
@@ -1090,7 +1101,7 @@
                 id: 'guest',
                 name: 'Guest',
                 sub: 'Local session',
-                iconHtml: getAvatarMarkup('av_orbit', 28)
+                iconHtml: getAvatarMarkup('av_orbit', 28, 'none', 'circle')
             });
             items.push({
                 id: 'other',
@@ -1193,10 +1204,12 @@
                 ? (window.AuthCore?.currentUsername ? '@' + window.AuthCore.currentUsername + ' · Session Locked' : (user.email || 'Session Locked'))
                 : 'Guest Session Locked · Your open windows are safe';
             const avatarId = remembered?.avatar || 'av_cipher';
+            const avatarFrame = remembered?.avatarFrame || 'none';
+            const hasFrame = avatarFrame && avatarFrame !== 'none';
 
             stage.innerHTML = `
-                <div class="vdesk-avatar-ring">
-                    <div class="vdesk-avatar-inner">${getAvatarMarkup(avatarId, 84)}</div>
+                <div class="vdesk-avatar-ring ${hasFrame ? 'vdesk-avatar-ring--framed' : ''}">
+                    <div class="vdesk-avatar-inner">${getAvatarMarkup(avatarId, 84, avatarFrame, 'circle')}</div>
                 </div>
                 <h1 class="vdesk-user-name">${escapeHtml(displayName)}</h1>
                 <p class="vdesk-user-sub">${escapeHtml(handle)}</p>
@@ -1250,10 +1263,12 @@
         if (_activeMode === 'remembered' && remembered && remembered.email) {
             const name = remembered.displayName || remembered.username || 'Welcome Back';
             const sub = remembered.username ? '@' + remembered.username : remembered.email;
+            const remFrame = remembered.avatarFrame || 'none';
+            const hasRemFrame = remFrame && remFrame !== 'none';
 
             stage.innerHTML = `
-                <div class="vdesk-avatar-ring">
-                    <div class="vdesk-avatar-inner">${getAvatarMarkup(remembered.avatar, 84)}</div>
+                <div class="vdesk-avatar-ring ${hasRemFrame ? 'vdesk-avatar-ring--framed' : ''}">
+                    <div class="vdesk-avatar-inner">${getAvatarMarkup(remembered.avatar, 84, remFrame, 'circle')}</div>
                 </div>
                 <h1 class="vdesk-user-name">${escapeHtml(name)}</h1>
                 <p class="vdesk-user-sub">${escapeHtml(sub)}</p>

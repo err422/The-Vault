@@ -66,6 +66,7 @@ const STARTUP_APP_CHOICES = [
   { id: 'terminal', name: 'Terminal' },
   { id: 'file-explorer', name: 'Files' },
   { id: 'calculator', name: 'Calculator' },
+  { id: 'vault-math', name: 'VaultMath Studio' },
   { id: 'system-monitor', name: 'System Monitor' }
 ];
 
@@ -931,6 +932,13 @@ export const AppManifest = {
                   <span class="vset-mono-val" id="vset-glass-blur-val">${s.glassBlur === 0 ? 'Solid' : `${s.glassBlur ?? 18}px`}</span>
                 </div>
               </div>
+              <div class="vset-row">
+                <div class="vset-row-info">
+                  <div class="vset-row-title">Monochrome Window Controls</div>
+                  <div class="vset-row-desc">Render titlebar traffic lights in understated precision graphite instead of classic red, amber, and green.</div>
+                </div>
+                ${renderSwitch('vset-mono-controls', Boolean(s.monochromeWindowControls), 'Monochrome Window Controls')}
+              </div>
               <div class="vset-row vset-row--stack">
                 <div class="vset-row-info">
                   <div class="vset-row-title">Interface Font</div>
@@ -1328,13 +1336,17 @@ export const AppManifest = {
           <div class="vset-panel">
             <div class="vset-row">
               <div style="display:flex;align-items:center;gap:14px;min-width:0;">
-                <div style="width:46px;height:46px;border-radius:11px;overflow:hidden;flex-shrink:0;">${getAvatarSvg(session.avatar || 'av_cipher', { size: 46 })}</div>
+                <div style="width:46px;height:46px;border-radius:11px;overflow:visible;flex-shrink:0;display:flex;align-items:center;justify-content:center;">${getAvatarSvg(session.avatar || 'av_cipher', { size: 46, frame: session.avatarFrame || 'none' })}</div>
                 <div class="vset-row-info">
                   <div class="vset-row-title" id="vset-acc-name"></div>
                   <div class="vset-row-desc" id="vset-acc-email"></div>
                 </div>
               </div>
               <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <button type="button" id="vset-edit-avatar" class="vset-btn">
+                  ${getUiIconSvg('palette', { size: 13 })}
+                  <span>Edit Picture</span>
+                </button>
                 <button type="button" id="vset-lock-now" class="vset-btn">
                   ${getUiIconSvg('lock', { size: 13 })}
                   <span>Lock Screen</span>
@@ -1524,6 +1536,7 @@ export const AppManifest = {
         if (blurVal) blurVal.textContent = v === 0 ? 'Solid' : `${v}px`;
         settingsManager.set('glassBlur', v);
       });
+      bindToggle('vset-mono-controls', 'monochromeWindowControls');
 
       mainEl.querySelectorAll('[data-font-id]').forEach(btn => {
         btn.addEventListener('click', () => {
@@ -1757,6 +1770,11 @@ export const AppManifest = {
           ? (session.username ? `@${session.username} · Cloud Sync Active` : (session.email || 'Signed In'))
           : 'Local Guest Session (settings saved on this device)';
       }
+
+      mainEl.querySelector('#vset-edit-avatar')?.addEventListener('click', () => {
+        soundEngine.playClick();
+        appRegistry.launch('profile', { tab: 'customize' });
+      });
 
       mainEl.querySelector('#vset-lock-now')?.addEventListener('click', () => {
         window.authSystem?.lockScreen?.();

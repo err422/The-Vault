@@ -23,6 +23,9 @@
  */
 import store from './Store.js';
 import WindowFrame from '../ui/WindowFrame.js';
+import { computeSnapBounds } from '../ui/SnapOverlay.js';
+import windowSwitcher from '../ui/WindowSwitcher.js';
+import missionControl from '../ui/MissionControl.js';
 import settingsManager from './SettingsManager.js';
 import soundEngine from './SoundEngine.js';
 
@@ -116,8 +119,10 @@ class WindowManager {
 
   /**
    * Global OS keyboard shortcuts owned by the window manager:
+   * - F3 / Alt+M: Toggle Mission Control live overview
+   * - Alt+Tab / Alt+`: Open & cycle Alt+Tab Visual Window Switcher
    * - Alt+ArrowLeft / Alt+ArrowRight: Snap focused window left / right half
-   * - Alt+ArrowUp: Maximize focused window
+   * - Alt+ArrowUp: Maximize focused window edge-to-edge
    * - Alt+ArrowDown: Restore focused window
    * - Alt+Shift+L: Lock VaultOS from anywhere
    * - Alt+L: Lock VaultOS when not focused inside Vault Browser or a text field
@@ -128,8 +133,18 @@ class WindowManager {
     window.__vaultWmShortcutsInstalled = true;
 
     window.addEventListener('keydown', (e) => {
-      if (!e.altKey || e.ctrlKey || e.metaKey) return;
       if (settingsManager.isRecordingPanicKey?.()) return;
+
+      // Mission Control: F3 (no modifiers) or Alt+M
+      if (e.key === 'F3' && !e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey) {
+        if (!document.getElementById('auth-required-overlay')) {
+          e.preventDefault();
+          this.toggleMissionControl();
+        }
+        return;
+      }
+
+      if (!e.altKey || e.ctrlKey || e.metaKey) return;
 
       const activeEl = document.activeElement;
       const inEditable = Boolean(
@@ -139,6 +154,28 @@ class WindowManager {
           activeEl.isContentEditable
         )
       );
+
+      // Alt+Tab or browser-safe Alt+` -> Visual Window Switcher
+      if (e.key === 'Tab' || e.key === '`' || e.code === 'Backquote') {
+        if (document.getElementById('auth-required-overlay')) return;
+        e.preventDefault();
+        if (missionControl.isOpen) missionControl.close();
+        if (windowSwitcher.isOpen) {
+          windowSwitcher.step(e.shiftKey ? -1 : 1);
+        } else {
+          this.openWindowSwitcher({ reverse: e.shiftKey });
+        }
+        return;
+      }
+
+      // Alt+M -> Mission Control Overview
+      if ((e.key === 'm' || e.key === 'M') && !e.shiftKey && !inEditable) {
+        if (!document.getElementById('auth-required-overlay')) {
+          e.preventDefault();
+          this.toggleMissionControl();
+        }
+        return;
+      }
 
       // Lock Screen: Alt+Shift+L anywhere, or Alt+L outside text inputs & Vault Browser
       if (e.key === 'l' || e.key === 'L') {
@@ -180,6 +217,24 @@ class WindowManager {
           soundEngine.playSnap();
         }
       }
+    });
+
+    store.on('mission-control:toggle', () => this.toggleMissionControl());
+    store.on('window-switcher:open', () => this.openWindowSwitcher());
+  }
+
+  toggleMissionControl() {
+    if (windowSwitcher.isOpen) windowSwitcher.cancel();
+    missionControl.toggle(this);
+  }
+
+  openWindowSwitcher({ reverse = false } = {}) {
+    const wins = this.getAllWindows()
+      .sort((a, b) => (b.lastFocusedAt || b.zIndex || 0) - (a.lastFocusedAt || a.zIndex || 0));
+    if (wins.length === 0) return false;
+    return windowSwitcher.open(wins, {
+      reverse,
+      onSelect: (instanceId) => this.focusWindow(instanceId)
     });
   }
 
@@ -262,6 +317,7 @@ class WindowManager {
       instanceId,
       appId,
       title: options.title ?? appId,
+      subtitle: options.subtitle ?? '',
       icon: options.icon ?? 'file-explorer',
       bounds: {
         x: defaultX,
@@ -277,6 +333,7 @@ class WindowManager {
       state: 'normal',
       snapZone: null,
       zIndex: this._assignZ(),
+      lastFocusedAt: Date.now(),
       isFocused: true,
     };
 
@@ -295,7 +352,9 @@ class WindowManager {
     // Instantiate WindowFrame DOM
     try {
       const frame = new WindowFrame(instanceId, {
+        appId: instance.appId,
         title: instance.title,
+        subtitle: instance.subtitle,
         icon: instance.icon,
         x: instance.bounds.x,
         y: instance.bounds.y,
@@ -305,7 +364,11 @@ class WindowManager {
         minHeight: instance.minSize.height,
         onClose: () => this.closeWindow(instanceId),
         onMinimize: () => this.minimizeWindow(instanceId),
+        onMaximize: () => this.maximizeWindow(instanceId),
+        onRestore: () => this.restoreWindow(instanceId),
+        onSnap: (id, zone) => this.snapWindow(id, zone),
         onFocus: () => this.focusWindow(instanceId),
+        getSnapPeers: (excludeId) => this.getOtherVisibleBounds(excludeId),
       });
       frame.setZIndex(instance.zIndex);
 
@@ -386,6 +449,7 @@ class WindowManager {
     store.setState(`windows.${instanceId}`, {
       ...win,
       zIndex: z,
+      lastFocusedAt: Date.now(),
       isFocused: true,
     });
 
@@ -403,7 +467,7 @@ class WindowManager {
   /* ---------------------------------------------------------------- */
 
   /**
-   * Minimize a window (hide from desktop, keep in dock).
+   * Minimize a window (animates smoothly toward its Dock icon).
    *
    * @param {string} instanceId
    */
@@ -413,7 +477,7 @@ class WindowManager {
 
     store.setState(`windows.${instanceId}`, {
       ...win,
-      prevState: win.state, // Preserve normal/maximized/snapped state across minimize.
+      prevState: win.state,
       state: 'minimized',
       isFocused: false,
     });
@@ -421,17 +485,12 @@ class WindowManager {
     const frame = this._frames.get(instanceId);
     if (frame) {
       frame.setFocused?.(false);
+      // Let WindowFrame perform its smooth dock-pull animation before hiding.
       frame.updateState('minimized');
-      // Explicitly hide the element; restoration clears these inline overrides.
-      if (frame.element) {
-        frame.element.style.display = 'none';
-        frame.element.style.pointerEvents = 'none';
-      }
     }
 
     store.emit('window:stateChanged', { instanceId, state: 'minimized' });
 
-    // Focus the next window
     this._focusTopWindow();
     this._syncMaximizedClass();
   }
@@ -466,6 +525,7 @@ class WindowManager {
     };
 
     this._unfocusAll();
+    const z = this._assignZ();
 
     store.setState(`windows.${instanceId}`, {
       ...win,
@@ -474,18 +534,25 @@ class WindowManager {
       state: 'maximized',
       snapZone: null,
       isFocused: true,
-      zIndex: this._assignZ(),
+      lastFocusedAt: Date.now(),
+      zIndex: z,
     });
 
     document.body.classList.add('os-window-maximized');
 
+    for (const [id, f] of this._frames) {
+      f.setFocused?.(id === instanceId);
+    }
+
     const frame = this._frames.get(instanceId);
     if (frame) {
+      frame.setZIndex(z);
       // Let the frame preserve its pre-maximize bounds before applying the new geometry.
       frame.updateState('maximized');
     }
 
     store.emit('window:stateChanged', { instanceId, state: 'maximized' });
+    store.emit('window:focused', { instanceId });
     this._scheduleSessionSave();
   }
 
@@ -525,8 +592,13 @@ class WindowManager {
       state: targetState,
       snapZone: targetState === 'snapped' ? win.snapZone : null,
       isFocused: true,
+      lastFocusedAt: Date.now(),
       zIndex: z,
     });
+
+    for (const [id, f] of this._frames) {
+      f.setFocused?.(id === instanceId);
+    }
 
     const frame = this._frames.get(instanceId);
     if (frame) {
@@ -537,7 +609,6 @@ class WindowManager {
         frame.element.style.opacity = '1';
         frame.element.style.pointerEvents = 'auto';
       }
-      frame.setFocused?.(true);
       frame.setZIndex(z);
       if (targetState === 'maximized') {
         // Rebuild the frame's saved normal bounds before maximizing it again.
@@ -580,29 +651,23 @@ class WindowManager {
     const win = this._getWindow(instanceId);
     if (!win) return;
 
+    if (zone === 'full') {
+      if (win.state !== 'maximized') {
+        this.maximizeWindow(instanceId);
+        soundEngine.playSnap();
+      }
+      return;
+    }
+
     const wa = this.getWorkArea();
-    const halfW = Math.round(wa.width / 2);
-    const halfH = Math.round(wa.height / 2);
-
-    /** @type {Record<SnapZone, WindowBounds>} */
-    const zoneBounds = {
-      'left':         { x: wa.x,         y: wa.y,          width: halfW, height: wa.height },
-      'right':        { x: wa.x + halfW, y: wa.y,          width: halfW, height: wa.height },
-      'top-left':     { x: wa.x,         y: wa.y,          width: halfW, height: halfH },
-      'top-right':    { x: wa.x + halfW, y: wa.y,          width: halfW, height: halfH },
-      'bottom-left':  { x: wa.x,         y: wa.y + halfH,  width: halfW, height: halfH },
-      'bottom-right': { x: wa.x + halfW, y: wa.y + halfH,  width: halfW, height: halfH },
-    };
-
-    const bounds = zoneBounds[zone];
+    const bounds = computeSnapBounds(zone, wa);
     if (!bounds) {
       console.warn(`[WindowManager] Unknown snap zone: "${zone}"`);
       return;
     }
 
     this._unfocusAll();
-
-    // Save original bounds if not already saved (e.g. from a previous snap)
+    const z = this._assignZ();
     const restoreBounds = win.restoreBounds ?? (win.state === 'normal' ? { ...win.bounds } : null);
 
     store.setState(`windows.${instanceId}`, {
@@ -612,14 +677,19 @@ class WindowManager {
       state: 'snapped',
       snapZone: zone,
       isFocused: true,
-      zIndex: this._assignZ(),
+      lastFocusedAt: Date.now(),
+      zIndex: z,
     });
 
     const frame = this._frames.get(instanceId);
     if (frame) {
+      frame.setFocused(true);
+      frame.setZIndex(z);
+      frame.updateState('snapped');
       frame.updateBounds(bounds, true);
     }
 
+    this._syncMaximizedClass();
     soundEngine.playSnap();
     store.emit('window:stateChanged', { instanceId, state: 'snapped', zone });
     this._scheduleSessionSave();
@@ -694,6 +764,44 @@ class WindowManager {
     const win = this._getWindow(instanceId);
     if (!win) return;
     store.setState(`windows.${instanceId}.title`, title);
+    this._frames.get(instanceId)?.updateTitle?.(title);
+  }
+
+  /**
+   * Update a window's optional muted subtitle in the centered titlebar.
+   *
+   * @param {string} instanceId
+   * @param {string} subtitle
+   */
+  setSubtitle(instanceId, subtitle) {
+    const win = this._getWindow(instanceId);
+    if (!win) return;
+    const clean = String(subtitle || '').trim();
+    store.setState(`windows.${instanceId}.subtitle`, clean);
+    this._frames.get(instanceId)?.updateSubtitle?.(clean);
+  }
+
+  /**
+   * Return the WindowFrame instance for a given instanceId.
+   * @param {string} instanceId
+   */
+  getFrame(instanceId) {
+    return this._frames.get(instanceId) || null;
+  }
+
+  /**
+   * Return bounding rectangles of all visible non-minimized sibling windows
+   * for magnetic window-to-window edge snapping.
+   * @param {string} excludeInstanceId
+   */
+  getOtherVisibleBounds(excludeInstanceId) {
+    const peers = [];
+    for (const [id, frame] of this._frames) {
+      if (id === excludeInstanceId) continue;
+      if (frame.state === 'minimized' || frame.state === 'maximized') continue;
+      peers.push(frame.bounds);
+    }
+    return peers;
   }
 
   /* ---------------------------------------------------------------- */
@@ -788,8 +896,19 @@ class WindowManager {
 
     if (windows.length > 0) {
       const top = windows[0];
-      store.setState(`windows.${top.instanceId}`, { ...top, isFocused: true });
+      store.setState(`windows.${top.instanceId}`, {
+        ...top,
+        isFocused: true,
+        lastFocusedAt: Date.now(),
+      });
+      for (const [id, frame] of this._frames) {
+        frame.setFocused?.(id === top.instanceId);
+      }
       store.emit('window:focused', { instanceId: top.instanceId });
+    } else {
+      for (const frame of this._frames.values()) {
+        frame.setFocused?.(false);
+      }
     }
   }
 

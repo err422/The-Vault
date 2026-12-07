@@ -27,6 +27,7 @@ const APP_DESCRIPTIONS = {
   'settings': 'System customization control center for wallpapers, accent colors, themes, snapping, and motion.',
   'notes': 'Split-pane Markdown notes editor with word counters, live search, and automatic debounced VirtualFS autosave.',
   'calculator': 'Precedence-aware arithmetic evaluator supporting scientific functions, parenthesized expressions, and keyboard controls.',
+  'vault-math': 'Student Algebra, Trigonometry & Early Calculus workbench featuring a step-by-step symbolic CAS solver, 2D Graph Studio, Unit Circle, Triangle Solver, Matrices, Statistics, and Formula Sheet.',
   'system-monitor': 'Real-time browser telemetry displaying active processes, DOM element counts, heap memory, and uptime.',
   'app-store': 'System package manager and utility catalog for launching, pinning, and managing all WebOS applications.',
   'profile': 'Customizable social profile with mutual @username friends, active playtime & top sites tracking, weekly leaderboard, badges, and live Now Playing.',

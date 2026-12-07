@@ -844,9 +844,9 @@ body.os-window-maximized .os-menubar:not(.is-peeking) {
   pointer-events: none;
 }
 
-body.os-window-maximized .vault-dock,
-body.os-window-maximized .os-dock,
-body.os-window-maximized .os-taskbar {
+body.os-window-maximized .vault-dock:not(.revealed),
+body.os-window-maximized .os-dock:not(.revealed),
+body.os-window-maximized .os-taskbar:not(.revealed) {
   transform: translate(-50%, 160%) !important;
   opacity: 0 !important;
   pointer-events: none !important;
