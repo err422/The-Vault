@@ -171,37 +171,42 @@
         style.id = 'auth-ui-styles';
         style.textContent = `
             body.auth-gated { overflow: hidden; }
-            /* Keep #vault-desktop wallpaper & live twinkling stars shining through!
-               Slide top bar smoothly up into the top edge (like the dock) and quiet
-               windows, icons, and dock underneath. */
+            /* Keep #vault-desktop wallpaper (+ stars/ambient backdrop) crisp and unblurred,
+               while cleanly hiding all desktop chrome, icons, widgets, and windows. */
             body.auth-gated .vault-topbar,
             body.auth-gated .os-menubar {
                 transform: translate3d(0, -100%, 0) !important;
                 opacity: 0 !important;
+                visibility: hidden !important;
                 pointer-events: none !important;
                 transition: transform 180ms cubic-bezier(0.16, 1, 0.3, 1),
                             opacity 160ms cubic-bezier(0.16, 1, 0.3, 1) !important;
             }
             body.auth-gated .vault-dock,
             body.auth-gated .vault-dock-hotzone {
-                transform: translate3d(-50%, calc(100% + 28px), 0) !important;
                 opacity: 0 !important;
+                visibility: hidden !important;
                 pointer-events: none !important;
             }
             body.auth-gated #vault-windows-layer,
             body.auth-gated .vault-desktop-icons,
+            body.auth-gated .vault-desktop-widgets,
+            body.auth-gated .vault-desktop-greeting,
+            body.auth-gated .vdw-edit-bar,
+            body.auth-gated .vdw-gallery,
             body.auth-gated .vault-start-launcher {
-                opacity: 0.08 !important;
-                filter: blur(18px);
+                opacity: 0 !important;
+                visibility: hidden !important;
                 pointer-events: none !important;
                 user-select: none !important;
-                transition: opacity 220ms ease, filter 220ms ease;
+                transition: opacity 180ms ease, visibility 180ms ease;
             }
-            /* On non-WebOS standalone pages, gently blur page content */
-            body.auth-gated > *:not(#auth-required-overlay):not(#vault-desktop):not(#vault-display-overlay):not(#retro-boot-screen):not(#vault-windows-layer):not(.vault-topbar):not(.os-menubar):not(.vault-dock):not(.vault-dock-hotzone) {
-                filter: blur(12px) brightness(0.5);
-                pointer-events: none;
-                user-select: none;
+            /* On non-WebOS standalone pages, gently dim page content */
+            body.auth-gated > *:not(#auth-required-overlay):not(#vault-desktop):not(#vault-display-overlay):not(#retro-boot-screen):not(#vault-windows-layer):not(.vault-topbar):not(.os-menubar):not(.vault-dock):not(.vault-dock-hotzone):not(.vdw-edit-bar):not(.vdw-gallery) {
+                opacity: 0 !important;
+                visibility: hidden !important;
+                pointer-events: none !important;
+                user-select: none !important;
             }
 
             #auth-required-overlay {
@@ -212,12 +217,7 @@
                 flex-direction: column;
                 justify-content: space-between;
                 overflow: hidden;
-                /* Soft atmospheric vignette so wallpaper + live stars shine through cleanly
-                   while keeping foreground text razor-sharp on ANY wallpaper or theme! */
-                background:
-                    radial-gradient(circle at 50% 44%, rgba(8, 8, 15, 0.56) 0%, rgba(7, 7, 13, 0.36) 54%, rgba(4, 4, 9, 0.72) 100%);
-                backdrop-filter: blur(8px) saturate(1.18);
-                -webkit-backdrop-filter: blur(8px) saturate(1.18);
+                background: transparent;
                 opacity: 0;
                 transform: scale(1.02);
                 pointer-events: none;

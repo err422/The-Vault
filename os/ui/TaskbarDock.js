@@ -54,6 +54,11 @@ function _getIconPx() {
   return Math.max(34, Math.min(56, Number(settingsManager.get('dockIconSize') ?? 42) || 42));
 }
 
+function _getDockPosition() {
+  const pos = settingsManager.get('dockPosition');
+  return (pos === 'left' || pos === 'right') ? pos : 'bottom';
+}
+
 function _injectStyles() {
   if (document.getElementById('vault-dock-styles')) return;
   const s = document.createElement('style');
@@ -338,6 +343,11 @@ function _refreshRunningState(el, appId) {
 
 const DOCK_STORAGE_KEY = 'vaultos_dock_pinned_v1';
 function _loadPinned() {
+  const fromSettings = settingsManager.get('dockPinnedApps');
+  if (Array.isArray(fromSettings) && fromSettings.length > 0) {
+    const cleaned = fromSettings.filter((id) => typeof id === 'string' && !REMOVED_APP_IDS.has(id));
+    if (cleaned.length > 0) return new Set(cleaned);
+  }
   try {
     const raw = localStorage.getItem(DOCK_STORAGE_KEY);
     if (raw) {
@@ -351,13 +361,26 @@ function _loadPinned() {
   return new Set(PINNED_IDS);
 }
 
-const _pinned = _loadPinned();
+let _pinned = _loadPinned();
 
 function _savePinned() {
+  const arr = [..._pinned];
   try {
-    localStorage.setItem(DOCK_STORAGE_KEY, JSON.stringify([..._pinned]));
-    Store.setState('dock.pinned', [..._pinned]);
+    localStorage.setItem(DOCK_STORAGE_KEY, JSON.stringify(arr));
+    Store.setState('dock.pinned', arr);
+    settingsManager.set('dockPinnedApps', arr);
   } catch {}
+}
+
+function _syncPinnedFromSettings() {
+  const fromSettings = settingsManager.get('dockPinnedApps');
+  if (Array.isArray(fromSettings) && fromSettings.length > 0) {
+    const cleaned = fromSettings.filter((id) => typeof id === 'string' && !REMOVED_APP_IDS.has(id));
+    if (cleaned.length > 0) {
+      _pinned = new Set(cleaned);
+      try { localStorage.setItem(DOCK_STORAGE_KEY, JSON.stringify(cleaned)); } catch {}
+    }
+  }
 }
 
 export function pinApp(appId) {
@@ -446,10 +469,22 @@ export function init() {
 
   _docPointerMoveHandler = (e) => {
     if (!_isAutoHideEnabled() || _tourForceVisible) return;
-    if (e.clientY >= window.innerHeight - HOTZONE_EDGE_PX) {
+    const pos = _getDockPosition();
+    const nearEdge = pos === 'left'
+      ? e.clientX <= HOTZONE_EDGE_PX
+      : pos === 'right'
+        ? e.clientX >= window.innerWidth - HOTZONE_EDGE_PX
+        : e.clientY >= window.innerHeight - HOTZONE_EDGE_PX;
+    const farFromEdge = pos === 'left'
+      ? e.clientX > 96
+      : pos === 'right'
+        ? e.clientX < window.innerWidth - 96
+        : e.clientY < window.innerHeight - 96;
+
+    if (nearEdge) {
       window.clearTimeout(_hideTimer);
       _setRevealed(true);
-    } else if (!_pointerOverDock && _hasVisibleWindows() && e.clientY < window.innerHeight - 96) {
+    } else if (!_pointerOverDock && _hasVisibleWindows() && farFromEdge) {
       if (_dock?.classList.contains('revealed')) {
         _scheduleHide(220);
       }
@@ -457,6 +492,7 @@ export function init() {
   };
   document.addEventListener('pointermove', _docPointerMoveHandler, { passive: true });
 
+  _syncPinnedFromSettings();
   _render();
   _syncAutoHideState();
 
@@ -475,8 +511,12 @@ export function init() {
 
   // Live Settings sync!
   _unsubs.push(Store.on('settings:changed', ({ key }) => {
-    if (key === 'dockAutoHide' || key === 'dockMagnification' || key === 'reducedMotion' || key === null) {
+    if (key === 'dockAutoHide' || key === 'dockMagnification' || key === 'dockPosition' || key === 'reducedMotion' || key === null) {
       _syncAutoHideState();
+    }
+    if (key === 'dockPinnedApps' || key === null) {
+      _syncPinnedFromSettings();
+      _render();
     }
     if (key === 'dockIconSize' || key === null) {
       _render();

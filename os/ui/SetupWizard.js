@@ -264,11 +264,17 @@ class SetupWizard {
 
           <label class="vsw-field-label">Wallpaper</label>
           <div class="vsw-wp-grid">
-            ${WALLPAPERS.map(wp => `
-              <button type="button" class="vsw-wp-btn ${state.wallpaper === wp.id && !state.customWallpaperUrl ? 'active' : ''}" data-wp="${wp.id}" style="background:${wp.value};">
-                <span>${wp.name}</span>
-              </button>
-            `).join('')}
+            ${WALLPAPERS.map(wp => {
+              const bgStyle = wp.kind === 'artwork'
+                ? (wp.fallbackBg || '#0b0c12')
+                : (wp.kind === 'live' ? (wp.previewBg || wp.value) : wp.value);
+              return `
+                <button type="button" class="vsw-wp-btn ${state.wallpaper === wp.id && !state.customWallpaperUrl ? 'active' : ''}" data-wp="${wp.id}" style="background:${bgStyle};">
+                  ${wp.kind === 'artwork' ? `<img src="${wp.value}" alt="" loading="lazy" referrerpolicy="no-referrer" class="vsw-wp-img" onerror="this.style.display='none'">` : ''}
+                  <span>${wp.name}</span>
+                </button>
+              `;
+            }).join('')}
           </div>
           <input type="url" id="vsw-custom-wp" class="vsw-input" style="margin-top:8px;" placeholder="Or paste a custom https:// wallpaper URL (optional)" value="${escapeHtml(state.customWallpaperUrl)}">
 
@@ -932,9 +938,14 @@ class SetupWizard {
         display: grid;
         grid-template-columns: repeat(3, 1fr);
         gap: 8px;
+        max-height: 204px;
+        overflow-y: auto;
+        padding-right: 2px;
       }
       .vsw-wp-btn {
-        height: 54px;
+        position: relative;
+        overflow: hidden;
+        height: 58px;
         border-radius: 9px;
         border: 1.5px solid var(--vault-border-subtle);
         padding: 6px;
@@ -942,18 +953,34 @@ class SetupWizard {
         align-items: flex-end;
         cursor: pointer;
         font-family: inherit;
+        background-size: cover;
+        background-position: center;
+      }
+      .vsw-wp-img {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        pointer-events: none;
       }
       .vsw-wp-btn.active {
         border-color: var(--vault-accent-primary);
         box-shadow: 0 0 0 1px var(--vault-accent-primary);
       }
       .vsw-wp-btn span {
+        position: relative;
+        z-index: 1;
         font-size: 10.5px;
         font-weight: 600;
         color: #fff;
         background: rgba(0, 0, 0, 0.65);
         padding: 2px 6px;
         border-radius: 4px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        max-width: 100%;
       }
 
       .vsw-app-grid {

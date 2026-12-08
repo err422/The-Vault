@@ -40,7 +40,7 @@ function _injectStyles() {
     .vault-topbar {
       position: fixed;
       top: 0; left: 0; right: 0;
-      height: 32px;
+      height: var(--vault-menubar-height, 32px);
       z-index: 950;
       display: flex;
       align-items: center;

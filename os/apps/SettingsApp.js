@@ -28,11 +28,16 @@
 
 import settingsManager, {
   THEMES,
+  WALLPAPER_CATEGORIES,
   WALLPAPERS,
+  AMBIENT_WALLPAPERS,
+  BUILT_IN_PRESETS,
+  DEFAULT_DOCK_PINNED_APPS,
   ACCENTS,
   FONT_PRESETS,
   TAB_CLOAK_PRESETS,
   sanitizeWallpaperUrl,
+  isVideoWallpaperUrl,
   sanitizeHttpUrl,
   sanitizeHexColor,
   formatComboLabel,
@@ -71,12 +76,123 @@ const STARTUP_APP_CHOICES = [
   { id: 'system-monitor', name: 'System Monitor' }
 ];
 
+const DOCK_APP_CHOICES = [
+  { id: 'file-explorer', name: 'File Explorer' },
+  { id: 'browser', name: 'Vault Browser' },
+  { id: 'games', name: 'Games' },
+  { id: 'profile', name: 'Profile' },
+  { id: 'terminal', name: 'Terminal' },
+  { id: 'notes', name: 'Notes' },
+  { id: 'vault-math', name: 'VaultMath' },
+  { id: 'calculator', name: 'Calculator' },
+  { id: 'system-monitor', name: 'System Monitor' },
+  { id: 'settings', name: 'Settings' },
+  { id: 'vault-hub', name: 'Vault Hub' }
+];
+
 function escapeHtml(str) {
   return String(str ?? '')
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;');
+}
+
+function getLiveSceneThumbSvg(sceneId) {
+  const wrap = (inner) => `<svg viewBox="0 0 160 90" preserveAspectRatio="none" class="vset-wp-svg" aria-hidden="true">${inner}</svg>`;
+  switch (sceneId) {
+    case 'dynamic-alpine':
+      return wrap(`
+        <circle cx="118" cy="26" r="10" fill="#fef3c7" opacity="0.92"/>
+        <path d="M0 64 L28 42 L54 56 L86 34 L120 52 L144 40 L160 54 L160 90 L0 90 Z" fill="#1e293b" opacity="0.72"/>
+        <path d="M0 74 L38 52 L74 68 L112 46 L160 68 L160 90 L0 90 Z" fill="#0f172a" opacity="0.88"/>
+        <path d="M0 82 L46 66 L96 78 L138 62 L160 76 L160 90 L0 90 Z" fill="#070b14"/>
+      `);
+    case 'sakura-river':
+      return wrap(`
+        <circle cx="110" cy="24" r="10" fill="#fff1f2" opacity="0.94"/>
+        <rect x="0" y="56" width="160" height="34" fill="#110c22" opacity="0.72"/>
+        <rect x="95" y="62" width="30" height="2" rx="1" fill="#f9a8d4" opacity="0.55"/>
+        <rect x="98" y="69" width="24" height="2" rx="1" fill="#f9a8d4" opacity="0.4"/>
+        <rect x="101" y="76" width="18" height="2" rx="1" fill="#f9a8d4" opacity="0.28"/>
+        <ellipse cx="42" cy="30" rx="3.2" ry="1.6" transform="rotate(-24 42 30)" fill="#f9a8d4"/>
+        <ellipse cx="68" cy="44" rx="2.8" ry="1.4" transform="rotate(18 68 44)" fill="#fbcfe8"/>
+        <ellipse cx="26" cy="48" rx="2.5" ry="1.3" transform="rotate(-12 26 48)" fill="#f472b6"/>
+        <ellipse cx="132" cy="42" rx="2.8" ry="1.4" transform="rotate(28 132 42)" fill="#fbcfe8"/>
+      `);
+    case 'ocean-tide':
+      return wrap(`
+        <path d="M0 50 Q40 42 80 50 T160 50 L160 90 L0 90 Z" fill="#082f49" opacity="0.8"/>
+        <path d="M0 62 Q40 52 80 62 T160 62" fill="none" stroke="#22d3ee" stroke-width="1.6" opacity="0.72"/>
+        <path d="M0 74 Q40 64 80 74 T160 74" fill="none" stroke="#38bdf8" stroke-width="1.8" opacity="0.86"/>
+        <path d="M0 84 Q40 76 80 84 T160 84" fill="none" stroke="#67e8f9" stroke-width="1.4" opacity="0.62"/>
+      `);
+    case 'black-hole':
+      return wrap(`
+        <ellipse cx="80" cy="45" rx="54" ry="11" transform="rotate(-12 80 45)" fill="none" stroke="#f97316" stroke-width="4" opacity="0.72"/>
+        <circle cx="80" cy="45" r="15" fill="#020204" stroke="#fde68a" stroke-width="1.6"/>
+        <path d="M30 55 Q80 65 130 36" fill="none" stroke="#fef08a" stroke-width="2.2" opacity="0.88"/>
+      `);
+    case 'ringed-planet':
+      return wrap(`
+        <ellipse cx="84" cy="45" rx="52" ry="13" transform="rotate(-18 84 45)" fill="none" stroke="#c4b5fd" stroke-width="4.5" opacity="0.52"/>
+        <circle cx="84" cy="45" r="19" fill="#4c1d95" stroke="#ddd6fe" stroke-width="0.9" opacity="0.95"/>
+        <path d="M36 60 Q86 58 132 30" fill="none" stroke="#e9d5ff" stroke-width="3.2" opacity="0.8"/>
+      `);
+    case 'lofi-city':
+      return wrap(`
+        <rect x="10" y="34" width="22" height="32" fill="#0f172a"/>
+        <rect x="34" y="22" width="26" height="44" fill="#0b1120"/>
+        <rect x="64" y="30" width="24" height="36" fill="#0f172a"/>
+        <rect x="92" y="18" width="28" height="48" fill="#0b1120"/>
+        <rect x="124" y="28" width="26" height="38" fill="#0f172a"/>
+        <rect x="40" y="30" width="4" height="4" fill="#fde047" opacity="0.85"/>
+        <rect x="48" y="38" width="4" height="4" fill="#38bdf8" opacity="0.85"/>
+        <rect x="98" y="26" width="4" height="4" fill="#f472b6" opacity="0.9"/>
+        <rect x="106" y="34" width="4" height="4" fill="#fde047" opacity="0.85"/>
+        <rect x="0" y="66" width="160" height="24" fill="#090b16" opacity="0.85"/>
+        <rect x="36" y="70" width="12" height="14" fill="#ec4899" opacity="0.28"/>
+        <rect x="98" y="70" width="14" height="14" fill="#38bdf8" opacity="0.28"/>
+      `);
+    case 'starlit-campfire':
+      return wrap(`
+        <polygon points="18,74 30,42 42,74" fill="#070a12"/>
+        <polygon points="118,74 132,38 146,74" fill="#070a12"/>
+        <rect x="0" y="74" width="160" height="16" fill="#06080f"/>
+        <path d="M72 78 Q76 58 80 50 Q84 58 88 78 Z" fill="#f97316"/>
+        <path d="M75 78 Q78 64 80 58 Q82 64 85 78 Z" fill="#fde047"/>
+        <circle cx="76" cy="40" r="1.4" fill="#fb923c"/>
+        <circle cx="84" cy="34" r="1.2" fill="#fde047"/>
+        <circle cx="80" cy="26" r="1.1" fill="#fb923c" opacity="0.8"/>
+      `);
+    case 'liquid-obsidian':
+      return wrap(`
+        <path d="M0 34 Q42 14 84 36 T160 28" fill="none" stroke="#c4b5fd" stroke-width="2" opacity="0.52"/>
+        <path d="M0 54 Q46 32 90 54 T160 48" fill="none" stroke="#38bdf8" stroke-width="2.2" opacity="0.58"/>
+        <path d="M0 72 Q40 54 82 72 T160 66" fill="none" stroke="#a78bfa" stroke-width="1.8" opacity="0.42"/>
+      `);
+    case 'topo-waves':
+      return wrap(`
+        <path d="M0 24 Q40 16 80 26 T160 22" fill="none" stroke="#34d399" stroke-width="1.1" opacity="0.32"/>
+        <path d="M0 38 Q40 26 80 40 T160 35" fill="none" stroke="#34d399" stroke-width="1.2" opacity="0.48"/>
+        <path d="M0 54 Q40 40 80 56 T160 50" fill="none" stroke="#10b981" stroke-width="1.4" opacity="0.68"/>
+        <path d="M0 70 Q40 56 80 72 T160 66" fill="none" stroke="#38bdf8" stroke-width="1.5" opacity="0.78"/>
+      `);
+    case 'synthwave-highway':
+      return wrap(`
+        <circle cx="80" cy="44" r="18" fill="#fb923c" opacity="0.9"/>
+        <rect x="60" y="44" width="40" height="2" fill="#2e094d"/>
+        <rect x="60" y="49" width="40" height="2.4" fill="#2e094d"/>
+        <rect x="60" y="54" width="40" height="3" fill="#2e094d"/>
+        <rect x="0" y="54" width="160" height="36" fill="#120522"/>
+        <line x1="0" y1="54" x2="160" y2="54" stroke="#22d3ee" stroke-width="1.4"/>
+        <line x1="80" y1="54" x2="24" y2="90" stroke="#ec4899" stroke-width="1"/>
+        <line x1="80" y1="54" x2="136" y2="90" stroke="#ec4899" stroke-width="1"/>
+        <line x1="80" y1="54" x2="80" y2="90" stroke="#22d3ee" stroke-width="1.3" stroke-dasharray="3 3"/>
+      `);
+    default:
+      return '';
+  }
 }
 
 function injectSettingsStyles() {
@@ -419,37 +535,150 @@ function injectSettingsStyles() {
       cursor: pointer;
     }
 
-    /* Wallpapers */
-    .vset-wp-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(128px, 1fr));
-      gap: 10px;
-    }
-    .vset-wp-card {
-      height: 76px;
-      border-radius: 9px;
-      border: 1.5px solid var(--vault-border-subtle);
-      cursor: pointer;
+    /* Categorized Wallpaper Gallery */
+    .vset-wp-tabs {
       display: flex;
-      align-items: flex-end;
-      padding: 7px;
-      transition: border-color 140ms ease, transform 140ms ease;
+      align-items: center;
+      gap: 4px;
+      overflow-x: auto;
+      padding-bottom: 2px;
+      scrollbar-width: none;
     }
-    .vset-wp-card:hover {
+    .vset-wp-tabs::-webkit-scrollbar {
+      display: none;
+    }
+    .vset-wp-tab {
+      white-space: nowrap;
+      flex-shrink: 0;
+      padding: 6px 11px;
+      border-radius: 7px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--vault-text-secondary);
+      font-size: 12px;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+      transition: background 140ms ease, color 140ms ease, border-color 140ms ease;
+    }
+    .vset-wp-tab:hover {
+      background: var(--vault-surface-hover);
+      color: var(--vault-text-primary);
+    }
+    .vset-wp-tab.active {
+      background: var(--vault-accent-soft);
+      border-color: var(--vault-accent-border);
+      color: var(--vault-text-primary);
+    }
+    .vset-wp-gallery {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+    .vset-wp-tile {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      padding: 6px;
+      border-radius: 10px;
+      border: 1.5px solid var(--vault-border-subtle);
+      background: var(--vault-bg-secondary);
+      cursor: pointer;
+      text-align: left;
+      font-family: inherit;
+      transition: border-color 140ms ease, transform 140ms ease, box-shadow 140ms ease, background 140ms ease;
+    }
+    .vset-wp-tile:hover {
       transform: translateY(-1px);
       border-color: var(--vault-border-strong);
+      background: var(--vault-surface-hover);
     }
-    .vset-wp-card.active {
+    .vset-wp-tile.active {
       border-color: var(--vault-accent-primary);
       box-shadow: 0 0 0 1px var(--vault-accent-primary);
     }
-    .vset-wp-name {
-      font-size: 10.5px;
-      font-weight: 600;
+    .vset-wp-thumb {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      border-radius: 7px;
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      background-size: cover;
+      background-position: center;
+    }
+    .vset-wp-img,
+    .vset-wp-svg {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      transition: transform 240ms ease;
+    }
+    .vset-wp-tile:hover .vset-wp-img,
+    .vset-wp-tile:hover .vset-wp-svg {
+      transform: scale(1.03);
+    }
+    .vset-wp-check {
+      position: absolute;
+      top: 6px;
+      right: 6px;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: var(--vault-accent-primary);
       color: #ffffff;
-      background: rgba(0, 0, 0, 0.65);
-      padding: 2px 6px;
-      border-radius: 4px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+    }
+    .vset-wp-meta {
+      padding: 0 3px 2px;
+      min-width: 0;
+    }
+    .vset-wp-title {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--vault-text-primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      line-height: 1.3;
+    }
+    .vset-wp-sub {
+      font-size: 10.5px;
+      color: var(--vault-text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin-top: 2px;
+      line-height: 1.3;
+    }
+    .vset-accent-suggest {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      padding: 9px 12px;
+      border-radius: 9px;
+      background: var(--vault-bg-secondary);
+      border: 1px solid var(--vault-accent-border);
+    }
+    .vset-accent-suggest-info {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      font-size: 12px;
+      color: var(--vault-text-primary);
+      min-width: 0;
+    }
+    .vset-accent-suggest-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
     }
 
     /* Controls & Inputs */
@@ -653,9 +882,145 @@ function injectSettingsStyles() {
       color: var(--vault-text-primary);
     }
 
+    /* Ambient wallpaper & preset grids */
+    .vset-ambient-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 9px;
+    }
+    .vset-ambient-card {
+      padding: 10px;
+      border-radius: 10px;
+      border: 1.5px solid var(--vault-border-subtle);
+      background: var(--vault-bg-secondary);
+      color: var(--vault-text-primary);
+      text-align: left;
+      cursor: pointer;
+      font-family: inherit;
+      transition: border-color 140ms ease, transform 140ms ease;
+    }
+    .vset-ambient-card:hover {
+      border-color: var(--vault-border-strong);
+      transform: translateY(-1px);
+    }
+    .vset-ambient-card.active {
+      border-color: var(--vault-accent-primary);
+      box-shadow: 0 0 0 1px var(--vault-accent-primary);
+    }
+    .vset-ambient-swatch {
+      height: 30px;
+      border-radius: 6px;
+      margin-bottom: 7px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .vset-ambient-name {
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .vset-ambient-desc {
+      font-size: 10.5px;
+      color: var(--vault-text-muted);
+      margin-top: 2px;
+      line-height: 1.35;
+    }
+
+    .vset-preset-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+    .vset-preset-card {
+      padding: 12px;
+      border-radius: 10px;
+      border: 1px solid var(--vault-border-subtle);
+      background: var(--vault-bg-secondary);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .vset-preset-name {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--vault-text-primary);
+    }
+    .vset-preset-desc {
+      font-size: 11px;
+      color: var(--vault-text-secondary);
+      line-height: 1.4;
+      margin-top: 3px;
+    }
+
+    .vset-custom-presets {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .vset-custom-preset-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 10px;
+      border-radius: 9px;
+      border: 1px solid var(--vault-border-subtle);
+      background: var(--vault-bg-secondary);
+    }
+
+    .vset-dock-order-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .vset-dock-order-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 7px 10px;
+      border-radius: 9px;
+      border: 1px solid var(--vault-border-subtle);
+      background: var(--vault-bg-secondary);
+    }
+    .vset-dock-order-left {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      min-width: 0;
+      font-size: 12px;
+      font-weight: 500;
+    }
+    .vset-dock-order-btns {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .vset-mini-btn {
+      padding: 3px 8px;
+      border-radius: 6px;
+      border: 1px solid var(--vault-border-default);
+      background: transparent;
+      color: var(--vault-text-secondary);
+      font-size: 11px;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+    }
+    .vset-mini-btn:hover:not(:disabled) {
+      background: var(--vault-surface-hover);
+      color: var(--vault-text-primary);
+    }
+    .vset-mini-btn:disabled {
+      opacity: 0.35;
+      cursor: default;
+    }
+
     @media (max-width: 640px) {
       .vset-sidebar { width: 170px; }
-      .vset-theme-grid { grid-template-columns: 1fr; }
+      .vset-wp-gallery { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .vset-theme-grid,
+      .vset-ambient-grid,
+      .vset-preset-grid { grid-template-columns: 1fr; }
     }
   `;
   document.head.appendChild(style);
@@ -695,6 +1060,9 @@ export const AppManifest = {
 
     let activeSection = context?.section || 'appearance';
     let searchQuery = '';
+    let activeWpCategory = 'all';
+    let suggestedAccentPrompt = null;
+    let videoLoadError = '';
     let recordingPanic = false;
     let panicKeyHandler = null;
     let quotaEstimate = 'Measuring storage...';
@@ -845,23 +1213,154 @@ export const AppManifest = {
             </div>
           </div>
 
-          <div class="vset-group" data-search="wallpaper background image url gradient">
-            <div class="vset-group-label">Desktop Wallpaper</div>
+          <div class="vset-group" data-search="wallpaper background gallery live animated dynamic time of day sakura ocean black hole planet tokyo campfire liquid obsidian topo synthwave video mp4 webm artwork landscape mountain cosmic space abstract 3d night city zen daylight alabaster dim scrim readability url gradient speed performance eco balanced ultra auto pause accent tint">
+            <div class="vset-group-label">Wallpaper Gallery</div>
             <div class="vset-panel">
               <div class="vset-row vset-row--stack">
-                <div class="vset-wp-grid">
-                  ${WALLPAPERS.map(wp => `
-                    <div class="vset-wp-card ${s.wallpaper === wp.id && !s.customWallpaperUrl ? 'active' : ''}" data-wp-id="${wp.id}" style="background:${wp.value};">
-                      <span class="vset-wp-name">${wp.name}</span>
-                    </div>
+                <div class="vset-wp-tabs" role="tablist" aria-label="Wallpaper categories">
+                  ${WALLPAPER_CATEGORIES.map(cat => `
+                    <button type="button" role="tab" aria-selected="${activeWpCategory === cat.id ? 'true' : 'false'}" class="vset-wp-tab ${activeWpCategory === cat.id ? 'active' : ''}" data-wp-cat="${cat.id}">${cat.label}</button>
                   `).join('')}
                 </div>
-                <div style="display:flex;gap:8px;margin-top:4px;">
-                  <input type="url" id="vset-custom-wp-input" class="vset-input" style="flex:1;" placeholder="Or paste a custom https:// wallpaper image URL..." value="${escapeHtml(s.customWallpaperUrl || '')}">
+                <div class="vset-wp-gallery">
+                  ${WALLPAPERS.filter(wp => {
+                    if (activeWpCategory === 'all') return true;
+                    if (activeWpCategory === 'live') return wp.kind === 'live';
+                    if (activeWpCategory === 'artwork') return wp.kind === 'artwork';
+                    return wp.category === activeWpCategory;
+                  }).map(wp => {
+                    const isActive = s.wallpaper === wp.id && !s.customWallpaperUrl;
+                    const thumbBg = wp.kind === 'artwork'
+                      ? (wp.fallbackBg || '#0b0c12')
+                      : (wp.kind === 'live' ? (wp.previewBg || wp.value) : wp.value);
+                    return `
+                      <button type="button" class="vset-wp-tile ${isActive ? 'active' : ''}" data-wp-id="${wp.id}" aria-pressed="${isActive ? 'true' : 'false'}">
+                        <div class="vset-wp-thumb" style="background:${thumbBg};">
+                          ${wp.kind === 'artwork' ? `<img src="${wp.value}" alt="${escapeHtml(wp.name)}" loading="lazy" referrerpolicy="no-referrer" class="vset-wp-img" onerror="this.style.display='none'">` : ''}
+                          ${wp.kind === 'live' ? getLiveSceneThumbSvg(wp.sceneId) : ''}
+                          ${isActive ? `<span class="vset-wp-check" aria-hidden="true">${getUiIconSvg('check', { size: 12 })}</span>` : ''}
+                        </div>
+                        <div class="vset-wp-meta">
+                          <div class="vset-wp-title">${escapeHtml(wp.name)}</div>
+                          <div class="vset-wp-sub">${escapeHtml(wp.subtitle || '')}</div>
+                        </div>
+                      </button>
+                    `;
+                  }).join('')}
+                </div>
+                ${suggestedAccentPrompt ? `
+                  <div class="vset-accent-suggest" role="status">
+                    <div class="vset-accent-suggest-info">
+                      <span class="vset-accent-swatch" style="background:${suggestedAccentPrompt.accentHex};"></span>
+                      <span>Pair <strong>${escapeHtml(suggestedAccentPrompt.wallpaperName)}</strong> with <strong>${escapeHtml(suggestedAccentPrompt.accentName)}</strong> accent?</span>
+                    </div>
+                    <div class="vset-accent-suggest-actions">
+                      <button type="button" id="vset-apply-suggested-accent" class="vset-btn vset-btn--primary" style="padding:5px 10px;font-size:11.5px;">Apply Accent</button>
+                      <button type="button" id="vset-dismiss-suggested-accent" class="vset-btn" style="padding:5px 10px;font-size:11.5px;">Dismiss</button>
+                    </div>
+                  </div>
+                ` : ''}
+              </div>
+              ${(() => {
+                const activeWpObj = WALLPAPERS.find(w => w.id === s.wallpaper);
+                const isLiveOrVideo = isVideoWallpaperUrl(s.customWallpaperUrl || '') || (!s.customWallpaperUrl && activeWpObj?.kind === 'live');
+                if (!isLiveOrVideo && activeWpCategory !== 'live') return '';
+                const liveQuality = ['eco', 'balanced', 'ultra'].includes(s.liveWallpaperQuality) ? s.liveWallpaperQuality : 'balanced';
+                const liveSpeed = Number(s.liveWallpaperSpeed ?? 1.0);
+                return `
+                  <div class="vset-row">
+                    <div class="vset-row-info">
+                      <div class="vset-row-title">Live Animation Speed</div>
+                      <div class="vset-row-desc">Adjust scene motion and video playback speed from calm (0.4x) to lively (2.0x).</div>
+                    </div>
+                    <div class="vset-slider-wrap">
+                      <input type="range" id="vset-live-speed" class="vset-slider" min="0.4" max="2.0" step="0.1" value="${liveSpeed.toFixed(1)}">
+                      <span class="vset-mono-val" id="vset-live-speed-val">${liveSpeed.toFixed(1)}x</span>
+                    </div>
+                  </div>
+                  <div class="vset-row">
+                    <div class="vset-row-info">
+                      <div class="vset-row-title">Live Performance Preset</div>
+                      <div class="vset-row-desc">Eco saves battery on Chromebooks (24 FPS), Balanced targets 40 FPS, Ultra runs at 60 FPS Retina.</div>
+                    </div>
+                    <div class="vset-segmented">
+                      ${[
+                        { id: 'eco', label: 'Eco' },
+                        { id: 'balanced', label: 'Balanced' },
+                        { id: 'ultra', label: 'Ultra' }
+                      ].map(q => `
+                        <button type="button" class="vset-seg-btn ${liveQuality === q.id ? 'active' : ''}" data-live-quality="${q.id}">${q.label}</button>
+                      `).join('')}
+                    </div>
+                  </div>
+                  <div class="vset-row">
+                    <div class="vset-row-info">
+                      <div class="vset-row-title">Auto-Pause on Maximized Windows</div>
+                      <div class="vset-row-desc">Freezes live scenes and videos cleanly while a window fills the screen or in Potato Mode, keeping the last frame visible behind glass.</div>
+                    </div>
+                    ${renderSwitch('vset-live-autopause', s.liveWallpaperAutoPause !== false, 'Auto-Pause on Maximized Windows')}
+                  </div>
+                  <div class="vset-row">
+                    <div class="vset-row-info">
+                      <div class="vset-row-title">Tint Live Scene with Accent Color</div>
+                      <div class="vset-row-desc">Harmonizes live world lighting, glow, neon, and contours with your active VaultOS accent.</div>
+                    </div>
+                    ${renderSwitch('vset-live-accent', Boolean(s.liveWallpaperMatchAccent), 'Tint Live Scene with Accent Color')}
+                  </div>
+                `;
+              })()}
+              <div class="vset-row">
+                <div class="vset-row-info">
+                  <div class="vset-row-title">Wallpaper Dim</div>
+                  <div class="vset-row-desc">Softly dim bright or detailed wallpapers across Desktop, iPadOS, and Phone for crisp icon and widget readability.</div>
+                </div>
+                <div class="vset-slider-wrap">
+                  <input type="range" id="vset-wp-dim" class="vset-slider" min="0" max="70" step="5" value="${Math.max(0, Math.min(70, Math.round(Number(s.wallpaperDim ?? 0))))}">
+                  <span class="vset-mono-val" id="vset-wp-dim-val">${Math.round(Number(s.wallpaperDim ?? 0)) === 0 ? 'Off' : `${Math.round(Number(s.wallpaperDim ?? 0))}%`}</span>
+                </div>
+              </div>
+              <div class="vset-row vset-row--stack">
+                <div class="vset-row-info">
+                  <div class="vset-row-title">Custom Image or Video URL</div>
+                  <div class="vset-row-desc">Paste any direct https:// image URL or looping .mp4 / .webm video URL (append #video for extensionless video streams).</div>
+                </div>
+                <div style="display:flex;gap:8px;">
+                  <input type="url" id="vset-custom-wp-input" class="vset-input" style="flex:1;" placeholder="https://example.com/wallpaper.jpg or .mp4" value="${escapeHtml(s.customWallpaperUrl || '')}">
                   <button type="button" id="vset-custom-wp-apply" class="vset-btn vset-btn--primary">Apply</button>
                   ${s.customWallpaperUrl ? `<button type="button" id="vset-custom-wp-clear" class="vset-btn">Clear</button>` : ''}
                 </div>
-                <div id="vset-custom-wp-msg" class="vset-status-msg"></div>
+                <div id="vset-custom-wp-msg" class="vset-status-msg ${videoLoadError ? 'error' : ''}">${escapeHtml(videoLoadError || (isVideoWallpaperUrl(s.customWallpaperUrl || '') ? 'Looping custom video wallpaper active.' : ''))}</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="vset-group" data-search="ambient animated wallpaper aurora waves rain glass bokeh cyber horizon obsidian matrix motion">
+            <div class="vset-group-label">Animated Ambient Scenes (Desktop)</div>
+            <div class="vset-panel">
+              <div class="vset-row vset-row--stack">
+                <div class="vset-row-info">
+                  <div class="vset-row-title">Live Wallpaper Backdrop</div>
+                  <div class="vset-row-desc">Subtle canvas atmosphere behind your desktop icons and widgets. Automatically pauses in Potato Mode or Reduced Motion.</div>
+                </div>
+                <div class="vset-ambient-grid">
+                  ${AMBIENT_WALLPAPERS.map(aw => `
+                    <button type="button" class="vset-ambient-card ${(s.ambientWallpaper || 'none') === aw.id ? 'active' : ''}" data-ambient-id="${aw.id}">
+                      <div class="vset-ambient-swatch" style="background:${aw.preview};"></div>
+                      <div class="vset-ambient-name">${aw.name}</div>
+                      <div class="vset-ambient-desc">${aw.desc}</div>
+                    </button>
+                  `).join('')}
+                </div>
+              </div>
+              <div class="vset-row">
+                <div class="vset-row-info">
+                  <div class="vset-row-title">Ambient Scene Intensity</div>
+                  <div class="vset-row-desc">Control how prominent the animated backdrop appears behind windows and widgets.</div>
+                </div>
+                <div class="vset-slider-wrap">
+                  <input type="range" id="vset-ambient-intensity" class="vset-slider" min="30" max="100" step="5" value="${Math.round(Number(s.ambientIntensity ?? 0.72) * 100)}">
+                  <span class="vset-mono-val" id="vset-ambient-intensity-val">${Math.round(Number(s.ambientIntensity ?? 0.72) * 100)}%</span>
+                </div>
               </div>
             </div>
           </div>
@@ -970,10 +1469,236 @@ export const AppManifest = {
         const modePref = deviceModeManager.getPreference();
         const activeMode = deviceModeManager.getMode();
         const activeModeLabel = SHELL_MODES.find((m) => m.id === activeMode)?.label || 'Desktop';
+        const activeWidgets = Array.isArray(s.desktopWidgets) ? s.desktopWidgets : [];
+        const dockPinned = Array.isArray(s.dockPinnedApps) && s.dockPinnedApps.length > 0
+          ? s.dockPinnedApps
+          : [...DEFAULT_DOCK_PINNED_APPS];
+        const pinnedSet = new Set(dockPinned);
+        const orderedChoices = [
+          ...dockPinned.map((id) => DOCK_APP_CHOICES.find((c) => c.id === id)).filter(Boolean),
+          ...DOCK_APP_CHOICES.filter((c) => !pinnedSet.has(c.id))
+        ];
+        const customPresets = Array.isArray(s.workspacePresets) ? s.workspacePresets : [];
+        const dockPos = s.dockPosition || 'bottom';
+        const topBarStyle = s.topBarStyle || 'full';
+        const topBarDensity = s.topBarDensity || 'standard';
+        const greetingAlign = s.desktopGreetingAlign === 'center' ? 'center' : 'left';
+
         return `
           <div class="vset-header">
             <h2>Desktop &amp; Dock</h2>
-            <p>Interface form factor, icon sizing, freeform desktop positioning, Tidy Up alignment, and floating dock behavior.</p>
+            <p>Desktop widgets, custom greeting header, Dock position &amp; apps, Top Menu Bar style, and saved Workspace Presets.</p>
+          </div>
+
+          <div class="vset-group" data-search="desktop widgets studio gallery edit sonoma clock pomodoro todo calendar countdown friends stats mantra system">
+            <div class="vset-group-label">Desktop Widgets Studio</div>
+            <div class="vset-panel">
+              <div class="vset-row">
+                <div class="vset-row-info">
+                  <div class="vset-row-title">Wallpaper Widgets (${activeWidgets.length} placed)</div>
+                  <div class="vset-row-desc">Add, drag with snap guides, resize (S / M / L), or remove interactive frosted-glass widgets directly on your desktop. You can also right-click the desktop &rarr; Edit Widgets.</div>
+                </div>
+                <button type="button" id="vset-edit-widgets-btn" class="vset-btn vset-btn--primary">
+                  ${getUiIconSvg('layout', { size: 14 })}
+                  <span>Edit Widgets</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="vset-group" data-search="desktop greeting header banner title subtitle wallpaper alignment welcome">
+            <div class="vset-group-label">Desktop Greeting Header</div>
+            <div class="vset-panel">
+              <div class="vset-row">
+                <div class="vset-row-info">
+                  <div class="vset-row-title">Show Greeting on Wallpaper</div>
+                  <div class="vset-row-desc">Display a clean time-aware or custom headline across the top of your desktop wallpaper.</div>
+                </div>
+                ${renderSwitch('vset-greeting-enabled', Boolean(s.desktopGreetingEnabled), 'Show Greeting on Wallpaper')}
+              </div>
+              <div class="vset-row vset-row--stack">
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+                  <div>
+                    <div class="vset-row-desc" style="margin:0 0 5px;">Custom Title (blank = auto time greeting)</div>
+                    <input type="text" id="vset-greeting-title" class="vset-input" maxlength="60" placeholder="Good morning, Explorer" value="${escapeHtml(s.desktopGreetingTitle || '')}">
+                  </div>
+                  <div>
+                    <div class="vset-row-desc" style="margin:0 0 5px;">Subtitle / Daily Note</div>
+                    <input type="text" id="vset-greeting-sub" class="vset-input" maxlength="90" placeholder="Focus mode · Make something cool." value="${escapeHtml(s.desktopGreetingSubtitle || '')}">
+                  </div>
+                </div>
+              </div>
+              <div class="vset-row">
+                <div class="vset-row-info">
+                  <div class="vset-row-title">Header Alignment</div>
+                  <div class="vset-row-desc">Place the greeting on the left side or centered over your wallpaper.</div>
+                </div>
+                <div class="vset-segmented">
+                  ${['left', 'center'].map(al => `
+                    <button type="button" class="vset-seg-btn ${greetingAlign === al ? 'active' : ''}" data-greeting-align="${al}" style="text-transform:capitalize;">${al}</button>
+                  `).join('')}
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="vset-group" data-search="workspace presets study focus gaming rig minimal calm save custom share code export import sync">
+            <div class="vset-group-label">Workspace Presets &amp; Share Codes</div>
+            <div class="vset-panel">
+              <div class="vset-row vset-row--stack">
+                <div class="vset-row-info">
+                  <div class="vset-row-title">One-Click Desktop Presets</div>
+                  <div class="vset-row-desc">Switch your entire desktop theme, ambient backdrop, Dock layout, Top Bar, and widget set in one click.</div>
+                </div>
+                <div class="vset-preset-grid">
+                  ${BUILT_IN_PRESETS.map(p => `
+                    <div class="vset-preset-card">
+                      <div>
+                        <div class="vset-preset-name">${escapeHtml(p.name)}</div>
+                        <div class="vset-preset-desc">${escapeHtml(p.desc)}</div>
+                      </div>
+                      <button type="button" class="vset-btn" data-apply-preset="${p.id}" style="align-self:flex-start;">Apply Preset</button>
+                    </div>
+                  `).join('')}
+                </div>
+              </div>
+              <div class="vset-row vset-row--stack">
+                <div class="vset-row-info">
+                  <div class="vset-row-title">Your Saved Presets</div>
+                  <div class="vset-row-desc">Snapshot your current wallpaper, widgets, Dock, and Top Bar so you can jump back anytime (synced to Firebase when signed in).</div>
+                </div>
+                <div style="display:flex;gap:8px;">
+                  <input type="text" id="vset-new-preset-name" class="vset-input" style="flex:1;" maxlength="36" placeholder="Name your current setup (e.g. Late Night Coding)...">
+                  <button type="button" id="vset-save-preset-btn" class="vset-btn vset-btn--primary">Save Current</button>
+                </div>
+                ${customPresets.length > 0 ? `
+                  <div class="vset-custom-presets">
+                    ${customPresets.map(cp => `
+                      <div class="vset-custom-preset-row">
+                        <div class="vset-row-title" style="font-size:12.5px;">${escapeHtml(cp.name)}</div>
+                        <div style="display:flex;gap:6px;">
+                          <button type="button" class="vset-mini-btn" data-apply-preset="${escapeHtml(cp.id)}">Apply</button>
+                          <button type="button" class="vset-mini-btn" data-delete-preset="${escapeHtml(cp.id)}" style="color:#f87171;">Delete</button>
+                        </div>
+                      </div>
+                    `).join('')}
+                  </div>
+                ` : `<div class="vset-row-desc">No custom presets saved yet.</div>`}
+              </div>
+              <div class="vset-row vset-row--stack">
+                <div class="vset-row-info">
+                  <div class="vset-row-title">Shareable Desktop Setup Code</div>
+                  <div class="vset-row-desc">Copy a compact code to share your desktop personalization with friends or move between devices.</div>
+                </div>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                  <button type="button" id="vset-copy-share-code" class="vset-btn">Copy My Setup Code</button>
+                  <input type="text" id="vset-import-share-input" class="vset-input" style="flex:1;min-width:180px;" placeholder="Paste VAULT-SETUP-1:... code here">
+                  <button type="button" id="vset-import-share-btn" class="vset-btn vset-btn--primary">Apply Code</button>
+                </div>
+                <div id="vset-share-status" class="vset-status-msg"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="vset-group" data-search="dock position bottom left right auto hide always visible icon size magnification hover pinned apps order">
+            <div class="vset-group-label">Floating Dock</div>
+            <div class="vset-panel">
+              <div class="vset-row">
+                <div class="vset-row-info">
+                  <div class="vset-row-title">Dock Position</div>
+                  <div class="vset-row-desc">Anchor the desktop Dock along the bottom, left, or right edge of your screen.</div>
+                </div>
+                <div class="vset-segmented">
+                  ${['bottom', 'left', 'right'].map(pos => `
+                    <button type="button" class="vset-seg-btn ${dockPos === pos ? 'active' : ''}" data-dock-pos="${pos}" style="text-transform:capitalize;">${pos}</button>
+                  `).join('')}
+                </div>
+              </div>
+              <div class="vset-row">
+                <div class="vset-row-info">
+                  <div class="vset-row-title">Dock Auto-Hide</div>
+                  <div class="vset-row-desc">Hide the dock to maximize screen space; brush the dock edge to peek. Turn OFF to keep it always visible.</div>
+                </div>
+                ${renderSwitch('vset-dock-autohide', s.dockAutoHide !== false, 'Dock Auto-Hide')}
+              </div>
+              <div class="vset-row">
+                <div class="vset-row-info">
+                  <div class="vset-row-title">Dock Icon Size</div>
+                  <div class="vset-row-desc">Fine-tune dock tile scale from sleek (34px) to chunky (56px).</div>
+                </div>
+                <div class="vset-slider-wrap">
+                  <input type="range" id="vset-dock-size" class="vset-slider" min="34" max="56" step="2" value="${s.dockIconSize ?? 42}">
+                  <span class="vset-mono-val" id="vset-dock-size-val">${s.dockIconSize ?? 42}px</span>
+                </div>
+              </div>
+              <div class="vset-row">
+                <div class="vset-row-info">
+                  <div class="vset-row-title">Hover Magnification</div>
+                  <div class="vset-row-desc">Lift and scale dock icons on pointer hover (automatically paused when Reduced Motion is ON).</div>
+                </div>
+                ${renderSwitch('vset-dock-mag', s.dockMagnification !== false, 'Hover Magnification')}
+              </div>
+              <div class="vset-row vset-row--stack">
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
+                  <div class="vset-row-info">
+                    <div class="vset-row-title">Pinned Dock Apps &amp; Order</div>
+                    <div class="vset-row-desc">Choose which apps stay pinned to the Desktop Dock and arrange their exact order.</div>
+                  </div>
+                  <button type="button" id="vset-dock-reset-pinned" class="vset-mini-btn">Reset Default</button>
+                </div>
+                <div class="vset-dock-order-list">
+                  ${orderedChoices.map(app => {
+                    const idx = dockPinned.indexOf(app.id);
+                    const isPin = idx !== -1;
+                    return `
+                      <div class="vset-dock-order-row">
+                        <label class="vset-dock-order-left" style="cursor:pointer;">
+                          <input type="checkbox" class="vset-dock-pin-chk" value="${app.id}" ${isPin ? 'checked' : ''} style="accent-color:var(--vault-accent-primary);">
+                          ${getAppIconSvg(app.id, { size: 18 })}
+                          <span>${escapeHtml(app.name)}</span>
+                        </label>
+                        <div class="vset-dock-order-btns">
+                          <button type="button" class="vset-mini-btn" data-dock-move="up" data-dock-app="${app.id}" ${!isPin || idx === 0 ? 'disabled' : ''} title="Move earlier">Up</button>
+                          <button type="button" class="vset-mini-btn" data-dock-move="down" data-dock-app="${app.id}" ${!isPin || idx === dockPinned.length - 1 ? 'disabled' : ''} title="Move later">Down</button>
+                        </div>
+                      </div>
+                    `;
+                  }).join('')}
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="vset-group" data-search="top menu bar style floating minimal full density compact standard comfortable">
+            <div class="vset-group-label">Top Menu Bar</div>
+            <div class="vset-panel">
+              <div class="vset-row">
+                <div class="vset-row-info">
+                  <div class="vset-row-title">Menu Bar Style</div>
+                  <div class="vset-row-desc">Switch between edge-to-edge Full bar, Floating rounded bar, or transparent Minimal bar.</div>
+                </div>
+                <div class="vset-segmented">
+                  ${[
+                    { id: 'full', label: 'Full' },
+                    { id: 'floating', label: 'Floating' },
+                    { id: 'minimal', label: 'Minimal' }
+                  ].map(st => `
+                    <button type="button" class="vset-seg-btn ${topBarStyle === st.id ? 'active' : ''}" data-topbar-style="${st.id}">${st.label}</button>
+                  `).join('')}
+                </div>
+              </div>
+              <div class="vset-row">
+                <div class="vset-row-info">
+                  <div class="vset-row-title">Menu Bar Density</div>
+                  <div class="vset-row-desc">Adjust top bar height and spacing from Compact (28px) to Comfortable (36px).</div>
+                </div>
+                <div class="vset-segmented">
+                  ${['compact', 'standard', 'comfortable'].map(dn => `
+                    <button type="button" class="vset-seg-btn ${topBarDensity === dn ? 'active' : ''}" data-topbar-density="${dn}" style="text-transform:capitalize;">${dn}</button>
+                  `).join('')}
+                </div>
+              </div>
+            </div>
           </div>
 
           <div class="vset-group" data-search="interface mode form factor auto desktop ipad ipados tablet phone mobile shell layout">
@@ -1023,36 +1748,6 @@ export const AppManifest = {
                   ${getUiIconSvg('layout', { size: 14 })}
                   <span>Tidy Up Now</span>
                 </button>
-              </div>
-            </div>
-          </div>
-
-          <div class="vset-group" data-search="dock auto hide always visible icon size magnification hover bounce">
-            <div class="vset-group-label">Floating Dock</div>
-            <div class="vset-panel">
-              <div class="vset-row">
-                <div class="vset-row-info">
-                  <div class="vset-row-title">Dock Auto-Hide</div>
-                  <div class="vset-row-desc">Hide the dock to maximize screen space; hover the bottom edge to peek. Turn OFF to keep it always visible.</div>
-                </div>
-                ${renderSwitch('vset-dock-autohide', s.dockAutoHide !== false, 'Dock Auto-Hide')}
-              </div>
-              <div class="vset-row">
-                <div class="vset-row-info">
-                  <div class="vset-row-title">Dock Icon Size</div>
-                  <div class="vset-row-desc">Fine-tune dock tile scale from sleek (34px) to chunky (56px).</div>
-                </div>
-                <div class="vset-slider-wrap">
-                  <input type="range" id="vset-dock-size" class="vset-slider" min="34" max="56" step="2" value="${s.dockIconSize ?? 42}">
-                  <span class="vset-mono-val" id="vset-dock-size-val">${s.dockIconSize ?? 42}px</span>
-                </div>
-              </div>
-              <div class="vset-row">
-                <div class="vset-row-info">
-                  <div class="vset-row-title">Hover Magnification</div>
-                  <div class="vset-row-desc">Lift and scale dock icons on pointer hover (automatically paused when Reduced Motion is ON).</div>
-                </div>
-                ${renderSwitch('vset-dock-mag', s.dockMagnification !== false, 'Hover Magnification')}
               </div>
             </div>
           </div>
@@ -1484,18 +2179,88 @@ export const AppManifest = {
         render();
       });
 
-      mainEl.querySelectorAll('[data-wp-id]').forEach(card => {
-        card.addEventListener('click', () => {
-          settingsManager.setMany({ wallpaper: card.dataset.wpId, customWallpaperUrl: '' });
+      mainEl.querySelectorAll('[data-wp-cat]').forEach(tab => {
+        tab.addEventListener('click', () => {
+          activeWpCategory = tab.dataset.wpCat || 'all';
           soundEngine.playClick();
           render();
         });
+      });
+
+      mainEl.querySelectorAll('[data-wp-id]').forEach(card => {
+        card.addEventListener('click', () => {
+          const wpId = card.dataset.wpId;
+          settingsManager.setMany({ wallpaper: wpId, customWallpaperUrl: '' });
+          const wp = WALLPAPERS.find(w => w.id === wpId);
+          const currentAccent = settingsManager.get('accent');
+          if (wp && wp.suggestedAccent && wp.suggestedAccent !== currentAccent) {
+            const acc = ACCENTS.find(a => a.id === wp.suggestedAccent);
+            suggestedAccentPrompt = acc
+              ? { wallpaperName: wp.name, accentId: acc.id, accentName: acc.name, accentHex: acc.primary }
+              : null;
+          } else {
+            suggestedAccentPrompt = null;
+          }
+          soundEngine.playClick();
+          render();
+        });
+      });
+
+      mainEl.querySelector('#vset-apply-suggested-accent')?.addEventListener('click', () => {
+        if (!suggestedAccentPrompt) return;
+        settingsManager.set('accent', suggestedAccentPrompt.accentId);
+        suggestedAccentPrompt = null;
+        soundEngine.playToggle(true);
+        render();
+      });
+
+      mainEl.querySelector('#vset-dismiss-suggested-accent')?.addEventListener('click', () => {
+        suggestedAccentPrompt = null;
+        soundEngine.playClick();
+        render();
+      });
+
+      const liveSpeedEl = mainEl.querySelector('#vset-live-speed');
+      const liveSpeedVal = mainEl.querySelector('#vset-live-speed-val');
+      liveSpeedEl?.addEventListener('input', (e) => {
+        const v = Number(e.target.value);
+        if (liveSpeedVal) liveSpeedVal.textContent = `${v.toFixed(1)}x`;
+        settingsManager.set('liveWallpaperSpeed', v);
+      });
+
+      mainEl.querySelectorAll('[data-live-quality]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          settingsManager.set('liveWallpaperQuality', btn.dataset.liveQuality);
+          soundEngine.playClick();
+          render();
+        });
+      });
+
+      const liveAutoPauseEl = mainEl.querySelector('#vset-live-autopause');
+      liveAutoPauseEl?.addEventListener('change', (e) => {
+        settingsManager.set('liveWallpaperAutoPause', e.target.checked);
+        soundEngine.playToggle(e.target.checked);
+      });
+
+      const liveAccentEl = mainEl.querySelector('#vset-live-accent');
+      liveAccentEl?.addEventListener('change', (e) => {
+        settingsManager.set('liveWallpaperMatchAccent', e.target.checked);
+        soundEngine.playToggle(e.target.checked);
+      });
+
+      const wpDimEl = mainEl.querySelector('#vset-wp-dim');
+      const wpDimVal = mainEl.querySelector('#vset-wp-dim-val');
+      wpDimEl?.addEventListener('input', (e) => {
+        const pct = Math.max(0, Math.min(70, Math.round(Number(e.target.value) || 0)));
+        if (wpDimVal) wpDimVal.textContent = pct === 0 ? 'Off' : `${pct}%`;
+        settingsManager.set('wallpaperDim', pct);
       });
 
       const wpInput = mainEl.querySelector('#vset-custom-wp-input');
       const wpMsg = mainEl.querySelector('#vset-custom-wp-msg');
       mainEl.querySelector('#vset-custom-wp-apply')?.addEventListener('click', () => {
         const raw = (wpInput?.value || '').trim();
+        videoLoadError = '';
         if (!raw) {
           settingsManager.set('customWallpaperUrl', '');
           render();
@@ -1509,14 +2274,33 @@ export const AppManifest = {
           }
           return;
         }
+        suggestedAccentPrompt = null;
         settingsManager.set('customWallpaperUrl', safe);
         soundEngine.playClick();
         render();
       });
       mainEl.querySelector('#vset-custom-wp-clear')?.addEventListener('click', () => {
+        videoLoadError = '';
         settingsManager.set('customWallpaperUrl', '');
         soundEngine.playClick();
         render();
+      });
+
+      // Ambient Animated Wallpaper bindings
+      mainEl.querySelectorAll('[data-ambient-id]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          settingsManager.set('ambientWallpaper', btn.dataset.ambientId);
+          soundEngine.playClick();
+          render();
+        });
+      });
+
+      const ambientIntEl = mainEl.querySelector('#vset-ambient-intensity');
+      const ambientIntVal = mainEl.querySelector('#vset-ambient-intensity-val');
+      ambientIntEl?.addEventListener('input', (e) => {
+        const pct = Number(e.target.value);
+        if (ambientIntVal) ambientIntVal.textContent = `${pct}%`;
+        settingsManager.set('ambientIntensity', pct / 100);
       });
 
       // Starfield bindings
@@ -1576,6 +2360,185 @@ export const AppManifest = {
       });
 
       // Desktop & Dock bindings
+      mainEl.querySelector('#vset-edit-widgets-btn')?.addEventListener('click', () => {
+        soundEngine.playClick();
+        if (context?.instanceId) {
+          windowManager.minimizeWindow(context.instanceId);
+        }
+        store.emit('desktop:editWidgets');
+      });
+
+      bindToggle('vset-greeting-enabled', 'desktopGreetingEnabled');
+      mainEl.querySelector('#vset-greeting-title')?.addEventListener('input', (e) => {
+        settingsManager.set('desktopGreetingTitle', e.target.value);
+      });
+      mainEl.querySelector('#vset-greeting-sub')?.addEventListener('input', (e) => {
+        settingsManager.set('desktopGreetingSubtitle', e.target.value);
+      });
+      mainEl.querySelectorAll('[data-greeting-align]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          settingsManager.set('desktopGreetingAlign', btn.dataset.greetingAlign);
+          soundEngine.playClick();
+          render();
+        });
+      });
+
+      // Workspace Presets & Share Codes
+      mainEl.querySelectorAll('[data-apply-preset]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const ok = settingsManager.applyWorkspacePreset(btn.dataset.applyPreset);
+          if (ok) {
+            soundEngine.playUnlock();
+            notificationManager.notify({
+              title: 'Preset Applied',
+              message: 'Updated your desktop theme, backdrop, Dock, Top Bar, and widgets.',
+              type: 'success',
+              duration: 2600
+            });
+            render();
+          }
+        });
+      });
+
+      mainEl.querySelector('#vset-save-preset-btn')?.addEventListener('click', () => {
+        const nameInput = mainEl.querySelector('#vset-new-preset-name');
+        const created = settingsManager.saveCustomPreset(nameInput?.value || '');
+        soundEngine.playSnap();
+        notificationManager.notify({
+          title: 'Preset Saved',
+          message: `Saved "${created.name}" to your presets.`,
+          type: 'success',
+          duration: 2400
+        });
+        render();
+      });
+
+      mainEl.querySelectorAll('[data-delete-preset]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          settingsManager.deleteCustomPreset(btn.dataset.deletePreset);
+          soundEngine.playClick();
+          render();
+        });
+      });
+
+      mainEl.querySelector('#vset-copy-share-code')?.addEventListener('click', async () => {
+        const code = settingsManager.exportShareCode();
+        const msg = mainEl.querySelector('#vset-share-status');
+        try {
+          if (navigator.clipboard?.writeText) {
+            await navigator.clipboard.writeText(code);
+            soundEngine.playSnap();
+            if (msg) {
+              msg.classList.remove('error');
+              msg.textContent = 'Copied your VAULT-SETUP-1 share code to clipboard.';
+            }
+          } else {
+            const inp = mainEl.querySelector('#vset-import-share-input');
+            if (inp) { inp.value = code; inp.select(); }
+            if (msg) {
+              msg.classList.remove('error');
+              msg.textContent = 'Setup code placed in the box above — press Ctrl+C to copy.';
+            }
+          }
+        } catch {
+          const inp = mainEl.querySelector('#vset-import-share-input');
+          if (inp) { inp.value = code; inp.select(); }
+          if (msg) {
+            msg.classList.remove('error');
+            msg.textContent = 'Setup code placed in the box above — press Ctrl+C to copy.';
+          }
+        }
+      });
+
+      mainEl.querySelector('#vset-import-share-btn')?.addEventListener('click', () => {
+        const raw = mainEl.querySelector('#vset-import-share-input')?.value || '';
+        const msg = mainEl.querySelector('#vset-share-status');
+        const res = settingsManager.importShareCode(raw);
+        if (!res.ok) {
+          if (msg) {
+            msg.classList.add('error');
+            msg.textContent = res.error || 'Could not apply share code.';
+          }
+          return;
+        }
+        soundEngine.playUnlock();
+        notificationManager.notify({
+          title: 'Desktop Setup Imported',
+          message: 'Applied shared VaultOS personalization code.',
+          type: 'success',
+          duration: 2600
+        });
+        render();
+      });
+
+      // Dock Position & Pinned Apps Order
+      mainEl.querySelectorAll('[data-dock-pos]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          settingsManager.set('dockPosition', btn.dataset.dockPos);
+          soundEngine.playClick();
+          render();
+        });
+      });
+
+      mainEl.querySelectorAll('.vset-dock-pin-chk').forEach(chk => {
+        chk.addEventListener('change', () => {
+          const current = Array.isArray(settingsManager.get('dockPinnedApps'))
+            ? [...settingsManager.get('dockPinnedApps')]
+            : [...DEFAULT_DOCK_PINNED_APPS];
+          const appId = chk.value;
+          if (chk.checked) {
+            if (!current.includes(appId)) current.push(appId);
+          } else if (current.length > 1) {
+            const idx = current.indexOf(appId);
+            if (idx !== -1) current.splice(idx, 1);
+          }
+          settingsManager.set('dockPinnedApps', current);
+          soundEngine.playToggle(chk.checked);
+          render();
+        });
+      });
+
+      mainEl.querySelectorAll('[data-dock-move]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const current = Array.isArray(settingsManager.get('dockPinnedApps'))
+            ? [...settingsManager.get('dockPinnedApps')]
+            : [...DEFAULT_DOCK_PINNED_APPS];
+          const appId = btn.dataset.dockApp;
+          const idx = current.indexOf(appId);
+          if (idx === -1) return;
+          const dir = btn.dataset.dockMove === 'up' ? -1 : 1;
+          const nextIdx = idx + dir;
+          if (nextIdx < 0 || nextIdx >= current.length) return;
+          [current[idx], current[nextIdx]] = [current[nextIdx], current[idx]];
+          settingsManager.set('dockPinnedApps', current);
+          soundEngine.playClick();
+          render();
+        });
+      });
+
+      mainEl.querySelector('#vset-dock-reset-pinned')?.addEventListener('click', () => {
+        settingsManager.set('dockPinnedApps', [...DEFAULT_DOCK_PINNED_APPS]);
+        soundEngine.playClick();
+        render();
+      });
+
+      // Top Menu Bar Style & Density
+      mainEl.querySelectorAll('[data-topbar-style]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          settingsManager.set('topBarStyle', btn.dataset.topbarStyle);
+          soundEngine.playClick();
+          render();
+        });
+      });
+
+      mainEl.querySelectorAll('[data-topbar-density]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          settingsManager.set('topBarDensity', btn.dataset.topbarDensity);
+          soundEngine.playClick();
+          render();
+        });
+      });
+
       mainEl.querySelectorAll('[data-shell-mode-val]').forEach(btn => {
         btn.addEventListener('click', () => {
           deviceModeManager.setModePreference(btn.dataset.shellModeVal);
@@ -2014,6 +2977,11 @@ export const AppManifest = {
       if (activeSection === 'desktop') render();
     });
 
+    const unsubVideoErr = store.on('live-wallpaper:videoError', () => {
+      videoLoadError = 'Could not load that video URL. Make sure it points directly to a playable .mp4 or .webm file.';
+      if (activeSection === 'appearance') render();
+    });
+
     render();
 
     return () => {
@@ -2023,6 +2991,7 @@ export const AppManifest = {
       unsubClose?.();
       unsubSession?.();
       unsubShellMode?.();
+      unsubVideoErr?.();
     };
   }
 };

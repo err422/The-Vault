@@ -56,14 +56,537 @@ export const THEMES = [
   }
 ];
 
+export const WALLPAPER_CATEGORIES = [
+  { id: 'all', label: 'All' },
+  { id: 'live', label: 'Live' },
+  { id: 'artwork', label: 'Artwork' },
+  { id: 'landscapes', label: 'Landscapes' },
+  { id: 'cosmic', label: 'Cosmic' },
+  { id: 'abstract', label: 'Abstract 3D' },
+  { id: 'night-zen', label: 'Night & Zen' },
+  { id: 'daylight', label: 'Daylight' }
+];
+
 export const WALLPAPERS = [
-  { id: 'vault-default', name: 'Vault Deep (Default)', value: 'linear-gradient(to top, #1a0033, #0d001a, #000000)' },
-  { id: 'nebula-purple', name: 'Cosmic Nebula', value: 'radial-gradient(ellipse at 50% 50%, #2e0854 0%, #15002b 60%, #070014 100%)' },
-  { id: 'cyber-grid', name: 'Midnight Slate', value: 'linear-gradient(135deg, #070912 0%, #11162b 52%, #1b1334 100%)' },
-  { id: 'abyss-dark', name: 'Pure Obsidian', value: '#050508' },
-  { id: 'synthwave', name: 'Synthwave Dusk', value: 'linear-gradient(180deg, #16062c 0%, #3a0ca3 45%, #7209b7 75%, #e11d74 100%)' },
-  { id: 'deep-space', name: 'Starlight Void', value: 'radial-gradient(circle at top right, #2e1058, #0a0314 65%, #030007 100%)' },
-  { id: 'alabaster-mist', name: 'Alabaster Mist', value: 'radial-gradient(circle at 20% 20%, #ffffff 0%, #ede9fe 52%, #ddd6fe 100%)' }
+  // ── 10 Full-Scene Interactive Live Wallpapers ─────────────────────────
+  {
+    id: 'live-dynamic-alpine',
+    sceneId: 'dynamic-alpine',
+    name: 'Alpine Horizon',
+    subtitle: 'Time-of-Day · Live Scene',
+    category: 'landscapes',
+    kind: 'live',
+    tone: 'dark',
+    suggestedAccent: 'cyan',
+    previewBg: 'radial-gradient(circle at 74% 28%, rgba(251, 191, 36, 0.55) 0%, transparent 28%), linear-gradient(180deg, #10203a 0%, #2d3e66 42%, #7a526e 68%, #161d2e 82%, #0a0f1a 100%)',
+    value: 'linear-gradient(180deg, #10203a 0%, #1c2c4a 55%, #090e18 100%)'
+  },
+  {
+    id: 'live-sakura-river',
+    sceneId: 'sakura-river',
+    name: 'Sakura River',
+    subtitle: 'Moonlit petals · Live Scene',
+    category: 'night-zen',
+    kind: 'live',
+    tone: 'dark',
+    suggestedAccent: 'rose',
+    previewBg: 'radial-gradient(circle at 68% 26%, rgba(255, 241, 242, 0.72) 0%, rgba(244, 114, 182, 0.28) 18%, transparent 44%), linear-gradient(180deg, #120d21 0%, #2b1938 48%, #1f1730 68%, #0e1022 100%)',
+    value: 'linear-gradient(180deg, #120d21 0%, #231530 55%, #0c0d1c 100%)'
+  },
+  {
+    id: 'live-ocean-tide',
+    sceneId: 'ocean-tide',
+    name: 'Bioluminescent Tide',
+    subtitle: 'Glowing waves · Live Scene',
+    category: 'landscapes',
+    kind: 'live',
+    tone: 'dark',
+    suggestedAccent: 'cyan',
+    previewBg: 'radial-gradient(ellipse at 50% 62%, rgba(34, 211, 238, 0.44) 0%, transparent 56%), linear-gradient(180deg, #040b17 0%, #091c31 48%, #072b3a 74%, #030e18 100%)',
+    value: 'linear-gradient(180deg, #040b17 0%, #081e30 55%, #030d16 100%)'
+  },
+  {
+    id: 'live-black-hole',
+    sceneId: 'black-hole',
+    name: 'Gargantua Singularity',
+    subtitle: 'Accretion disk · Live Scene',
+    category: 'cosmic',
+    kind: 'live',
+    tone: 'dark',
+    suggestedAccent: 'amber',
+    previewBg: 'radial-gradient(circle at 50% 50%, #020204 0%, #020204 16%, rgba(251, 191, 36, 0.85) 20%, rgba(234, 88, 12, 0.45) 30%, rgba(76, 29, 149, 0.25) 48%, #04040a 76%)',
+    value: 'radial-gradient(circle at 50% 50%, #1b1109 0%, #05050a 70%)'
+  },
+  {
+    id: 'live-ringed-planet',
+    sceneId: 'ringed-planet',
+    name: 'Saturnian Rings',
+    subtitle: 'Orbital nebula · Live Scene',
+    category: 'cosmic',
+    kind: 'live',
+    tone: 'dark',
+    suggestedAccent: 'violet',
+    previewBg: 'radial-gradient(circle at 54% 48%, #c4b5fd 0%, #4c1d95 22%, #130b29 46%, #05040d 100%)',
+    value: 'radial-gradient(ellipse at 55% 45%, #221445 0%, #06050e 72%)'
+  },
+  {
+    id: 'live-lofi-city',
+    sceneId: 'lofi-city',
+    name: 'Midnight Tokyo Rain',
+    subtitle: 'Neon skyline · Live Scene',
+    category: 'night-zen',
+    kind: 'live',
+    tone: 'dark',
+    suggestedAccent: 'magenta',
+    previewBg: 'radial-gradient(ellipse at 28% 66%, rgba(236, 72, 153, 0.35) 0%, transparent 45%), radial-gradient(ellipse at 74% 64%, rgba(56, 189, 248, 0.34) 0%, transparent 46%), linear-gradient(180deg, #090d1b 0%, #161830 56%, #0c0e1c 100%)',
+    value: 'linear-gradient(180deg, #090d1b 0%, #14172b 58%, #090b16 100%)'
+  },
+  {
+    id: 'live-starlit-campfire',
+    sceneId: 'starlit-campfire',
+    name: 'Starlit Campfire',
+    subtitle: 'Forest embers · Live Scene',
+    category: 'night-zen',
+    kind: 'live',
+    tone: 'dark',
+    suggestedAccent: 'amber',
+    previewBg: 'radial-gradient(ellipse at 50% 88%, rgba(249, 115, 22, 0.65) 0%, rgba(217, 119, 6, 0.24) 32%, transparent 60%), linear-gradient(180deg, #060a18 0%, #0f172a 56%, #080b12 100%)',
+    value: 'linear-gradient(180deg, #060a18 0%, #101626 56%, #090b12 100%)'
+  },
+  {
+    id: 'live-liquid-obsidian',
+    sceneId: 'liquid-obsidian',
+    name: 'Liquid Obsidian',
+    subtitle: 'Molten glass · Live Scene',
+    category: 'abstract',
+    kind: 'live',
+    tone: 'dark',
+    suggestedAccent: 'violet',
+    previewBg: 'radial-gradient(ellipse at 30% 35%, rgba(167, 139, 250, 0.42) 0%, transparent 48%), radial-gradient(ellipse at 72% 68%, rgba(56, 189, 248, 0.34) 0%, transparent 50%), linear-gradient(135deg, #090910 0%, #1d1a2e 48%, #07070c 100%)',
+    value: 'linear-gradient(135deg, #090910 0%, #181628 50%, #07070c 100%)'
+  },
+  {
+    id: 'live-topo-waves',
+    sceneId: 'topo-waves',
+    name: 'Topographic Flow',
+    subtitle: '3D silk contours · Live Scene',
+    category: 'abstract',
+    kind: 'live',
+    tone: 'dark',
+    suggestedAccent: 'emerald',
+    previewBg: 'radial-gradient(ellipse at 50% 58%, rgba(16, 185, 129, 0.32) 0%, transparent 56%), linear-gradient(180deg, #070a0f 0%, #0c171b 54%, #05070b 100%)',
+    value: 'linear-gradient(180deg, #070a0f 0%, #0b1519 55%, #05070b 100%)'
+  },
+  {
+    id: 'live-synthwave-highway',
+    sceneId: 'synthwave-highway',
+    name: 'Outrun Highway',
+    subtitle: 'Retro horizon · Live Scene',
+    category: 'abstract',
+    kind: 'live',
+    tone: 'dark',
+    suggestedAccent: 'magenta',
+    previewBg: 'radial-gradient(circle at 50% 52%, rgba(251, 146, 60, 0.78) 0%, rgba(236, 72, 153, 0.48) 24%, transparent 48%), linear-gradient(180deg, #0f0524 0%, #2e094d 48%, #160628 54%, #090414 100%)',
+    value: 'linear-gradient(180deg, #0f0524 0%, #2b0948 52%, #090414 100%)'
+  },
+
+  // ── 6 Bespoke High-Resolution 16:9 Artwork Wallpapers ────────────────
+  {
+    id: 'art-obsidian-peaks',
+    name: 'Obsidian Peaks',
+    subtitle: 'Alpine twilight · Artwork',
+    category: 'landscapes',
+    kind: 'artwork',
+    tone: 'dark',
+    suggestedAccent: 'cyan',
+    fallbackBg: 'linear-gradient(180deg, #1b2838 0%, #0f1722 55%, #070b11 100%)',
+    value: '/src/assets/images/wp_obsidian_peaks_1796696745634.jpg'
+  },
+  {
+    id: 'art-event-horizon',
+    name: 'Event Horizon',
+    subtitle: 'Ringed exoplanet · Artwork',
+    category: 'cosmic',
+    kind: 'artwork',
+    tone: 'dark',
+    suggestedAccent: 'violet',
+    fallbackBg: 'radial-gradient(ellipse at 60% 45%, #372566 0%, #120d26 55%, #05040a 100%)',
+    value: '/src/assets/images/wp_event_horizon_1796696745223.jpg'
+  },
+  {
+    id: 'art-obsidian-ribbons',
+    name: 'Obsidian Ribbons',
+    subtitle: 'Sculptural glass · Artwork',
+    category: 'abstract',
+    kind: 'artwork',
+    tone: 'dark',
+    suggestedAccent: 'magenta',
+    fallbackBg: 'linear-gradient(135deg, #19141f 0%, #0d0a12 50%, #241326 100%)',
+    value: '/src/assets/images/wp_obsidian_ribbons_1796696744730.jpg'
+  },
+  {
+    id: 'art-rainy-shinjuku',
+    name: 'Rainy Shinjuku',
+    subtitle: 'Nocturnal alley · Artwork',
+    category: 'night-zen',
+    kind: 'artwork',
+    tone: 'dark',
+    suggestedAccent: 'rose',
+    fallbackBg: 'linear-gradient(180deg, #141a24 0%, #24171c 58%, #0b0d12 100%)',
+    value: '/src/assets/images/wp_rainy_shinjuku_1796696746949.jpg'
+  },
+  {
+    id: 'art-kyoto-courtyard',
+    name: 'Kyoto Courtyard',
+    subtitle: 'Zen pavilion · Artwork',
+    category: 'night-zen',
+    kind: 'artwork',
+    tone: 'dark',
+    suggestedAccent: 'emerald',
+    fallbackBg: 'linear-gradient(180deg, #1a2835 0%, #16231f 55%, #090e0d 100%)',
+    value: '/src/assets/images/wp_kyoto_courtyard_1796696745890.jpg'
+  },
+  {
+    id: 'art-alabaster-dunes',
+    name: 'Alabaster Dunes',
+    subtitle: 'Morning sand · Artwork',
+    category: 'daylight',
+    kind: 'artwork',
+    tone: 'light',
+    suggestedAccent: 'amber',
+    fallbackBg: 'linear-gradient(180deg, #eef2f5 0%, #e7dfd1 58%, #d8cbb8 100%)',
+    value: '/src/assets/images/wp_alabaster_dunes_1796696747203.jpg'
+  },
+
+  // ── 9 New Multi-Layered Studio Atmospheric Gradients ─────────────────
+  {
+    id: 'nordic-fjord',
+    name: 'Nordic Fjord Dusk',
+    subtitle: 'Glacial horizon · Gradient',
+    category: 'landscapes',
+    kind: 'gradient',
+    tone: 'dark',
+    suggestedAccent: 'cyan',
+    value: 'radial-gradient(ellipse at 25% 15%, rgba(56, 189, 248, 0.24) 0%, transparent 52%), linear-gradient(180deg, #07131e 0%, #0d2233 48%, #09131c 74%, #04070b 100%)'
+  },
+  {
+    id: 'emerald-pine',
+    name: 'Emerald Pine Mist',
+    subtitle: 'Evergreen valley · Gradient',
+    category: 'landscapes',
+    kind: 'gradient',
+    tone: 'dark',
+    suggestedAccent: 'emerald',
+    value: 'radial-gradient(ellipse at 72% 24%, rgba(16, 185, 129, 0.22) 0%, transparent 56%), linear-gradient(175deg, #061513 0%, #0b2620 46%, #071412 82%, #030706 100%)'
+  },
+  {
+    id: 'solar-eclipse',
+    name: 'Solar Eclipse',
+    subtitle: 'Amber corona · Gradient',
+    category: 'cosmic',
+    kind: 'gradient',
+    tone: 'dark',
+    suggestedAccent: 'amber',
+    value: 'radial-gradient(circle at 50% 42%, #050507 0%, #050507 14%, rgba(245, 158, 11, 0.52) 17%, rgba(180, 83, 9, 0.24) 28%, rgba(28, 12, 8, 0.72) 56%, #040406 100%)'
+  },
+  {
+    id: 'deep-andromeda',
+    name: 'Deep Andromeda',
+    subtitle: 'Indigo galaxy · Gradient',
+    category: 'cosmic',
+    kind: 'gradient',
+    tone: 'dark',
+    suggestedAccent: 'violet',
+    value: 'radial-gradient(ellipse at 76% 26%, rgba(139, 92, 246, 0.34) 0%, transparent 52%), radial-gradient(ellipse at 20% 78%, rgba(56, 189, 248, 0.2) 0%, transparent 54%), linear-gradient(145deg, #050511 0%, #100b26 52%, #04040a 100%)'
+  },
+  {
+    id: 'velvet-prism',
+    name: 'Velvet Prism',
+    subtitle: 'Refracted obsidian · Gradient',
+    category: 'abstract',
+    kind: 'gradient',
+    tone: 'dark',
+    suggestedAccent: 'magenta',
+    value: 'radial-gradient(circle at 18% 22%, rgba(236, 72, 153, 0.32) 0%, transparent 48%), radial-gradient(circle at 82% 76%, rgba(124, 58, 237, 0.34) 0%, transparent 54%), linear-gradient(135deg, #0c0714 0%, #170d24 54%, #090610 100%)'
+  },
+  {
+    id: 'liquid-chrome',
+    name: 'Liquid Chrome',
+    subtitle: 'Brushed titanium · Gradient',
+    category: 'abstract',
+    kind: 'gradient',
+    tone: 'dark',
+    suggestedAccent: 'cyan',
+    value: 'radial-gradient(ellipse at 32% 28%, rgba(203, 213, 225, 0.22) 0%, transparent 48%), radial-gradient(ellipse at 74% 72%, rgba(94, 234, 212, 0.16) 0%, transparent 52%), linear-gradient(135deg, #090b10 0%, #181d27 48%, #0b0e14 100%)'
+  },
+  {
+    id: 'matcha-stone',
+    name: 'Matcha Stone',
+    subtitle: 'Quiet slate · Gradient',
+    category: 'night-zen',
+    kind: 'gradient',
+    tone: 'dark',
+    suggestedAccent: 'emerald',
+    value: 'radial-gradient(ellipse at 50% 22%, rgba(52, 211, 153, 0.14) 0%, transparent 58%), linear-gradient(180deg, #111614 0%, #171e1b 52%, #0a0d0c 100%)'
+  },
+  {
+    id: 'nordic-frost',
+    name: 'Nordic Frost',
+    subtitle: 'Cool daylight · Gradient',
+    category: 'daylight',
+    kind: 'gradient',
+    tone: 'light',
+    suggestedAccent: 'cyan',
+    value: 'radial-gradient(ellipse at 18% 18%, #ffffff 0%, transparent 52%), radial-gradient(ellipse at 85% 82%, rgba(125, 211, 252, 0.45) 0%, transparent 56%), linear-gradient(135deg, #f8fafc 0%, #e0f2fe 54%, #e2e8f0 100%)'
+  },
+  {
+    id: 'warm-apricot',
+    name: 'Warm Apricot Sky',
+    subtitle: 'Soft morning · Gradient',
+    category: 'daylight',
+    kind: 'gradient',
+    tone: 'light',
+    suggestedAccent: 'amber',
+    value: 'radial-gradient(ellipse at 22% 16%, #fffbeb 0%, transparent 54%), radial-gradient(ellipse at 80% 78%, rgba(251, 146, 60, 0.34) 0%, transparent 58%), linear-gradient(145deg, #fef3c7 0%, #ffedd5 50%, #fde68a 100%)'
+  },
+
+  // ── 7 Classic VaultOS Wallpapers (preserved for backward compatibility) ──
+  {
+    id: 'vault-default',
+    name: 'Vault Deep (Default)',
+    subtitle: 'Signature dark · Gradient',
+    category: 'cosmic',
+    kind: 'gradient',
+    tone: 'dark',
+    suggestedAccent: 'violet',
+    value: 'linear-gradient(to top, #1a0033, #0d001a, #000000)'
+  },
+  {
+    id: 'nebula-purple',
+    name: 'Cosmic Nebula',
+    subtitle: 'Deep violet · Gradient',
+    category: 'cosmic',
+    kind: 'gradient',
+    tone: 'dark',
+    suggestedAccent: 'violet',
+    value: 'radial-gradient(ellipse at 50% 50%, #2e0854 0%, #15002b 60%, #070014 100%)'
+  },
+  {
+    id: 'cyber-grid',
+    name: 'Midnight Slate',
+    subtitle: 'Clean obsidian · Gradient',
+    category: 'night-zen',
+    kind: 'gradient',
+    tone: 'dark',
+    suggestedAccent: 'cyan',
+    value: 'linear-gradient(135deg, #070912 0%, #11162b 52%, #1b1334 100%)'
+  },
+  {
+    id: 'abyss-dark',
+    name: 'Pure Obsidian',
+    subtitle: 'Minimal OLED · Solid',
+    category: 'night-zen',
+    kind: 'gradient',
+    tone: 'dark',
+    suggestedAccent: 'violet',
+    value: 'linear-gradient(180deg, #050508 0%, #050508 100%)'
+  },
+  {
+    id: 'synthwave',
+    name: 'Synthwave Dusk',
+    subtitle: 'Retro horizon · Gradient',
+    category: 'abstract',
+    kind: 'gradient',
+    tone: 'dark',
+    suggestedAccent: 'magenta',
+    value: 'linear-gradient(180deg, #16062c 0%, #3a0ca3 45%, #7209b7 75%, #e11d74 100%)'
+  },
+  {
+    id: 'deep-space',
+    name: 'Starlight Void',
+    subtitle: 'Void horizon · Gradient',
+    category: 'cosmic',
+    kind: 'gradient',
+    tone: 'dark',
+    suggestedAccent: 'violet',
+    value: 'radial-gradient(circle at top right, #2e1058, #0a0314 65%, #030007 100%)'
+  },
+  {
+    id: 'alabaster-mist',
+    name: 'Alabaster Mist',
+    subtitle: 'Daylight soft · Gradient',
+    category: 'daylight',
+    kind: 'gradient',
+    tone: 'light',
+    suggestedAccent: 'violet',
+    value: 'radial-gradient(circle at 20% 20%, #ffffff 0%, #ede9fe 52%, #ddd6fe 100%)'
+  }
+];
+
+export const AMBIENT_WALLPAPERS = [
+  { id: 'none', name: 'Static Only', desc: 'Clean gradient or custom image with optional stars', preview: 'linear-gradient(135deg, #12121c 0%, #1b1530 100%)' },
+  { id: 'aurora', name: 'Aurora Waves', desc: 'Slow northern-lights ribbons tinted to your accent', preview: 'linear-gradient(135deg, #0a1026 0%, #2d1b69 48%, #0f766e 100%)' },
+  { id: 'rain', name: 'Rain on Glass', desc: 'Subtle nocturnal droplets & soft vertical streaks', preview: 'linear-gradient(180deg, #0b101d 0%, #172136 55%, #090d16 100%)' },
+  { id: 'bokeh', name: 'Floating Bokeh', desc: 'Soft out-of-focus depth orbs drifting slowly', preview: 'radial-gradient(circle at 30% 35%, rgba(167,139,250,0.55), #0b0b14 68%)' },
+  { id: 'cyber-horizon', name: 'Cyber Horizon', desc: 'Minimal perspective grid gliding toward dusk', preview: 'linear-gradient(180deg, #090814 0%, #1d1138 56%, #0c0d18 100%)' },
+  { id: 'matrix', name: 'Obsidian Matrix', desc: 'Understated low-opacity vertical glyph rain', preview: 'linear-gradient(180deg, #050a08 0%, #092117 55%, #030705 100%)' }
+];
+
+export const DEFAULT_DOCK_PINNED_APPS = [
+  'file-explorer',
+  'browser',
+  'games',
+  'profile',
+  'terminal',
+  'notes',
+  'vault-math',
+  'settings',
+  'vault-hub'
+];
+
+export const DEFAULT_DESKTOP_WIDGETS = [
+  { id: 'w-clock-1', type: 'clock', size: 'sm', x: -208, y: 52, config: {} },
+  { id: 'w-nowplaying-1', type: 'now-playing', size: 'md', x: -400, y: 252, config: {} }
+];
+
+export const DEFAULT_WIDGET_DATA = {
+  todos: [
+    { id: 't-1', text: 'Customize my VaultOS desktop', done: false },
+    { id: 't-2', text: 'Try a Focus Audio track or Pomodoro', done: false }
+  ],
+  countdown: {
+    title: 'Next Milestone',
+    targetIso: ''
+  },
+  mantra: {
+    customGreeting: '',
+    mantra: 'Stay curious. Ship something small today.'
+  },
+  pomodoro: {
+    focusMin: 25,
+    breakMin: 5,
+    completedCount: 0
+  }
+};
+
+export const PRESET_SNAPSHOT_KEYS = [
+  'theme',
+  'accent',
+  'customAccentHex',
+  'wallpaper',
+  'customWallpaperUrl',
+  'wallpaperDim',
+  'liveWallpaperSpeed',
+  'liveWallpaperQuality',
+  'liveWallpaperAutoPause',
+  'liveWallpaperMatchAccent',
+  'ambientWallpaper',
+  'ambientIntensity',
+  'glassBlur',
+  'fontFamily',
+  'starsEnabled',
+  'starDensity',
+  'starSpeed',
+  'starsMatchAccent',
+  'desktopGreetingEnabled',
+  'desktopGreetingTitle',
+  'desktopGreetingSubtitle',
+  'desktopGreetingAlign',
+  'dockPosition',
+  'dockAutoHide',
+  'dockIconSize',
+  'dockMagnification',
+  'dockPinnedApps',
+  'topBarStyle',
+  'topBarDensity',
+  'desktopWidgets',
+  'desktopWidgetData'
+];
+
+export const BUILT_IN_PRESETS = [
+  {
+    id: 'preset-study',
+    name: 'Study Focus',
+    desc: 'Calm Aurora backdrop, Left Dock, Clock + Bell, Pomodoro, To-Do & Mini Calendar.',
+    snapshot: {
+      theme: 'dark',
+      accent: 'cyan',
+      wallpaper: 'cyber-grid',
+      customWallpaperUrl: '',
+      ambientWallpaper: 'aurora',
+      ambientIntensity: 0.65,
+      starsEnabled: false,
+      glassBlur: 18,
+      desktopGreetingEnabled: true,
+      desktopGreetingTitle: 'Study Session',
+      desktopGreetingSubtitle: 'Deep focus · One task at a time.',
+      desktopGreetingAlign: 'left',
+      dockPosition: 'left',
+      dockAutoHide: false,
+      topBarStyle: 'full',
+      topBarDensity: 'compact',
+      desktopWidgets: [
+        { id: 'w-study-clock', type: 'clock', size: 'sm', x: -400, y: 48, config: {} },
+        { id: 'w-study-pomo', type: 'pomodoro', size: 'sm', x: -204, y: 48, config: {} },
+        { id: 'w-study-todo', type: 'todo', size: 'md', x: -400, y: 244, config: {} },
+        { id: 'w-study-cal', type: 'calendar', size: 'sm', x: -204, y: 440, config: {} }
+      ]
+    }
+  },
+  {
+    id: 'preset-gaming',
+    name: 'Gaming Rig',
+    desc: 'Midnight AMOLED, Cyber Horizon grid, Friends Online, Playtime Stats, Now Playing & Telemetry.',
+    snapshot: {
+      theme: 'amoled',
+      accent: 'violet',
+      wallpaper: 'abyss-dark',
+      customWallpaperUrl: '',
+      ambientWallpaper: 'cyber-horizon',
+      ambientIntensity: 0.85,
+      starsEnabled: true,
+      starsMatchAccent: true,
+      glassBlur: 16,
+      desktopGreetingEnabled: false,
+      dockPosition: 'bottom',
+      dockAutoHide: true,
+      topBarStyle: 'floating',
+      topBarDensity: 'standard',
+      desktopWidgets: [
+        { id: 'w-game-friends', type: 'friends', size: 'md', x: -400, y: 56, config: {} },
+        { id: 'w-game-stats', type: 'stats', size: 'sm', x: -400, y: 252, config: {} },
+        { id: 'w-game-sys', type: 'system', size: 'sm', x: -204, y: 252, config: {} },
+        { id: 'w-game-np', type: 'now-playing', size: 'md', x: -400, y: 448, config: {} }
+      ]
+    }
+  },
+  {
+    id: 'preset-minimal',
+    name: 'Minimal Calm',
+    desc: 'Pure Obsidian with Floating Bokeh, centered Greeting banner, minimal top bar & single Clock.',
+    snapshot: {
+      theme: 'dark',
+      accent: 'emerald',
+      wallpaper: 'abyss-dark',
+      customWallpaperUrl: '',
+      ambientWallpaper: 'bokeh',
+      ambientIntensity: 0.6,
+      starsEnabled: false,
+      glassBlur: 20,
+      desktopGreetingEnabled: true,
+      desktopGreetingTitle: '',
+      desktopGreetingSubtitle: 'Clear space, clear mind.',
+      desktopGreetingAlign: 'center',
+      dockPosition: 'bottom',
+      dockAutoHide: true,
+      topBarStyle: 'minimal',
+      topBarDensity: 'compact',
+      desktopWidgets: [
+        { id: 'w-min-clock', type: 'clock', size: 'sm', x: -204, y: 54, config: {} },
+        { id: 'w-min-mantra', type: 'mantra', size: 'sm', x: -204, y: 250, config: {} }
+      ]
+    }
+  }
 ];
 
 export const ACCENTS = [
@@ -146,6 +669,11 @@ export const DEFAULT_SETTINGS = {
   customAccentHex: '#8b5cf6',
   wallpaper: 'vault-default',
   customWallpaperUrl: '',
+  wallpaperDim: 0, // 0..70 %
+  liveWallpaperSpeed: 1.0, // 0.4..2.0
+  liveWallpaperQuality: 'balanced', // eco, balanced, ultra
+  liveWallpaperAutoPause: true,
+  liveWallpaperMatchAccent: false,
   glassBlur: 18, // 0..28 px
   monochromeWindowControls: false,
   fontFamily: 'obsidian',
@@ -159,13 +687,26 @@ export const DEFAULT_SETTINGS = {
   shootingStars: true,
   starsMatchAccent: false,
 
-  // Desktop & Dock
+  // Desktop, Dock, Menu Bar & Personalization
   shellMode: 'auto', // auto, desktop, tablet, phone
+  ambientWallpaper: 'none', // none, aurora, rain, bokeh, cyber-horizon, matrix
+  ambientIntensity: 0.75, // 0.3..1.0
+  desktopGreetingEnabled: false,
+  desktopGreetingTitle: '',
+  desktopGreetingSubtitle: 'Focus on what matters today.',
+  desktopGreetingAlign: 'center', // left, center
   desktopIconSize: 'medium', // small, medium, large
   snapToGrid: true,
+  dockPosition: 'bottom', // bottom, left, right
   dockAutoHide: true,
   dockIconSize: 42, // 34..56
   dockMagnification: true,
+  dockPinnedApps: DEFAULT_DOCK_PINNED_APPS,
+  topBarStyle: 'full', // full, floating, minimal
+  topBarDensity: 'standard', // compact, standard, comfortable
+  desktopWidgets: DEFAULT_DESKTOP_WIDGETS,
+  desktopWidgetData: DEFAULT_WIDGET_DATA,
+  workspacePresets: [],
 
   // Display, Clock & Audio
   brightness: 100, // 35..100
@@ -207,6 +748,18 @@ export function sanitizeWallpaperUrl(rawUrl) {
     return parsed.href;
   } catch {
     return '';
+  }
+}
+
+export function isVideoWallpaperUrl(rawUrl) {
+  const safe = sanitizeWallpaperUrl(rawUrl);
+  if (!safe) return false;
+  try {
+    const parsed = new URL(safe);
+    if (parsed.hash && parsed.hash.toLowerCase() === '#video') return true;
+    return /\.(mp4|webm|ogv|mov|m4v)$/i.test(parsed.pathname);
+  } catch {
+    return false;
   }
 }
 
@@ -335,7 +888,92 @@ class SettingsManager {
     out.nightLight = Math.max(0, Math.min(80, Math.round(Number(out.nightLight ?? 0) || 0)));
     out.soundVolume = Math.max(0, Math.min(100, Math.round(Number(out.soundVolume ?? 55) || 55)));
     if (!['auto', 'desktop', 'tablet', 'phone'].includes(out.shellMode)) out.shellMode = 'auto';
+    if (!AMBIENT_WALLPAPERS.some((a) => a.id === out.ambientWallpaper)) out.ambientWallpaper = 'none';
+    out.ambientIntensity = Math.max(0.3, Math.min(1, Number(out.ambientIntensity ?? 0.75) || 0.75));
+    out.desktopGreetingEnabled = Boolean(out.desktopGreetingEnabled);
+    out.desktopGreetingTitle = String(out.desktopGreetingTitle ?? '').slice(0, 60);
+    out.desktopGreetingSubtitle = String(out.desktopGreetingSubtitle ?? '').slice(0, 110);
+    if (!['left', 'center'].includes(out.desktopGreetingAlign)) out.desktopGreetingAlign = 'center';
     if (!['small', 'medium', 'large'].includes(out.desktopIconSize)) out.desktopIconSize = 'medium';
+    if (!['bottom', 'left', 'right'].includes(out.dockPosition)) out.dockPosition = 'bottom';
+    if (!Array.isArray(out.dockPinnedApps) || out.dockPinnedApps.length === 0) {
+      out.dockPinnedApps = [...DEFAULT_DOCK_PINNED_APPS];
+    } else {
+      out.dockPinnedApps = out.dockPinnedApps
+        .filter((id) => typeof id === 'string' && id.trim().length > 0 && id !== 'bell' && id !== 'lounge')
+        .slice(0, 16);
+      if (out.dockPinnedApps.length === 0) out.dockPinnedApps = [...DEFAULT_DOCK_PINNED_APPS];
+    }
+    if (!['full', 'floating', 'minimal'].includes(out.topBarStyle)) out.topBarStyle = 'full';
+    if (!['compact', 'standard', 'comfortable'].includes(out.topBarDensity)) out.topBarDensity = 'standard';
+
+    // Normalize desktop widgets array
+    const validWidgetTypes = new Set([
+      'clock', 'now-playing', 'friends', 'stats', 'pomodoro',
+      'todo', 'mantra', 'countdown', 'calendar', 'system'
+    ]);
+    if (!Array.isArray(out.desktopWidgets)) {
+      out.desktopWidgets = DEFAULT_DESKTOP_WIDGETS.map((w) => ({ ...w, config: { ...(w.config || {}) } }));
+    } else {
+      out.desktopWidgets = out.desktopWidgets
+        .filter((w) => w && typeof w === 'object' && validWidgetTypes.has(w.type))
+        .slice(0, 18)
+        .map((w, idx) => ({
+          id: typeof w.id === 'string' && w.id ? w.id.slice(0, 48) : `w-${w.type}-${idx}`,
+          type: w.type,
+          size: ['sm', 'md', 'lg'].includes(w.size) ? w.size : 'sm',
+          x: Number.isFinite(Number(w.x)) ? Math.round(Number(w.x)) : -220,
+          y: Number.isFinite(Number(w.y)) ? Math.round(Number(w.y)) : 56 + idx * 40,
+          config: w.config && typeof w.config === 'object' && !Array.isArray(w.config) ? { ...w.config } : {}
+        }));
+    }
+
+    // Normalize desktopWidgetData
+    const rawData = out.desktopWidgetData && typeof out.desktopWidgetData === 'object' ? out.desktopWidgetData : {};
+    const todos = Array.isArray(rawData.todos)
+      ? rawData.todos
+          .filter((t) => t && typeof t.text === 'string' && t.text.trim())
+          .slice(0, 30)
+          .map((t, i) => ({
+            id: typeof t.id === 'string' && t.id ? t.id : `t-${i}`,
+            text: t.text.trim().slice(0, 120),
+            done: Boolean(t.done)
+          }))
+      : DEFAULT_WIDGET_DATA.todos.map((t) => ({ ...t }));
+    const countdown = {
+      title: String(rawData.countdown?.title ?? DEFAULT_WIDGET_DATA.countdown.title).slice(0, 48),
+      targetIso: typeof rawData.countdown?.targetIso === 'string' ? rawData.countdown.targetIso.slice(0, 40) : ''
+    };
+    const mantra = {
+      customGreeting: String(rawData.mantra?.customGreeting ?? '').slice(0, 48),
+      mantra: String(rawData.mantra?.mantra ?? DEFAULT_WIDGET_DATA.mantra.mantra).slice(0, 140)
+    };
+    const pomodoro = {
+      focusMin: Math.max(5, Math.min(90, Math.round(Number(rawData.pomodoro?.focusMin ?? 25) || 25))),
+      breakMin: Math.max(1, Math.min(30, Math.round(Number(rawData.pomodoro?.breakMin ?? 5) || 5))),
+      completedCount: Math.max(0, Math.round(Number(rawData.pomodoro?.completedCount ?? 0) || 0))
+    };
+    out.desktopWidgetData = { todos, countdown, mantra, pomodoro };
+
+    if (!Array.isArray(out.workspacePresets)) {
+      out.workspacePresets = [];
+    } else {
+      out.workspacePresets = out.workspacePresets
+        .filter((p) => p && typeof p.id === 'string' && typeof p.name === 'string' && p.snapshot && typeof p.snapshot === 'object')
+        .slice(0, 12)
+        .map((p) => ({
+          id: p.id.slice(0, 48),
+          name: p.name.trim().slice(0, 36) || 'Custom Preset',
+          createdAt: Number(p.createdAt) || Date.now(),
+          snapshot: { ...p.snapshot }
+        }));
+    }
+
+    out.wallpaperDim = Math.max(0, Math.min(70, Math.round(Number(out.wallpaperDim) || 0)));
+    out.liveWallpaperSpeed = Math.max(0.4, Math.min(2.0, Math.round((Number(out.liveWallpaperSpeed ?? 1) || 1) * 10) / 10));
+    if (!['eco', 'balanced', 'ultra'].includes(out.liveWallpaperQuality)) out.liveWallpaperQuality = 'balanced';
+    out.liveWallpaperAutoPause = out.liveWallpaperAutoPause !== false;
+    out.liveWallpaperMatchAccent = Boolean(out.liveWallpaperMatchAccent);
     if (!FONT_PRESETS.some((f) => f.id === out.fontFamily)) out.fontFamily = 'obsidian';
     if (!Array.isArray(out.startupApps)) out.startupApps = [];
     out.panicUrl = sanitizeHttpUrl(out.panicUrl, 'https://classroom.google.com');
@@ -372,6 +1010,11 @@ class SettingsManager {
   set(key, value, { silent = false } = {}) {
     let nextValue = value;
     if (key === 'customWallpaperUrl') nextValue = sanitizeWallpaperUrl(value);
+    else if (key === 'wallpaperDim') nextValue = Math.max(0, Math.min(70, Math.round(Number(value) || 0)));
+    else if (key === 'liveWallpaperSpeed') nextValue = Math.max(0.4, Math.min(2.0, Math.round((Number(value) || 1) * 10) / 10));
+    else if (key === 'liveWallpaperQuality') nextValue = ['eco', 'balanced', 'ultra'].includes(value) ? value : 'balanced';
+    else if (key === 'liveWallpaperAutoPause') nextValue = Boolean(value);
+    else if (key === 'liveWallpaperMatchAccent') nextValue = Boolean(value);
     else if (key === 'customAccentHex') nextValue = sanitizeHexColor(value, this._settings.customAccentHex);
     else if (key === 'panicUrl') nextValue = sanitizeHttpUrl(value, 'https://classroom.google.com');
     else if (key === 'glassBlur') nextValue = Math.max(0, Math.min(28, Number(value) || 0));
@@ -383,6 +1026,14 @@ class SettingsManager {
     else if (key === 'dockIconSize') nextValue = Math.max(34, Math.min(56, Math.round(Number(value) || 42)));
     else if (key === 'soundVolume') nextValue = Math.max(0, Math.min(100, Math.round(Number(value) || 55)));
     else if (key === 'shellMode') nextValue = ['auto', 'desktop', 'tablet', 'phone'].includes(value) ? value : 'auto';
+    else if (key === 'ambientWallpaper') nextValue = AMBIENT_WALLPAPERS.some((a) => a.id === value) ? value : 'none';
+    else if (key === 'ambientIntensity') nextValue = Math.max(0.3, Math.min(1, Number(value) || 0.75));
+    else if (key === 'dockPosition') nextValue = ['bottom', 'left', 'right'].includes(value) ? value : 'bottom';
+    else if (key === 'topBarStyle') nextValue = ['full', 'floating', 'minimal'].includes(value) ? value : 'full';
+    else if (key === 'topBarDensity') nextValue = ['compact', 'standard', 'comfortable'].includes(value) ? value : 'standard';
+    else if (key === 'desktopGreetingAlign') nextValue = ['left', 'center'].includes(value) ? value : 'center';
+    else if (key === 'desktopGreetingTitle') nextValue = String(value ?? '').slice(0, 60);
+    else if (key === 'desktopGreetingSubtitle') nextValue = String(value ?? '').slice(0, 110);
 
     this._settings[key] = nextValue;
     this._save();
@@ -420,6 +1071,7 @@ class SettingsManager {
         starsEnabled: this._settings.starsEnabled,
         shootingStars: this._settings.shootingStars,
         starsTwinkle: this._settings.starsTwinkle,
+        ambientWallpaper: this._settings.ambientWallpaper,
         reducedMotion: this._settings.reducedMotion,
         dockMagnification: this._settings.dockMagnification
       };
@@ -430,6 +1082,7 @@ class SettingsManager {
         starsEnabled: false,
         shootingStars: false,
         starsTwinkle: false,
+        ambientWallpaper: 'none',
         reducedMotion: true,
         dockMagnification: false
       });
@@ -442,6 +1095,7 @@ class SettingsManager {
             starsEnabled: true,
             shootingStars: true,
             starsTwinkle: true,
+            ambientWallpaper: 'none',
             reducedMotion: false,
             dockMagnification: true
           };
@@ -657,7 +1311,9 @@ class SettingsManager {
         let wpValue = '';
         const safeCustomUrl = sanitizeWallpaperUrl(this._settings.customWallpaperUrl);
         if (safeCustomUrl) {
-          wpValue = `url("${safeCustomUrl}")`;
+          wpValue = isVideoWallpaperUrl(safeCustomUrl)
+            ? 'linear-gradient(180deg, #06060b 0%, #06060b 100%)'
+            : `url("${safeCustomUrl}")`;
         } else {
           const wp = WALLPAPERS.find((w) => w.id === this._settings.wallpaper) || WALLPAPERS[0];
           wpValue = wp.value.startsWith('http') || wp.value.startsWith('/')
@@ -667,6 +1323,13 @@ class SettingsManager {
         doc.style.setProperty('--vault-wallpaper', wpValue);
         store.setState('desktop.wallpaper', wpValue);
         store.emit('wallpaper:changed', wpValue);
+        break;
+      }
+
+      case 'wallpaperDim': {
+        const dimPct = Math.max(0, Math.min(70, Math.round(Number(value) || 0)));
+        doc.style.setProperty('--vault-wallpaper-dim', (dimPct / 100).toFixed(3));
+        store.setState('desktop.wallpaperDim', dimPct);
         break;
       }
 
@@ -708,7 +1371,17 @@ class SettingsManager {
 
       case 'dockAutoHide':
         store.setState('dock.autoHide', Boolean(value));
-        doc.style.setProperty('--vault-taskbar-height', value ? '0px' : '72px');
+        doc.style.setProperty('--vault-taskbar-height', value || this._settings.dockPosition !== 'bottom' ? '0px' : '72px');
+        break;
+
+      case 'dockPosition':
+        doc.setAttribute('data-dock-position', value || 'bottom');
+        doc.style.setProperty('--vault-taskbar-height', this._settings.dockAutoHide || value !== 'bottom' ? '0px' : '72px');
+        store.setState('dock.position', value || 'bottom');
+        break;
+
+      case 'dockPinnedApps':
+        store.setState('dock.pinned', Array.isArray(value) ? [...value] : [...DEFAULT_DOCK_PINNED_APPS]);
         break;
 
       case 'dockIconSize':
@@ -718,6 +1391,28 @@ class SettingsManager {
 
       case 'dockMagnification':
         store.setState('dock.magnification', Boolean(value));
+        break;
+
+      case 'topBarStyle':
+        doc.setAttribute('data-topbar-style', value || 'full');
+        break;
+
+      case 'topBarDensity': {
+        const hMap = { compact: 28, standard: 32, comfortable: 36 };
+        const h = hMap[value] || 32;
+        doc.setAttribute('data-topbar-density', value || 'standard');
+        doc.style.setProperty('--vault-menubar-height', `${h}px`);
+        doc.style.setProperty('--vault-desktop-padding-top', `${h + 8}px`);
+        break;
+      }
+
+      case 'ambientWallpaper':
+      case 'ambientIntensity':
+        doc.setAttribute('data-ambient-wallpaper', this._settings.ambientWallpaper || 'none');
+        store.emit('desktop:ambientChanged', {
+          scene: this._settings.ambientWallpaper || 'none',
+          intensity: Number(this._settings.ambientIntensity ?? 0.75)
+        });
         break;
 
       case 'desktopIconSize':
@@ -788,6 +1483,92 @@ class SettingsManager {
       return { ok: true, count };
     } catch (err) {
       return { ok: false, count: 0, error: err?.message || 'Could not parse JSON settings file.' };
+    }
+  }
+
+  getPersonalizationSnapshot() {
+    const snap = {};
+    for (const key of PRESET_SNAPSHOT_KEYS) {
+      if (this._settings[key] !== undefined) {
+        snap[key] = JSON.parse(JSON.stringify(this._settings[key]));
+      }
+    }
+    return snap;
+  }
+
+  applyWorkspacePreset(presetOrId) {
+    let snapshot = null;
+    if (typeof presetOrId === 'string') {
+      const builtIn = BUILT_IN_PRESETS.find((p) => p.id === presetOrId);
+      const custom = (this._settings.workspacePresets || []).find((p) => p.id === presetOrId);
+      snapshot = builtIn?.snapshot || custom?.snapshot || null;
+    } else if (presetOrId && typeof presetOrId === 'object') {
+      snapshot = presetOrId.snapshot || presetOrId;
+    }
+    if (!snapshot || typeof snapshot !== 'object') return false;
+
+    const cleanPatch = {};
+    for (const key of PRESET_SNAPSHOT_KEYS) {
+      if (Object.prototype.hasOwnProperty.call(snapshot, key)) {
+        cleanPatch[key] = JSON.parse(JSON.stringify(snapshot[key]));
+      }
+    }
+    if (Object.keys(cleanPatch).length === 0) return false;
+    this.setMultiple(cleanPatch);
+    return true;
+  }
+
+  saveCustomPreset(name) {
+    const cleanName = String(name || '').trim().slice(0, 36) || `My Setup ${(this._settings.workspacePresets?.length || 0) + 1}`;
+    const preset = {
+      id: `custom-${Date.now().toString(36)}`,
+      name: cleanName,
+      createdAt: Date.now(),
+      snapshot: this.getPersonalizationSnapshot()
+    };
+    const next = [preset, ...(this._settings.workspacePresets || [])].slice(0, 12);
+    this.set('workspacePresets', next);
+    return preset;
+  }
+
+  deleteCustomPreset(id) {
+    const next = (this._settings.workspacePresets || []).filter((p) => p.id !== id);
+    this.set('workspacePresets', next);
+  }
+
+  exportShareCode() {
+    const payload = {
+      v: 1,
+      s: this.getPersonalizationSnapshot()
+    };
+    const json = JSON.stringify(payload);
+    const bytes = new TextEncoder().encode(json);
+    let bin = '';
+    for (const b of bytes) bin += String.fromCharCode(b);
+    return `VAULT-SETUP-1:${btoa(bin)}`;
+  }
+
+  importShareCode(rawCode) {
+    try {
+      const trimmed = String(rawCode || '').trim();
+      if (!trimmed) return { ok: false, error: 'Paste a VAULT-SETUP-1 share code first.' };
+      const encoded = trimmed.startsWith('VAULT-SETUP-1:')
+        ? trimmed.slice('VAULT-SETUP-1:'.length).trim()
+        : trimmed;
+      const bin = atob(encoded);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      const decoded = new TextDecoder().decode(bytes);
+      const parsed = JSON.parse(decoded);
+      const incoming = parsed?.s && typeof parsed.s === 'object' ? parsed.s : parsed;
+      if (!incoming || typeof incoming !== 'object' || Array.isArray(incoming)) {
+        return { ok: false, error: 'Invalid setup code format.' };
+      }
+      const ok = this.applyWorkspacePreset(incoming);
+      if (!ok) return { ok: false, error: 'No recognizable VaultOS setup fields found in that code.' };
+      return { ok: true };
+    } catch {
+      return { ok: false, error: 'Could not decode that share code. Make sure you copied the entire string.' };
     }
   }
 

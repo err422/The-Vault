@@ -22,6 +22,9 @@ import virtualFS from '../core/VirtualFS.js';
 import { showContextMenu } from './ContextMenu.js';
 import { maybeTriggerChaos } from '../core/VaultChaos.js';
 import { renderIconInto, isAppIconKey, getCrownSvg, getUiIconSvg } from './IconRegistry.js';
+import ambientWallpaperEngine from './AmbientWallpaperEngine.js';
+import liveWallpaperEngine from './LiveWallpaperEngine.js';
+import desktopWidgets from './DesktopWidgets.js';
 
 const DEFAULT_ICONS = [
   { appId: 'file-explorer', label: 'File Explorer', icon: 'file-explorer' },
@@ -152,10 +155,48 @@ const DRAG_THRESHOLD = 5;
 
 let _root = null;
 let _iconGrid = null;
+let _greetingEl = null;
+let _greetingTitleEl = null;
+let _greetingSubEl = null;
 let _selectedIcon = null;
 let _iconPositions = Object.create(null);
 let _resizeObserver = null;
 let _resizeHandler = null;
+
+function _resolveGreetingTitle() {
+  const custom = String(settingsManager.get('desktopGreetingTitle') || '').trim();
+  if (custom) return custom;
+  const h = new Date().getHours();
+  const base = h < 5 ? 'Late night focus' : h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : h < 21 ? 'Good evening' : 'Good night';
+  const username = window.AuthCore?.currentUsername;
+  return username ? `${base}, ${username}` : base;
+}
+
+function _syncGreetingHeader() {
+  if (!_greetingEl || !_greetingTitleEl || !_greetingSubEl) return;
+  const enabled = Boolean(settingsManager.get('desktopGreetingEnabled'));
+  const align = settingsManager.get('desktopGreetingAlign') === 'center' ? 'center' : 'left';
+  _greetingEl.classList.toggle('is-hidden', !enabled);
+  _greetingEl.classList.toggle('vault-desktop-greeting--center', align === 'center');
+  _greetingEl.classList.toggle('vault-desktop-greeting--left', align !== 'center');
+  _greetingTitleEl.textContent = _resolveGreetingTitle();
+  const sub = String(settingsManager.get('desktopGreetingSubtitle') || '').trim();
+  _greetingSubEl.textContent = sub;
+  _greetingSubEl.style.display = sub ? '' : 'none';
+}
+
+function _createGreetingHeader() {
+  _greetingEl = document.createElement('header');
+  _greetingEl.className = 'vault-desktop-greeting vault-desktop-greeting--left is-hidden';
+  _greetingEl.setAttribute('aria-label', 'Desktop greeting');
+  _greetingTitleEl = document.createElement('h1');
+  _greetingTitleEl.className = 'vault-desktop-greeting__title';
+  _greetingSubEl = document.createElement('p');
+  _greetingSubEl.className = 'vault-desktop-greeting__subtitle';
+  _greetingEl.append(_greetingTitleEl, _greetingSubEl);
+  _syncGreetingHeader();
+  return _greetingEl;
+}
 
 function _injectStyles() {
   if (document.getElementById('vault-desktop-styles')) return;
@@ -167,9 +208,20 @@ function _injectStyles() {
       inset: 0;
       overflow: hidden;
       z-index: 0;
-      background: var(--vault-wallpaper, linear-gradient(to top, #1a0033, #0d001a, #000000));
+      background-color: #06060b;
+      background-image: var(--vault-wallpaper, linear-gradient(to top, #1a0033, #0d001a, #000000));
       background-size: cover;
       background-position: center;
+      background-repeat: no-repeat;
+    }
+    .vault-desktop::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      background: rgba(0, 0, 0, var(--vault-wallpaper-dim, 0));
+      transition: background 140ms ease;
     }
     .vault-desktop-icons {
       position: absolute;
@@ -721,6 +773,7 @@ function _onContextMenu(e) {
       }
     },
     { type: 'separator' },
+    { label: 'Edit Widgets', icon: 'layout', action: () => Store.emit('desktop:editWidgets') },
     { label: 'Tidy Up Icons', icon: 'layout', action: tidyUpLayout },
     { label: 'Reset Icon Layout', icon: 'refresh', action: _resetLayout },
     { label: 'Personalize Desktop', icon: 'palette', action: () => AppRegistry.launch('settings') },
@@ -768,9 +821,14 @@ export function init(mountTarget) {
   _iconGrid = document.createElement('div');
   _iconGrid.className = 'vault-desktop-icons';
   _root.appendChild(_iconGrid);
-  _root.appendChild(_createVaultPlusPromo());
+  // Desktop Vault+ promo card temporarily disabled until Vault+ setup is finalized
+  // _root.appendChild(_createVaultPlusPromo());
   mount.appendChild(_root);
   window.VaultStars?.mount?.(_root);
+  ambientWallpaperEngine.mount(_root);
+  liveWallpaperEngine.mount(_root);
+  _root.appendChild(_createGreetingHeader());
+  desktopWidgets.init(_root);
   // Immediately push current SettingsManager starfield knobs now that stars are mounted!
   settingsManager.applySetting('starsEnabled', settingsManager.get('starsEnabled'));
 
@@ -790,15 +848,25 @@ export function init(mountTarget) {
     _loadLayout();
     _renderIcons();
   });
+  window.addEventListener('authProfileReady', _syncGreetingHeader);
 
   // React to REAL settings changes!
   Store.on('settings:changed', ({ key }) => {
-    if (key === 'desktopApps' || key === 'desktopIconSize' || key === null) {
+    if (key === 'desktopApps' || key === 'desktopIconSize' || key === 'dockPosition' || key === null) {
       _reflowLayout();
     } else if (key === 'snapToGrid') {
       if (settingsManager.get('snapToGrid') !== false) {
         tidyUpLayout();
       }
+    }
+    if (
+      key === null ||
+      key === 'desktopGreetingEnabled' ||
+      key === 'desktopGreetingTitle' ||
+      key === 'desktopGreetingSubtitle' ||
+      key === 'desktopGreetingAlign'
+    ) {
+      _syncGreetingHeader();
     }
   });
 
