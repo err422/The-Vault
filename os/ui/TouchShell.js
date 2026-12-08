@@ -347,7 +347,7 @@ class TouchShell {
     const scroll = el('div', 'vts-home-scroll');
 
     const widgetsHost = el('div', 'vts-widgets-deck');
-    this._widgetDeck = new TouchWidgetDeck(widgetsHost);
+    this._widgetDeck = new TouchWidgetDeck(widgetsHost, { scrollContainer: scroll });
 
     this._appGridEl = el('div', 'vts-app-grid');
     scroll.append(widgetsHost, this._appGridEl);
@@ -364,13 +364,15 @@ class TouchShell {
     let startY = 0;
     let tracking = false;
     scroll.addEventListener('pointerdown', (e) => {
-      if (scroll.scrollTop > 4 || e.target.closest('button')) return;
+      if (this._widgetDeck?.isEditMode?.()) return;
+      if (scroll.scrollTop > 4 || e.target.closest('button, input')) return;
       startY = e.clientY;
       tracking = true;
     });
     scroll.addEventListener('pointerup', (e) => {
       if (!tracking) return;
       tracking = false;
+      if (this._widgetDeck?.isEditMode?.()) return;
       if (e.clientY - startY > 56 && scroll.scrollTop <= 4) {
         this.openSpotlight();
       }

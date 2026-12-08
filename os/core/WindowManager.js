@@ -1064,18 +1064,16 @@ class WindowManager {
       return Number.isFinite(n) ? n : 0;
     };
     const safeTop = parsePx(cs.getPropertyValue('--safe-top'));
-    const safeBottom = parsePx(cs.getPropertyValue('--safe-bottom'));
     const safeLeft = parsePx(cs.getPropertyValue('--safe-left'));
     const safeRight = parsePx(cs.getPropertyValue('--safe-right'));
 
     const statusH = deviceModeManager.isPhone() ? 44 : 32;
-    const homeBarH = deviceModeManager.isPhone() ? 24 : 20;
 
     return {
       x: safeLeft,
       y: safeTop + statusH,
       width: Math.max(280, vw - safeLeft - safeRight),
-      height: Math.max(240, vh - safeTop - safeBottom - statusH - homeBarH)
+      height: Math.max(240, vh - safeTop - statusH)
     };
   }
 

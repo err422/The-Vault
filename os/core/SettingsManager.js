@@ -449,6 +449,19 @@ export const DEFAULT_DESKTOP_WIDGETS = [
   { id: 'w-nowplaying-1', type: 'now-playing', size: 'md', x: -400, y: 252, config: {} }
 ];
 
+export const DEFAULT_PHONE_WIDGETS = [
+  { id: 'pw-clock-1', type: 'clock', size: 'sm', config: {} },
+  { id: 'pw-stats-1', type: 'stats', size: 'sm', config: {} },
+  { id: 'pw-nowplaying-1', type: 'now-playing', size: 'md', config: {} }
+];
+
+export const DEFAULT_TABLET_WIDGETS = [
+  { id: 'tw-clock-1', type: 'clock', size: 'sm', config: {} },
+  { id: 'tw-friends-1', type: 'friends', size: 'sm', config: {} },
+  { id: 'tw-nowplaying-1', type: 'now-playing', size: 'md', config: {} },
+  { id: 'tw-todo-1', type: 'todo', size: 'md', config: {} }
+];
+
 export const DEFAULT_WIDGET_DATA = {
   todos: [
     { id: 't-1', text: 'Customize my VaultOS desktop', done: false },
@@ -705,6 +718,8 @@ export const DEFAULT_SETTINGS = {
   topBarStyle: 'full', // full, floating, minimal
   topBarDensity: 'standard', // compact, standard, comfortable
   desktopWidgets: DEFAULT_DESKTOP_WIDGETS,
+  phoneWidgets: DEFAULT_PHONE_WIDGETS,
+  tabletWidgets: DEFAULT_TABLET_WIDGETS,
   desktopWidgetData: DEFAULT_WIDGET_DATA,
   workspacePresets: [],
 
@@ -928,6 +943,23 @@ class SettingsManager {
           config: w.config && typeof w.config === 'object' && !Array.isArray(w.config) ? { ...w.config } : {}
         }));
     }
+
+    const normalizeTouchWidgets = (rawList, fallbackList, prefix) => {
+      if (!Array.isArray(rawList)) {
+        return fallbackList.map((w) => ({ ...w, config: { ...(w.config || {}) } }));
+      }
+      return rawList
+        .filter((w) => w && typeof w === 'object' && validWidgetTypes.has(w.type))
+        .slice(0, 16)
+        .map((w, idx) => ({
+          id: typeof w.id === 'string' && w.id ? w.id.slice(0, 48) : `${prefix}-${w.type}-${idx}`,
+          type: w.type,
+          size: ['sm', 'md', 'lg'].includes(w.size) ? w.size : 'sm',
+          config: w.config && typeof w.config === 'object' && !Array.isArray(w.config) ? { ...w.config } : {}
+        }));
+    };
+    out.phoneWidgets = normalizeTouchWidgets(out.phoneWidgets, DEFAULT_PHONE_WIDGETS, 'pw');
+    out.tabletWidgets = normalizeTouchWidgets(out.tabletWidgets, DEFAULT_TABLET_WIDGETS, 'tw');
 
     // Normalize desktopWidgetData
     const rawData = out.desktopWidgetData && typeof out.desktopWidgetData === 'object' ? out.desktopWidgetData : {};
