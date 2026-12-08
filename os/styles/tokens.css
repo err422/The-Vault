@@ -214,8 +214,9 @@ body.vault-os-active {
   --vault-vh:                  100dvh;
   --vault-vw:                  100vw;
   --vault-vv-offset-top:       0px;
-  --vault-phone-status-h:      44px;
+  --vault-phone-status-h:      40px;
   --vault-tablet-status-h:     32px;
+  --vault-touch-status-h:      max(var(--vault-phone-status-h), var(--safe-top, 0px));
   --vault-homebar-h:           26px;
 
   /* --- Scrollbar styling ------------------------------------------------ */

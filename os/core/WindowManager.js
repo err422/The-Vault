@@ -1067,13 +1067,16 @@ class WindowManager {
     const safeLeft = parsePx(cs.getPropertyValue('--safe-left'));
     const safeRight = parsePx(cs.getPropertyValue('--safe-right'));
 
-    const statusH = deviceModeManager.isPhone() ? 44 : 32;
+    const minStatusH = deviceModeManager.isPhone() ? 40 : 32;
+    const statusBarEl = document.querySelector('.vts-statusbar');
+    const measuredH = statusBarEl ? Math.round(statusBarEl.getBoundingClientRect().height) : 0;
+    const statusH = measuredH > 0 ? measuredH : Math.max(minStatusH, safeTop);
 
     return {
       x: safeLeft,
-      y: safeTop + statusH,
+      y: statusH,
       width: Math.max(280, vw - safeLeft - safeRight),
-      height: Math.max(240, vh - safeTop - statusH)
+      height: Math.max(240, vh - statusH)
     };
   }
 
