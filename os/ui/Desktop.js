@@ -25,6 +25,7 @@ import { renderIconInto, isAppIconKey, getCrownSvg, getUiIconSvg } from './IconR
 import ambientWallpaperEngine from './AmbientWallpaperEngine.js';
 import liveWallpaperEngine from './LiveWallpaperEngine.js';
 import desktopWidgets from './DesktopWidgets.js';
+import { getLoadingQuip } from './LoadingQuips.js';
 
 const DEFAULT_ICONS = [
   { appId: 'file-explorer', label: 'File Explorer', icon: 'file-explorer' },
@@ -158,10 +159,14 @@ let _iconGrid = null;
 let _greetingEl = null;
 let _greetingTitleEl = null;
 let _greetingSubEl = null;
+let _desktopQuip = '';
+let _desktopQuipFadeTimer = null;
 let _selectedIcon = null;
 let _iconPositions = Object.create(null);
 let _resizeObserver = null;
 let _resizeHandler = null;
+
+const DEFAULT_GREETING_SUBTITLE = 'Focus on what matters today.';
 
 function _resolveGreetingTitle() {
   const custom = String(settingsManager.get('desktopGreetingTitle') || '').trim();
@@ -172,7 +177,25 @@ function _resolveGreetingTitle() {
   return username ? `${base}, ${username}` : base;
 }
 
-function _syncGreetingHeader() {
+function _isDynamicDesktopQuipActive() {
+  const sub = String(settingsManager.get('desktopGreetingSubtitle') || '').trim();
+  return !sub || sub === DEFAULT_GREETING_SUBTITLE;
+}
+
+function _shuffleDesktopQuip() {
+  if (!_greetingSubEl || !_isDynamicDesktopQuipActive()) return;
+  clearTimeout(_desktopQuipFadeTimer);
+  _greetingSubEl.style.opacity = '0';
+  _desktopQuipFadeTimer = setTimeout(() => {
+    _desktopQuip = getLoadingQuip('desktop', _desktopQuip);
+    if (_greetingSubEl) {
+      _greetingSubEl.textContent = _desktopQuip;
+      _greetingSubEl.style.opacity = '';
+    }
+  }, 135);
+}
+
+function _syncGreetingHeader({ resetQuip = false } = {}) {
   if (!_greetingEl || !_greetingTitleEl || !_greetingSubEl) return;
   const enabled = Boolean(settingsManager.get('desktopGreetingEnabled'));
   const align = settingsManager.get('desktopGreetingAlign') === 'center' ? 'center' : 'left';
@@ -180,9 +203,27 @@ function _syncGreetingHeader() {
   _greetingEl.classList.toggle('vault-desktop-greeting--center', align === 'center');
   _greetingEl.classList.toggle('vault-desktop-greeting--left', align !== 'center');
   _greetingTitleEl.textContent = _resolveGreetingTitle();
-  const sub = String(settingsManager.get('desktopGreetingSubtitle') || '').trim();
-  _greetingSubEl.textContent = sub;
-  _greetingSubEl.style.display = sub ? '' : 'none';
+
+  const customSub = String(settingsManager.get('desktopGreetingSubtitle') || '').trim();
+  const useQuip = !customSub || customSub === DEFAULT_GREETING_SUBTITLE;
+  if (useQuip) {
+    if (!_desktopQuip || resetQuip) {
+      _desktopQuip = getLoadingQuip('desktop');
+    }
+    _greetingSubEl.textContent = _desktopQuip;
+    _greetingSubEl.style.display = '';
+    _greetingSubEl.classList.add('is-shuffler');
+    _greetingSubEl.title = 'Click for a fresh quote';
+    _greetingSubEl.setAttribute('role', 'button');
+    _greetingSubEl.setAttribute('tabindex', '0');
+  } else {
+    _greetingSubEl.textContent = customSub;
+    _greetingSubEl.style.display = '';
+    _greetingSubEl.classList.remove('is-shuffler');
+    _greetingSubEl.removeAttribute('title');
+    _greetingSubEl.removeAttribute('role');
+    _greetingSubEl.removeAttribute('tabindex');
+  }
 }
 
 function _createGreetingHeader() {
@@ -193,6 +234,20 @@ function _createGreetingHeader() {
   _greetingTitleEl.className = 'vault-desktop-greeting__title';
   _greetingSubEl = document.createElement('p');
   _greetingSubEl.className = 'vault-desktop-greeting__subtitle';
+  _greetingSubEl.addEventListener('click', (e) => {
+    if (!_isDynamicDesktopQuipActive()) return;
+    e.stopPropagation();
+    soundEngine.playClick();
+    _shuffleDesktopQuip();
+  });
+  _greetingSubEl.addEventListener('keydown', (e) => {
+    if (!_isDynamicDesktopQuipActive()) return;
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      soundEngine.playClick();
+      _shuffleDesktopQuip();
+    }
+  });
   _greetingEl.append(_greetingTitleEl, _greetingSubEl);
   _syncGreetingHeader();
   return _greetingEl;
@@ -864,9 +919,10 @@ export function init(mountTarget) {
       key === 'desktopGreetingEnabled' ||
       key === 'desktopGreetingTitle' ||
       key === 'desktopGreetingSubtitle' ||
-      key === 'desktopGreetingAlign'
+      key === 'desktopGreetingAlign' ||
+      key === 'seriousMode'
     ) {
-      _syncGreetingHeader();
+      _syncGreetingHeader({ resetQuip: key === 'seriousMode' || key === null });
     }
   });
 

@@ -1,111 +1,417 @@
 /**
  * ============================================================================
- *  LoadingQuips.js — Certified Class-Clown Loading Screen Engine
+ *  LoadingQuips.js — Unified VaultOS Personality & Quips Engine
  * ============================================================================
  *
- *  2AM DEV JOURNAL:
- *  Why does this file exist? Because staring at "Loading..." feels like
- *  watching school Wi-Fi try to open a Google Doc during 4th period.
- *  Instead of duplicating joke arrays across Games, Browser, Hub, and Store,
- *  every async loader in VaultOS pulls fresh jokes from right here.
+ *  Serves rotating, zero-emoji quips across every surface of VaultOS:
+ *    - Browser New Tab hero (`newTab`)
+ *    - Lock & Sign-In Screen (`lock`)
+ *    - Retro BIOS / TTY1 Boot Screen (`boot`)
+ *    - Desktop Greeting & Focus Widget (`desktop`)
+ *    - Loading screens (`games`, `browser`, `hub`, `store`, `generic`)
  *
- *  RULE OF THE VAULT:
- *  Zero raw emojis in here (we use crisp SVGs for icons and pure comedic
- *  timing for text). Add your own inside jokes to the decks below anytime!
- *
- *  FUTURE-YOU TODO:
- *  - Hook up an optional "Serious Mode" toggle in Settings for when you're
- *    demoing VaultOS to a teacher or college admissions officer.
- *  - Add rare 1-in-50 "golden quips" that make people double-take.
+ *  Respects `seriousMode` in `vault_os_settings_v1` so teachers, demos, or
+ *  clean presentations automatically receive calm, understated status copy.
  * ============================================================================
  */
 
-export const LOADING_DECKS = {
+const SETTINGS_STORAGE_KEY = 'vault_os_settings_v1';
+
+export function isSeriousMode() {
+  try {
+    const raw = localStorage.getItem(SETTINGS_STORAGE_KEY);
+    if (!raw) return false;
+    const parsed = JSON.parse(raw);
+    return Boolean(parsed && parsed.seriousMode);
+  } catch {
+    return false;
+  }
+}
+
+export const SERIOUS_DECKS = {
+  newTab: [
+    'Ready when you are.',
+    'Search the web or open a saved shortcut.',
+    'Clean workspace. Focused session.',
+    'Everything you need is one click away.',
+    'Fast, private browsing inside VaultOS.'
+  ],
+  lock: [
+    'Session locked. Enter your credentials to continue.',
+    'VaultOS desktop is ready when you are.',
+    'Welcome back to your workspace.',
+    'Press Alt+L anytime to lock your desktop.'
+  ],
+  boot: [
+    'VaultOS 2.5 runtime ready. Type help in Terminal for system commands.',
+    'System initialized. All core services operational.',
+    'Welcome to VaultOS 2.5. Have a productive session.'
+  ],
+  desktop: [
+    'Focus on what matters today.',
+    'Clean desktop, clear priorities.',
+    'Ready for your next session.',
+    'Stay organized and take it one step at a time.'
+  ],
   games: [
-    'Bribing the game servers with warm Capri Suns...',
-    'Convincing JavaScript to behave for five whole seconds...',
-    'Downloading more RAM (totally legit, trust)...',
-    'Hiding this tab from the imaginary hall monitor...',
-    'Sweeping stray semicolons off the arcade floor...',
-    'Negotiating peace treaties with the iframe sandbox...',
-    'Polishing pixels by hand like it is 1999...',
-    'Waking up the hamsters powering the game catalog...',
-    'Double-checking that this is definitely "for research"...',
-    'Untangling 400 games from a suspiciously small zip file...'
+    'Loading game workspace...',
+    'Preparing your game library...',
+    'Initializing graphics canvas...'
   ],
   hub: [
-    'Dusting off the secret catalog shelves...',
-    'Sorting games and links like a slightly chaotic librarian...',
-    'Checking which websites still remember how to load...',
-    'Asking JSON politely to parse on the first try...',
-    'Counting every title on my fingers, hold on...'
+    'Loading Community Hub...',
+    'Syncing messages and presence...',
+    'Connecting to workspace channels...'
   ],
   browser: [
-    'Telling Scramjet to put on its fake mustache...',
-    'Politely ignoring X-Frame-Options like a true gentleman...',
-    'Routing packets through at least three vibes...',
-    'Convincing the target server we are totally normal...',
-    'Warming up the proxy tubes, stand back...'
+    'Loading web page...',
+    'Establishing connection...',
+    'Preparing browser session...'
   ],
   store: [
-    'Stocking the Vault shelves with fresh apps...',
-    'Checking which apps actually showed up to work today...',
-    'Counting dock pins and pretending this is enterprise software...'
+    'Loading App Store catalog...',
+    'Refreshing available apps...'
   ],
   generic: [
-    'Hold up, the code is thinking really hard right now...',
-    'Reticulating splines (still no clue what that means)...',
-    'Running on caffeine, vibes, and three nested try/catches...',
-    'Almost there, do not blink or it gets shy...'
+    'Loading application...',
+    'Preparing workspace...',
+    'Almost ready...'
+  ]
+};
+
+export const LOADING_DECKS = {
+  newTab: [
+    // Class-clown school & Chromebook humor
+    'Look busy. The syllabus is definitely in another tab.',
+    'Your Chromebook fan just shifted into third gear.',
+    '4GB of RAM and a dream. Mostly a dream.',
+    'Doing very important research that requires full-screen mode.',
+    'The school Wi-Fi has two moods: offline and also offline.',
+    'Alt+Tab reflexes sharpened to competitive esports levels.',
+    'Yes, this counts as computer science coursework.',
+    'Currently running on 11% battery and pure optimism.',
+    'Definitely finishing that slide deck in five minutes.',
+
+    // Late-night dev & coding inside jokes
+    'Works on my machine. Please do not test it on yours.',
+    'It is not a bug. It is an undocumented side quest.',
+    'Committed directly to main. Living dangerously today.',
+    'One missing semicolon away from a completely different evening.',
+    'Built at 2am with questionable posture and zero regrets.',
+    'git blame says it was me. git blame is a snitch.',
+    'Deploying on a Friday afternoon is a lifestyle choice.',
+    'Refactored three files to avoid doing the actual task.',
+    'Cleared the cache. Emotionally, not just in the browser.',
+
+    // Dry deadpan tech sarcasm (SimCity / Discord / Unix fortune energy)
+    'Reticulating splines since 1993.',
+    'Now with 14% more pixels than legally required.',
+    'Have you tried turning it off and pretending it never happened?',
+    'A clean new tab is just a blank canvas for 47 open tabs.',
+    'Your bookmarks bar is a museum of things you will read someday.',
+    'Loading faster than a meeting that could have been an email.',
+    'All tabs are equal, except the one playing audio somewhere.',
+    'Zero popups, zero tracking pixels, mild existential commentary.',
+
+    // Older-teen & adult nostalgia, coffee, and life
+    'Remember when 128MB of RAM felt like infinite power?',
+    'If real life had Ctrl+Z, half of Tuesday would be undone.',
+    'Do not pick up the kitchen phone; this page is still loading.',
+    'Powered by iced coffee and the illusion of inbox zero.',
+    'Somewhere out there, a Windows 98 pipes screensaver is still running.',
+    'You have survived 100% of your browser crashes so far.',
+    'Please hold while we blow dust out of the cartridge.',
+    'Your knees remember dial-up, even if your browser does not.',
+    'Adulting is mostly remembering which password needed a symbol.',
+    'Wait until you hear how long an MP3 used to take to download.',
+    'Check your posture. Unclench your jaw. Drink some water.',
+    'Somewhere, a forgotten Neopet is still waiting for an omelet.'
+  ],
+
+  lock: [
+    // School & Chromebook
+    'Welcome back. Your open tabs missed you.',
+    'Totally doing serious academic research right now.',
+    'Your Chromebook fan is already bracing for impact.',
+    'Pro tip: Alt+L locks this desktop before anyone walks past.',
+    'Keeping your desktop safe from wandering eyes since period 3.',
+
+    // Late-night dev
+    'Built at 2am. Held together by caffeine and semicolons.',
+    'Every single setting actually works now. You are welcome.',
+    'Session locked. Your unsaved thoughts remain safely in RAM.',
+    'Localhost is quiet. Too quiet.',
+    'Zero boxed web forms. 100% certified desktop obsidian.',
+
+    // Deadpan tech
+    'Remember to hydrate. Or do not. I am a lock screen.',
+    'Unlocking does not automatically answer your unread messages.',
+    'Password hint: probably not "password123". Hopefully.',
+    'All systems nominal. Coffee levels critically unverified.',
+    'Standing by like a polite 1999 screensaver.',
+
+    // Older-teen & adult
+    'If you remember burning mix CDs, your back probably hurts today.',
+    'Step away, stretch your shoulders, then come right back.',
+    'No one is judging the 23 tabs waiting behind this screen.',
+    'This lock screen could have been a calendar invite.',
+    'Wait a second before unlocking. Enjoy the quiet.',
+    'Back from the real world? How were the graphics out there?',
+    'Yes, you still have to pay taxes. No, VaultOS cannot do them.',
+    'Safe mode for your dignity and your open browser windows.'
+  ],
+
+  boot: [
+    'fortune: Never deploy to production on a Friday unless you hate weekends.',
+    'fortune: 640K ought to be enough for anybody. (Narrator: It was not.)',
+    'fortune: The cloud is just somebody else\'s computer with better AC.',
+    'fortune: Warning — coffee buffer underflow detected on /dev/brain0.',
+    'fortune: Real programmers count from zero and forget to eat lunch.',
+    'fortune: If it compiles on the first try, be deeply suspicious.',
+    'fortune: Please refrain from feeding the Chromebook after midnight.',
+    'fortune: Press any key to continue. No, not the power button.',
+    'fortune: Back in 1999, this boot screen cost $1,899 plus monitor.',
+    'fortune: Ctrl+Z does not work on real-world conversations. Verified.',
+    'fortune: Have you checked if it is plugged in? Classic.',
+    'fortune: Tip — Alt+L locks VaultOS faster than minimizing four windows.',
+    'fortune: Loading nostalgia.ko ... 56k modem handshake skipped for your ears.',
+    'fortune: Your future self will appreciate a clean desk and a saved file.',
+    'fortune: Unix is user-friendly; it is just picky about its friends.',
+    'fortune: Notice — three tabs are still playing lo-fi beats somewhere.'
+  ],
+
+  desktop: [
+    'Focus on what matters today. Or reorganize your dock twice.',
+    'One task at a time. Forty-two browser tabs optional.',
+    'Uncurl your shoulders. Your spine will send a thank-you note.',
+    'Small wins still count, even after midnight.',
+    'You made it this far without a blue screen of death.',
+    'Clean desktop energy. Keep the chaos inside a folder named "Misc 2".',
+    'Coffee is not a personality trait, yet here we are.',
+    'Reminder: done beats perfect, especially at 11:58pm.',
+    'If today feels slow, remember Windows 95 defragging a hard drive.',
+    'Ship something small today. Break nothing important.',
+    'Everything on your to-do list looks smaller once you start one item.',
+    'A calm workspace is half the battle. Snacks are the other half.',
+    'Check your water bottle. Yes, the one sitting three feet away.',
+    'Quiet focus mode. Notifications can wait five minutes.',
+    'Somewhere out there, your 2007 self thinks this setup is sci-fi.',
+    'Take a breath. Close the tabs you opened three days ago.'
+  ],
+
+  games: [
+    'Spinning up the emulator... your teacher definitely thinks this is a graphing calculator.',
+    'Negotiating with your Chromebook fan so it does not lift off the desk...',
+    'Polishing pixels and hiding your actual high score...',
+    'Reticulating polygons and bribing the frame limiter...',
+    'Downloading 400% more frames per second (results may vary)...',
+    'Warming up the WASD keys. Stretch your wrists...',
+    'Convincing 4GB of RAM that this is a spreadsheet...',
+    'Blowing dust out of the virtual cartridge...',
+    'Loading level geometry... definitely not procrastinating...',
+    'Calibrating hitbox excuses in advance...',
+    'Checking if your muscle memory from 2014 still works...',
+    'Compiling shaders on hopes, prayers, and integrated graphics...',
+    'Syncing controller vibes... keyboard warriors welcome...',
+    'Spawning enemies and questionable decision-making...',
+    'Remember: blaming lag is a time-honored tradition...'
+  ],
+
+  hub: [
+    'Waking up the Community Hub servers... someone probably forgot to feed them.',
+    'Fetching unread messages and dramatic friend requests...',
+    'Connecting to the Lounge... act natural.',
+    'Polishing everyone\'s custom avatar frames...',
+    'Syncing live presence... yes, they can see you are online.',
+    'Checking who is "studying" vs. actually playing Slope...',
+    'Brewing fresh group-chat chaos...',
+    'Loading messages that definitely could have been one text...',
+    'Dusting off the virtual breakroom couch...',
+    'Synchronizing inside jokes across multiple time zones...',
+    'Dialing into the chatroom without kicking anyone off the landline...',
+    'Checking who changed their nickname again...'
+  ],
+
+  browser: [
+    'Routing packets through the Vault tunnel... hold onto your tabs.',
+    'Convincing the school Wi-Fi that this is totally an encyclopedia...',
+    'Warming up Scramjet engines... mind the jet wash.',
+    'Negotiating TLS handshakes with extreme politeness...',
+    'Sweeping away cookie banners so you do not have to...',
+    'Asking DNS politely where that website lives...',
+    'Untangling fiber-optic cables one millisecond at a time...',
+    'Remembering dial-up so you appreciate this two-second load...',
+    'Escorting your packets past overly dramatic firewalls...',
+    'Summoning HTML, CSS, and at least 14 megabytes of JavaScript...',
+    'Fetching the internet. All of it looks fine, mostly...',
+    'Spinning up the virtual proxy hamster wheel...'
+  ],
+
+  store: [
+    'Stocking the Vault App Store shelves...',
+    'Polishing shiny new desktop icons...',
+    'Checking which apps you forgot to pin to your dock...',
+    'Sorting utilities from distractions... poorly...',
+    'Inspecting packages for unnecessary subscription tiers (found zero)...',
+    'Unpacking fresh software without a single "restart required" prompt...',
+    'Curating tools that actually fit inside 100% of your screen...',
+    'Organizing the digital aisle by vibes and utility...'
+  ],
+
+  generic: [
+    'Bootstrapping modules... totally knew what we were doing at 2am.',
+    'Loading... please do not aggressively spam-click the dock.',
+    'Spinning up the VaultOS runtime...',
+    'Reticulating splines and double-checking the semicolons...',
+    'Brewing digital espresso for the main thread...',
+    'Teaching the CPU to count to 60 every second...',
+    'Aligning glassmorphism layers to sub-pixel perfection...',
+    'Consulting the ancient Stack Overflow scrolls...',
+    'Waiting politely for the garbage collector to finish sweeping...',
+    'Almost there. Appreciate the brief pause in a noisy world...'
   ]
 };
 
 /**
- * Picks a random quip from the requested deck, avoiding immediate repeats.
- * @param {'games'|'hub'|'browser'|'store'|'generic'} [deck='generic']
- * @param {string} [previous='']
- * @returns {string}
+ * Pick a random quip from a named deck without repeating the previous one.
+ * Automatically switches to calm professional copy when Serious Mode is enabled.
  */
 export function getLoadingQuip(deck = 'generic', previous = '') {
-  const list = LOADING_DECKS[deck] || LOADING_DECKS.generic;
-  if (!list.length) return 'Loading...';
+  const source = isSeriousMode() ? SERIOUS_DECKS : LOADING_DECKS;
+  const list = source[deck] || source.generic || SERIOUS_DECKS.generic;
+  if (!list || list.length === 0) return 'Loading...';
   if (list.length === 1) return list[0];
 
-  let candidate = list[Math.floor(Math.random() * list.length)];
+  let next = list[Math.floor(Math.random() * list.length)];
   let guard = 0;
-  while (candidate === previous && guard < 6) {
-    candidate = list[Math.floor(Math.random() * list.length)];
-    guard += 1;
+  while (next === previous && guard < 8) {
+    next = list[Math.floor(Math.random() * list.length)];
+    guard++;
   }
-  return candidate;
+  return next;
 }
 
 /**
- * Starts rotating loading quips into a DOM element until the returned stop()
- * function is called.
- *
- * PLAIN-ENGLISH WORKAROUND RECAP:
- * Remember to ALWAYS call stop() on unmount or load complete, otherwise this
- * interval will keep telling jokes to a ghost DOM node in RAM forever.
- *
- * @param {HTMLElement} targetEl
- * @param {'games'|'hub'|'browser'|'store'|'generic'} [deck='generic']
- * @param {number} [intervalMs=2200]
- * @returns {() => void} cleanup function
+ * Make any quote element click-to-shuffle (and Enter/Space accessible) with a
+ * smooth opacity transition. Returns a controller `{ shuffle, refresh, destroy }`.
  */
-export function startQuipCycle(targetEl, deck = 'generic', intervalMs = 2200) {
-  if (!targetEl) return () => {};
-  let current = getLoadingQuip(deck);
-  targetEl.textContent = current;
+export function attachQuipShuffler(targetEl, deck = 'generic', options = {}) {
+  if (!targetEl) {
+    return { shuffle: () => '', refresh: () => '', destroy: () => {} };
+  }
 
-  const timer = window.setInterval(() => {
+  const {
+    fadeMs = 135,
+    onShuffle = null,
+    title = 'Click for a fresh quote'
+  } = options;
+
+  let current = targetEl.textContent?.trim() || getLoadingQuip(deck);
+  let fadeTimer = null;
+
+  targetEl.textContent = current;
+  targetEl.style.cursor = 'pointer';
+  targetEl.style.transition = `opacity ${fadeMs}ms ease, color 140ms ease`;
+  if (!targetEl.hasAttribute('title')) targetEl.setAttribute('title', title);
+  if (!targetEl.hasAttribute('role')) targetEl.setAttribute('role', 'button');
+  if (!targetEl.hasAttribute('tabindex')) targetEl.setAttribute('tabindex', '0');
+
+  const swapText = (next) => {
+    clearTimeout(fadeTimer);
+    targetEl.style.opacity = '0';
+    fadeTimer = setTimeout(() => {
+      if (!targetEl.isConnected) return;
+      current = next;
+      targetEl.textContent = next;
+      targetEl.style.opacity = '1';
+      if (typeof onShuffle === 'function') onShuffle(next);
+    }, fadeMs);
+  };
+
+  const shuffle = () => {
+    const next = getLoadingQuip(deck, current);
+    swapText(next);
+    return next;
+  };
+
+  const refresh = () => {
+    const next = getLoadingQuip(deck, '');
+    current = next;
+    targetEl.textContent = next;
+    targetEl.style.opacity = '1';
+    return next;
+  };
+
+  const onClick = (e) => {
+    e.stopPropagation();
+    shuffle();
+  };
+
+  const onKeyDown = (e) => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      shuffle();
+    }
+  };
+
+  targetEl.addEventListener('click', onClick);
+  targetEl.addEventListener('keydown', onKeyDown);
+
+  return {
+    shuffle,
+    refresh,
+    destroy: () => {
+      clearTimeout(fadeTimer);
+      targetEl.removeEventListener('click', onClick);
+      targetEl.removeEventListener('keydown', onKeyDown);
+    }
+  };
+}
+
+/**
+ * Attach a smooth rotating quip cycle to a DOM element (e.g. a loading screen).
+ * Also allows clicking the quip to immediately skip to a fresh line.
+ * Returns a stop() cleanup function that clears timers and click listeners.
+ */
+export function startQuipCycle(targetEl, deck = 'generic', intervalMs = 2400) {
+  if (!targetEl) return () => {};
+
+  let current = getLoadingQuip(deck);
+  let fadeTimer = null;
+  targetEl.textContent = current;
+  targetEl.style.transition = 'opacity 180ms ease';
+  targetEl.style.cursor = 'pointer';
+  targetEl.title = 'Click for another quip';
+
+  const advance = () => {
     if (!targetEl.isConnected) {
-      window.clearInterval(timer);
+      cleanup();
       return;
     }
-    current = getLoadingQuip(deck, current);
-    targetEl.textContent = current;
-  }, intervalMs);
+    clearTimeout(fadeTimer);
+    targetEl.style.opacity = '0';
+    fadeTimer = setTimeout(() => {
+      if (!targetEl.isConnected) return;
+      current = getLoadingQuip(deck, current);
+      targetEl.textContent = current;
+      targetEl.style.opacity = '1';
+    }, 170);
+  };
 
-  return () => window.clearInterval(timer);
+  const onClick = () => {
+    clearInterval(timer);
+    advance();
+    timer = setInterval(advance, intervalMs);
+  };
+
+  targetEl.addEventListener('click', onClick);
+  let timer = setInterval(advance, intervalMs);
+
+  const cleanup = () => {
+    clearInterval(timer);
+    clearTimeout(fadeTimer);
+    targetEl.removeEventListener('click', onClick);
+  };
+
+  return cleanup;
 }

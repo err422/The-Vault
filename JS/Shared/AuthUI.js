@@ -33,9 +33,45 @@
         'Your Chromebook fan is already bracing for impact.',
         'Remember to hydrate. Or do not. I am a lock screen.',
         'Every single setting actually works now. You are welcome.',
-        'Pro tip: Alt+L locks this desktop anytime.',
-        'Zero boxed web forms. 100% certified desktop obsidian.'
+        'Pro tip: Alt+L locks this desktop before anyone walks past.',
+        'Zero boxed web forms. 100% certified desktop obsidian.',
+        'Session locked. Your unsaved thoughts remain safely in RAM.',
+        'Localhost is quiet. Too quiet.',
+        'Unlocking does not automatically answer your unread messages.',
+        'Password hint: probably not "password123". Hopefully.',
+        'All systems nominal. Coffee levels critically unverified.',
+        'Standing by like a polite 1999 screensaver.',
+        'If you remember burning mix CDs, your back probably hurts today.',
+        'Step away, stretch your shoulders, then come right back.',
+        'No one is judging the 23 tabs waiting behind this screen.',
+        'This lock screen could have been a calendar invite.',
+        'Wait a second before unlocking. Enjoy the quiet.',
+        'Back from the real world? How were the graphics out there?',
+        'Yes, you still have to pay taxes. No, VaultOS cannot do them.',
+        'Keeping your desktop safe from wandering eyes since period 3.',
+        'Somewhere out there, a Windows 98 pipes screensaver is still running.',
+        'Safe mode for your dignity and your open browser windows.'
     ];
+
+    const SERIOUS_LOCK_QUIPS = [
+        'Session locked. Enter your credentials to continue.',
+        'VaultOS desktop is ready when you are.',
+        'Welcome back to your workspace.',
+        'Press Alt+L anytime to lock your desktop.'
+    ];
+
+    function pickLockQuip(previous) {
+        const list = readSettings().seriousMode ? SERIOUS_LOCK_QUIPS : LOCK_QUIPS;
+        if (!list.length) return '';
+        if (list.length === 1) return list[0];
+        let next = list[Math.floor(Math.random() * list.length)];
+        let guard = 0;
+        while (next === previous && guard < 8) {
+            next = list[Math.floor(Math.random() * list.length)];
+            guard++;
+        }
+        return next;
+    }
 
     const SVGS = {
         dial: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5.5" stroke-dasharray="1.8 2.2" opacity="0.8"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2"/><path d="M12 12l-3.2-3.2M12 12l3.8-2M12 12v4"/><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/></svg>',
@@ -60,7 +96,7 @@
     let _isLockedSession = false;
     let _bootLockPending = false;
     let _activeMode = 'other'; // 'remembered' | 'other' | 'guest' | 'signup' | 'locked'
-    let _activeQuip = LOCK_QUIPS[Math.floor(Math.random() * LOCK_QUIPS.length)];
+    let _activeQuip = '';
     let _runtimeCleanups = [];
 
     function escapeHtml(str) {
@@ -362,7 +398,19 @@
                 font-size: 12.5px;
                 color: rgba(226, 217, 255, 0.86);
                 text-shadow: 0 2px 12px rgba(0, 0, 0, 0.8);
-                max-width: 440px;
+                max-width: 460px;
+                cursor: pointer;
+                user-select: none;
+                transition: opacity 140ms ease, color 140ms ease;
+            }
+            .vdesk-quip:hover {
+                color: #ffffff;
+            }
+            .vdesk-touch-lock .vdesk-quip {
+                margin-top: 10px;
+                font-size: 12px;
+                padding: 0 18px;
+                opacity: 0.88;
             }
 
             /* Centered Avatar + Identity */
@@ -898,7 +946,7 @@
         clearRuntimeListeners();
         document.getElementById('auth-required-overlay')?.remove();
 
-        _activeQuip = LOCK_QUIPS[Math.floor(Math.random() * LOCK_QUIPS.length)];
+        _activeQuip = pickLockQuip(_activeQuip);
         const settings = readSettings();
         let soundOn = settings.soundEnabled !== false;
         const shellMode = detectTouchLockMode();
@@ -931,6 +979,7 @@
                         <div class="vdesk-touch-lock-glyph" aria-hidden="true">${SVGS.lock}</div>
                         <div class="vdesk-touch-lock-date" id="vdesk-date"></div>
                         <div class="vdesk-touch-lock-time" id="vdesk-time">00:00</div>
+                        <div class="vdesk-quip" id="vdesk-quip" role="button" tabindex="0" title="Click for a fresh quote">${escapeHtml(_activeQuip)}</div>
                     </div>
 
                     <div class="vdesk-stage vdesk-touch-stage" id="vdesk-stage"></div>
@@ -965,7 +1014,7 @@
                     <div class="vdesk-clock-block">
                         <div class="vdesk-date" id="vdesk-date"></div>
                         <div class="vdesk-time" id="vdesk-time">00:00</div>
-                        <div class="vdesk-quip">${escapeHtml(_activeQuip)}</div>
+                        <div class="vdesk-quip" id="vdesk-quip" role="button" tabindex="0" title="Click for a fresh quote">${escapeHtml(_activeQuip)}</div>
                     </div>
                     <div class="vdesk-stage" id="vdesk-stage"></div>
                 </main>
@@ -1058,6 +1107,38 @@
         };
         updateClock();
         _clockTimer = setInterval(updateClock, 1000);
+
+        // ── Click-to-shuffle Lock Screen Quip ──
+        const quipEl = document.getElementById('vdesk-quip');
+        if (quipEl) {
+            let quipFadeTimer = null;
+            const shuffleLockQuip = () => {
+                clearTimeout(quipFadeTimer);
+                quipEl.style.opacity = '0';
+                quipFadeTimer = setTimeout(() => {
+                    _activeQuip = pickLockQuip(_activeQuip);
+                    quipEl.textContent = _activeQuip;
+                    quipEl.style.opacity = '';
+                }, 135);
+            };
+            const onQuipClick = (e) => {
+                e.stopPropagation();
+                shuffleLockQuip();
+            };
+            const onQuipKey = (e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    shuffleLockQuip();
+                }
+            };
+            quipEl.addEventListener('click', onQuipClick);
+            quipEl.addEventListener('keydown', onQuipKey);
+            _runtimeCleanups.push(() => {
+                clearTimeout(quipFadeTimer);
+                quipEl.removeEventListener('click', onQuipClick);
+                quipEl.removeEventListener('keydown', onQuipKey);
+            });
+        }
 
         // ── Live Network & Caps Lock listeners ──
         const onNetChange = () => {

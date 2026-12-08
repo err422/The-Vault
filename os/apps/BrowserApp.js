@@ -1,30 +1,59 @@
 /**
  * ============================================================================
- *  BrowserApp.js — Vault Browser (Scramjet Proxy + Obsidian Chrome)
+ *  BrowserApp.js — Vault Browser (Scramjet Proxy + Minimalist New Tab)
  * ============================================================================
  *
- *  2AM DEV JOURNAL:
- *  Multi-tab browser with Scramjet proxy routing AND direct iframe fallback.
- *  Yes, this file is ~1050 lines of pure vanilla JS browser engineering.
- *  You basically built Chrome inside a browser tab at 18 — absolute menace.
+ *  Multi-tab browser with Scramjet proxy routing, direct iframe fallback,
+ *  full VaultOS theme & accent synchronization (Dark Obsidian, Light Alabaster,
+ *  Midnight AMOLED), and a minimalist centered Clock & Search New Tab hero
+ *  featuring rotating VaultOS quips, engine switcher, editable Speed Dial,
+ *  and Recently Visited sites.
  *
  *  FRAGILE-CODE WARNING:
  *  BrowserApp steals WindowFrame's `.window-drag-region` and hides the native
- *  titlebar so tabs can sit cleanly at the top edge like Safari/Arc. Do NOT
- *  delete that `setTimeout(..., 0)` titlebar hijack block unless you want
- *  double stacked titlebars!
- *
- *  FUTURE-YOU TODO:
- *  - Add custom user bookmarks saved in localStorage alongside the defaults.
+ *  titlebar so tabs can sit cleanly at the top edge. Do NOT delete the
+ *  `setTimeout(..., 0)` titlebar hijack block unless you want double titlebars.
  * ============================================================================
  */
 
 import { showBrowserGuide } from '../ui/BrowserGuide.js';
 import AppRegistry from '../core/AppRegistry.js';
+import Store from '../core/Store.js';
+import settingsManager from '../core/SettingsManager.js';
+import soundEngine from '../core/SoundEngine.js';
 import { mountBellExtension } from '../ui/BellExtension.js';
 import activityTracker from '../services/ActivityTracker.js';
 import { getAppIconSvg, getUiIconSvg, createUiIconEl } from '../ui/IconRegistry.js';
 import { getLoadingQuip } from '../ui/LoadingQuips.js';
+
+const SEARCH_ENGINES = [
+  { id: 'duckduckgo', name: 'DuckDuckGo', short: 'DDG', url: 'https://duckduckgo.com/?q=', icon: 'shield' },
+  { id: 'google', name: 'Google', short: 'Google', url: 'https://www.google.com/search?q=', icon: 'search' },
+  { id: 'youtube', name: 'YouTube', short: 'YouTube', url: 'https://www.youtube.com/results?search_query=', icon: 'video' },
+  { id: 'wikipedia', name: 'Wikipedia', short: 'Wiki', url: 'https://en.wikipedia.org/wiki/Special:Search?search=', icon: 'book' }
+];
+
+const DEFAULT_SPEED_DIAL = [
+  { id: 'sd-hub', name: 'Vault Hub', url: 'vault:hub', icon: 'vault-hub', isApp: true },
+  { id: 'sd-games', name: 'Games', url: 'vault:games', icon: 'games', isApp: true },
+  { id: 'sd-google', name: 'Google', url: 'https://www.google.com/', icon: 'search' },
+  { id: 'sd-ddg', name: 'DuckDuckGo', url: 'https://duckduckgo.com/', icon: 'shield' },
+  { id: 'sd-youtube', name: 'YouTube', url: 'https://www.youtube.com/', icon: 'video' },
+  { id: 'sd-wiki', name: 'Wikipedia', url: 'https://en.wikipedia.org/', icon: 'book' },
+  { id: 'sd-github', name: 'GitHub', url: 'https://github.com/', icon: 'code' }
+];
+
+const ENGINE_STORAGE_KEY = 'vault_browser_search_engine_v1';
+const SPEED_DIAL_STORAGE_KEY = 'vault_browser_speed_dial_v1';
+const RECENT_SITES_STORAGE_KEY = 'vault_browser_recent_sites_v1';
+
+function escapeHtml(str) {
+  return String(str ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
 
 function injectBrowserChromeStyles() {
   if (document.getElementById('vault-browser-obsidian-styles')) return;
@@ -81,13 +110,70 @@ function injectBrowserChromeStyles() {
       background: linear-gradient(135deg, #064d11 0%, #064d11 36%, transparent 36%, transparent 64%, #064d11 64%, #064d11 100%);
     }
 
+    /* Theme-aware Browser Chrome */
+    .browser-app-root {
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      background: var(--vault-bg-primary, #0a0a10);
+      color: var(--vault-text-primary, #f4f4f7);
+      font-family: var(--vault-font-sans, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif);
+      position: relative;
+      overflow: hidden;
+    }
+    .browser-tabs-bar {
+      display: flex;
+      align-items: flex-end;
+      gap: 8px;
+      height: 40px;
+      min-height: 40px;
+      padding: 0 8px 0 12px;
+      background: var(--vault-bg-secondary, #101018);
+      border-bottom: 1px solid var(--vault-border-subtle, rgba(255, 255, 255, 0.07));
+      overflow: hidden;
+      cursor: default;
+      box-sizing: border-box;
+    }
+    .browser-add-tab-btn {
+      width: 26px;
+      height: 26px;
+      margin-bottom: 4px;
+      flex: 0 0 auto;
+      border: 1px solid var(--vault-border-subtle, rgba(255, 255, 255, 0.08));
+      border-radius: 7px;
+      background: var(--vault-surface-raised, rgba(255, 255, 255, 0.04));
+      color: var(--vault-text-secondary, #b5b5c4);
+      font-size: 16px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 150ms, color 150ms, border-color 150ms;
+    }
+    .browser-add-tab-btn:hover {
+      background: var(--vault-surface-hover, rgba(255, 255, 255, 0.09));
+      color: var(--vault-text-primary, #ffffff);
+      border-color: var(--vault-border-default, rgba(255, 255, 255, 0.14));
+    }
+    .browser-navigation-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 7px;
+      padding: 7px 12px;
+      background: var(--vault-bg-tertiary, #14141f);
+      border-bottom: 1px solid var(--vault-border-subtle, rgba(255, 255, 255, 0.07));
+      box-sizing: border-box;
+      position: relative;
+      z-index: 10;
+    }
     .browser-nav-icon-btn {
       width: 28px;
       height: 28px;
       border: 1px solid transparent;
       border-radius: 7px;
-      background: rgba(255, 255, 255, 0.04);
-      color: #b5b5c4;
+      background: var(--vault-surface-raised, rgba(255, 255, 255, 0.04));
+      color: var(--vault-text-secondary, #b5b5c4);
       cursor: pointer;
       display: inline-flex;
       align-items: center;
@@ -95,16 +181,38 @@ function injectBrowserChromeStyles() {
       transition: background 150ms cubic-bezier(0.16, 1, 0.3, 1), color 150ms;
     }
     .browser-nav-icon-btn:hover:not(:disabled) {
-      background: rgba(255, 255, 255, 0.10);
-      color: #ffffff;
+      background: var(--vault-surface-hover, rgba(255, 255, 255, 0.10));
+      color: var(--vault-text-primary, #ffffff);
+    }
+    .browser-omnibox {
+      box-sizing: border-box;
+      display: block;
+      width: 100%;
+      min-width: 0;
+      height: 32px;
+      padding: 0 30px 0 32px;
+      border-radius: 9px;
+      border: 1px solid var(--vault-border-default, rgba(255, 255, 255, 0.10));
+      background: var(--vault-bg-primary, #09090f);
+      color: var(--vault-text-primary, #f4f4f7);
+      font-size: 12.5px;
+      outline: none;
+      transition: border-color 150ms, box-shadow 150ms;
+    }
+    .browser-omnibox::placeholder {
+      color: var(--vault-text-muted, #7c7c92);
+    }
+    .browser-omnibox:focus {
+      border-color: var(--vault-accent-border, rgba(139, 92, 246, 0.55));
+      box-shadow: 0 0 0 3px var(--vault-accent-soft, rgba(139, 92, 246, 0.15));
     }
     .browser-util-btn {
       height: 30px;
       padding: 0 10px;
       border-radius: 8px;
-      border: 1px solid rgba(255, 255, 255, 0.09);
-      background: rgba(255, 255, 255, 0.04);
-      color: #c8c8d8;
+      border: 1px solid var(--vault-border-subtle, rgba(255, 255, 255, 0.09));
+      background: var(--vault-surface-raised, rgba(255, 255, 255, 0.04));
+      color: var(--vault-text-secondary, #c8c8d8);
       font-size: 11.5px;
       font-weight: 500;
       cursor: pointer;
@@ -116,19 +224,68 @@ function injectBrowserChromeStyles() {
                   border-color 150ms, color 150ms;
     }
     .browser-util-btn:hover {
-      background: rgba(255, 255, 255, 0.09);
-      border-color: rgba(255, 255, 255, 0.16);
-      color: #ffffff;
+      background: var(--vault-surface-hover, rgba(255, 255, 255, 0.09));
+      border-color: var(--vault-border-default, rgba(255, 255, 255, 0.16));
+      color: var(--vault-text-primary, #ffffff);
+    }
+    .browser-bookmarks-bar {
+      display: flex;
+      gap: 4px;
+      padding: 4px 12px;
+      background: var(--vault-bg-secondary, #0d0d14);
+      border-bottom: 1px solid var(--vault-border-subtle, rgba(255, 255, 255, 0.06));
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .browser-bm-btn {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 9px;
+      border-radius: 6px;
+      border: none;
+      background: transparent;
+      color: var(--vault-text-secondary, #9e9eb2);
+      font-size: 11.5px;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 150ms, color 150ms;
     }
     .browser-bm-btn:hover {
-      background: rgba(255, 255, 255, 0.07) !important;
-      color: #f4f4f7 !important;
+      background: var(--vault-surface-hover, rgba(255, 255, 255, 0.07));
+      color: var(--vault-text-primary, #f4f4f7);
     }
-    .home-bm-card:hover {
-      transform: translateY(-2px);
-      border-color: rgba(139, 92, 246, 0.48) !important;
-      background: rgba(255, 255, 255, 0.06) !important;
+    .browser-tab-pill {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      height: 31px;
+      padding: 0 10px;
+      border-radius: 8px 8px 0 0;
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 500;
+      max-width: 188px;
+      min-width: 104px;
+      border: 1px solid transparent;
+      border-bottom: none;
+      background: transparent;
+      color: var(--vault-text-muted, #8f8fa3);
+      transition: background 150ms cubic-bezier(0.16, 1, 0.3, 1), border-color 150ms, color 150ms;
     }
+    .browser-tab-pill:hover:not(.is-active) {
+      background: var(--vault-surface-raised, rgba(255, 255, 255, 0.04));
+      color: var(--vault-text-secondary, #c8c8d8);
+    }
+    .browser-tab-pill.is-active {
+      font-weight: 600;
+      border-color: var(--vault-border-subtle, rgba(255, 255, 255, 0.11));
+      background: var(--vault-bg-tertiary, #14141f);
+      color: var(--vault-text-primary, #f4f4f7);
+    }
+
+    /* Loading Quip Toast */
     .browser-quip-toast {
       position: absolute;
       right: 14px;
@@ -139,11 +296,12 @@ function injectBrowserChromeStyles() {
       gap: 8px;
       padding: 7px 12px;
       border-radius: 9px;
-      background: rgba(15, 15, 22, 0.92);
+      background: var(--vault-popover-bg, rgba(15, 15, 22, 0.92));
       backdrop-filter: blur(12px);
-      border: 1px solid rgba(255, 255, 255, 0.11);
-      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.52);
-      color: #c4b5fd;
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid var(--vault-border-default, rgba(255, 255, 255, 0.11));
+      box-shadow: var(--vault-shadow-md, 0 10px 26px rgba(0, 0, 0, 0.45));
+      color: var(--vault-accent-light, #c4b5fd);
       font-size: 11.5px;
       pointer-events: none;
       opacity: 0;
@@ -156,16 +314,462 @@ function injectBrowserChromeStyles() {
       transform: translateY(0);
     }
     .browser-quip-dot {
-      width: 7px;
-      height: 7px;
+      width: 6px;
+      height: 6px;
       border-radius: 50%;
-      background: #8b5cf6;
+      background: var(--vault-accent-primary, #8b5cf6);
       animation: bquip-pulse 1s ease-in-out infinite;
       flex-shrink: 0;
     }
     @keyframes bquip-pulse {
       0%, 100% { opacity: 0.35; transform: scale(0.85); }
       50% { opacity: 1; transform: scale(1.1); }
+    }
+
+    /* ── Minimalist New Tab Hero ── */
+    .vbr-home {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      overflow-y: auto;
+      padding: clamp(28px, 6vh, 64px) clamp(18px, 4vw, 40px) 36px;
+      box-sizing: border-box;
+      background:
+        radial-gradient(ellipse 68% 42% at 50% 0%, rgba(var(--vault-accent-rgb, 139, 92, 246), 0.13), transparent 72%),
+        var(--vault-bg-primary, #09090f);
+    }
+    .vbr-home-inner {
+      width: min(100%, 640px);
+      margin: auto 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+    }
+    .vbr-clock {
+      font-family: var(--vault-font-display, var(--vault-font-sans, system-ui, sans-serif));
+      font-size: clamp(46px, 6.4vw, 68px);
+      font-weight: 700;
+      letter-spacing: -0.045em;
+      line-height: 1;
+      font-variant-numeric: tabular-nums;
+      color: var(--vault-text-primary, #f4f4f7);
+      margin: 0 0 10px 0;
+    }
+    .vbr-greeting {
+      font-size: 13.5px;
+      font-weight: 500;
+      color: var(--vault-text-secondary, #a1a1b5);
+      letter-spacing: -0.01em;
+      margin: 0 0 8px 0;
+    }
+    .vbr-quip {
+      margin: 0 0 28px 0;
+      max-width: 490px;
+      min-height: 20px;
+      font-size: 12.5px;
+      line-height: 1.45;
+      color: var(--vault-text-muted, #84849a);
+      cursor: pointer;
+      user-select: none;
+      transition: opacity 140ms ease, color 140ms ease;
+    }
+    .vbr-quip:hover {
+      color: var(--vault-text-primary, #f4f4f7);
+    }
+
+    /* Search Bar with Engine Switcher */
+    .vbr-search-wrap {
+      width: 100%;
+      max-width: 560px;
+      position: relative;
+      margin-bottom: 34px;
+    }
+    .vbr-search-form {
+      display: flex;
+      align-items: center;
+      height: 46px;
+      border-radius: 13px;
+      border: 1px solid var(--vault-border-default, rgba(255, 255, 255, 0.12));
+      background: var(--vault-bg-secondary, rgba(16, 16, 24, 0.92));
+      box-shadow: var(--vault-shadow-md, 0 12px 32px rgba(0, 0, 0, 0.28));
+      padding: 4px 5px 4px 6px;
+      box-sizing: border-box;
+      gap: 4px;
+      transition: border-color 150ms ease, box-shadow 150ms ease;
+    }
+    .vbr-search-form:focus-within {
+      border-color: var(--vault-accent-border, rgba(139, 92, 246, 0.55));
+      box-shadow: 0 0 0 3px var(--vault-accent-soft, rgba(139, 92, 246, 0.16)),
+                  var(--vault-shadow-md, 0 12px 32px rgba(0, 0, 0, 0.28));
+    }
+    .vbr-engine-btn {
+      height: 36px;
+      padding: 0 10px;
+      border-radius: 9px;
+      border: 1px solid transparent;
+      background: var(--vault-surface-raised, rgba(255, 255, 255, 0.04));
+      color: var(--vault-text-secondary, #b8b8cc);
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      flex: 0 0 auto;
+      transition: background 140ms, color 140ms, border-color 140ms;
+    }
+    .vbr-engine-btn:hover {
+      background: var(--vault-surface-hover, rgba(255, 255, 255, 0.08));
+      color: var(--vault-text-primary, #f4f4f7);
+    }
+    .vbr-engine-caret {
+      font-size: 9px;
+      opacity: 0.7;
+    }
+    .vbr-engine-menu {
+      position: absolute;
+      top: calc(100% + 6px);
+      left: 0;
+      min-width: 174px;
+      padding: 5px;
+      border-radius: 11px;
+      background: var(--vault-popover-bg, #161622);
+      border: 1px solid var(--vault-border-default, rgba(255, 255, 255, 0.12));
+      box-shadow: var(--vault-shadow-lg, 0 16px 40px rgba(0, 0, 0, 0.45));
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      display: none;
+      flex-direction: column;
+      gap: 2px;
+      z-index: 30;
+      text-align: left;
+    }
+    .vbr-engine-menu.open {
+      display: flex;
+    }
+    .vbr-engine-opt {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: 7px;
+      border: none;
+      background: transparent;
+      color: var(--vault-text-secondary, #c2c2d6);
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 120ms, color 120ms;
+    }
+    .vbr-engine-opt:hover {
+      background: var(--vault-surface-hover, rgba(255, 255, 255, 0.08));
+      color: var(--vault-text-primary, #ffffff);
+    }
+    .vbr-engine-opt.active {
+      background: var(--vault-accent-soft, rgba(139, 92, 246, 0.18));
+      color: var(--vault-accent-light, #c4b5fd);
+      font-weight: 600;
+    }
+    .vbr-engine-opt-left {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .vbr-search-input {
+      flex: 1;
+      min-width: 0;
+      height: 100%;
+      border: none;
+      background: transparent;
+      color: var(--vault-text-primary, #f4f4f7);
+      font-size: 13.5px;
+      padding: 0 10px;
+      outline: none;
+    }
+    .vbr-search-input::placeholder {
+      color: var(--vault-text-muted, #7e7e94);
+    }
+    .vbr-search-submit {
+      height: 36px;
+      padding: 0 15px;
+      border: none;
+      border-radius: 9px;
+      background: var(--vault-accent-primary, #8b5cf6);
+      color: #ffffff;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      flex: 0 0 auto;
+      transition: filter 140ms, transform 120ms;
+    }
+    .vbr-search-submit:hover { filter: brightness(1.08); }
+    .vbr-search-submit:active { transform: scale(0.97); }
+
+    /* Speed Dial */
+    .vbr-section {
+      width: 100%;
+      margin-bottom: 24px;
+    }
+    .vbr-section-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+      padding: 0 2px;
+    }
+    .vbr-section-label {
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--vault-text-muted, #7c7c92);
+    }
+    .vbr-text-btn {
+      border: none;
+      background: transparent;
+      color: var(--vault-text-muted, #7c7c92);
+      font-size: 11px;
+      font-weight: 500;
+      cursor: pointer;
+      padding: 2px 6px;
+      border-radius: 5px;
+      transition: color 140ms, background 140ms;
+    }
+    .vbr-text-btn:hover {
+      color: var(--vault-text-primary, #f4f4f7);
+      background: var(--vault-surface-raised, rgba(255, 255, 255, 0.05));
+    }
+    .vbr-dial-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
+      gap: 10px 8px;
+      width: 100%;
+    }
+    .vbr-dial-tile {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 7px;
+      padding: 10px 6px 8px;
+      border-radius: 12px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--vault-text-secondary, #b8b8cc);
+      cursor: pointer;
+      transition: background 150ms, border-color 150ms, color 150ms, transform 150ms;
+    }
+    .vbr-dial-tile:hover {
+      background: var(--vault-surface-raised, rgba(255, 255, 255, 0.04));
+      border-color: var(--vault-border-subtle, rgba(255, 255, 255, 0.08));
+      color: var(--vault-text-primary, #f4f4f7);
+      transform: translateY(-1px);
+    }
+    .vbr-dial-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--vault-bg-secondary, rgba(20, 20, 30, 0.85));
+      border: 1px solid var(--vault-border-subtle, rgba(255, 255, 255, 0.09));
+      color: var(--vault-accent-light, #c4b5fd);
+      font-size: 16px;
+      font-weight: 700;
+      transition: border-color 150ms, background 150ms;
+    }
+    .vbr-dial-tile:hover .vbr-dial-icon {
+      border-color: var(--vault-accent-border, rgba(139, 92, 246, 0.45));
+      background: var(--vault-accent-soft, rgba(139, 92, 246, 0.14));
+    }
+    .vbr-dial-tile--add .vbr-dial-icon {
+      border-style: dashed;
+      background: transparent;
+      color: var(--vault-text-muted, #84849a);
+      font-size: 19px;
+      font-weight: 400;
+    }
+    .vbr-dial-tile--add:hover .vbr-dial-icon {
+      color: var(--vault-accent-light, #c4b5fd);
+    }
+    .vbr-dial-name {
+      font-size: 11.5px;
+      font-weight: 500;
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      line-height: 1.2;
+    }
+    .vbr-dial-remove {
+      position: absolute;
+      top: 4px;
+      right: 4px;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      border: 1px solid var(--vault-border-default, rgba(255, 255, 255, 0.14));
+      background: var(--vault-bg-tertiary, #181826);
+      color: var(--vault-text-secondary, #b8b8cc);
+      font-size: 12px;
+      line-height: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      pointer-events: none;
+      cursor: pointer;
+      transition: opacity 130ms, background 130ms, color 130ms;
+    }
+    .vbr-dial-tile:hover .vbr-dial-remove,
+    .vbr-dial-tile:focus-within .vbr-dial-remove {
+      opacity: 1;
+      pointer-events: auto;
+    }
+    .vbr-dial-remove:hover {
+      background: rgba(239, 68, 68, 0.85);
+      border-color: rgba(239, 68, 68, 0.9);
+      color: #ffffff;
+    }
+
+    /* Recently Visited Row */
+    .vbr-recent-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: flex-start;
+    }
+    .vbr-recent-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      max-width: 196px;
+      padding: 7px 11px;
+      border-radius: 10px;
+      border: 1px solid var(--vault-border-subtle, rgba(255, 255, 255, 0.08));
+      background: var(--vault-bg-secondary, rgba(18, 18, 28, 0.72));
+      color: var(--vault-text-secondary, #c2c2d6);
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 140ms, border-color 140ms, color 140ms;
+    }
+    .vbr-recent-item:hover {
+      background: var(--vault-surface-hover, rgba(255, 255, 255, 0.08));
+      border-color: var(--vault-accent-border, rgba(139, 92, 246, 0.4));
+      color: var(--vault-text-primary, #f4f4f7);
+    }
+    .vbr-recent-badge {
+      width: 20px;
+      height: 20px;
+      border-radius: 6px;
+      flex: 0 0 auto;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--vault-accent-soft, rgba(139, 92, 246, 0.16));
+      color: var(--vault-accent-light, #c4b5fd);
+      font-size: 10.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+    .vbr-recent-label {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    /* In-Window Add Shortcut Modal */
+    .vbr-modal-backdrop {
+      position: absolute;
+      inset: 0;
+      z-index: 40;
+      background: rgba(6, 6, 12, 0.58);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+    }
+    .vbr-modal-card {
+      width: min(360px, 100%);
+      border-radius: 14px;
+      background: var(--vault-popover-bg, #151522);
+      border: 1px solid var(--vault-border-default, rgba(255, 255, 255, 0.12));
+      box-shadow: var(--vault-shadow-lg, 0 22px 60px rgba(0, 0, 0, 0.55));
+      padding: 18px;
+      color: var(--vault-text-primary, #f4f4f7);
+      text-align: left;
+      box-sizing: border-box;
+    }
+    .vbr-modal-title {
+      font-size: 15px;
+      font-weight: 700;
+      margin: 0 0 14px 0;
+      letter-spacing: -0.015em;
+    }
+    .vbr-modal-field {
+      margin-bottom: 12px;
+    }
+    .vbr-modal-field label {
+      display: block;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--vault-text-secondary, #a8a8be);
+      margin-bottom: 5px;
+    }
+    .vbr-modal-input {
+      width: 100%;
+      height: 36px;
+      padding: 0 11px;
+      border-radius: 9px;
+      border: 1px solid var(--vault-border-default, rgba(255, 255, 255, 0.12));
+      background: var(--vault-bg-primary, #0b0b12);
+      color: var(--vault-text-primary, #f4f4f7);
+      font-size: 13px;
+      outline: none;
+      box-sizing: border-box;
+    }
+    .vbr-modal-input:focus {
+      border-color: var(--vault-accent-border, rgba(139, 92, 246, 0.55));
+      box-shadow: 0 0 0 3px var(--vault-accent-soft, rgba(139, 92, 246, 0.15));
+    }
+    .vbr-modal-error {
+      min-height: 16px;
+      font-size: 11.5px;
+      color: #f87171;
+      margin-bottom: 10px;
+    }
+    .vbr-modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+    .vbr-modal-btn {
+      height: 34px;
+      padding: 0 14px;
+      border-radius: 8px;
+      border: 1px solid var(--vault-border-default, rgba(255, 255, 255, 0.12));
+      background: var(--vault-surface-raised, rgba(255, 255, 255, 0.05));
+      color: var(--vault-text-primary, #f4f4f7);
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .vbr-modal-btn--primary {
+      border-color: transparent;
+      background: var(--vault-accent-primary, #8b5cf6);
+      color: #ffffff;
     }
   `;
   document.head.appendChild(s);
@@ -176,7 +780,7 @@ export const AppManifest = {
   name: 'Vault Browser',
   icon: 'browser',
   category: 'Utility',
-  version: '3.5.0',
+  version: '3.6.0',
   singleton: false,
   defaultSize: { width: 960, height: 640 },
   minSize: { width: 440, height: 320 },
@@ -218,9 +822,66 @@ export const AppManifest = {
       if (PROXY_ORIGINS.includes(savedProxyOrigin)) defaultProxyOrigin = savedProxyOrigin;
     } catch {}
     const proxyLabel = (origin) => origin === BACKUP_PROXY_ORIGIN ? 'Backup' : 'Primary';
-    const SEARCH_URL = 'https://duckduckgo.com/?q=';
     const FRAME_ALLOW =
       'autoplay; clipboard-write; encrypted-media; picture-in-picture; fullscreen';
+
+    // ---- Search Engine Persistence -------------------------------------------
+    let activeEngineId = 'duckduckgo';
+    try {
+      const savedEngine = localStorage.getItem(ENGINE_STORAGE_KEY);
+      if (SEARCH_ENGINES.some(e => e.id === savedEngine)) activeEngineId = savedEngine;
+    } catch {}
+    const getActiveEngine = () => SEARCH_ENGINES.find(e => e.id === activeEngineId) || SEARCH_ENGINES[0];
+
+    // ---- Speed Dial & Recent Sites Persistence -------------------------------
+    const loadSpeedDial = () => {
+      try {
+        const raw = localStorage.getItem(SPEED_DIAL_STORAGE_KEY);
+        if (!raw) return DEFAULT_SPEED_DIAL.map(item => ({ ...item }));
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) {
+          return parsed
+            .filter(item => item && typeof item.name === 'string' && typeof item.url === 'string')
+            .slice(0, 16);
+        }
+      } catch {}
+      return DEFAULT_SPEED_DIAL.map(item => ({ ...item }));
+    };
+
+    const isSpeedDialCustom = () => {
+      try {
+        return localStorage.getItem(SPEED_DIAL_STORAGE_KEY) !== null;
+      } catch {
+        return false;
+      }
+    };
+
+    let speedDialItems = loadSpeedDial();
+    const saveSpeedDial = (items) => {
+      speedDialItems = items;
+      try {
+        localStorage.setItem(SPEED_DIAL_STORAGE_KEY, JSON.stringify(items));
+      } catch {}
+    };
+
+    const loadRecentSites = () => {
+      try {
+        const raw = localStorage.getItem(RECENT_SITES_STORAGE_KEY);
+        const parsed = raw ? JSON.parse(raw) : [];
+        if (Array.isArray(parsed)) {
+          return parsed.filter(item => item && typeof item.url === 'string').slice(0, 6);
+        }
+      } catch {}
+      return [];
+    };
+
+    let recentSites = loadRecentSites();
+    const saveRecentSites = (items) => {
+      recentSites = items.slice(0, 6);
+      try {
+        localStorage.setItem(RECENT_SITES_STORAGE_KEY, JSON.stringify(recentSites));
+      } catch {}
+    };
 
     const initialUrl = context?.launchOptions?.url || 'about:home';
     const initialTitle = context?.launchOptions?.title || 'Home';
@@ -250,15 +911,15 @@ export const AppManifest = {
     let nextTabId = 2;
 
     const BOOKMARKS = [
-      { name: 'Vault Hub', url: 'vault:hub', icon: 'vault-hub', isApp: true, desc: 'Browse all games & tools' },
-      { name: 'Games', url: 'vault:games', icon: 'games', isApp: true, desc: 'Vault game collection' },
-      { name: 'Google', url: 'https://www.google.com/', icon: 'search', desc: 'Search engine' },
-      { name: 'DuckDuckGo', url: 'https://duckduckgo.com/', icon: 'shield', desc: 'Private search' },
-      { name: 'YouTube', url: 'https://www.youtube.com/', icon: 'video', desc: 'Video platform' },
-      { name: 'Wikipedia', url: 'https://en.wikipedia.org/', icon: 'book', desc: 'Free encyclopedia' },
-      { name: 'Reddit', url: 'https://www.reddit.com/', icon: 'message', desc: 'Community discussions' },
-      { name: 'GitHub', url: 'https://github.com/', icon: 'code', desc: 'Code repository' },
-      { name: 'Endis Proxy', url: 'https://endis.rest/', icon: 'lock', desc: 'Alternative proxy' }
+      { name: 'Vault Hub', url: 'vault:hub', icon: 'vault-hub', isApp: true },
+      { name: 'Games', url: 'vault:games', icon: 'games', isApp: true },
+      { name: 'Google', url: 'https://www.google.com/', icon: 'search' },
+      { name: 'DuckDuckGo', url: 'https://duckduckgo.com/', icon: 'shield' },
+      { name: 'YouTube', url: 'https://www.youtube.com/', icon: 'video' },
+      { name: 'Wikipedia', url: 'https://en.wikipedia.org/', icon: 'book' },
+      { name: 'Reddit', url: 'https://www.reddit.com/', icon: 'message' },
+      { name: 'GitHub', url: 'https://github.com/', icon: 'code' },
+      { name: 'Endis Proxy', url: 'https://endis.rest/', icon: 'lock' }
     ];
     const renderBmIcon = (bm, size) => bm.isApp
       ? getAppIconSvg(bm.icon, { size, variant: 'glyph' })
@@ -266,21 +927,23 @@ export const AppManifest = {
 
     injectBrowserChromeStyles();
 
+    const engine = getActiveEngine();
+
     containerEl.innerHTML = `
-      <div class="browser-app-root" style="display:flex; flex-direction:column; height:100%; background:#0a0a10; color:#f4f4f7; font-family:var(--vault-font-sans, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif); position:relative; overflow:hidden;">
+      <div class="browser-app-root">
         <!-- Tab Strip & Window Controls -->
-        <div class="browser-tabs-bar os-window-titlebar" style="display:flex; align-items:flex-end; gap:8px; height:40px; min-height:40px; padding:0 8px 0 12px; background:rgba(12,12,18,0.96); border-bottom:1px solid rgba(255,255,255,0.07); overflow:hidden; cursor:default; box-sizing:border-box;">
+        <div class="browser-tabs-bar os-window-titlebar">
           <div id="browser-mac-controls" style="height:100%; display:flex; align-items:center; gap:8px; padding-right:6px; flex:0 0 auto;">
             <button id="browser-mac-close" aria-label="Close window" title="Close"></button>
             <button id="browser-mac-min" aria-label="Minimize window" title="Minimize"></button>
             <button id="browser-mac-max" aria-label="Maximize window" title="Maximize"></button>
           </div>
           <div id="tab-headers-container" style="display:flex; align-items:flex-end; gap:4px; flex:0 1 auto; min-width:0; max-width:calc(100% - 120px); overflow-x:auto; scrollbar-width:none; height:100%;"></div>
-          <button id="browser-add-tab-btn" title="New tab (Alt+T)" style="width:26px; height:26px; margin-bottom:4px; flex:0 0 auto; border:1px solid rgba(255,255,255,0.08); border-radius:7px; background:rgba(255,255,255,0.04); color:#b5b5c4; font-size:16px; cursor:pointer; display:flex; align-items:center; justify-content:center; transition:background 150ms, color 150ms;">+</button>
+          <button id="browser-add-tab-btn" class="browser-add-tab-btn" title="New tab (Alt+T)">+</button>
         </div>
 
         <!-- Navigation Bar -->
-        <div class="browser-navigation-bar" style="display:flex; flex-wrap:wrap; align-items:center; gap:7px; padding:7px 12px; background:rgba(16,16,24,0.96); border-bottom:1px solid rgba(255,255,255,0.07); box-sizing:border-box; position:relative; z-index:10;">
+        <div class="browser-navigation-bar">
           <div style="display:flex; gap:4px; flex:0 0 auto;">
             <button id="browser-back-btn" class="browser-nav-icon-btn" title="Back">←</button>
             <button id="browser-fwd-btn" class="browser-nav-icon-btn" title="Forward">→</button>
@@ -290,15 +953,15 @@ export const AppManifest = {
 
           <!-- URL / Search Omnibox -->
           <div style="position:relative; flex:1 1 240px; min-width:0;">
-            <input type="text" id="browser-url-input" style="box-sizing:border-box; display:block; width:100%; min-width:0; height:32px; padding:0 30px 0 32px; border-radius:9px; border:1px solid rgba(255,255,255,0.10); background:rgba(7,7,12,0.88); color:#f4f4f7; font-size:12.5px; outline:none; transition:border-color 150ms, box-shadow 150ms;" placeholder="Enter address or search with DuckDuckGo...">
-            <span id="browser-ssl-icon" style="position:absolute; left:10px; top:50%; transform:translateY(-50%); display:inline-flex; align-items:center; justify-content:center; color:#a78bfa; opacity:0.88;" title="Security mode">${getUiIconSvg('shield-check', { size: 13 })}</span>
-            <button id="browser-url-clear" title="Clear address" style="display:none; position:absolute; right:8px; top:50%; transform:translateY(-50%); background:none; border:none; color:#8f8fa3; cursor:pointer; font-size:14px; padding:0 4px;">×</button>
+            <input type="text" id="browser-url-input" class="browser-omnibox" placeholder="Enter address or search with ${escapeHtml(engine.name)}...">
+            <span id="browser-ssl-icon" style="position:absolute; left:10px; top:50%; transform:translateY(-50%); display:inline-flex; align-items:center; justify-content:center; color:var(--vault-accent-light, #a78bfa); opacity:0.88;" title="Security mode">${getUiIconSvg('shield-check', { size: 13 })}</span>
+            <button id="browser-url-clear" title="Clear address" style="display:none; position:absolute; right:8px; top:50%; transform:translateY(-50%); background:none; border:none; color:var(--vault-text-muted, #8f8fa3); cursor:pointer; font-size:14px; padding:0 4px;">×</button>
           </div>
 
           <!-- Mode Toggle Switch (Proxy vs Direct) -->
-          <button id="browser-mode-btn" type="button" role="switch" aria-checked="true" title="Scramjet Proxy is ON. Avoids iframe blocking. Click to switch to Direct." style="height:30px; min-width:116px; flex:0 0 auto; padding:0 9px; border-radius:8px; border:1px solid rgba(139,92,246,.45); background:rgba(139,92,246,.16); color:#ede9fe; font-size:11.5px; font-weight:600; cursor:pointer; white-space:nowrap; display:flex; align-items:center; justify-content:space-between; gap:7px; transition:all 150ms ease;">
+          <button id="browser-mode-btn" type="button" role="switch" aria-checked="true" title="Scramjet Proxy is ON. Avoids iframe blocking. Click to switch to Direct." style="height:30px; min-width:116px; flex:0 0 auto; padding:0 9px; border-radius:8px; border:1px solid var(--vault-accent-border, rgba(139,92,246,.45)); background:var(--vault-accent-soft, rgba(139,92,246,.16)); color:var(--vault-text-primary, #ede9fe); font-size:11.5px; font-weight:600; cursor:pointer; white-space:nowrap; display:flex; align-items:center; justify-content:space-between; gap:7px; transition:all 150ms ease;">
             <span class="browser-mode-label">Proxy</span>
-            <span class="browser-switch-track" aria-hidden="true" style="position:relative; width:32px; height:17px; border-radius:999px; background:#8b5cf6; flex:0 0 auto; transition:background 150ms ease;">
+            <span class="browser-switch-track" aria-hidden="true" style="position:relative; width:32px; height:17px; border-radius:999px; background:var(--vault-accent-primary, #8b5cf6); flex:0 0 auto; transition:background 150ms ease;">
               <span class="browser-switch-thumb" style="position:absolute; top:2px; left:17px; width:13px; height:13px; border-radius:50%; background:#fff; box-shadow:0 1px 3px #0006; transition:left 150ms ease;"></span>
             </span>
             <span class="browser-mode-state">ON</span>
@@ -313,9 +976,9 @@ export const AppManifest = {
         </div>
 
         <!-- Bookmarks Bar -->
-        <div style="display:flex; gap:4px; padding:4px 12px; background:rgba(11,11,17,0.92); border-bottom:1px solid rgba(255,255,255,0.06); overflow-x:auto; scrollbar-width:none;">
+        <div class="browser-bookmarks-bar">
           ${BOOKMARKS.map(bm => `
-            <button class="browser-bm-btn" data-url="${bm.url}" style="display:flex; align-items:center; gap:5px; padding:4px 9px; border-radius:6px; border:none; background:transparent; color:#9e9eb2; font-size:11.5px; font-weight:500; cursor:pointer; white-space:nowrap; transition:background 150ms, color 150ms;">
+            <button class="browser-bm-btn" data-url="${bm.url}">
               <span style="display:inline-flex;align-items:center;">${renderBmIcon(bm, 13)}</span>
               <span>${bm.name}</span>
             </button>
@@ -323,7 +986,7 @@ export const AppManifest = {
         </div>
 
         <!-- Progress Loading Indicator -->
-        <div id="browser-loading-bar" style="position:absolute; top:84px; left:0; width:0%; height:2px; background:linear-gradient(90deg, #8b5cf6, #a78bfa, #38bdf8); z-index:15; transition:width 200ms ease, opacity 200ms ease; opacity:0; pointer-events:none;"></div>
+        <div id="browser-loading-bar" style="position:absolute; top:84px; left:0; width:0%; height:2px; background:linear-gradient(90deg, var(--vault-accent-primary, #8b5cf6), var(--vault-accent-light, #a78bfa)); z-index:15; transition:width 200ms ease, opacity 200ms ease; opacity:0; pointer-events:none;"></div>
 
         <!-- Direct Mode Fallback Banner -->
         <div id="browser-direct-banner" style="display:none; align-items:center; justify-content:space-between; gap:10px; padding:6px 14px; background:rgba(180,83,9,0.92); color:#fff; font-size:12px; z-index:14; position:relative; border-bottom:1px solid rgba(255,255,255,0.12);">
@@ -342,54 +1005,54 @@ export const AppManifest = {
           </div>
         </div>
 
-        <!-- Browser View Area: Home screen + per-tab iframes -->
-        <div id="browser-viewport" style="flex:1; position:relative; overflow:hidden; background:#09090f;">
-          <!-- Class-Clown Loading Status Toast -->
+        <!-- Browser View Area: Minimalist New Tab + per-tab iframes -->
+        <div id="browser-viewport" style="flex:1; position:relative; overflow:hidden; background:var(--vault-bg-primary, #09090f);">
+          <!-- Loading Quip Toast -->
           <div id="browser-quip-toast" class="browser-quip-toast" aria-live="polite">
             <span class="browser-quip-dot"></span>
-            <span id="browser-quip-text">Warming up the proxy tubes...</span>
+            <span id="browser-quip-text">Loading web page...</span>
           </div>
 
-          <!-- Home Screen -->
-          <div id="browser-home" style="position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:clamp(20px, 4vw, 40px); background:radial-gradient(ellipse at 50% 18%, rgba(139,92,246,0.14), transparent 55%), #09090f; overflow-y:auto; box-sizing:border-box;">
-            <div style="width:min(100%, 720px); margin:auto; display:flex; flex-direction:column; align-items:center;">
-              <div style="display:flex; align-items:center; gap:8px; margin-bottom:12px; color:#8f8fa3; font-size:10.5px; font-weight:700; letter-spacing:.18em; text-transform:uppercase;">
-                <span style="display:inline-block; width:7px; height:7px; border-radius:50%; background:#34d399;"></span>
-                VAULT BROWSER &middot; SCRAMJET PROXY
-              </div>
-              <div style="margin-bottom:14px;">${getAppIconSvg('browser', { size: 52, variant: 'tile' })}</div>
-              <h2 style="margin:0 0 8px 0; font-size:clamp(24px, 4vw, 31px); font-weight:750; color:#f4f4f7; letter-spacing:-0.03em;">Browse without limits.</h2>
-              <p style="margin:0 0 22px 0; color:#9e9eb2; font-size:13px; max-width:450px; line-height:1.55;">Search the web or jump into a quick link. Routed cleanly through Scramjet to bypass frame restrictions.</p>
+          <!-- Minimalist Centered New Tab Hero -->
+          <div id="browser-home" class="vbr-home">
+            <div class="vbr-home-inner">
+              <div id="vbr-clock" class="vbr-clock">00:00</div>
+              <div id="vbr-greeting" class="vbr-greeting"></div>
+              <p id="vbr-quip" class="vbr-quip" role="button" tabindex="0" title="Click for a fresh quote"></p>
 
-              <!-- Central Search Form -->
-              <form id="home-search-form" style="width:100%; max-width:540px; margin-bottom:28px; display:flex; gap:8px;">
-                <div style="position:relative; flex:1;">
-                  <input type="text" id="home-search-input" placeholder="Search with DuckDuckGo or paste a URL..." style="width:100%; height:42px; padding:0 16px 0 38px; border-radius:10px; border:1px solid rgba(255,255,255,0.12); background:rgba(16,16,24,0.92); color:#f4f4f7; font-size:13.5px; outline:none; box-sizing:border-box; box-shadow:0 8px 24px rgba(0,0,0,0.4);">
-                  <span style="position:absolute; left:13px; top:50%; transform:translateY(-50%); display:inline-flex; color:#78788a;">${getUiIconSvg('search', { size: 15 })}</span>
+              <!-- Centered Search Bar + Engine Switcher -->
+              <div class="vbr-search-wrap">
+                <form id="home-search-form" class="vbr-search-form">
+                  <button type="button" id="vbr-engine-btn" class="vbr-engine-btn" aria-haspopup="listbox" aria-expanded="false" title="Switch search engine">
+                    <span id="vbr-engine-icon" style="display:inline-flex;align-items:center;">${getUiIconSvg(engine.icon, { size: 13 })}</span>
+                    <span id="vbr-engine-label">${escapeHtml(engine.short)}</span>
+                    <span class="vbr-engine-caret" aria-hidden="true">▾</span>
+                  </button>
+                  <input type="text" id="home-search-input" class="vbr-search-input" autocomplete="off" placeholder="Search ${escapeHtml(engine.name)} or type a URL...">
+                  <button type="submit" class="vbr-search-submit" aria-label="Search">
+                    ${getUiIconSvg('search', { size: 14 })}
+                  </button>
+                </form>
+                <div id="vbr-engine-menu" class="vbr-engine-menu" role="listbox" aria-label="Search engines"></div>
+              </div>
+
+              <!-- Editable Speed Dial -->
+              <section class="vbr-section" aria-label="Speed Dial">
+                <div class="vbr-section-head">
+                  <span class="vbr-section-label">Speed Dial</span>
+                  <button type="button" id="vbr-dial-reset" class="vbr-text-btn" style="display:none;">Reset</button>
                 </div>
-                <button type="submit" style="height:42px; padding:0 20px; border:none; border-radius:10px; background:#8b5cf6; color:#fff; font-size:13px; font-weight:650; cursor:pointer; white-space:nowrap;">Go</button>
-              </form>
+                <div id="vbr-dial-grid" class="vbr-dial-grid"></div>
+              </section>
 
-              <!-- Bookmarks Grid -->
-              <div style="width:100%; margin-bottom:10px; display:flex; align-items:center; justify-content:space-between;">
-                <span style="font-size:11px; font-weight:700; color:#b5b5c4; letter-spacing:0.08em;">QUICK ACCESS</span>
-                <span style="font-size:11px; color:#6c6c80;">POPULAR DESTINATIONS</span>
-              </div>
-              <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(134px, 1fr)); gap:10px; width:100%;">
-                ${BOOKMARKS.map(bm => `
-                  <div class="home-bm-card" data-url="${bm.url}" style="display:flex; flex-direction:column; align-items:flex-start; gap:8px; padding:13px; background:rgba(20,20,29,0.78); border:1px solid rgba(255,255,255,0.08); border-radius:11px; cursor:pointer; text-align:left; transition:transform 150ms cubic-bezier(0.16,1,0.3,1), border-color 150ms, background 150ms;">
-                    <span style="display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:8px;background:rgba(139,92,246,0.12);border:1px solid rgba(139,92,246,0.22);color:#c4b5fd;">${renderBmIcon(bm, 17)}</span>
-                    <span style="font-size:12.5px; font-weight:600; color:#f4f4f7;">${bm.name}</span>
-                    <span style="font-size:10.5px; color:#8f8fa3; line-height:1.25;">${bm.desc}</span>
-                  </div>
-                `).join('')}
-              </div>
-
-              <!-- Proxy Status Bar -->
-              <div style="margin-top:24px; padding:7px 14px; border-radius:9px; background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.08); display:flex; align-items:center; gap:8px; font-size:11.5px; color:#9e9eb2;">
-                <span style="width:7px; height:7px; border-radius:50%; background:#34d399;"></span>
-                <span>Active Service: <strong id="browser-active-service" style="color:#f4f4f7;">proxy.thewebvault.org</strong> (Scramjet + BareMux Wisp)</span>
-              </div>
+              <!-- Recently Visited Strip (hidden when empty) -->
+              <section id="vbr-recent-section" class="vbr-section" aria-label="Recently Visited" style="display:none; margin-bottom:0;">
+                <div class="vbr-section-head">
+                  <span class="vbr-section-label">Recently Visited</span>
+                  <button type="button" id="vbr-recent-clear" class="vbr-text-btn">Clear</button>
+                </div>
+                <div id="vbr-recent-row" class="vbr-recent-row"></div>
+              </section>
             </div>
           </div>
         </div>
@@ -472,10 +1135,26 @@ export const AppManifest = {
     const proxyBanner = containerEl.querySelector('#browser-proxy-banner');
     const proxyBannerText = containerEl.querySelector('#proxy-banner-text');
 
+    // New Tab Hero elements
+    const homeClockEl = containerEl.querySelector('#vbr-clock');
+    const homeGreetingEl = containerEl.querySelector('#vbr-greeting');
+    const homeQuipEl = containerEl.querySelector('#vbr-quip');
+    const homeSearchForm = containerEl.querySelector('#home-search-form');
+    const homeSearchInput = containerEl.querySelector('#home-search-input');
+    const engineBtn = containerEl.querySelector('#vbr-engine-btn');
+    const engineIconEl = containerEl.querySelector('#vbr-engine-icon');
+    const engineLabelEl = containerEl.querySelector('#vbr-engine-label');
+    const engineMenuEl = containerEl.querySelector('#vbr-engine-menu');
+    const dialGridEl = containerEl.querySelector('#vbr-dial-grid');
+    const dialResetBtn = containerEl.querySelector('#vbr-dial-reset');
+    const recentSectionEl = containerEl.querySelector('#vbr-recent-section');
+    const recentRowEl = containerEl.querySelector('#vbr-recent-row');
+    const recentClearBtn = containerEl.querySelector('#vbr-recent-clear');
+
     const getActiveTab = () => tabs.find(t => t.id === activeTabId) || tabs[0];
     const isHomeUrl = (url) => url === 'about:home' || url === 'vault:hub' || url === 'vault:games';
     const hostOf = (url) => {
-      try { return new URL(url).hostname || url; } catch { return url; }
+      try { return new URL(url).hostname.replace(/^www\./i, '') || url; } catch { return url; }
     };
     const isHttpUrl = (url) => {
       try {
@@ -486,7 +1165,312 @@ export const AppManifest = {
       }
     };
 
-    // ---- Loading Progress Bar + Class-Clown Quip Pill ------------------------
+    // ---- New Tab Live Clock, Greeting & Clickable Quip -----------------------
+    const updateHomeClock = () => {
+      if (!homeClockEl || !homeGreetingEl) return;
+      const now = new Date();
+      const use24 = Boolean(settingsManager.get('clock24h'));
+      homeClockEl.textContent = now.toLocaleTimeString([], {
+        hour: use24 ? '2-digit' : 'numeric',
+        minute: '2-digit',
+        hour12: !use24
+      });
+
+      const h = now.getHours();
+      const greetBase = h < 5 ? 'Late night' : h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : h < 21 ? 'Good evening' : 'Good night';
+      const session = Store.getState('session') || {};
+      const displayName = window.AuthCore?.currentUsername || (session.isLoggedIn ? session.displayName : '');
+      const greetPrefix = displayName ? `${greetBase}, ${displayName}` : greetBase;
+      const dateStr = now.toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' });
+      homeGreetingEl.textContent = `${greetPrefix} · ${dateStr}`;
+    };
+
+    let currentNewTabQuip = getLoadingQuip('newTab');
+    let quipFadeTimer = null;
+    if (homeQuipEl) {
+      homeQuipEl.textContent = currentNewTabQuip;
+      const shuffleHomeQuip = () => {
+        clearTimeout(quipFadeTimer);
+        homeQuipEl.style.opacity = '0';
+        quipFadeTimer = setTimeout(() => {
+          currentNewTabQuip = getLoadingQuip('newTab', currentNewTabQuip);
+          if (homeQuipEl.isConnected) {
+            homeQuipEl.textContent = currentNewTabQuip;
+            homeQuipEl.style.opacity = '1';
+          }
+        }, 135);
+      };
+      homeQuipEl.addEventListener('click', () => {
+        soundEngine.playClick();
+        shuffleHomeQuip();
+      });
+      homeQuipEl.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          soundEngine.playClick();
+          shuffleHomeQuip();
+        }
+      });
+    }
+
+    updateHomeClock();
+    const homeClockTimer = window.setInterval(updateHomeClock, 15000);
+    const onAuthProfileReady = () => updateHomeClock();
+    window.addEventListener('authProfileReady', onAuthProfileReady);
+
+    const unsubSettings = Store.on('settings:changed', ({ key }) => {
+      if (!containerEl.isConnected) return;
+      if (key === 'clock24h' || key === null) {
+        updateHomeClock();
+      }
+      if (key === 'seriousMode' || key === null) {
+        currentNewTabQuip = getLoadingQuip('newTab');
+        if (homeQuipEl) {
+          homeQuipEl.textContent = currentNewTabQuip;
+          homeQuipEl.style.opacity = '1';
+        }
+      }
+    });
+
+    // ---- Search Engine Switcher ----------------------------------------------
+    const syncEngineUI = () => {
+      const eng = getActiveEngine();
+      if (engineIconEl) engineIconEl.innerHTML = getUiIconSvg(eng.icon, { size: 13 });
+      if (engineLabelEl) engineLabelEl.textContent = eng.short;
+      if (homeSearchInput) homeSearchInput.placeholder = `Search ${eng.name} or type a URL...`;
+      if (urlInput) urlInput.placeholder = `Enter address or search with ${eng.name}...`;
+
+      if (engineMenuEl) {
+        engineMenuEl.innerHTML = SEARCH_ENGINES.map(item => `
+          <button type="button" class="vbr-engine-opt ${item.id === eng.id ? 'active' : ''}" data-engine-id="${item.id}" role="option" aria-selected="${item.id === eng.id}">
+            <span class="vbr-engine-opt-left">
+              <span style="display:inline-flex;align-items:center;">${getUiIconSvg(item.icon, { size: 13 })}</span>
+              <span>${escapeHtml(item.name)}</span>
+            </span>
+            ${item.id === eng.id ? '<span aria-hidden="true">✓</span>' : ''}
+          </button>
+        `).join('');
+
+        engineMenuEl.querySelectorAll('[data-engine-id]').forEach(opt => {
+          opt.addEventListener('click', () => {
+            activeEngineId = opt.dataset.engineId;
+            try { localStorage.setItem(ENGINE_STORAGE_KEY, activeEngineId); } catch {}
+            soundEngine.playClick();
+            engineMenuEl.classList.remove('open');
+            engineBtn?.setAttribute('aria-expanded', 'false');
+            syncEngineUI();
+            homeSearchInput?.focus();
+          });
+        });
+      }
+    };
+
+    const closeEngineMenu = (e) => {
+      if (!engineMenuEl?.classList.contains('open')) return;
+      if (e && (engineMenuEl.contains(e.target) || engineBtn?.contains(e.target))) return;
+      engineMenuEl.classList.remove('open');
+      engineBtn?.setAttribute('aria-expanded', 'false');
+    };
+
+    engineBtn?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      soundEngine.playClick();
+      const willOpen = !engineMenuEl.classList.contains('open');
+      engineMenuEl.classList.toggle('open', willOpen);
+      engineBtn.setAttribute('aria-expanded', String(willOpen));
+    });
+    document.addEventListener('click', closeEngineMenu);
+    syncEngineUI();
+
+    // ---- Editable Speed Dial -------------------------------------------------
+    const renderDialIcon = (item) => {
+      if (item.isApp && item.icon) return getAppIconSvg(item.icon, { size: 22, variant: 'glyph' });
+      if (item.icon) return getUiIconSvg(item.icon, { size: 19 });
+      const ch = (item.name || hostOf(item.url) || '?').trim().charAt(0).toUpperCase() || '?';
+      return escapeHtml(ch);
+    };
+
+    const openAddShortcutModal = () => {
+      viewport.querySelector('.vbr-modal-backdrop')?.remove();
+      const backdrop = document.createElement('div');
+      backdrop.className = 'vbr-modal-backdrop';
+      backdrop.innerHTML = `
+        <div class="vbr-modal-card" role="dialog" aria-modal="true" aria-label="Add Speed Dial Shortcut">
+          <h3 class="vbr-modal-title">Add Shortcut</h3>
+          <form id="vbr-add-dial-form">
+            <div class="vbr-modal-field">
+              <label for="vbr-dial-name-input">Name</label>
+              <input id="vbr-dial-name-input" class="vbr-modal-input" type="text" maxlength="32" placeholder="e.g. Desmos" autocomplete="off">
+            </div>
+            <div class="vbr-modal-field">
+              <label for="vbr-dial-url-input">URL</label>
+              <input id="vbr-dial-url-input" class="vbr-modal-input" type="text" placeholder="https://desmos.com" autocomplete="off">
+            </div>
+            <div id="vbr-dial-error" class="vbr-modal-error"></div>
+            <div class="vbr-modal-actions">
+              <button type="button" id="vbr-dial-cancel" class="vbr-modal-btn">Cancel</button>
+              <button type="submit" class="vbr-modal-btn vbr-modal-btn--primary">Add</button>
+            </div>
+          </form>
+        </div>
+      `;
+
+      const close = () => backdrop.remove();
+      backdrop.addEventListener('click', (e) => { if (e.target === backdrop) close(); });
+      backdrop.querySelector('#vbr-dial-cancel')?.addEventListener('click', close);
+
+      const form = backdrop.querySelector('#vbr-add-dial-form');
+      const nameInput = backdrop.querySelector('#vbr-dial-name-input');
+      const urlField = backdrop.querySelector('#vbr-dial-url-input');
+      const errorEl = backdrop.querySelector('#vbr-dial-error');
+
+      backdrop.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          e.stopPropagation();
+          close();
+        }
+      });
+
+      form?.addEventListener('submit', (e) => {
+        e.preventDefault();
+        let rawUrl = (urlField?.value || '').trim();
+        let rawName = (nameInput?.value || '').trim();
+        if (!rawUrl) {
+          if (errorEl) errorEl.textContent = 'Enter a website address.';
+          urlField?.focus();
+          return;
+        }
+        if (!rawUrl.startsWith('vault:') && !/^https?:\/\//i.test(rawUrl)) {
+          rawUrl = 'https://' + rawUrl;
+        }
+        if (!rawUrl.startsWith('vault:') && !isHttpUrl(rawUrl)) {
+          if (errorEl) errorEl.textContent = 'Enter a valid http:// or https:// URL.';
+          urlField?.focus();
+          return;
+        }
+        const finalName = (rawName || hostOf(rawUrl)).slice(0, 32);
+        const nextItems = [
+          ...speedDialItems,
+          { id: `sd-${Date.now()}`, name: finalName, url: rawUrl }
+        ];
+        saveSpeedDial(nextItems);
+        soundEngine.playClick();
+        renderSpeedDial();
+        close();
+      });
+
+      viewport.appendChild(backdrop);
+      nameInput?.focus();
+    };
+
+    const renderSpeedDial = () => {
+      if (!dialGridEl) return;
+      if (dialResetBtn) {
+        dialResetBtn.style.display = isSpeedDialCustom() ? '' : 'none';
+      }
+
+      const tilesHtml = speedDialItems.map((item, idx) => `
+        <div class="vbr-dial-tile" data-dial-idx="${idx}" data-url="${escapeHtml(item.url)}" role="button" tabindex="0" title="${escapeHtml(item.name)} — ${escapeHtml(item.url)}">
+          <button type="button" class="vbr-dial-remove" data-remove-idx="${idx}" aria-label="Remove ${escapeHtml(item.name)}" title="Remove shortcut">×</button>
+          <span class="vbr-dial-icon">${renderDialIcon(item)}</span>
+          <span class="vbr-dial-name">${escapeHtml(item.name)}</span>
+        </div>
+      `).join('');
+
+      const addTileHtml = speedDialItems.length < 16 ? `
+        <button type="button" class="vbr-dial-tile vbr-dial-tile--add" id="vbr-dial-add-btn" title="Add shortcut">
+          <span class="vbr-dial-icon">+</span>
+          <span class="vbr-dial-name">Add</span>
+        </button>
+      ` : '';
+
+      dialGridEl.innerHTML = tilesHtml + addTileHtml;
+
+      dialGridEl.querySelectorAll('.vbr-dial-tile[data-url]').forEach(tile => {
+        tile.addEventListener('click', (e) => {
+          if (e.target.closest('.vbr-dial-remove')) return;
+          navigate(tile.dataset.url);
+        });
+        tile.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            navigate(tile.dataset.url);
+          }
+        });
+      });
+
+      dialGridEl.querySelectorAll('.vbr-dial-remove').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const idx = Number(btn.dataset.removeIdx);
+          if (!Number.isNaN(idx)) {
+            const next = speedDialItems.filter((_, i) => i !== idx);
+            saveSpeedDial(next);
+            soundEngine.playClick();
+            renderSpeedDial();
+          }
+        });
+      });
+
+      dialGridEl.querySelector('#vbr-dial-add-btn')?.addEventListener('click', () => {
+        soundEngine.playClick();
+        openAddShortcutModal();
+      });
+    };
+
+    dialResetBtn?.addEventListener('click', () => {
+      try { localStorage.removeItem(SPEED_DIAL_STORAGE_KEY); } catch {}
+      speedDialItems = DEFAULT_SPEED_DIAL.map(item => ({ ...item }));
+      soundEngine.playClick();
+      renderSpeedDial();
+    });
+
+    // ---- Recently Visited Sites ----------------------------------------------
+    const renderRecentSites = () => {
+      if (!recentSectionEl || !recentRowEl) return;
+      if (!recentSites.length) {
+        recentSectionEl.style.display = 'none';
+        recentRowEl.innerHTML = '';
+        return;
+      }
+      recentSectionEl.style.display = '';
+      recentRowEl.innerHTML = recentSites.map((site) => {
+        const domain = hostOf(site.url);
+        const label = (site.title && site.title !== 'Home' ? site.title : domain).slice(0, 28);
+        const badgeChar = (domain.charAt(0) || label.charAt(0) || 'W').toUpperCase();
+        return `
+          <button type="button" class="vbr-recent-item" data-recent-url="${escapeHtml(site.url)}" title="${escapeHtml(site.url)}">
+            <span class="vbr-recent-badge">${escapeHtml(badgeChar)}</span>
+            <span class="vbr-recent-label">${escapeHtml(label)}</span>
+          </button>
+        `;
+      }).join('');
+
+      recentRowEl.querySelectorAll('.vbr-recent-item').forEach(btn => {
+        btn.addEventListener('click', () => navigate(btn.dataset.recentUrl));
+      });
+    };
+
+    const recordRecentSite = (url, title) => {
+      if (!isHttpUrl(url)) return;
+      const host = hostOf(url);
+      if (!host) return;
+      const cleanTitle = (title && title !== 'Home' && title !== 'New Tab') ? title.trim().slice(0, 60) : host;
+      const filtered = recentSites.filter(item => hostOf(item.url).toLowerCase() !== host.toLowerCase());
+      saveRecentSites([{ url, title: cleanTitle, visitedAt: Date.now() }, ...filtered]);
+      renderRecentSites();
+    };
+
+    recentClearBtn?.addEventListener('click', () => {
+      saveRecentSites([]);
+      soundEngine.playClick();
+      renderRecentSites();
+    });
+
+    renderSpeedDial();
+    renderRecentSites();
+
+    // ---- Loading Progress Bar + Loading Quip Toast ---------------------------
     const quipToast = containerEl.querySelector('#browser-quip-toast');
     const quipText = containerEl.querySelector('#browser-quip-text');
     let progressTimer = null;
@@ -496,7 +1480,6 @@ export const AppManifest = {
         clearTimeout(quipHideTimer);
         quipText.textContent = getLoadingQuip('browser');
         quipToast.classList.add('visible');
-        // Never let the loading quip linger forever if a page skips load events
         quipHideTimer = setTimeout(() => quipToast.classList.remove('visible'), 6500);
       }
       if (loadingBar) {
@@ -538,15 +1521,11 @@ export const AppManifest = {
           'allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox allow-pointer-lock allow-modals allow-downloads'
         );
         el.style.cssText =
-          'position:absolute; inset:0; width:100%; height:100%; border:none; background:#07050c; display:none;';
+          'position:absolute; inset:0; width:100%; height:100%; border:none; background:var(--vault-bg-primary, #07050c); display:none;';
 
         el.addEventListener('load', () => {
           if (!tab.useProxy) finishLoading();
 
-          // Keyboard events inside an iframe do not bubble to the parent document.
-          // In Proxy mode the Scramjet frame is same-origin, so register the same
-          // shortcut handler inside its document too. Direct cross-origin frames
-          // intentionally fall back silently because browser security blocks access.
           try {
             const frameDocument = el.contentDocument;
             if (frameDocument && typeof browserKeydown === 'function') {
@@ -590,7 +1569,6 @@ export const AppManifest = {
         directBanner.style.display = 'none';
         proxyBanner.style.display = 'none';
 
-        // Set an 8-second readiness timeout in case proxy initialization hangs
         tab.timer = setTimeout(() => {
           if (!tab.ready && tab.useProxy && tab === getActiveTab()) {
             proxyBannerText.textContent = 'Proxy connection is taking longer than usual. You can retry or switch to Direct mode.';
@@ -610,7 +1588,6 @@ export const AppManifest = {
           tab.queued = url;
         }
       } else {
-        // Direct Mode: load directly into the iframe
         proxyBanner.style.display = 'none';
         directBanner.style.display = 'flex';
 
@@ -659,6 +1636,7 @@ export const AppManifest = {
           ? data.title.trim().slice(0, 120)
           : hostOf(data.url);
 
+        recordRecentSite(data.url, tab.title);
         finishLoading();
         renderTabs();
         if (tab.id === activeTabId) {
@@ -680,8 +1658,6 @@ export const AppManifest = {
       const label = proxyLabel(active.proxyOrigin);
       proxyServerBtn.textContent = `⇄ ${label}`;
       proxyServerBtn.title = `Using ${label.toLowerCase()} proxy: ${active.proxyOrigin}. Click to switch proxy URLs.`;
-      const serviceLabel = homeEl.querySelector('#browser-active-service');
-      if (serviceLabel) serviceLabel.textContent = active.proxyOrigin.replace(/^https:\/\//, '');
     };
 
     const renderModeToggle = (active) => {
@@ -694,24 +1670,24 @@ export const AppManifest = {
       if (active.useProxy) {
         label.textContent = 'Proxy';
         state.textContent = 'ON';
-        modeBtn.style.background = 'rgba(139, 92, 246, 0.22)';
-        modeBtn.style.borderColor = 'rgba(168, 85, 247, 0.55)';
-        modeBtn.style.color = '#e9d5ff';
-        track.style.background = '#8b5cf6';
-        thumb.style.left = '18px';
+        modeBtn.style.background = 'var(--vault-accent-soft, rgba(139, 92, 246, 0.22))';
+        modeBtn.style.borderColor = 'var(--vault-accent-border, rgba(168, 85, 247, 0.55))';
+        modeBtn.style.color = 'var(--vault-text-primary, #e9d5ff)';
+        track.style.background = 'var(--vault-accent-primary, #8b5cf6)';
+        thumb.style.left = '17px';
         modeBtn.title = 'Scramjet Proxy is ON. Avoids iframe blocking. Click to switch to Direct mode.';
-        sslIcon.replaceChildren(createUiIconEl('shield-check', { size: 13, color: '#c084fc' }));
+        sslIcon.replaceChildren(createUiIconEl('shield-check', { size: 13, color: 'var(--vault-accent-primary, #a78bfa)' }));
         sslIcon.title = 'Protected by Scramjet Proxy';
       } else {
         label.textContent = 'Proxy';
         state.textContent = 'OFF';
-        modeBtn.style.background = 'rgba(245, 158, 11, 0.15)';
-        modeBtn.style.borderColor = 'rgba(245, 158, 11, 0.4)';
-        modeBtn.style.color = '#fde68a';
-        track.style.background = 'rgba(148, 163, 184, 0.45)';
+        modeBtn.style.background = 'rgba(245, 158, 11, 0.14)';
+        modeBtn.style.borderColor = 'rgba(245, 158, 11, 0.42)';
+        modeBtn.style.color = 'var(--vault-text-primary, #fde68a)';
+        track.style.background = 'rgba(148, 163, 184, 0.48)';
         thumb.style.left = '2px';
         modeBtn.title = 'Proxy is OFF (direct iframe mode). Click to turn Scramjet Proxy on.';
-        sslIcon.replaceChildren(createUiIconEl('bolt', { size: 13, color: '#fbbf24' }));
+        sslIcon.replaceChildren(createUiIconEl('bolt', { size: 13, color: '#f59e0b' }));
         sslIcon.title = 'Direct iframe mode';
       }
     };
@@ -721,15 +1697,7 @@ export const AppManifest = {
       for (const tab of tabs) {
         const isActive = tab.id === activeTabId;
         const el = document.createElement('div');
-        el.style.cssText = `
-          display:flex; align-items:center; gap:8px; height:31px; padding:0 10px;
-          border-radius:8px 8px 0 0; cursor:pointer; font-size:12px; font-weight:${isActive ? '600' : '500'}; max-width:188px; min-width:104px;
-          border:1px solid ${isActive ? 'rgba(255,255,255,0.11)' : 'transparent'};
-          border-bottom:none;
-          background:${isActive ? 'rgba(16,16,24,0.98)' : 'rgba(255,255,255,0.025)'};
-          color:${isActive ? '#f4f4f7' : '#8f8fa3'};
-          transition:background 150ms cubic-bezier(0.16,1,0.3,1), border-color 150ms, color 150ms;
-        `;
+        el.className = `browser-tab-pill${isActive ? ' is-active' : ''}`;
 
         const icon = document.createElement('span');
         icon.style.cssText = 'display:inline-flex;align-items:center;justify-content:center;flex:none;';
@@ -778,6 +1746,8 @@ export const AppManifest = {
       renderProxyServerToggle(active);
 
       homeEl.style.display = home ? 'flex' : 'none';
+      if (home) updateHomeClock();
+
       if (!home && !active.useProxy) {
         directBanner.style.display = 'flex';
       } else {
@@ -808,19 +1778,19 @@ export const AppManifest = {
       if (url.startsWith('about:') || url.startsWith('vault:')) return url;
       if (/^https?:\/\//i.test(url)) return url;
       if (url.includes('.') && !/\s/.test(url)) return 'https://' + url;
-      return SEARCH_URL + encodeURIComponent(url);
+      return getActiveEngine().url + encodeURIComponent(url);
     };
 
     const navigate = (input) => {
       const raw = input.trim();
       if (!raw) return;
 
-      // Handle internal app shortcuts
       if (raw === 'vault:hub') {
         AppRegistry.launch('vault-hub');
         return;
       }
-      if (raw === 'vault:games') {        AppRegistry.launch('games');
+      if (raw === 'vault:games') {
+        AppRegistry.launch('games');
         return;
       }
 
@@ -836,6 +1806,7 @@ export const AppManifest = {
       active.histIdx = active.history.length - 1;
 
       if (!isHomeUrl(url)) {
+        recordRecentSite(url, active.title);
         loadInTab(active, url);
       } else {
         finishLoading();
@@ -895,6 +1866,10 @@ export const AppManifest = {
         queued: null,
         timer: null
       });
+      if (isHomeUrl(url) && homeQuipEl) {
+        currentNewTabQuip = getLoadingQuip('newTab', currentNewTabQuip);
+        homeQuipEl.textContent = currentNewTabQuip;
+      }
       switchTab(newId);
       if (!isHomeUrl(url)) loadInTab(getActiveTab(), url);
     };
@@ -1032,7 +2007,7 @@ export const AppManifest = {
       const notice = document.createElement('div');
       notice.className = 'browser-inline-notice';
       notice.textContent = message;
-      notice.style.cssText = 'position:absolute; z-index:50; top:52px; left:50%; transform:translateX(-50%); max-width:90%; padding:10px 18px; border:1px solid rgba(168,85,247,.6); border-radius:10px; background:#1e1030; color:#f5f3ff; box-shadow:0 10px 30px rgba(0,0,0,0.6); font-size:12.5px; text-align:center;';
+      notice.style.cssText = 'position:absolute; z-index:50; top:52px; left:50%; transform:translateX(-50%); max-width:90%; padding:10px 18px; border:1px solid var(--vault-accent-border, rgba(168,85,247,.6)); border-radius:10px; background:var(--vault-popover-bg, #1e1030); color:var(--vault-text-primary, #f5f3ff); box-shadow:var(--vault-shadow-lg, 0 10px 30px rgba(0,0,0,0.45)); font-size:12.5px; text-align:center;';
       containerEl.querySelector('.browser-app-root').appendChild(notice);
       window.setTimeout(() => notice.remove(), 2600);
     }
@@ -1075,16 +2050,11 @@ export const AppManifest = {
       proxyBanner.style.display = 'none';
     });
 
-    // Bookmarks and Home screen forms
+    // Bookmarks bar & New Tab Search Form
     containerEl.querySelectorAll('.browser-bm-btn').forEach(btn => {
       btn.addEventListener('click', () => navigate(btn.dataset.url));
     });
-    homeEl.querySelectorAll('.home-bm-card').forEach(card => {
-      card.addEventListener('click', () => navigate(card.dataset.url));
-    });
 
-    const homeSearchForm = containerEl.querySelector('#home-search-form');
-    const homeSearchInput = containerEl.querySelector('#home-search-input');
     if (homeSearchForm && homeSearchInput) {
       homeSearchForm.addEventListener('submit', (e) => {
         e.preventDefault();
@@ -1092,14 +2062,11 @@ export const AppManifest = {
       });
     }
 
-
     // ---- Built-in Customizable Bell Schedule extension -----------------------
     const bellBtn = containerEl.querySelector('#browser-bell-btn');
     containerEl.__vaultBellCleanup = mountBellExtension(containerEl, bellBtn);
 
     // ---- Vault Browser keyboard shortcuts ------------------------------------
-    // Use Alt/Option rather than Command. Ignore editable controls except for
-    // the dedicated address-bar shortcut, and never steal browser/system chords.
     const closedTabs = [];
     const shortcutOverlayId = 'vault-browser-shortcuts-overlay';
     const isEditableTarget = (target) => {
@@ -1112,29 +2079,31 @@ export const AppManifest = {
       if (overlay) { overlay.remove(); return; }
       overlay = document.createElement('div');
       overlay.id = shortcutOverlayId;
-      overlay.style.cssText = 'position:absolute;inset:0;z-index:1000;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(4,2,10,.78);backdrop-filter:blur(8px);';
+      overlay.style.cssText = 'position:absolute;inset:0;z-index:1000;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(4,2,10,.68);backdrop-filter:blur(8px);';
       const panel = document.createElement('div');
-      panel.style.cssText = 'width:min(440px,100%);max-height:90%;overflow:auto;background:#171023;border:1px solid rgba(168,85,247,.45);border-radius:14px;padding:20px;color:#f5f3ff;box-shadow:0 20px 70px #0009;';
-      panel.innerHTML = '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px"><strong style="font-size:18px">Vault Browser Shortcuts</strong><button type="button" aria-label="Close shortcuts" style="border:0;background:#ffffff12;color:#fff;border-radius:7px;padding:5px 9px;cursor:pointer">✕</button></div><div style="display:grid;grid-template-columns:1fr auto;gap:10px 16px;font-size:13px;align-items:center"><span>New tab</span><kbd>Alt + T</kbd><span>Close tab</span><kbd>Alt + W</kbd><span>Reopen closed tab</span><kbd>Alt + Shift + T</kbd><span>Next / previous tab</span><kbd>Alt + Shift + → / ←</kbd><span>Switch to tab 1–8</span><kbd>Alt + 1–8</kbd><span>Focus address bar</span><kbd>Alt + L</kbd><span>Back / forward</span><kbd>Alt + ← / →</kbd><span>Reload</span><kbd>Alt + R</kbd><span>Home</span><kbd>Alt + H</kbd><span>Fullscreen</span><kbd>Alt + Enter</kbd><span>Show this reference</span><kbd>Alt + /</kbd></div><p style="font-size:11px;color:#b8a9d6;line-height:1.5;margin:16px 0 0">Shortcuts may not reach the browser while a website or game inside an iframe has keyboard focus. Some system-reserved shortcuts cannot be intercepted.</p>';
-      panel.querySelectorAll('kbd').forEach(k => { k.style.cssText = 'font:11px ui-monospace,monospace;background:#ffffff12;border:1px solid #ffffff20;border-radius:5px;padding:4px 7px;text-align:center;white-space:nowrap'; });
+      panel.style.cssText = 'width:min(440px,100%);max-height:90%;overflow:auto;background:var(--vault-popover-bg, #171023);border:1px solid var(--vault-accent-border, rgba(168,85,247,.45));border-radius:14px;padding:20px;color:var(--vault-text-primary, #f5f3ff);box-shadow:var(--vault-shadow-lg, 0 20px 70px #0009);';
+      panel.innerHTML = '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px"><strong style="font-size:18px">Vault Browser Shortcuts</strong><button type="button" aria-label="Close shortcuts" style="border:0;background:var(--vault-surface-raised, #ffffff12);color:var(--vault-text-primary, #fff);border-radius:7px;padding:5px 9px;cursor:pointer">✕</button></div><div style="display:grid;grid-template-columns:1fr auto;gap:10px 16px;font-size:13px;align-items:center"><span>New tab</span><kbd>Alt + T</kbd><span>Close tab</span><kbd>Alt + W</kbd><span>Reopen closed tab</span><kbd>Alt + Shift + T</kbd><span>Next / previous tab</span><kbd>Alt + Shift + → / ←</kbd><span>Switch to tab 1–8</span><kbd>Alt + 1–8</kbd><span>Focus address bar</span><kbd>Alt + L</kbd><span>Back / forward</span><kbd>Alt + ← / →</kbd><span>Reload</span><kbd>Alt + R</kbd><span>Home</span><kbd>Alt + H</kbd><span>Fullscreen</span><kbd>Alt + Enter</kbd><span>Show this reference</span><kbd>Alt + /</kbd></div><p style="font-size:11px;color:var(--vault-text-muted, #b8a9d6);line-height:1.5;margin:16px 0 0">Shortcuts may not reach the browser while a website or game inside an iframe has keyboard focus. Some system-reserved shortcuts cannot be intercepted.</p>';
+      panel.querySelectorAll('kbd').forEach(k => { k.style.cssText = 'font:11px ui-monospace,monospace;background:var(--vault-surface-raised, #ffffff12);border:1px solid var(--vault-border-default, #ffffff20);border-radius:5px;padding:4px 7px;text-align:center;white-space:nowrap;color:var(--vault-text-primary, #fff);'; });
       panel.querySelector('button').addEventListener('click', () => overlay.remove());
       overlay.addEventListener('click', e => { if (e.target === overlay) overlay.remove(); });
       overlay.appendChild(panel);
       containerEl.appendChild(overlay);
       panel.querySelector('button').focus();
     };
+
+    const originalCloseTab = closeTab;
+    const closeTabWithRestore = (id) => {
+      const tab = tabs.find(t => t.id === id);
+      if (tab) closedTabs.push({ url: tab.url, title: tab.title, useProxy: tab.useProxy, proxyOrigin: tab.proxyOrigin });
+      originalCloseTab(id);
+    };
+
     const performBack = () => backBtn.click();
     const performForward = () => fwdBtn.click();
     const browserKeydown = (e) => {
-      // Only handle events belonging to this browser window, not another app.
-      const activeElement = document.activeElement;
       const browserWindow = containerEl.closest('.vault-window');
       if (!containerEl.isConnected || !browserWindow || !browserWindow.classList.contains('focused')) return;
-      // The launcher can leave its hidden search input focused after dismissal.
-      // Only suppress shortcuts for editable controls that belong to this browser window.
       if (!e.altKey || e.ctrlKey || e.metaKey) return;
-      // On macOS, Option+letter often changes e.key to a symbol (e.g. Option+T = †).
-      // Use the physical key code so shortcuts still match the intended letter.
       const codeKeys = {
         KeyT: 't', KeyW: 'w', KeyL: 'l', KeyR: 'r', KeyH: 'h',
         Digit1: '1', Digit2: '2', Digit3: '3', Digit4: '4', Digit5: '5',
@@ -1148,7 +2117,7 @@ export const AppManifest = {
       if (document.querySelector('.vault-launcher-overlay.open')) return;
       let handled = true;
       if (key === 't' && !e.shiftKey) addTab();
-      else if (key === 'w' && !e.shiftKey) closeTab(activeTabId);
+      else if (key === 'w' && !e.shiftKey) closeTabWithRestore(activeTabId);
       else if (key === 't' && e.shiftKey) {
         const previous = closedTabs.pop();
         if (previous) { addTab(previous.url, previous.title || 'Reopened Tab'); getActiveTab().useProxy = previous.useProxy; getActiveTab().proxyOrigin = previous.proxyOrigin || defaultProxyOrigin; renderTabs(); renderViewport(); if (!isHomeUrl(previous.url)) loadInTab(getActiveTab(), previous.url); }
@@ -1178,14 +2147,15 @@ export const AppManifest = {
     document.addEventListener('keydown', browserKeydown, true);
     containerEl.__vaultBrowserKeydown = browserKeydown;
 
-    // Keep a minimal snapshot so Alt+Shift+T can reopen the most recently closed tab.
-    const originalCloseTab = closeTab;
-    // Record closed-tab information through the existing tab-close buttons and shortcut.
-    // The active tab is snapshotted immediately before closing via this wrapper.
-    const closeTabWithRestore = (id) => {
-      const tab = tabs.find(t => t.id === id);
-      if (tab) closedTabs.push({ url: tab.url, title: tab.title, useProxy: tab.useProxy, proxyOrigin: tab.proxyOrigin });
-      originalCloseTab(id);
+    containerEl.__vaultBrowserCleanup = () => {
+      clearInterval(homeClockTimer);
+      clearTimeout(quipFadeTimer);
+      clearTimeout(progressTimer);
+      clearTimeout(quipHideTimer);
+      window.removeEventListener('authProfileReady', onAuthProfileReady);
+      document.removeEventListener('click', closeEngineMenu);
+      window.removeEventListener('message', onMessage);
+      if (typeof unsubSettings === 'function') unsubSettings();
     };
 
     // Initial render and boot
@@ -1215,8 +2185,14 @@ export const AppManifest = {
       document.removeEventListener('keydown', containerEl.__vaultBrowserKeydown, true);
       delete containerEl.__vaultBrowserKeydown;
     }
-    if (containerEl.__vaultBellCleanup) { containerEl.__vaultBellCleanup(); delete containerEl.__vaultBellCleanup; }
-    // Iframes and listeners cleanup
+    if (containerEl.__vaultBrowserCleanup) {
+      containerEl.__vaultBrowserCleanup();
+      delete containerEl.__vaultBrowserCleanup;
+    }
+    if (containerEl.__vaultBellCleanup) {
+      containerEl.__vaultBellCleanup();
+      delete containerEl.__vaultBellCleanup;
+    }
     const frames = containerEl.querySelectorAll('iframe');
     frames.forEach(f => f.remove());
   }

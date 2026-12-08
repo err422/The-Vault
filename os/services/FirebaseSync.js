@@ -68,6 +68,7 @@ const SYNCABLE_SETTING_KEYS = [
   'startupApps',
   'restoreOpenWindows',
   'potatoMode',
+  'seriousMode',
   'tabCloakPreset',
   'tabCloakTitle',
   'tabCloakIcon',

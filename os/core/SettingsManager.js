@@ -727,6 +727,7 @@ export const DEFAULT_SETTINGS = {
   restoreOpenWindows: false,
   potatoMode: false,
   potatoSnapshot: null,
+  seriousMode: false,
 
   // Privacy & Stealth
   tabCloakPreset: 'none',
@@ -974,6 +975,7 @@ class SettingsManager {
     if (!['eco', 'balanced', 'ultra'].includes(out.liveWallpaperQuality)) out.liveWallpaperQuality = 'balanced';
     out.liveWallpaperAutoPause = out.liveWallpaperAutoPause !== false;
     out.liveWallpaperMatchAccent = Boolean(out.liveWallpaperMatchAccent);
+    out.seriousMode = Boolean(out.seriousMode);
     if (!FONT_PRESETS.some((f) => f.id === out.fontFamily)) out.fontFamily = 'obsidian';
     if (!Array.isArray(out.startupApps)) out.startupApps = [];
     out.panicUrl = sanitizeHttpUrl(out.panicUrl, 'https://classroom.google.com');
@@ -1015,6 +1017,7 @@ class SettingsManager {
     else if (key === 'liveWallpaperQuality') nextValue = ['eco', 'balanced', 'ultra'].includes(value) ? value : 'balanced';
     else if (key === 'liveWallpaperAutoPause') nextValue = Boolean(value);
     else if (key === 'liveWallpaperMatchAccent') nextValue = Boolean(value);
+    else if (key === 'seriousMode') nextValue = Boolean(value);
     else if (key === 'customAccentHex') nextValue = sanitizeHexColor(value, this._settings.customAccentHex);
     else if (key === 'panicUrl') nextValue = sanitizeHttpUrl(value, 'https://classroom.google.com');
     else if (key === 'glassBlur') nextValue = Math.max(0, Math.min(28, Number(value) || 0));

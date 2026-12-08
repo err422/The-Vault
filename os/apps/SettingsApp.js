@@ -1894,6 +1894,19 @@ export const AppManifest = {
             </div>
           </div>
 
+          <div class="vset-group" data-search="serious mode quotes quips jokes humor teacher demo clean professional">
+            <div class="vset-group-label">Personality &amp; Presentation</div>
+            <div class="vset-panel">
+              <div class="vset-row">
+                <div class="vset-row-info">
+                  <div class="vset-row-title">Serious Mode</div>
+                  <div class="vset-row-desc">Swap playful VaultOS quips across the Browser New Tab, Lock Screen, Boot screen, Desktop, and loading screens for calm professional copy. Great for teachers or demos.</div>
+                </div>
+                ${renderSwitch('vset-serious-mode', Boolean(s.seriousMode), 'Serious Mode')}
+              </div>
+            </div>
+          </div>
+
           <div class="vset-group" data-search="boot skip animation startup apps restore open windows reload">
             <div class="vset-group-label">Boot &amp; Startup Session</div>
             <div class="vset-panel">
@@ -2631,6 +2644,7 @@ export const AppManifest = {
       bindToggle('vset-reduced-motion', 'reducedMotion');
       bindToggle('vset-window-snap', 'windowSnapping');
       bindToggle('vset-auto-fs', 'autoFullscreenOnClick');
+      bindToggle('vset-serious-mode', 'seriousMode');
       bindToggle('vset-skip-boot', 'skipBootAnimation');
       bindToggle('vset-restore-wins', 'restoreOpenWindows');
 

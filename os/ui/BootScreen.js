@@ -19,6 +19,8 @@
  * @module os/ui/BootScreen
  */
 
+import { getLoadingQuip } from './LoadingQuips.js';
+
 const LILO_ENTRIES = [
   {
     id: 'normal',
@@ -744,9 +746,11 @@ export class BootScreen {
     this._setStage('handoff');
 
     const safeUser = escapeHtml(username || 'guest');
+    const bootMotd = escapeHtml(getLoadingQuip('boot'));
     const lines = [
       `<div class="vb-white">VaultOS Linux release 2.5 (Kernel 2.2.19-vault on an i686)</div>`,
       `<div>vaultos login: <span class="vb-purple-bright">${safeUser}</span> <span class="vb-dim">(automatic login on tty1)</span></div>`,
+      `<div class="vb-dim">${bootMotd}</div>`,
       `<div>[${safeUser}@vaultos ~]$ <span class="vb-white">${safeMode ? 'startx -- :0 -depth 8 -safemode' : 'startx -- :0 -bpp 24'}</span><span class="vb-cursor-block" aria-hidden="true"></span></div>`
     ];
 

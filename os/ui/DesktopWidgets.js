@@ -32,6 +32,7 @@ import socialService, { formatDuration, isSafeHttpUrl } from '../services/Social
 import activityTracker from '../services/ActivityTracker.js';
 import { loadActiveSchedule, loadDayOverride, evaluateSchedule } from '../services/BellScheduleService.js';
 import { createAvatarEl, createUiIconEl } from './IconRegistry.js';
+import { getLoadingQuip } from './LoadingQuips.js';
 
 export const WIDGET_SIZE_DIMS = {
   sm: { w: 184, h: 184, label: 'S' },
@@ -274,6 +275,8 @@ class DesktopWidgetsController {
         this._refreshWidgetsByType('pomodoro');
       } else if (key === 'clock24h' || key === 'clockShowSeconds') {
         this._refreshWidgetsByType('clock');
+      } else if (key === 'seriousMode') {
+        this._refreshWidgetsByType('mantra');
       } else if (key === 'dockPosition' || key === 'dockAutoHide' || key === 'topBarDensity' || key === 'topBarStyle') {
         this._repositionAll();
       }
@@ -1419,6 +1422,31 @@ class DesktopWidgetsController {
     body.replaceChildren();
     const head = el('div', 'vdw-head');
     head.appendChild(el('span', 'vdw-kicker', 'Daily Focus'));
+    const headActions = el('div', 'vdw-head-actions');
+    headActions.style.display = 'flex';
+    headActions.style.alignItems = 'center';
+    headActions.style.gap = '4px';
+
+    if (!isEditing) {
+      const shuffleBtn = el('button', 'vdw-mini-icon-btn');
+      shuffleBtn.type = 'button';
+      shuffleBtn.title = 'Shuffle VaultOS quote';
+      shuffleBtn.appendChild(createUiIconEl('refresh', { size: 11 }));
+      shuffleBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        soundEngine.playClick();
+        const quoteEl = body.querySelector('.vdw-mantra-quote');
+        if (!quoteEl) return;
+        quoteEl.style.opacity = '0';
+        setTimeout(() => {
+          const next = getLoadingQuip('desktop', quoteEl.textContent || '');
+          quoteEl.textContent = next;
+          quoteEl.style.opacity = '1';
+        }, 125);
+      });
+      headActions.appendChild(shuffleBtn);
+    }
+
     const editBtn = el('button', 'vdw-mini-icon-btn');
     editBtn.type = 'button';
     editBtn.title = isEditing ? 'Cancel edit' : 'Edit mantra';
@@ -1429,7 +1457,8 @@ class DesktopWidgetsController {
       else this._editingConfigIds.add(id);
       this._renderMantra(id, body, size);
     });
-    head.appendChild(editBtn);
+    headActions.appendChild(editBtn);
+    head.appendChild(headActions);
 
     if (isEditing) {
       const form = el('form', 'vdw-inline-form');
@@ -1469,11 +1498,27 @@ class DesktopWidgetsController {
     const name = _getActiveDisplayName();
     const autoGreet = name ? `${_getGreetingForHour(hour)}, ${name}` : _getGreetingForHour(hour);
     const greetText = cfg.customGreeting?.trim() || autoGreet;
+    const isDefaultMantra = !cfg.mantra || cfg.mantra === 'Stay curious. Ship something small today.';
+    const initialQuote = isDefaultMantra ? getLoadingQuip('desktop') : cfg.mantra;
+
+    const quoteEl = el('div', `vdw-mantra-quote${size === 'lg' ? ' vdw-mantra-quote--lg' : ''}`, initialQuote);
+    quoteEl.style.cursor = 'pointer';
+    quoteEl.style.transition = 'opacity 135ms ease';
+    quoteEl.title = 'Click for a fresh quote';
+    quoteEl.addEventListener('click', (e) => {
+      e.stopPropagation();
+      soundEngine.playClick();
+      quoteEl.style.opacity = '0';
+      setTimeout(() => {
+        quoteEl.textContent = getLoadingQuip('desktop', quoteEl.textContent || '');
+        quoteEl.style.opacity = '1';
+      }, 125);
+    });
 
     const wrap = el('div', 'vdw-mantra-wrap');
     wrap.append(
       el('div', 'vdw-mantra-greet', greetText),
-      el('div', `vdw-mantra-quote${size === 'lg' ? ' vdw-mantra-quote--lg' : ''}`, cfg.mantra || 'Stay curious. Ship something small today.')
+      quoteEl
     );
     body.append(head, wrap);
   }

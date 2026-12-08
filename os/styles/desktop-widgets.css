@@ -66,6 +66,14 @@
   letter-spacing: -0.005em;
   color: rgba(226, 232, 240, 0.72);
   text-shadow: 0 1px 10px rgba(0, 0, 0, 0.42);
+  transition: opacity 140ms ease, color 140ms ease;
+}
+.vault-desktop-greeting__subtitle.is-shuffler {
+  pointer-events: auto;
+  cursor: pointer;
+}
+.vault-desktop-greeting__subtitle.is-shuffler:hover {
+  color: rgba(248, 250, 252, 0.94);
 }
 [data-theme="light"] .vault-desktop-greeting__title {
   color: rgba(15, 23, 42, 0.9);
@@ -74,6 +82,9 @@
 [data-theme="light"] .vault-desktop-greeting__subtitle {
   color: rgba(30, 41, 59, 0.72);
   text-shadow: 0 1px 8px rgba(255, 255, 255, 0.65);
+}
+[data-theme="light"] .vault-desktop-greeting__subtitle.is-shuffler:hover {
+  color: rgba(15, 23, 42, 0.95);
 }
 
 /* ── Desktop Widgets Surface Layer ─────────────────────────────────────── */
