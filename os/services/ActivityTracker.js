@@ -270,7 +270,8 @@ class ActivityTracker {
     this._lastInteractionAt = Date.now();
     this._isIdle = false;
 
-    if (!info || !isSafeHttpUrl(info.url)) {
+    const targetWin = windowManager.getWindow?.(windowId);
+    if (targetWin?.incognito || !info || !isSafeHttpUrl(info.url)) {
       this._windowActivities.delete(windowId);
       this._recomputeActiveActivity();
       return;
@@ -301,7 +302,9 @@ class ActivityTracker {
     const focusedWin = windowManager.getFocusedWindow?.();
     let next = null;
 
-    if (focusedWin && focusedWin.state !== 'minimized' && this._windowActivities.has(focusedWin.instanceId)) {
+    if (focusedWin && focusedWin.state !== 'minimized' && focusedWin.incognito) {
+      next = null;
+    } else if (focusedWin && focusedWin.state !== 'minimized' && this._windowActivities.has(focusedWin.instanceId)) {
       next = this._windowActivities.get(focusedWin.instanceId);
     } else if (this._windowActivities.size > 0) {
       // Fallback: if user clicked Profile & Friends to invite someone while a game window is still open,
@@ -309,7 +312,7 @@ class ActivityTracker {
       // while playtime ticking strictly checks focused Browser window.
       const wins = windowManager.getAllWindows?.() || [];
       const openBrowserWins = wins
-        .filter(w => w.state !== 'minimized' && this._windowActivities.has(w.instanceId))
+        .filter(w => w.state !== 'minimized' && !w.incognito && this._windowActivities.has(w.instanceId))
         .sort((a, b) => (b.zIndex || 0) - (a.zIndex || 0));
       if (openBrowserWins.length > 0) {
         next = this._windowActivities.get(openBrowserWins[0].instanceId);

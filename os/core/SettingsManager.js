@@ -1588,7 +1588,7 @@ class SettingsManager {
   saveWindowSession(windowsList) {
     try {
       const compact = (Array.isArray(windowsList) ? windowsList : [])
-        .filter((w) => w && w.appId && w.appId !== 'about')
+        .filter((w) => w && w.appId && w.appId !== 'about' && !w.incognito)
         .slice(0, 8)
         .map((w) => ({
           appId: w.appId,

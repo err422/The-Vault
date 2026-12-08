@@ -77,6 +77,11 @@ class AppRegistry {
     store.on('window:closed', ({ instanceId }) => {
       this._handleWindowClosed(instanceId);
     });
+
+    // Global Alt+Shift+N shortcut when no browser window is focused
+    store.on('shortcut:incognito-browser', () => {
+      this.launch('browser', { incognito: true });
+    });
   }
 
   /* ---------------------------------------------------------------- */
@@ -169,8 +174,8 @@ class AppRegistry {
       }
     }
 
-    // Singleton check
-    if (manifest.singleton) {
+    // Singleton check (never collapse an Incognito launch into an existing window)
+    if (manifest.singleton && !options.incognito) {
       const existing = windowManager.getWindowsByApp(appId);
       if (existing.length > 0) {
         const first = existing[0];
@@ -186,10 +191,13 @@ class AppRegistry {
       }
     }
 
+    const isIncognito = Boolean(options.incognito);
+
     // Create window via WindowManager
     const instanceId = windowManager.createWindow(appId, {
-      title: manifest.name ?? appId,
+      title: isIncognito ? `${manifest.name ?? appId} — Incognito` : (manifest.name ?? appId),
       icon: manifest.icon ?? 'file-explorer',
+      incognito: isIncognito,
       bounds: options.bounds ?? {
         width: manifest.defaultSize?.width ?? 800,
         height: manifest.defaultSize?.height ?? 600,

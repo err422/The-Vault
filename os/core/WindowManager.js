@@ -216,6 +216,17 @@ class WindowManager {
         return;
       }
 
+      // Alt+Shift+N -> Launch Incognito Vault Browser globally when Browser is not focused
+      if ((e.key === 'n' || e.key === 'N') && e.shiftKey && !inEditable) {
+        const focusedWin = this.getFocusedWindow();
+        const inBrowser = focusedWin?.appId === 'browser';
+        if (!inBrowser && !document.getElementById('auth-required-overlay')) {
+          e.preventDefault();
+          store.emit('shortcut:incognito-browser');
+        }
+        return;
+      }
+
       // Keyboard Window Snapping: Alt+Arrow keys
       if (inEditable || e.shiftKey) return;
       if (settingsManager.get('windowSnapping') === false) return;
@@ -360,6 +371,7 @@ class WindowManager {
       zIndex: this._assignZ(),
       lastFocusedAt: Date.now(),
       isFocused: true,
+      incognito: Boolean(options.incognito),
     };
 
     // Unfocus every other window first
@@ -396,6 +408,9 @@ class WindowManager {
         getSnapPeers: (excludeId) => this.getOtherVisibleBounds(excludeId),
       });
       frame.setZIndex(instance.zIndex);
+      if (instance.incognito && frame.element) {
+        frame.element.classList.add('is-incognito-window');
+      }
 
       const targetLayer = document.getElementById('vault-windows-layer') || document.body;
       targetLayer.appendChild(frame.element);

@@ -235,7 +235,9 @@ function _updateMenus(data) {
 
   const appName = document.createElement('span');
   appName.className = 'vault-topbar__active-app';
-  appName.textContent = app.name || win.appId;
+  appName.textContent = win.incognito
+    ? `${app.name || win.appId} (Incognito)`
+    : (app.name || win.appId);
   _menuArea.appendChild(appName);
 
   if (!app.menus) return;

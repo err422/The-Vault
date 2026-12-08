@@ -115,6 +115,19 @@ function injectStyles() {
       filter: brightness(0.985) saturate(0.94);
     }
 
+    /* Stealth Incognito Window Frame (stays dark charcoal even in Light theme) */
+    .vault-window.is-incognito-window,
+    [data-theme="light"] .vault-window.is-incognito-window {
+      background: rgba(15, 17, 23, 0.97) !important;
+      border-color: rgba(165, 180, 252, 0.20) !important;
+    }
+
+    .vault-window.is-incognito-window.focused,
+    [data-theme="light"] .vault-window.is-incognito-window.focused {
+      border-color: rgba(165, 180, 252, 0.34) !important;
+      box-shadow: 0 28px 72px rgba(0, 0, 0, 0.78) !important;
+    }
+
     /* Active drag elevation lift + soft shadow expansion */
     .vault-window.is-dragging {
       box-shadow: var(--vault-shadow-dragging, 0 38px 92px rgba(0, 0, 0, 0.78));

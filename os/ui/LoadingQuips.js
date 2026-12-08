@@ -36,6 +36,11 @@ export const SERIOUS_DECKS = {
     'Everything you need is one click away.',
     'Fast, private browsing inside VaultOS.'
   ],
+  incognito: [
+    'Private browsing session active. Local history and presence are paused.',
+    'Nothing visited in this window is saved to VaultOS.',
+    'Incognito mode enabled. Proxy routing and DuckDuckGo are active.'
+  ],
   lock: [
     'Session locked. Enter your credentials to continue.',
     'VaultOS desktop is ready when you are.',
@@ -126,6 +131,31 @@ export const LOADING_DECKS = {
     'Wait until you hear how long an MP3 used to take to download.',
     'Check your posture. Unclench your jaw. Drink some water.',
     'Somewhere, a forgotten Neopet is still waiting for an omelet.'
+  ],
+
+  incognito: [
+    'Sure, "gift shopping." We will both pretend to believe that.',
+    'Ah yes, the "I swear I know how to spell this word" window.',
+    'Relax. Nobody needs to know you are about to Google "what is 7 times 8".',
+    'Oh, going off the grid? Very mysterious. Very dramatic.',
+    'Do not worry. We already forgot whatever you are about to type.',
+    'Your secret is safe with us. Mostly because we are not writing it down.',
+    'Checking how to spell "definitely" in private like a true professional.',
+    'No judgment here. Well, maybe a tiny bit of silent eyebrow raising.',
+    'Totally normal behavior opening an incognito window right now. Totally normal.',
+    'Look at you, international person of mystery on school Wi-Fi.',
+    'Whatever weird question you are about to ask, the internet has heard worse.',
+    'We hid your Vault Hub status so your friends think you are touching grass.',
+    'Do not look over your shoulder. Actually, maybe look over your shoulder.',
+    'Ah, the witness protection program for embarrassing search queries.',
+    'This window will self-destruct the second you close it. Zero evidence left behind.',
+    'Go ahead, look up that symptom you definitely should not self-diagnose.',
+    'Not saying you are procrastinating, just noticing the trench coat and sunglasses.',
+    'Nothing saved, nothing remembered. Your dignity remains statistically intact.',
+    'Opening incognito just to check if your own site works logged out. Classic.',
+    'We will keep your secret. Unless you forget to mute the tab.',
+    'Yes, we turned Proxy ON for you. You clearly mean business today.',
+    'Stealth mode engaged. Try not to type your password into the search bar.'
   ],
 
   lock: [

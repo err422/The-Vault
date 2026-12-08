@@ -297,6 +297,19 @@ function _createDockIcon(appId, isPinned) {
     e.preventDefault();
     e.stopPropagation();
     const items = [];
+    if (appId === 'browser') {
+      items.push({
+        label: 'New Window',
+        icon: 'globe',
+        action: () => AppRegistry.launch('browser')
+      });
+      items.push({
+        label: 'New Incognito Window',
+        icon: 'incognito',
+        action: () => AppRegistry.launch('browser', { incognito: true })
+      });
+      items.push({ type: 'separator' });
+    }
     if (!isPinned) items.push({ label: 'Pin to Dock', icon: 'pin', action: () => pinApp(appId) });
     else items.push({ label: 'Unpin from Dock', icon: 'pin', action: () => unpinApp(appId) });
 

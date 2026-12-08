@@ -121,6 +121,92 @@ function injectBrowserChromeStyles() {
       position: relative;
       overflow: hidden;
     }
+    .browser-app-root.is-incognito {
+      --vault-bg-primary: #101115;
+      --vault-bg-secondary: #16181f;
+      --vault-bg-tertiary: #1c1f28;
+      --vault-popover-bg: #181a22;
+      --vault-surface-raised: rgba(255, 255, 255, 0.05);
+      --vault-surface-hover: rgba(255, 255, 255, 0.10);
+      --vault-border-subtle: rgba(255, 255, 255, 0.08);
+      --vault-border-default: rgba(255, 255, 255, 0.13);
+      --vault-text-primary: #f1f2f6;
+      --vault-text-secondary: #adb2c4;
+      --vault-text-muted: #7f859b;
+      --vault-accent-primary: #818cf8;
+      --vault-accent-light: #a5b4fc;
+      --vault-accent-soft: rgba(129, 140, 248, 0.16);
+      --vault-accent-border: rgba(129, 140, 248, 0.42);
+      --vault-accent-rgb: 129, 140, 248;
+    }
+    .vbr-incog-tag {
+      margin-left: auto;
+      margin-bottom: 6px;
+      flex: 0 0 auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 9px;
+      border-radius: 7px;
+      background: rgba(129, 140, 248, 0.14);
+      border: 1px solid rgba(129, 140, 248, 0.34);
+      color: #c7d2fe;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.01em;
+      user-select: none;
+    }
+    .vbr-incog-emblem {
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(129, 140, 248, 0.12);
+      border: 1px solid rgba(129, 140, 248, 0.32);
+      color: #c7d2fe;
+      margin-bottom: 16px;
+    }
+    .vbr-incog-title {
+      font-family: var(--vault-font-display, var(--vault-font-sans, system-ui, sans-serif));
+      font-size: clamp(24px, 3.2vw, 30px);
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      color: var(--vault-text-primary, #f1f2f6);
+      margin: 0 0 8px 0;
+    }
+    .vbr-incog-grid {
+      width: 100%;
+      max-width: 560px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+      text-align: left;
+    }
+    .vbr-incog-card {
+      padding: 15px 16px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .vbr-incog-card h3 {
+      margin: 0 0 8px 0;
+      font-size: 12px;
+      font-weight: 650;
+      color: #e2e8f0;
+      letter-spacing: -0.01em;
+    }
+    .vbr-incog-card ul {
+      margin: 0;
+      padding-left: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      font-size: 12px;
+      line-height: 1.45;
+      color: #9ca3b8;
+    }
     .browser-tabs-bar {
       display: flex;
       align-items: flex-end;
@@ -789,6 +875,7 @@ export const AppManifest = {
       label: 'Tab',
       items: [
         { label: 'New Tab', action: 'browser:new-tab', shortcut: 'Alt+T' },
+        { label: 'New Incognito Window', action: 'browser:new-incognito', shortcut: 'Alt+Shift+N' },
         { label: 'Close Tab', action: 'browser:close-tab', shortcut: 'Alt+W' },
         { label: 'Reopen Closed Tab', action: 'browser:reopen-tab', shortcut: 'Alt+Shift+T' },
         { label: 'Next Tab', action: 'browser:next-tab', shortcut: 'Alt+Shift+Right' },
@@ -825,12 +912,17 @@ export const AppManifest = {
     const FRAME_ALLOW =
       'autoplay; clipboard-write; encrypted-media; picture-in-picture; fullscreen';
 
+    const isIncognito = Boolean(context?.launchOptions?.incognito);
+
     // ---- Search Engine Persistence -------------------------------------------
+    // Incognito always starts on DuckDuckGo and never overwrites saved preferences.
     let activeEngineId = 'duckduckgo';
-    try {
-      const savedEngine = localStorage.getItem(ENGINE_STORAGE_KEY);
-      if (SEARCH_ENGINES.some(e => e.id === savedEngine)) activeEngineId = savedEngine;
-    } catch {}
+    if (!isIncognito) {
+      try {
+        const savedEngine = localStorage.getItem(ENGINE_STORAGE_KEY);
+        if (SEARCH_ENGINES.some(e => e.id === savedEngine)) activeEngineId = savedEngine;
+      } catch {}
+    }
     const getActiveEngine = () => SEARCH_ENGINES.find(e => e.id === activeEngineId) || SEARCH_ENGINES[0];
 
     // ---- Speed Dial & Recent Sites Persistence -------------------------------
@@ -856,8 +948,9 @@ export const AppManifest = {
       }
     };
 
-    let speedDialItems = loadSpeedDial();
+    let speedDialItems = isIncognito ? [] : loadSpeedDial();
     const saveSpeedDial = (items) => {
+      if (isIncognito) return;
       speedDialItems = items;
       try {
         localStorage.setItem(SPEED_DIAL_STORAGE_KEY, JSON.stringify(items));
@@ -875,8 +968,9 @@ export const AppManifest = {
       return [];
     };
 
-    let recentSites = loadRecentSites();
+    let recentSites = isIncognito ? [] : loadRecentSites();
     const saveRecentSites = (items) => {
+      if (isIncognito) return;
       recentSites = items.slice(0, 6);
       try {
         localStorage.setItem(RECENT_SITES_STORAGE_KEY, JSON.stringify(recentSites));
@@ -884,7 +978,7 @@ export const AppManifest = {
     };
 
     const initialUrl = context?.launchOptions?.url || 'about:home';
-    const initialTitle = context?.launchOptions?.title || 'Home';
+    const initialTitle = context?.launchOptions?.title || (isIncognito ? 'Incognito' : 'Home');
     const initialSource = context?.launchOptions?.source || null;
     const browserInstanceId = context?.instanceId || `browser_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
     containerEl.__vaultBrowserInstanceId = browserInstanceId;
@@ -930,7 +1024,7 @@ export const AppManifest = {
     const engine = getActiveEngine();
 
     containerEl.innerHTML = `
-      <div class="browser-app-root">
+      <div class="browser-app-root${isIncognito ? ' is-incognito' : ''}">
         <!-- Tab Strip & Window Controls -->
         <div class="browser-tabs-bar os-window-titlebar">
           <div id="browser-mac-controls" style="height:100%; display:flex; align-items:center; gap:8px; padding-right:6px; flex:0 0 auto;">
@@ -938,8 +1032,9 @@ export const AppManifest = {
             <button id="browser-mac-min" aria-label="Minimize window" title="Minimize"></button>
             <button id="browser-mac-max" aria-label="Maximize window" title="Maximize"></button>
           </div>
-          <div id="tab-headers-container" style="display:flex; align-items:flex-end; gap:4px; flex:0 1 auto; min-width:0; max-width:calc(100% - 120px); overflow-x:auto; scrollbar-width:none; height:100%;"></div>
+          <div id="tab-headers-container" style="display:flex; align-items:flex-end; gap:4px; flex:0 1 auto; min-width:0; max-width:calc(100% - ${isIncognito ? '220px' : '120px'}); overflow-x:auto; scrollbar-width:none; height:100%;"></div>
           <button id="browser-add-tab-btn" class="browser-add-tab-btn" title="New tab (Alt+T)">+</button>
+          ${isIncognito ? `<span class="vbr-incog-tag" id="browser-incognito-tag" title="Private browsing window — local history and Hub presence are paused">${getUiIconSvg('incognito', { size: 13 })}<span>Incognito</span></span>` : ''}
         </div>
 
         <!-- Navigation Bar -->
@@ -953,7 +1048,7 @@ export const AppManifest = {
 
           <!-- URL / Search Omnibox -->
           <div style="position:relative; flex:1 1 240px; min-width:0;">
-            <input type="text" id="browser-url-input" class="browser-omnibox" placeholder="Enter address or search with ${escapeHtml(engine.name)}...">
+            <input type="text" id="browser-url-input" class="browser-omnibox" placeholder="${isIncognito ? `Search privately with ${escapeHtml(engine.name)} or type a URL...` : `Enter address or search with ${escapeHtml(engine.name)}...`}">
             <span id="browser-ssl-icon" style="position:absolute; left:10px; top:50%; transform:translateY(-50%); display:inline-flex; align-items:center; justify-content:center; color:var(--vault-accent-light, #a78bfa); opacity:0.88;" title="Security mode">${getUiIconSvg('shield-check', { size: 13 })}</span>
             <button id="browser-url-clear" title="Clear address" style="display:none; position:absolute; right:8px; top:50%; transform:translateY(-50%); background:none; border:none; color:var(--vault-text-muted, #8f8fa3); cursor:pointer; font-size:14px; padding:0 4px;">×</button>
           </div>
@@ -969,6 +1064,7 @@ export const AppManifest = {
           <button id="browser-proxy-server-btn" type="button" class="browser-util-btn" title="Switch between the primary and backup proxy">⇄ Primary</button>
 
           <!-- Utilities -->
+          <button id="browser-incognito-btn" type="button" class="browser-util-btn" title="${isIncognito ? 'Open another Incognito window (Alt+Shift+N)' : 'Open Incognito window (Alt+Shift+N)'}">${getUiIconSvg('incognito', { size: 13 })}<span>Incognito</span></button>
           <button id="browser-popout-btn" class="browser-util-btn" title="Open current URL in an external browser tab">${getUiIconSvg('arrow-up-right', { size: 13 })}<span>Pop Out</span></button>
           <button id="browser-pin-btn" class="browser-util-btn" title="Pin this website to your WebOS desktop">${getUiIconSvg('pin', { size: 13 })}<span>Pin</span></button>
           <button id="browser-bell-btn" type="button" class="browser-util-btn" title="Bell Schedule extension" aria-expanded="false" style="font-variant-numeric:tabular-nums;">${getUiIconSvg('bell', { size: 13 })}<span>Bell</span></button>
@@ -1013,46 +1109,88 @@ export const AppManifest = {
             <span id="browser-quip-text">Loading web page...</span>
           </div>
 
-          <!-- Minimalist Centered New Tab Hero -->
+          <!-- New Tab Hero (Standard or Stealth Incognito) -->
           <div id="browser-home" class="vbr-home">
             <div class="vbr-home-inner">
-              <div id="vbr-clock" class="vbr-clock">00:00</div>
-              <div id="vbr-greeting" class="vbr-greeting"></div>
-              <p id="vbr-quip" class="vbr-quip" role="button" tabindex="0" title="Click for a fresh quote"></p>
+              ${isIncognito ? `
+                <div class="vbr-incog-emblem" aria-hidden="true">${getUiIconSvg('incognito', { size: 28 })}</div>
+                <h2 class="vbr-incog-title">You are in Incognito</h2>
+                <p id="vbr-quip" class="vbr-quip" role="button" tabindex="0" title="Click for a fresh quote"></p>
 
-              <!-- Centered Search Bar + Engine Switcher -->
-              <div class="vbr-search-wrap">
-                <form id="home-search-form" class="vbr-search-form">
-                  <button type="button" id="vbr-engine-btn" class="vbr-engine-btn" aria-haspopup="listbox" aria-expanded="false" title="Switch search engine">
-                    <span id="vbr-engine-icon" style="display:inline-flex;align-items:center;">${getUiIconSvg(engine.icon, { size: 13 })}</span>
-                    <span id="vbr-engine-label">${escapeHtml(engine.short)}</span>
-                    <span class="vbr-engine-caret" aria-hidden="true">▾</span>
-                  </button>
-                  <input type="text" id="home-search-input" class="vbr-search-input" autocomplete="off" placeholder="Search ${escapeHtml(engine.name)} or type a URL...">
-                  <button type="submit" class="vbr-search-submit" aria-label="Search">
-                    ${getUiIconSvg('search', { size: 14 })}
-                  </button>
-                </form>
-                <div id="vbr-engine-menu" class="vbr-engine-menu" role="listbox" aria-label="Search engines"></div>
-              </div>
-
-              <!-- Editable Speed Dial -->
-              <section class="vbr-section" aria-label="Speed Dial">
-                <div class="vbr-section-head">
-                  <span class="vbr-section-label">Speed Dial</span>
-                  <button type="button" id="vbr-dial-reset" class="vbr-text-btn" style="display:none;">Reset</button>
+                <!-- Centered Stealth Search Bar + Engine Switcher -->
+                <div class="vbr-search-wrap" style="margin-bottom:26px;">
+                  <form id="home-search-form" class="vbr-search-form">
+                    <button type="button" id="vbr-engine-btn" class="vbr-engine-btn" aria-haspopup="listbox" aria-expanded="false" title="Switch search engine">
+                      <span id="vbr-engine-icon" style="display:inline-flex;align-items:center;">${getUiIconSvg(engine.icon, { size: 13 })}</span>
+                      <span id="vbr-engine-label">${escapeHtml(engine.short)}</span>
+                      <span class="vbr-engine-caret" aria-hidden="true">▾</span>
+                    </button>
+                    <input type="text" id="home-search-input" class="vbr-search-input" autocomplete="off" placeholder="Search privately with ${escapeHtml(engine.name)} or type a URL...">
+                    <button type="submit" class="vbr-search-submit" aria-label="Search">
+                      ${getUiIconSvg('search', { size: 14 })}
+                    </button>
+                  </form>
+                  <div id="vbr-engine-menu" class="vbr-engine-menu" role="listbox" aria-label="Search engines"></div>
                 </div>
-                <div id="vbr-dial-grid" class="vbr-dial-grid"></div>
-              </section>
 
-              <!-- Recently Visited Strip (hidden when empty) -->
-              <section id="vbr-recent-section" class="vbr-section" aria-label="Recently Visited" style="display:none; margin-bottom:0;">
-                <div class="vbr-section-head">
-                  <span class="vbr-section-label">Recently Visited</span>
-                  <button type="button" id="vbr-recent-clear" class="vbr-text-btn">Clear</button>
+                <!-- Private Mode Summary -->
+                <div class="vbr-incog-grid">
+                  <div class="vbr-incog-card">
+                    <h3>VaultOS will not save</h3>
+                    <ul>
+                      <li>Recently Visited sites or closed-tab history</li>
+                      <li>Your browsing activity on Vault Hub live presence</li>
+                      <li>This window when Restore Open Windows runs</li>
+                    </ul>
+                  </div>
+                  <div class="vbr-incog-card">
+                    <h3>Active stealth defaults</h3>
+                    <ul>
+                      <li>Scramjet Proxy starts ON and search defaults to DuckDuckGo</li>
+                      <li>Engine picks stay temporary for this window only</li>
+                      <li>Websites you sign into can still recognize your account</li>
+                    </ul>
+                  </div>
                 </div>
-                <div id="vbr-recent-row" class="vbr-recent-row"></div>
-              </section>
+              ` : `
+                <div id="vbr-clock" class="vbr-clock">00:00</div>
+                <div id="vbr-greeting" class="vbr-greeting"></div>
+                <p id="vbr-quip" class="vbr-quip" role="button" tabindex="0" title="Click for a fresh quote"></p>
+
+                <!-- Centered Search Bar + Engine Switcher -->
+                <div class="vbr-search-wrap">
+                  <form id="home-search-form" class="vbr-search-form">
+                    <button type="button" id="vbr-engine-btn" class="vbr-engine-btn" aria-haspopup="listbox" aria-expanded="false" title="Switch search engine">
+                      <span id="vbr-engine-icon" style="display:inline-flex;align-items:center;">${getUiIconSvg(engine.icon, { size: 13 })}</span>
+                      <span id="vbr-engine-label">${escapeHtml(engine.short)}</span>
+                      <span class="vbr-engine-caret" aria-hidden="true">▾</span>
+                    </button>
+                    <input type="text" id="home-search-input" class="vbr-search-input" autocomplete="off" placeholder="Search ${escapeHtml(engine.name)} or type a URL...">
+                    <button type="submit" class="vbr-search-submit" aria-label="Search">
+                      ${getUiIconSvg('search', { size: 14 })}
+                    </button>
+                  </form>
+                  <div id="vbr-engine-menu" class="vbr-engine-menu" role="listbox" aria-label="Search engines"></div>
+                </div>
+
+                <!-- Editable Speed Dial -->
+                <section class="vbr-section" aria-label="Speed Dial">
+                  <div class="vbr-section-head">
+                    <span class="vbr-section-label">Speed Dial</span>
+                    <button type="button" id="vbr-dial-reset" class="vbr-text-btn" style="display:none;">Reset</button>
+                  </div>
+                  <div id="vbr-dial-grid" class="vbr-dial-grid"></div>
+                </section>
+
+                <!-- Recently Visited Strip (hidden when empty) -->
+                <section id="vbr-recent-section" class="vbr-section" aria-label="Recently Visited" style="display:none; margin-bottom:0;">
+                  <div class="vbr-section-head">
+                    <span class="vbr-section-label">Recently Visited</span>
+                    <button type="button" id="vbr-recent-clear" class="vbr-text-btn">Clear</button>
+                  </div>
+                  <div id="vbr-recent-row" class="vbr-recent-row"></div>
+                </section>
+              `}
             </div>
           </div>
         </div>
@@ -1083,7 +1221,8 @@ export const AppManifest = {
         [
           containerEl.querySelector('#browser-mac-controls'),
           containerEl.querySelector('#tab-headers-container'),
-          containerEl.querySelector('#browser-add-tab-btn')
+          containerEl.querySelector('#browser-add-tab-btn'),
+          containerEl.querySelector('#browser-incognito-tag')
         ].forEach(el => {
           if (!el) return;
           el.style.position = 'relative';
@@ -1126,6 +1265,7 @@ export const AppManifest = {
     const homeBtn = containerEl.querySelector('#browser-home-btn');
     const modeBtn = containerEl.querySelector('#browser-mode-btn');
     const proxyServerBtn = containerEl.querySelector('#browser-proxy-server-btn');
+    const incognitoBtn = containerEl.querySelector('#browser-incognito-btn');
     const popoutBtn = containerEl.querySelector('#browser-popout-btn');
     const pinBtn = containerEl.querySelector('#browser-pin-btn');
     const helpBtn = containerEl.querySelector('#browser-help-btn');
@@ -1185,7 +1325,8 @@ export const AppManifest = {
       homeGreetingEl.textContent = `${greetPrefix} · ${dateStr}`;
     };
 
-    let currentNewTabQuip = getLoadingQuip('newTab');
+    const homeQuipDeck = isIncognito ? 'incognito' : 'newTab';
+    let currentNewTabQuip = getLoadingQuip(homeQuipDeck);
     let quipFadeTimer = null;
     if (homeQuipEl) {
       homeQuipEl.textContent = currentNewTabQuip;
@@ -1193,7 +1334,7 @@ export const AppManifest = {
         clearTimeout(quipFadeTimer);
         homeQuipEl.style.opacity = '0';
         quipFadeTimer = setTimeout(() => {
-          currentNewTabQuip = getLoadingQuip('newTab', currentNewTabQuip);
+          currentNewTabQuip = getLoadingQuip(homeQuipDeck, currentNewTabQuip);
           if (homeQuipEl.isConnected) {
             homeQuipEl.textContent = currentNewTabQuip;
             homeQuipEl.style.opacity = '1';
@@ -1224,7 +1365,7 @@ export const AppManifest = {
         updateHomeClock();
       }
       if (key === 'seriousMode' || key === null) {
-        currentNewTabQuip = getLoadingQuip('newTab');
+        currentNewTabQuip = getLoadingQuip(homeQuipDeck);
         if (homeQuipEl) {
           homeQuipEl.textContent = currentNewTabQuip;
           homeQuipEl.style.opacity = '1';
@@ -1237,8 +1378,16 @@ export const AppManifest = {
       const eng = getActiveEngine();
       if (engineIconEl) engineIconEl.innerHTML = getUiIconSvg(eng.icon, { size: 13 });
       if (engineLabelEl) engineLabelEl.textContent = eng.short;
-      if (homeSearchInput) homeSearchInput.placeholder = `Search ${eng.name} or type a URL...`;
-      if (urlInput) urlInput.placeholder = `Enter address or search with ${eng.name}...`;
+      if (homeSearchInput) {
+        homeSearchInput.placeholder = isIncognito
+          ? `Search privately with ${eng.name} or type a URL...`
+          : `Search ${eng.name} or type a URL...`;
+      }
+      if (urlInput) {
+        urlInput.placeholder = isIncognito
+          ? `Search privately with ${eng.name} or type a URL...`
+          : `Enter address or search with ${eng.name}...`;
+      }
 
       if (engineMenuEl) {
         engineMenuEl.innerHTML = SEARCH_ENGINES.map(item => `
@@ -1254,7 +1403,9 @@ export const AppManifest = {
         engineMenuEl.querySelectorAll('[data-engine-id]').forEach(opt => {
           opt.addEventListener('click', () => {
             activeEngineId = opt.dataset.engineId;
-            try { localStorage.setItem(ENGINE_STORAGE_KEY, activeEngineId); } catch {}
+            if (!isIncognito) {
+              try { localStorage.setItem(ENGINE_STORAGE_KEY, activeEngineId); } catch {}
+            }
             soundEngine.playClick();
             engineMenuEl.classList.remove('open');
             engineBtn?.setAttribute('aria-expanded', 'false');
@@ -1452,7 +1603,7 @@ export const AppManifest = {
     };
 
     const recordRecentSite = (url, title) => {
-      if (!isHttpUrl(url)) return;
+      if (isIncognito || !isHttpUrl(url)) return;
       const host = hostOf(url);
       if (!host) return;
       const cleanTitle = (title && title !== 'Home' && title !== 'New Tab') ? title.trim().slice(0, 60) : host;
@@ -1702,7 +1853,7 @@ export const AppManifest = {
         const icon = document.createElement('span');
         icon.style.cssText = 'display:inline-flex;align-items:center;justify-content:center;flex:none;';
         icon.appendChild(createUiIconEl(
-          isHomeUrl(tab.url) ? 'home' : (tab.useProxy ? 'shield-check' : 'bolt'),
+          isHomeUrl(tab.url) ? (isIncognito ? 'incognito' : 'home') : (tab.useProxy ? 'shield-check' : 'bolt'),
           { size: 13 }
         ));
 
@@ -1760,7 +1911,7 @@ export const AppManifest = {
         }
       }
 
-      if (home) {
+      if (home || isIncognito) {
         activityTracker.setWindowActivity(browserInstanceId, null);
       } else {
         activityTracker.setWindowActivity(browserInstanceId, {
@@ -1797,10 +1948,11 @@ export const AppManifest = {
       const url = normalizeInput(raw);
       if (!url) return;
 
+      const homeTitle = isIncognito ? 'Incognito' : 'Home';
       const active = getActiveTab();
       active.url = url;
       active.source = null;
-      active.title = isHomeUrl(url) ? 'Home' : hostOf(url);
+      active.title = isHomeUrl(url) ? homeTitle : hostOf(url);
       active.history = active.history.slice(0, active.histIdx + 1);
       active.history.push(url);
       active.histIdx = active.history.length - 1;
@@ -1835,7 +1987,7 @@ export const AppManifest = {
         tab.ready = false;
         tab.queued = null;
         tab.url = 'about:home';
-        tab.title = 'Home';
+        tab.title = isIncognito ? 'Incognito' : 'Home';
         tab.history = ['about:home'];
         tab.histIdx = 0;
       } else {
@@ -1849,9 +2001,9 @@ export const AppManifest = {
       renderViewport();
     };
 
-    const addTab = (url = 'about:home', title = 'New Tab') => {
+    const addTab = (url = 'about:home', title = isIncognito ? 'Incognito' : 'New Tab') => {
       const newId = nextTabId++;
-      const defaultProxyState = getActiveTab()?.useProxy ?? true;
+      const defaultProxyState = isIncognito ? true : (getActiveTab()?.useProxy ?? true);
       tabs.push({
         id: newId,
         title,
@@ -1867,7 +2019,7 @@ export const AppManifest = {
         timer: null
       });
       if (isHomeUrl(url) && homeQuipEl) {
-        currentNewTabQuip = getLoadingQuip('newTab', currentNewTabQuip);
+        currentNewTabQuip = getLoadingQuip(homeQuipDeck, currentNewTabQuip);
         homeQuipEl.textContent = currentNewTabQuip;
       }
       switchTab(newId);
@@ -1893,7 +2045,7 @@ export const AppManifest = {
       if (active.histIdx > 0) {
         active.histIdx--;
         active.url = active.history[active.histIdx];
-        active.title = isHomeUrl(active.url) ? 'Home' : hostOf(active.url);
+        active.title = isHomeUrl(active.url) ? (isIncognito ? 'Incognito' : 'Home') : hostOf(active.url);
         if (!isHomeUrl(active.url)) loadInTab(active, active.url);
         renderTabs();
         renderViewport();
@@ -1905,7 +2057,7 @@ export const AppManifest = {
       if (active.histIdx < active.history.length - 1) {
         active.histIdx++;
         active.url = active.history[active.histIdx];
-        active.title = isHomeUrl(active.url) ? 'Home' : hostOf(active.url);
+        active.title = isHomeUrl(active.url) ? (isIncognito ? 'Incognito' : 'Home') : hostOf(active.url);
         if (!isHomeUrl(active.url)) loadInTab(active, active.url);
         renderTabs();
         renderViewport();
@@ -2012,6 +2164,10 @@ export const AppManifest = {
       window.setTimeout(() => notice.remove(), 2600);
     }
 
+    incognitoBtn?.addEventListener('click', () => {
+      soundEngine.playClick();
+      AppRegistry.launch('browser', { incognito: true });
+    });
     helpBtn.addEventListener('click', () => showBrowserGuide());
     addTabBtn.addEventListener('click', () => addTab());
 
@@ -2082,7 +2238,7 @@ export const AppManifest = {
       overlay.style.cssText = 'position:absolute;inset:0;z-index:1000;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(4,2,10,.68);backdrop-filter:blur(8px);';
       const panel = document.createElement('div');
       panel.style.cssText = 'width:min(440px,100%);max-height:90%;overflow:auto;background:var(--vault-popover-bg, #171023);border:1px solid var(--vault-accent-border, rgba(168,85,247,.45));border-radius:14px;padding:20px;color:var(--vault-text-primary, #f5f3ff);box-shadow:var(--vault-shadow-lg, 0 20px 70px #0009);';
-      panel.innerHTML = '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px"><strong style="font-size:18px">Vault Browser Shortcuts</strong><button type="button" aria-label="Close shortcuts" style="border:0;background:var(--vault-surface-raised, #ffffff12);color:var(--vault-text-primary, #fff);border-radius:7px;padding:5px 9px;cursor:pointer">✕</button></div><div style="display:grid;grid-template-columns:1fr auto;gap:10px 16px;font-size:13px;align-items:center"><span>New tab</span><kbd>Alt + T</kbd><span>Close tab</span><kbd>Alt + W</kbd><span>Reopen closed tab</span><kbd>Alt + Shift + T</kbd><span>Next / previous tab</span><kbd>Alt + Shift + → / ←</kbd><span>Switch to tab 1–8</span><kbd>Alt + 1–8</kbd><span>Focus address bar</span><kbd>Alt + L</kbd><span>Back / forward</span><kbd>Alt + ← / →</kbd><span>Reload</span><kbd>Alt + R</kbd><span>Home</span><kbd>Alt + H</kbd><span>Fullscreen</span><kbd>Alt + Enter</kbd><span>Show this reference</span><kbd>Alt + /</kbd></div><p style="font-size:11px;color:var(--vault-text-muted, #b8a9d6);line-height:1.5;margin:16px 0 0">Shortcuts may not reach the browser while a website or game inside an iframe has keyboard focus. Some system-reserved shortcuts cannot be intercepted.</p>';
+      panel.innerHTML = '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px"><strong style="font-size:18px">Vault Browser Shortcuts</strong><button type="button" aria-label="Close shortcuts" style="border:0;background:var(--vault-surface-raised, #ffffff12);color:var(--vault-text-primary, #fff);border-radius:7px;padding:5px 9px;cursor:pointer">✕</button></div><div style="display:grid;grid-template-columns:1fr auto;gap:10px 16px;font-size:13px;align-items:center"><span>New tab</span><kbd>Alt + T</kbd><span>New Incognito window</span><kbd>Alt + Shift + N</kbd><span>Close tab</span><kbd>Alt + W</kbd><span>Reopen closed tab</span><kbd>Alt + Shift + T</kbd><span>Next / previous tab</span><kbd>Alt + Shift + → / ←</kbd><span>Switch to tab 1–8</span><kbd>Alt + 1–8</kbd><span>Focus address bar</span><kbd>Alt + L</kbd><span>Back / forward</span><kbd>Alt + ← / →</kbd><span>Reload</span><kbd>Alt + R</kbd><span>Home</span><kbd>Alt + H</kbd><span>Fullscreen</span><kbd>Alt + Enter</kbd><span>Show this reference</span><kbd>Alt + /</kbd></div><p style="font-size:11px;color:var(--vault-text-muted, #b8a9d6);line-height:1.5;margin:16px 0 0">Shortcuts may not reach the browser while a website or game inside an iframe has keyboard focus. Some system-reserved shortcuts cannot be intercepted.</p>';
       panel.querySelectorAll('kbd').forEach(k => { k.style.cssText = 'font:11px ui-monospace,monospace;background:var(--vault-surface-raised, #ffffff12);border:1px solid var(--vault-border-default, #ffffff20);border-radius:5px;padding:4px 7px;text-align:center;white-space:nowrap;color:var(--vault-text-primary, #fff);'; });
       panel.querySelector('button').addEventListener('click', () => overlay.remove());
       overlay.addEventListener('click', e => { if (e.target === overlay) overlay.remove(); });
@@ -2093,9 +2249,33 @@ export const AppManifest = {
 
     const originalCloseTab = closeTab;
     const closeTabWithRestore = (id) => {
-      const tab = tabs.find(t => t.id === id);
-      if (tab) closedTabs.push({ url: tab.url, title: tab.title, useProxy: tab.useProxy, proxyOrigin: tab.proxyOrigin });
+      if (!isIncognito) {
+        const tab = tabs.find(t => t.id === id);
+        if (tab) closedTabs.push({ url: tab.url, title: tab.title, useProxy: tab.useProxy, proxyOrigin: tab.proxyOrigin });
+      }
       originalCloseTab(id);
+    };
+
+    const reopenClosedTab = () => {
+      if (isIncognito) {
+        showBrowserNotice('Closed tabs are not saved in Incognito.');
+        return;
+      }
+      const previous = closedTabs.pop();
+      if (previous) {
+        addTab(previous.url, previous.title || 'Reopened Tab');
+        getActiveTab().useProxy = previous.useProxy;
+        getActiveTab().proxyOrigin = previous.proxyOrigin || defaultProxyOrigin;
+        renderTabs();
+        renderViewport();
+        if (!isHomeUrl(previous.url)) loadInTab(getActiveTab(), previous.url);
+      }
+    };
+
+    const toggleBrowserFullscreen = () => {
+      const target = containerEl.closest('.vault-window') || containerEl;
+      if (document.fullscreenElement) document.exitFullscreen?.().catch?.(() => {});
+      else target.requestFullscreen?.().catch?.(() => {});
     };
 
     const performBack = () => backBtn.click();
@@ -2105,7 +2285,7 @@ export const AppManifest = {
       if (!containerEl.isConnected || !browserWindow || !browserWindow.classList.contains('focused')) return;
       if (!e.altKey || e.ctrlKey || e.metaKey) return;
       const codeKeys = {
-        KeyT: 't', KeyW: 'w', KeyL: 'l', KeyR: 'r', KeyH: 'h',
+        KeyT: 't', KeyW: 'w', KeyL: 'l', KeyR: 'r', KeyH: 'h', KeyN: 'n',
         Digit1: '1', Digit2: '2', Digit3: '3', Digit4: '4', Digit5: '5',
         Digit6: '6', Digit7: '7', Digit8: '8', Digit9: '9',
         ArrowLeft: 'arrowleft', ArrowRight: 'arrowright', Enter: 'enter',
@@ -2113,22 +2293,18 @@ export const AppManifest = {
       };
       const key = codeKeys[e.code] || e.key.toLowerCase();
       const editable = isEditableTarget(e.target);
-      if (editable && containerEl.contains(e.target) && !(key === 'l' && !e.shiftKey)) return;
+      if (editable && containerEl.contains(e.target) && !(key === 'l' && !e.shiftKey) && !(key === 'n' && e.shiftKey)) return;
       if (document.querySelector('.vault-launcher-overlay.open')) return;
       let handled = true;
       if (key === 't' && !e.shiftKey) addTab();
+      else if (key === 'n' && e.shiftKey) AppRegistry.launch('browser', { incognito: true });
       else if (key === 'w' && !e.shiftKey) closeTabWithRestore(activeTabId);
-      else if (key === 't' && e.shiftKey) {
-        const previous = closedTabs.pop();
-        if (previous) { addTab(previous.url, previous.title || 'Reopened Tab'); getActiveTab().useProxy = previous.useProxy; getActiveTab().proxyOrigin = previous.proxyOrigin || defaultProxyOrigin; renderTabs(); renderViewport(); if (!isHomeUrl(previous.url)) loadInTab(getActiveTab(), previous.url); }
-      } else if (key === 'l' && !e.shiftKey) { urlInput.focus(); urlInput.select(); }
+      else if (key === 't' && e.shiftKey) reopenClosedTab();
+      else if (key === 'l' && !e.shiftKey) { urlInput.focus(); urlInput.select(); }
       else if (key === 'r' && !e.shiftKey) reloadBtn.click();
       else if (key === 'h' && !e.shiftKey) homeBtn.click();
-      else if (key === 'enter' && !e.shiftKey) {
-        const target = containerEl.closest('.vault-window') || containerEl;
-        if (document.fullscreenElement) document.exitFullscreen?.().catch?.(() => {});
-        else target.requestFullscreen?.().catch?.(() => {});
-      } else if (key === '/') showShortcutReference();
+      else if (key === 'enter' && !e.shiftKey) toggleBrowserFullscreen();
+      else if (key === '/') showShortcutReference();
       else if (key === 'arrowleft' && e.shiftKey) {
         const idx = tabs.findIndex(t => t.id === activeTabId);
         switchTab(tabs[(idx - 1 + tabs.length) % tabs.length].id);
@@ -2147,6 +2323,28 @@ export const AppManifest = {
     document.addEventListener('keydown', browserKeydown, true);
     containerEl.__vaultBrowserKeydown = browserKeydown;
 
+    const unsubMenuAction = Store.on('menu:action', ({ action, instanceId }) => {
+      if (!containerEl.isConnected || instanceId !== browserInstanceId) return;
+      if (action === 'browser:new-tab') addTab();
+      else if (action === 'browser:new-incognito') AppRegistry.launch('browser', { incognito: true });
+      else if (action === 'browser:close-tab') closeTabWithRestore(activeTabId);
+      else if (action === 'browser:reopen-tab') reopenClosedTab();
+      else if (action === 'browser:next-tab') {
+        const idx = tabs.findIndex(t => t.id === activeTabId);
+        switchTab(tabs[(idx + 1) % tabs.length].id);
+      } else if (action === 'browser:previous-tab') {
+        const idx = tabs.findIndex(t => t.id === activeTabId);
+        switchTab(tabs[(idx - 1 + tabs.length) % tabs.length].id);
+      } else if (action === 'browser:shortcuts') showShortcutReference();
+      else if (action === 'browser:focus-address') { urlInput.focus(); urlInput.select(); }
+      else if (action === 'browser:back') performBack();
+      else if (action === 'browser:forward') performForward();
+      else if (action === 'browser:reload') reloadBtn.click();
+      else if (action === 'browser:home') homeBtn.click();
+      else if (action === 'browser:fullscreen') toggleBrowserFullscreen();
+      else if (action === 'browser:toggle-mode') modeBtn.click();
+    });
+
     containerEl.__vaultBrowserCleanup = () => {
       clearInterval(homeClockTimer);
       clearTimeout(quipFadeTimer);
@@ -2156,6 +2354,7 @@ export const AppManifest = {
       document.removeEventListener('click', closeEngineMenu);
       window.removeEventListener('message', onMessage);
       if (typeof unsubSettings === 'function') unsubSettings();
+      if (typeof unsubMenuAction === 'function') unsubMenuAction();
     };
 
     // Initial render and boot
@@ -2164,15 +2363,17 @@ export const AppManifest = {
     if (!isHomeUrl(initialUrl)) loadInTab(getActiveTab(), initialUrl);
     renderViewport();
 
-    // Show interactive spotlight tour once on first launch
-    let hasSeenBrowserGuide = false;
-    try {
-      hasSeenBrowserGuide = localStorage.getItem('vault_browser_guide_seen_v3') === 'true';
-    } catch {}
-    if (!hasSeenBrowserGuide) {
-      window.setTimeout(() => {
-        if (containerEl.isConnected) showBrowserGuide(false, containerEl);
-      }, 380);
+    // Show interactive spotlight tour once on first launch (skip in Incognito)
+    if (!isIncognito) {
+      let hasSeenBrowserGuide = false;
+      try {
+        hasSeenBrowserGuide = localStorage.getItem('vault_browser_guide_seen_v3') === 'true';
+      } catch {}
+      if (!hasSeenBrowserGuide) {
+        window.setTimeout(() => {
+          if (containerEl.isConnected) showBrowserGuide(false, containerEl);
+        }, 380);
+      }
     }
   },
 

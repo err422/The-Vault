@@ -704,6 +704,15 @@ function _createIcon(def) {
         { label: 'Remove Shortcut', icon: 'trash', action: () => _removeCustomShortcut(def.id) }
       ]);
     });
+  } else if (def.appId === 'browser') {
+    el.addEventListener('contextmenu', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      showContextMenu(e.clientX, e.clientY, [
+        { label: 'Open Vault Browser', icon: 'globe', action: () => AppRegistry.launch('browser') },
+        { label: 'New Incognito Window', icon: 'incognito', action: () => AppRegistry.launch('browser', { incognito: true }) }
+      ]);
+    });
   }
 
   el.addEventListener('keydown', (e) => {
