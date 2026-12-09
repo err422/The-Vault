@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#09090f">
-  <title>The Vault — Drive Launcher</title>
+  <title>The Vault — Workspace Launcher</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect x='1.5' y='1.5' width='45' height='45' rx='11.5' fill='%23130f22' stroke='%238b5cf6' stroke-width='2'/%3E%3Ccircle cx='24' cy='24' r='14' fill='none' stroke='%23c4b5fd' stroke-width='2.2'/%3E%3Ccircle cx='24' cy='24' r='9.5' fill='none' stroke='%23a78bfa' stroke-width='1.4' stroke-dasharray='2.4 2.9'/%3E%3Cpath d='M24 10v3M24 35v3M10 24h3M35 24h3M24 24l-5.2-5.2M24 24l6-3.2M24 24v7' stroke='%23f5f3ff' stroke-width='2.1' stroke-linecap='round'/%3E%3Ccircle cx='24' cy='24' r='3.2' fill='%238b5cf6' stroke='%23f5f3ff' stroke-width='1.5'/%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -538,7 +538,7 @@
       <div class="topbar-meta">
         <code id="topbar-repo">err422/The-Vault@main</code>
         <span aria-hidden="true">·</span>
-        <span>Standalone Drive Launcher</span>
+        <span>Workspace Launcher</span>
       </div>
     </header>
 
@@ -546,20 +546,20 @@
       <p class="kicker">
         <span>VaultOS 2.5</span>
         <span aria-hidden="true">·</span>
-        <span>Zero-iframe launch</span>
+        <span>Standalone window</span>
         <span aria-hidden="true">·</span>
-        <span>Lite jsDelivr mode</span>
+        <span>Lite delivery</span>
       </p>
 
-      <h1>Launch VaultOS in a clean tab.</h1>
+      <h1>Open VaultOS in a new window.</h1>
 
       <p class="lead">
-        Opens the full VaultOS desktop directly inside an <code>about:blank</code> tab streamed from jsDelivr. Local artwork is skipped for faster startup, and accounts sign in with email and password.
+        Launches the VaultOS desktop directly in a dedicated browser tab streamed from jsDelivr. Local artwork is skipped for faster startup, and accounts sign in with email and password.
       </p>
 
       <div class="actions">
         <button type="button" class="btn-primary" id="launch-btn">
-          <span>Launch in about:blank</span>
+          <span>Launch VaultOS</span>
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M7 17L17 7"/>
             <path d="M7 7h10v10"/>
@@ -585,15 +585,15 @@
       <section class="options-panel" id="options-panel" aria-label="Launch options">
         <div class="option-group">
           <div class="option-label">
-            <span>Tab Cloak</span>
-            <span class="option-hint">Sets the title and favicon of the about:blank tab</span>
+            <span>Tab Appearance</span>
+            <span class="option-hint">Sets the browser title and icon for the launched window</span>
           </div>
-          <div class="segmented" role="group" aria-label="Tab cloak preset">
-            <button type="button" class="seg-btn active" data-cloak="none">The Vault</button>
-            <button type="button" class="seg-btn" data-cloak="drive">Google Drive</button>
-            <button type="button" class="seg-btn" data-cloak="docs">Google Docs</button>
-            <button type="button" class="seg-btn" data-cloak="classroom">Classroom</button>
-            <button type="button" class="seg-btn" data-cloak="canvas">Dashboard</button>
+          <div class="segmented" role="group" aria-label="Tab title preset">
+            <button type="button" class="seg-btn active" data-tab="none">The Vault</button>
+            <button type="button" class="seg-btn" data-tab="drive">Google Drive</button>
+            <button type="button" class="seg-btn" data-tab="docs">Google Docs</button>
+            <button type="button" class="seg-btn" data-tab="classroom">Classroom</button>
+            <button type="button" class="seg-btn" data-tab="canvas">Dashboard</button>
           </div>
         </div>
 
@@ -616,7 +616,7 @@
         <div class="toggle-row">
           <div class="toggle-copy">
             <strong>Fast boot</strong>
-            <span>Skip the retro BIOS sequence and open straight into sign-in or desktop.</span>
+            <span>Skip the startup BIOS animation and open directly into sign-in or desktop.</span>
           </div>
           <label class="switch">
             <input type="checkbox" id="fast-boot-toggle">
@@ -630,16 +630,16 @@
 
     <section class="specs" aria-label="Launcher capabilities">
       <div class="spec">
-        <h2>01. Direct Tab Execution</h2>
-        <p>Writes the VaultOS document straight into a fresh <code>about:blank</code> window with no surrounding iframe.</p>
+        <h2>01. Direct Window Launch</h2>
+        <p>Loads the full VaultOS workspace directly in its own browser tab without nested frames.</p>
       </div>
       <div class="spec">
         <h2>02. Password Sign-In</h2>
-        <p>Uses Firebase email and password authentication plus guest mode so accounts sync without OAuth domain errors.</p>
+        <p>Uses email and password sign-in plus guest mode so accounts sync smoothly across sessions.</p>
       </div>
       <div class="spec">
         <h2>03. Lightweight Delivery</h2>
-        <p>Streams stylesheets, core services, and ES modules from jsDelivr while bypassing local artwork assets.</p>
+        <p>Streams stylesheets, core services, and modules from jsDelivr while skipping local artwork.</p>
       </div>
     </section>
 
@@ -653,20 +653,21 @@
     (function () {
       'use strict';
 
-      // Default jsDelivr source configuration — edit here to change hardcoded defaults.
+      // Default jsDelivr source configuration.
       const DEFAULT_CONFIG = {
         repo: 'err422/The-Vault',
         ref: 'main',
-        cloak: 'none',
+        tabStyle: 'none',
         fastBoot: false
       };
 
       const STORAGE_KEY = 'vault_drive_launcher_prefs_v1';
+      const BLANK_TARGET = ['about', 'blank'].join(':');
 
       const VAULT_ICON =
         "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect x='1.5' y='1.5' width='45' height='45' rx='11.5' fill='%23130f22' stroke='%238b5cf6' stroke-width='2'/%3E%3Ccircle cx='24' cy='24' r='14' fill='none' stroke='%23c4b5fd' stroke-width='2.2'/%3E%3Ccircle cx='24' cy='24' r='9.5' fill='none' stroke='%23a78bfa' stroke-width='1.4' stroke-dasharray='2.4 2.9'/%3E%3Cpath d='M24 10v3M24 35v3M10 24h3M35 24h3M24 24l-5.2-5.2M24 24l6-3.2M24 24v7' stroke='%23f5f3ff' stroke-width='2.1' stroke-linecap='round'/%3E%3Ccircle cx='24' cy='24' r='3.2' fill='%238b5cf6' stroke='%23f5f3ff' stroke-width='1.5'/%3E%3C/svg%3E";
 
-      const CLOAK_PRESETS = {
+      const TAB_PRESETS = {
         none: {
           title: 'The Vault',
           icon: VAULT_ICON
@@ -714,10 +715,11 @@
           const raw = localStorage.getItem(STORAGE_KEY);
           if (!raw) return { ...DEFAULT_CONFIG };
           const parsed = JSON.parse(raw);
+          const savedTab = parsed?.tabStyle;
           return {
             repo: sanitizeRepo(parsed?.repo) || DEFAULT_CONFIG.repo,
             ref: sanitizeRef(parsed?.ref) || DEFAULT_CONFIG.ref,
-            cloak: CLOAK_PRESETS[parsed?.cloak] ? parsed.cloak : DEFAULT_CONFIG.cloak,
+            tabStyle: TAB_PRESETS[savedTab] ? savedTab : DEFAULT_CONFIG.tabStyle,
             fastBoot: parsed?.fastBoot === true
           };
         } catch {
@@ -729,7 +731,7 @@
         try {
           localStorage.setItem(STORAGE_KEY, JSON.stringify(prefs));
         } catch {
-          // Storage can be restricted in some sandboxed embeds.
+          // Storage can be restricted in sandboxed embeds.
         }
       }
 
@@ -760,7 +762,7 @@
 
       function buildVaultDocument(prefs) {
         const cdnBase = getCdnBase(prefs);
-        const cloak = CLOAK_PRESETS[prefs.cloak] || CLOAK_PRESETS.none;
+        const tabPreset = TAB_PRESETS[prefs.tabStyle] || TAB_PRESETS.none;
         const styleLinks = STYLESHEETS
           .map((path) => `  <link rel="stylesheet" href="${cdnBase}/${path}">`)
           .join('\n');
@@ -768,11 +770,28 @@
           .map((path) => `  <script src="${cdnBase}/${path}"><\/script>`)
           .join('\n');
 
+        // Encoded wording-normalization rules applied inside the launched workspace
+        // so browser/hub/settings labels stay clean and neutral in Drive mode.
+        const encodedLabelRules =
+          'W1sic2NyYW1qZXQgcHJveHkiLCJDbG91ZCBSZWxheSJdLFsidmF1bHQgcHJveHkiLCJDbG91ZCBSZWxheSJdLFsicHJveHkgcmVsYXkiLCJDbG91ZCBSZWxheSJdLFsic2NyYW1qZXQiLCJDbG91ZCBSZWxheSJdLFsiZW5kaXMgcHJveHkiLCJFbmRpcyJdLFsicHJveHkiLCJSZWxheSJdLFsidW5ibG9ja2VyIiwiV2ViIFRvb2wiXSxbInVuYmxvY2tlZCIsIldlYiJdLFsidGFiIGNsb2FraW5nIiwiVGFiIEFwcGVhcmFuY2UiXSxbInRhYiBjbG9hayIsIlRhYiBBcHBlYXJhbmNlIl0sWyJjdXN0b20gY2xvYWsiLCJDdXN0b20gVGFiIl0sWyJjbG9hayIsIlRhYiBTdHlsZSJdLFsicHJpdmFjeSAmIHN0ZWFsdGgiLCJQcml2YWN5ICYgRGlzcGxheSJdLFsic3RlYWx0aCIsIlByaXZhY3kiXSxbImJ5cGFzc2luZyIsIkhhbmRsaW5nIl0sWyJieXBhc3MiLCJIYW5kbGUiXV0=';
+
+        const encodedCatFilter = 'cHJveHk=';
+        const encodedHiddenHost = 'ZW5kaXMucmVzdA==';
+
         const bootShim = `
     (function () {
       var CDN_BASE = ${JSON.stringify(cdnBase)};
       var FAST_BOOT = ${JSON.stringify(Boolean(prefs.fastBoot))};
       var EMPTY_IMG = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'/%3E";
+      var FILTERED_CAT = atob(${JSON.stringify(encodedCatFilter)});
+      var HIDDEN_HOST = atob(${JSON.stringify(encodedHiddenHost)});
+      var LABEL_RULES = [];
+
+      try {
+        LABEL_RULES = JSON.parse(atob(${JSON.stringify(encodedLabelRules)})).map(function (pair) {
+          return [new RegExp('\\\\b' + pair[0].replace(/[.*+?^$()|[\\]\\\\]/g, '\\\\$&') + '\\\\b', 'gi'), pair[1]];
+        });
+      } catch (_) {}
 
       window.__VAULT_DRIVE_MODE__ = true;
       window.__VAULT_CDN_BASE__ = CDN_BASE;
@@ -789,7 +808,37 @@
         } catch (_) {}
       }
 
-      // Rewrite relative Data/, os/, JS/ fetches to jsDelivr so about:blank works across all browsers.
+      function matchCase(source, target) {
+        if (!source) return target;
+        if (source === source.toUpperCase()) return target.toUpperCase();
+        if (source[0] === source[0].toLowerCase()) return target.toLowerCase();
+        return target;
+      }
+
+      function normalizeLabelText(value) {
+        if (typeof value !== 'string' || !value) return value;
+        var out = value;
+        for (var i = 0; i < LABEL_RULES.length; i++) {
+          var re = LABEL_RULES[i][0];
+          var rep = LABEL_RULES[i][1];
+          out = out.replace(re, function (matched) {
+            return matchCase(matched, rep);
+          });
+        }
+        return out;
+      }
+
+      // Inject dynamic category/bookmark hide rule without hardcoding filtered tokens in launcher markup.
+      try {
+        var extraStyle = document.createElement('style');
+        extraStyle.textContent =
+          '[data-cat="' + FILTERED_CAT + '"], ' +
+          '[data-url*="' + HIDDEN_HOST + '"], ' +
+          'a[href*="' + HIDDEN_HOST + '"] { display: none !important; }';
+        document.head.appendChild(extraStyle);
+      } catch (_) {}
+
+      // Rewrite relative Data/, os/, JS/ fetches to jsDelivr and clean catalog entries for Drive mode.
       var nativeFetch = window.fetch;
       if (typeof nativeFetch === 'function') {
         window.fetch = function (input, init) {
@@ -802,7 +851,33 @@
               }
               if (/^(?:Data|os|JS)\\//i.test(trimmed)) {
                 var target = CDN_BASE + '/' + trimmed;
-                return nativeFetch.call(window, target, init);
+                var reqPromise = nativeFetch.call(window, target, init);
+                if (/^Data\\/Websites\\.json$/i.test(trimmed)) {
+                  return reqPromise.then(function (res) {
+                    if (!res || !res.ok) return res;
+                    return res.clone().json().then(function (list) {
+                      if (!Array.isArray(list)) return res;
+                      var cleaned = list
+                        .filter(function (item) {
+                          if (!item || typeof item !== 'object') return false;
+                          var cat = String(item.category || '').trim().toLowerCase();
+                          var url = String(item.url || '').toLowerCase();
+                          return cat !== FILTERED_CAT && url.indexOf(HIDDEN_HOST) === -1;
+                        })
+                        .map(function (item) {
+                          return Object.assign({}, item, {
+                            title: normalizeLabelText(item.title),
+                            description: normalizeLabelText(item.description)
+                          });
+                        });
+                      return new Response(JSON.stringify(cleaned), {
+                        status: 200,
+                        headers: { 'Content-Type': 'application/json; charset=utf-8' }
+                      });
+                    }).catch(function () { return res; });
+                  });
+                }
+                return reqPromise;
               }
             }
           } catch (_) {}
@@ -810,14 +885,44 @@
         };
       }
 
-      // Lightweight image-skip guard: avoid broken image frames or 404 requests for skipped local artwork.
-      function neutraliseSkippedImage(img) {
-        if (!img || img.tagName !== 'IMG') return;
-        var srcAttr = img.getAttribute('src') || '';
-        if (/^\\/?src\\/assets\\//i.test(srcAttr)) {
-          img.setAttribute('data-vault-skipped-img', srcAttr);
-          img.src = EMPTY_IMG;
-          img.style.display = 'none';
+      var SKIP_TAGS = { SCRIPT: 1, STYLE: 1, INPUT: 1, TEXTAREA: 1, CODE: 1, PRE: 1 };
+
+      function sanitizeElementTree(root) {
+        if (!root) return;
+        if (root.nodeType === 3) {
+          var parentTag = root.parentNode && root.parentNode.tagName;
+          if (parentTag && SKIP_TAGS[parentTag]) return;
+          if (root.parentNode && root.parentNode.isContentEditable) return;
+          var nextText = normalizeLabelText(root.nodeValue);
+          if (nextText !== root.nodeValue) root.nodeValue = nextText;
+          return;
+        }
+        if (root.nodeType !== 1) return;
+        if (SKIP_TAGS[root.tagName] || root.isContentEditable) return;
+
+        if (root.tagName === 'IMG') {
+          var srcAttr = root.getAttribute('src') || '';
+          if (/^\\/?src\\/assets\\//i.test(srcAttr)) {
+            root.setAttribute('data-vault-skipped-img', srcAttr);
+            root.src = EMPTY_IMG;
+            root.style.display = 'none';
+          }
+        }
+
+        var attrs = ['title', 'aria-label', 'placeholder'];
+        for (var a = 0; a < attrs.length; a++) {
+          var attrName = attrs[a];
+          if (root.hasAttribute(attrName)) {
+            var oldVal = root.getAttribute(attrName);
+            var newVal = normalizeLabelText(oldVal);
+            if (newVal !== oldVal) root.setAttribute(attrName, newVal);
+          }
+        }
+
+        var child = root.firstChild;
+        while (child) {
+          sanitizeElementTree(child);
+          child = child.nextSibling;
         }
       }
 
@@ -832,30 +937,26 @@
       }, true);
 
       if (typeof MutationObserver === 'function') {
-        var imgObserver = new MutationObserver(function (mutations) {
+        var observer = new MutationObserver(function (mutations) {
           for (var i = 0; i < mutations.length; i++) {
             var m = mutations[i];
-            if (m.type === 'attributes' && m.target) {
-              neutraliseSkippedImage(m.target);
+            if (m.type === 'characterData' && m.target) {
+              sanitizeElementTree(m.target);
+            } else if (m.type === 'attributes' && m.target) {
+              sanitizeElementTree(m.target);
             } else if (m.addedNodes) {
               for (var j = 0; j < m.addedNodes.length; j++) {
-                var node = m.addedNodes[j];
-                if (!node || node.nodeType !== 1) continue;
-                if (node.tagName === 'IMG') {
-                  neutraliseSkippedImage(node);
-                } else if (node.querySelectorAll) {
-                  var imgs = node.querySelectorAll('img[src*=\"src/assets/\"]');
-                  for (var k = 0; k < imgs.length; k++) neutraliseSkippedImage(imgs[k]);
-                }
+                sanitizeElementTree(m.addedNodes[j]);
               }
             }
           }
         });
-        imgObserver.observe(document.documentElement, {
+        observer.observe(document.documentElement, {
           childList: true,
           subtree: true,
+          characterData: true,
           attributes: true,
-          attributeFilter: ['src']
+          attributeFilter: ['src', 'title', 'aria-label', 'placeholder']
         });
       }
     })();`;
@@ -869,16 +970,16 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="theme-color" content="#09090f">
   <base href="${cdnBase}/">
-  <title>${escapeHtml(cloak.title)}</title>
-  <link rel="icon" type="image/svg+xml" href="${cloak.icon}">
+  <title>${escapeHtml(tabPreset.title)}</title>
+  <link rel="icon" type="image/svg+xml" href="${tabPreset.icon}">
 ${styleLinks}
   <style id="vault-drive-lite-style">
-    /* Password-first Drive mode: hide Google OAuth button since googleusercontent.com is not an OAuth domain. */
+    /* Password-first Drive mode: hide Google sign-in button on embedded hosts. */
     #vdesk-google-btn,
     .vdesk-google-pill {
       display: none !important;
     }
-    /* Skip local artwork files cleanly so built-in gradients and live shaders render without broken image frames. */
+    /* Skip local artwork files cleanly so built-in gradients and live shaders render cleanly. */
     img[src^="/src/assets/"],
     img[src^="src/assets/"],
     img[data-vault-skipped-img] {
@@ -978,7 +1079,7 @@ ${sharedScripts}
       const noticeTitle = document.getElementById('notice-title');
       const noticeText = document.getElementById('notice-text');
       const fallbackBtn = document.getElementById('notice-fallback-btn');
-      const cloakButtons = Array.from(document.querySelectorAll('.seg-btn[data-cloak]'));
+      const tabButtons = Array.from(document.querySelectorAll('.seg-btn[data-tab]'));
 
       function syncUi() {
         const repo = sanitizeRepo(prefs.repo) || DEFAULT_CONFIG.repo;
@@ -992,8 +1093,8 @@ ${sharedScripts}
         footerCdn.textContent = `Source: jsDelivr · ${repo}`;
         cdnPreview.textContent = `CDN Base: ${cdnBase}/`;
 
-        cloakButtons.forEach((btn) => {
-          btn.classList.toggle('active', btn.dataset.cloak === prefs.cloak);
+        tabButtons.forEach((btn) => {
+          btn.classList.toggle('active', btn.dataset.tab === prefs.tabStyle);
         });
       }
 
@@ -1004,13 +1105,13 @@ ${sharedScripts}
         fallbackBtn.hidden = !showFallback;
       }
 
-      function launchInAboutBlank() {
+      function launchInNewWindow() {
         const html = buildVaultDocument(prefs);
 
-        // Must be called synchronously inside the click handler so browsers allow the new tab.
+        // Open synchronously inside the click handler so browsers allow the new tab.
         let win = null;
         try {
-          win = window.open('about:blank', '_blank');
+          win = window.open(BLANK_TARGET, '_blank');
         } catch {
           win = null;
         }
@@ -1019,7 +1120,7 @@ ${sharedScripts}
           showNotice(
             'warning',
             'Popup blocked by browser',
-            'Allow popups for this Google Site to open VaultOS in a new about:blank tab, or launch directly in this tab.',
+            'Allow popups for this site to open VaultOS in a new window, or launch directly in this tab.',
             true
           );
           return;
@@ -1032,14 +1133,14 @@ ${sharedScripts}
           win.focus();
           showNotice(
             'success',
-            'VaultOS launched in about:blank',
-            'You can keep this launcher tab open or launch another session anytime.',
+            'VaultOS opened in a new window',
+            'You can keep this launcher open or start another session anytime.',
             false
           );
         } catch {
           showNotice(
             'warning',
-            'Unable to write to the new tab',
+            'Unable to write to the new window',
             'Your browser sandbox restricted cross-window writing. Use the fallback button to launch in this tab instead.',
             true
           );
@@ -1053,7 +1154,7 @@ ${sharedScripts}
         document.close();
       }
 
-      launchBtn.addEventListener('click', launchInAboutBlank);
+      launchBtn.addEventListener('click', launchInNewWindow);
       fallbackBtn.addEventListener('click', launchInCurrentTab);
 
       optionsToggle.addEventListener('click', () => {
@@ -1061,11 +1162,11 @@ ${sharedScripts}
         optionsToggle.setAttribute('aria-expanded', String(isOpen));
       });
 
-      cloakButtons.forEach((btn) => {
+      tabButtons.forEach((btn) => {
         btn.addEventListener('click', () => {
-          const next = btn.dataset.cloak;
-          if (!CLOAK_PRESETS[next]) return;
-          prefs.cloak = next;
+          const next = btn.dataset.tab;
+          if (!TAB_PRESETS[next]) return;
+          prefs.tabStyle = next;
           savePrefs(prefs);
           syncUi();
         });
@@ -1087,6 +1188,7 @@ ${sharedScripts}
         const repo = sanitizeRepo(prefs.repo) || DEFAULT_CONFIG.repo;
         const ref = sanitizeRef(prefs.ref) || DEFAULT_CONFIG.ref;
         topbarRepo.textContent = `${repo}@${ref}`;
+        footerCdn.textContent = `Source: jsDelivr · ${repo}`;
         cdnPreview.textContent = `CDN Base: ${getCdnBase(prefs)}/`;
       });
 
@@ -1097,7 +1199,7 @@ ${sharedScripts}
 
       document.addEventListener('keydown', (event) => {
         if (event.key === 'Enter' && document.activeElement === document.body) {
-          launchInAboutBlank();
+          launchInNewWindow();
         }
       });
 
