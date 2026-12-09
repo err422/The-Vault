@@ -48,6 +48,7 @@ import ProfileApp from '../apps/ProfileApp.js';
 import AboutApp from '../apps/AboutApp.js';
 import VaultPlusAdminApp from '../apps/VaultPlusAdminApp.js';
 import MusicApp from '../apps/MusicApp.js';
+import UgsHubApp from '../apps/UgsHubApp.js';
 import musicEngine from './MusicEngine.js';
 
 let _shellBootComplete = false;
@@ -473,6 +474,7 @@ function _registerCoreApps() {
     VaultHubApp,
     BrowserApp,
     GamesApp,
+    UgsHubApp,
     FileExplorerApp,
     TerminalApp,
     SettingsApp,

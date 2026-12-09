@@ -449,6 +449,7 @@ export const DEFAULT_DOCK_PINNED_APPS = [
   'browser',
   'music',
   'games',
+  'ugs-hub',
   'profile',
   'terminal',
   'notes',
@@ -957,6 +958,21 @@ class SettingsManager {
         .slice(0, 16);
       if (out.dockPinnedApps.length === 0) out.dockPinnedApps = [...DEFAULT_DOCK_PINNED_APPS];
     }
+    try {
+      if (localStorage.getItem('vault_ugs_hub_pinned_v1') !== '1') {
+        if (!out.dockPinnedApps.includes('ugs-hub')) {
+          const gIdx = out.dockPinnedApps.indexOf('games');
+          if (gIdx >= 0) out.dockPinnedApps.splice(gIdx + 1, 0, 'ugs-hub');
+          else out.dockPinnedApps.push('ugs-hub');
+        }
+        if (Array.isArray(out.desktopApps) && !out.desktopApps.includes('ugs-hub')) {
+          const dIdx = out.desktopApps.indexOf('games');
+          if (dIdx >= 0) out.desktopApps.splice(dIdx + 1, 0, 'ugs-hub');
+          else out.desktopApps.push('ugs-hub');
+        }
+        localStorage.setItem('vault_ugs_hub_pinned_v1', '1');
+      }
+    } catch {}
     if (!['full', 'floating', 'minimal'].includes(out.topBarStyle)) out.topBarStyle = 'full';
     if (!['compact', 'standard', 'comfortable'].includes(out.topBarDensity)) out.topBarDensity = 'standard';
 

@@ -95,9 +95,18 @@
     let _usernameTimer = null;
     let _isLockedSession = false;
     let _bootLockPending = false;
+    let _authListenerBound = false;
     let _activeMode = 'other'; // 'remembered' | 'other' | 'guest' | 'signup' | 'locked'
     let _activeQuip = '';
     let _runtimeCleanups = [];
+
+    function isGuestSessionActive() {
+        try {
+            return localStorage.getItem('vault_guest_session') === '1';
+        } catch {
+            return false;
+        }
+    }
 
     function escapeHtml(str) {
         return String(str ?? '')
@@ -1341,8 +1350,13 @@
         if (span) span.textContent = 'Connecting to Google...';
 
         try {
-            await window.AuthCore.signInWithGoogle();
-            window.VaultSound?.playUnlock?.();
+            const cred = await window.AuthCore.signInWithGoogle();
+            if (cred) {
+                _bootLockPending = false;
+                _isLockedSession = false;
+                window.VaultSound?.playUnlock?.();
+                window.AuthUI.hideModal({ zoom: true });
+            }
         } catch (error) {
             if (feedbackEl) feedbackEl.textContent = error.message;
         } finally {
@@ -1478,7 +1492,10 @@
                 submitBtn.disabled = true;
                 try {
                     await window.AuthCore.signIn(remembered.email, password);
+                    _bootLockPending = false;
+                    _isLockedSession = false;
                     window.VaultSound?.playUnlock?.();
+                    window.AuthUI.hideModal({ zoom: true });
                 } catch (err) {
                     feedback.textContent = err.message;
                     triggerShake(pwWrap);
@@ -1675,7 +1692,10 @@
                 submitBtn.querySelector('span').textContent = 'Creating profile...';
                 try {
                     await window.AuthCore.signUp(userInput.value.trim(), emailInput.value.trim(), pwInput.value);
+                    _bootLockPending = false;
+                    _isLockedSession = false;
                     window.VaultSound?.playUnlock?.();
+                    window.AuthUI.hideModal({ zoom: true });
                 } catch (err) {
                     feedback.textContent = err.message;
                     triggerShake(pwWrap);
@@ -1755,7 +1775,10 @@
             submitBtn.disabled = true;
             try {
                 await window.AuthCore.signIn(email, password);
+                _bootLockPending = false;
+                _isLockedSession = false;
                 window.VaultSound?.playUnlock?.();
+                window.AuthUI.hideModal({ zoom: true });
             } catch (err) {
                 feedback.textContent = err.message;
                 triggerShake(pwWrap);
@@ -1848,6 +1871,8 @@
                 console.warn('AuthUI: Firebase auth not loaded');
                 return;
             }
+            if (_authListenerBound) return;
+            _authListenerBound = true;
 
             const isWebOsShell = Boolean(
                 document.getElementById('vault-desktop') || document.getElementById('retro-boot-screen')
@@ -1868,14 +1893,14 @@
 
             auth.onAuthStateChanged((user) => {
                 if (_isLockedSession) {
-                    if (user || localStorage.getItem('vault_guest_session') === '1') {
+                    if (user || isGuestSessionActive()) {
                         renderSwitcher();
                         renderStage();
                     }
                     return;
                 }
 
-                if (user || localStorage.getItem('vault_guest_session') === '1') {
+                if (user || isGuestSessionActive()) {
                     if (_bootLockPending) {
                         // Boot straight into the desktop Lock Screen instead of skipping straight to desktop
                         this.lockScreen({ silent: true });
@@ -1900,7 +1925,12 @@
             }
 
             const page = location.pathname.split('/').pop().toLowerCase();
-            if (GATED_PAGES.includes(page)) {
+            const isWebOsShell = Boolean(
+                document.getElementById('vault-desktop') ||
+                document.getElementById('retro-boot-screen') ||
+                window.__VAULT_DRIVE_MODE__
+            );
+            if (GATED_PAGES.includes(page) || isWebOsShell) {
                 this.requireAuth();
             }
         }

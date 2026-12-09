@@ -33,12 +33,13 @@ import { createAppIconEl, createUiIconEl, renderIconInto } from './IconRegistry.
 import { TouchWidgetDeck } from './TouchWidgets.js';
 
 const PHONE_DOCK_IDS = ['browser', 'music', 'games', 'settings'];
-const IPAD_DOCK_PINNED_IDS = ['browser', 'music', 'games', 'profile', 'notes', 'file-explorer', 'settings'];
+const IPAD_DOCK_PINNED_IDS = ['browser', 'music', 'games', 'ugs-hub', 'profile', 'notes', 'file-explorer', 'settings'];
 const HOME_APP_ORDER = [
   'vault-hub',
   'browser',
   'music',
   'games',
+  'ugs-hub',
   'profile',
   'notes',
   'file-explorer',

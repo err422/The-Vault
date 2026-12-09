@@ -732,6 +732,32 @@ const APP_ICON_SPECS = {
       <circle cx="6" cy="18" r="3" fill="none" stroke="currentColor" stroke-width="1.75"/>
       <circle cx="18" cy="16" r="3" fill="none" stroke="currentColor" stroke-width="1.75"/>
     `
+  },
+
+  // 21. UGS Hub: Emerald-cyan stacked arcade cartridge archive vault
+  'ugs-hub': {
+    accent: '#10b981',
+    glow: '#06b6d4',
+    tile: () => {
+      const g = uid('vugs');
+      return `
+        <defs>
+          <linearGradient id="${g}" x1="10" y1="10" x2="38" y2="38" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#a7f3d0"/>
+            <stop offset="52%" stop-color="#10b981"/>
+            <stop offset="100%" stop-color="#06b6d4"/>
+          </linearGradient>
+        </defs>
+        <path d="M12.5 15.5L24 9.5l11.5 6v17L24 38.5l-11.5-6v-17Z" fill="rgba(16,185,129,0.14)" stroke="url(#${g})" stroke-width="1.85" stroke-linejoin="round"/>
+        <path d="M12.5 15.5L24 21.5l11.5-6M24 21.5v17" fill="none" stroke="url(#${g})" stroke-width="1.5" stroke-linejoin="round" opacity="0.72"/>
+        <polygon points="21.2,23.2 29.2,27.5 21.2,31.8" fill="#ecfdf5"/>
+      `;
+    },
+    glyph: () => `
+      <path d="M4.5 7.5L12 3.5l7.5 4v9L12 20.5l-7.5-4v-9Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
+      <path d="M4.5 7.5L12 11.5l7.5-4M12 11.5v9" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" opacity="0.75"/>
+      <polygon points="10.2,13 15,15.5 10.2,18" fill="currentColor"/>
+    `
   }
 };
 

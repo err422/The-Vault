@@ -26,7 +26,7 @@ import WindowManager from '../core/WindowManager.js';
 import { showContextMenu } from './ContextMenu.js';
 import { renderIconInto } from './IconRegistry.js';
 
-const PINNED_IDS = ['file-explorer', 'browser', 'games', 'profile', 'terminal', 'notes', 'vault-math', 'settings', 'vault-hub'];
+const PINNED_IDS = ['file-explorer', 'browser', 'games', 'ugs-hub', 'profile', 'terminal', 'notes', 'vault-math', 'settings', 'vault-hub'];
 const REMOVED_APP_IDS = new Set(['bell', 'lounge']);
 const HOTZONE_EDGE_PX = 16;
 

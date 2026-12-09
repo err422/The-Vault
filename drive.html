@@ -1006,6 +1006,101 @@ ${styleLinks}
 
 ${sharedScripts}
 
+  <script>
+    (function () {
+      var activeSignInUntil = 0;
+
+      function unlockDesktopNow() {
+        var hadOverlay = document.body.classList.contains('auth-gated') || Boolean(document.getElementById('auth-required-overlay'));
+        try {
+          if (window.AuthUI && typeof window.AuthUI.hideModal === 'function') {
+            window.AuthUI.hideModal({ zoom: true });
+          }
+        } catch (_) {}
+
+        document.body.classList.remove('auth-gated');
+        var overlay = document.getElementById('auth-required-overlay');
+        if (overlay) {
+          overlay.classList.remove('visible');
+          overlay.classList.add('unlocking');
+          setTimeout(function () {
+            if (overlay && !overlay.classList.contains('visible')) {
+              overlay.remove();
+            }
+          }, 260);
+        }
+
+        if (hadOverlay && (!window.AuthUI || typeof window.AuthUI.hideModal !== 'function')) {
+          window.dispatchEvent(new CustomEvent('vault:unlocked'));
+        }
+      }
+
+      function scheduleUnlockChecks() {
+        unlockDesktopNow();
+        setTimeout(function () {
+          if (Date.now() < activeSignInUntil) unlockDesktopNow();
+        }, 90);
+        setTimeout(function () {
+          if (Date.now() < activeSignInUntil) unlockDesktopNow();
+        }, 380);
+      }
+
+      function patchAuthFlow() {
+        if (window.AuthUI && typeof window.AuthUI.requireAuth === 'function' && !window.AuthUI.isLocked() && typeof window.auth !== 'undefined') {
+          try {
+            window.AuthUI.requireAuth();
+          } catch (_) {}
+        }
+
+        if (window.AuthCore && !window.AuthCore.__vaultDriveUnlockPatched) {
+          window.AuthCore.__vaultDriveUnlockPatched = true;
+
+          if (typeof window.AuthCore.signIn === 'function') {
+            var origSignIn = window.AuthCore.signIn.bind(window.AuthCore);
+            window.AuthCore.signIn = async function () {
+              activeSignInUntil = Date.now() + 10000;
+              try {
+                var res = await origSignIn.apply(null, arguments);
+                scheduleUnlockChecks();
+                return res;
+              } catch (err) {
+                activeSignInUntil = 0;
+                throw err;
+              }
+            };
+          }
+
+          if (typeof window.AuthCore.signUp === 'function') {
+            var origSignUp = window.AuthCore.signUp.bind(window.AuthCore);
+            window.AuthCore.signUp = async function () {
+              activeSignInUntil = Date.now() + 10000;
+              try {
+                var res = await origSignUp.apply(null, arguments);
+                scheduleUnlockChecks();
+                return res;
+              } catch (err) {
+                activeSignInUntil = 0;
+                throw err;
+              }
+            };
+          }
+        }
+      }
+
+      window.addEventListener('authProfileReady', function (ev) {
+        if (ev && ev.detail && ev.detail.user && Date.now() < activeSignInUntil) {
+          unlockDesktopNow();
+        }
+      });
+
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', patchAuthFlow, { once: true });
+      } else {
+        patchAuthFlow();
+      }
+    })();
+  <\/script>
+
   <script type="module">
     try {
       localStorage.removeItem('vault_view_mode');

@@ -428,6 +428,22 @@ const CATALOG_METADATA = {
       { author: 'just_one_more_run', rating: 5, date: '1d ago', title: 'Productivity officially cancelled', body: 'Said I would play 5 minutes of UltraKill. It is now Tuesday.' }
     ]
   },
+  'ugs-hub': {
+    id: 'ugs-hub',
+    name: 'UGS Hub',
+    section: 'builtin',
+    category: 'Entertainment',
+    tagline: 'Nearly 3,000 single-file HTML5 games credited to The Ultimate Game Stash.',
+    description: 'Browse and play the Ultimate Game Stash single-file library directly inside VaultOS or pop any title out into a clean browser tab, complete with A–Z jump filtering, favorites, and recent history.',
+    developer: 'The Ultimate Game Stash · VaultOS Integration',
+    version: '1.0',
+    size: '42 KB',
+    rating: 4.9,
+    ratingCount: 4120,
+    accent: '#10b981',
+    highlights: ['~2,956 single-file HTML5 games streamed via jsDelivr', 'Readable cleaned titles, A–Z filter, search & favorites', 'Play inside VaultOS or pop out to a new tab in one click'],
+    reviews: []
+  },
   'file-explorer': {
     id: 'file-explorer',
     name: 'File Explorer',
