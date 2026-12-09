@@ -18,6 +18,7 @@ import Store from '../core/Store.js';
 import settingsManager from '../core/SettingsManager.js';
 import soundEngine from '../core/SoundEngine.js';
 import AppRegistry from '../core/AppRegistry.js';
+import appPackageManager from '../core/AppPackageManager.js';
 import virtualFS from '../core/VirtualFS.js';
 import { showContextMenu } from './ContextMenu.js';
 import { maybeTriggerChaos } from '../core/VaultChaos.js';
@@ -67,11 +68,26 @@ function _loadCustomShortcuts() {
   }
 }
 let customShortcuts = _loadCustomShortcuts();
+const DEFAULT_ICONS_BY_ID = new Map(DEFAULT_ICONS.map((item) => [item.appId, item]));
 const DEFAULT_DESKTOP_APP_IDS = DEFAULT_ICONS.map((item) => item.appId);
 function _getVisibleDesktopIcons() {
   const configured = settingsManager.get('desktopApps');
-  const allowed = new Set(Array.isArray(configured) ? configured : DEFAULT_DESKTOP_APP_IDS);
-  return DEFAULT_ICONS.filter((item) => allowed.has(item.appId));
+  const ids = Array.isArray(configured) ? configured : DEFAULT_DESKTOP_APP_IDS;
+  const seen = new Set();
+  const visible = [];
+  for (const appId of ids) {
+    if (!appId || seen.has(appId)) continue;
+    seen.add(appId);
+    const manifest = AppRegistry.getApp(appId);
+    if (!manifest) continue; // Uninstalled apps are hidden immediately
+    const fallback = DEFAULT_ICONS_BY_ID.get(appId);
+    visible.push({
+      appId,
+      label: fallback?.label || manifest.name || appId,
+      icon: manifest.icon || fallback?.icon || appId
+    });
+  }
+  return visible;
 }
 
 function _saveCustomShortcuts() {
@@ -264,10 +280,20 @@ function _injectStyles() {
       overflow: hidden;
       z-index: 0;
       background-color: #06060b;
-      background-image: var(--vault-wallpaper, linear-gradient(to top, #1a0033, #0d001a, #000000));
+      background-image: var(--vault-wallpaper, linear-gradient(135deg, #090910 0%, #181628 50%, #07070c 100%));
       background-size: cover;
       background-position: center;
       background-repeat: no-repeat;
+    }
+    .vault-desktop--dither::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      opacity: 0.032;
+      mix-blend-mode: soft-light;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
     }
     .vault-desktop::after {
       content: '';
@@ -704,14 +730,30 @@ function _createIcon(def) {
         { label: 'Remove Shortcut', icon: 'trash', action: () => _removeCustomShortcut(def.id) }
       ]);
     });
-  } else if (def.appId === 'browser') {
+  } else if (def.appId && !def.vfsPath) {
     el.addEventListener('contextmenu', (e) => {
       e.preventDefault();
       e.stopPropagation();
-      showContextMenu(e.clientX, e.clientY, [
-        { label: 'Open Vault Browser', icon: 'globe', action: () => AppRegistry.launch('browser') },
-        { label: 'New Incognito Window', icon: 'incognito', action: () => AppRegistry.launch('browser', { incognito: true }) }
-      ]);
+      const items = [
+        { label: `Open ${def.label}`, icon: 'external-link', action: () => AppRegistry.launch(def.appId) }
+      ];
+      if (def.appId === 'browser') {
+        items.push({ label: 'New Incognito Window', icon: 'incognito', action: () => AppRegistry.launch('browser', { incognito: true }) });
+      }
+      const pinned = appPackageManager.isPinnedToDock(def.appId);
+      items.push(
+        { type: 'separator' },
+        { label: pinned ? 'Unpin from Dock' : 'Pin to Dock', icon: 'layers', action: () => appPackageManager.togglePinToDock(def.appId) },
+        { label: 'Remove from Desktop', icon: 'eye-off', action: () => appPackageManager.toggleDesktopIcon(def.appId) }
+      );
+      if (!appPackageManager.isProtected(def.appId)) {
+        items.push({
+          label: `Uninstall ${def.label}`,
+          icon: 'trash',
+          action: () => appPackageManager.uninstallApp(def.appId)
+        });
+      }
+      showContextMenu(e.clientX, e.clientY, items);
     });
   }
 
@@ -936,6 +978,7 @@ export function init(mountTarget) {
   });
 
   Store.on('desktop:tidy', () => tidyUpLayout());
+  Store.on('packages:changed', () => _reflowLayout());
 
   if (typeof ResizeObserver !== 'undefined') {
     _resizeObserver = new ResizeObserver(() => _reflowLayout());

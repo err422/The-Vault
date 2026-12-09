@@ -520,6 +520,12 @@ export function init() {
   _unsubs.push(Store.on('user:changed', () => {
     if (_open) _renderApps(_searchInput?.value || '');
   }));
+  const onPackagesUpdated = () => {
+    if (_open) _renderApps(_searchInput?.value || '');
+  };
+  _unsubs.push(Store.on('packages:changed', onPackagesUpdated));
+  _unsubs.push(Store.on('app:registered', onPackagesUpdated));
+  _unsubs.push(Store.on('app:unregistered', onPackagesUpdated));
 }
 
 export function destroy() {

@@ -1067,7 +1067,7 @@ class WindowManager {
     const safeLeft = parsePx(cs.getPropertyValue('--safe-left'));
     const safeRight = parsePx(cs.getPropertyValue('--safe-right'));
 
-    const minStatusH = deviceModeManager.isPhone() ? 40 : 32;
+    const minStatusH = deviceModeManager.isPhone() ? 30 : 32;
     const statusBarEl = document.querySelector('.vts-statusbar');
     const measuredH = statusBarEl ? Math.round(statusBarEl.getBoundingClientRect().height) : 0;
     const statusH = measuredH > 0 ? measuredH : Math.max(minStatusH, safeTop);

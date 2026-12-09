@@ -521,6 +521,12 @@ export function init() {
     if (payload?.state === 'minimized') _peekBriefly(1100);
     else _syncAutoHideState();
   }));
+  _unsubs.push(Store.on('packages:changed', () => {
+    _syncPinnedFromSettings();
+    refresh();
+  }));
+  _unsubs.push(Store.on('app:registered', refresh));
+  _unsubs.push(Store.on('app:unregistered', refresh));
 
   // Live Settings sync!
   _unsubs.push(Store.on('settings:changed', ({ key }) => {

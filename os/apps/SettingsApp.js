@@ -53,6 +53,7 @@ import firebaseSync from '../services/FirebaseSync.js';
 import OnboardingTour from '../ui/OnboardingTour.js';
 import { showBrowserGuide } from '../ui/BrowserGuide.js';
 import SetupWizard from '../ui/SetupWizard.js';
+import liveWallpaperEngine from '../ui/LiveWallpaperEngine.js';
 import { getUiIconSvg, getAvatarSvg, getAppIconSvg } from '../ui/IconRegistry.js';
 
 const NAV_SECTIONS = [
@@ -96,103 +97,6 @@ function escapeHtml(str) {
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;');
-}
-
-function getLiveSceneThumbSvg(sceneId) {
-  const wrap = (inner) => `<svg viewBox="0 0 160 90" preserveAspectRatio="none" class="vset-wp-svg" aria-hidden="true">${inner}</svg>`;
-  switch (sceneId) {
-    case 'dynamic-alpine':
-      return wrap(`
-        <circle cx="118" cy="26" r="10" fill="#fef3c7" opacity="0.92"/>
-        <path d="M0 64 L28 42 L54 56 L86 34 L120 52 L144 40 L160 54 L160 90 L0 90 Z" fill="#1e293b" opacity="0.72"/>
-        <path d="M0 74 L38 52 L74 68 L112 46 L160 68 L160 90 L0 90 Z" fill="#0f172a" opacity="0.88"/>
-        <path d="M0 82 L46 66 L96 78 L138 62 L160 76 L160 90 L0 90 Z" fill="#070b14"/>
-      `);
-    case 'sakura-river':
-      return wrap(`
-        <circle cx="110" cy="24" r="10" fill="#fff1f2" opacity="0.94"/>
-        <rect x="0" y="56" width="160" height="34" fill="#110c22" opacity="0.72"/>
-        <rect x="95" y="62" width="30" height="2" rx="1" fill="#f9a8d4" opacity="0.55"/>
-        <rect x="98" y="69" width="24" height="2" rx="1" fill="#f9a8d4" opacity="0.4"/>
-        <rect x="101" y="76" width="18" height="2" rx="1" fill="#f9a8d4" opacity="0.28"/>
-        <ellipse cx="42" cy="30" rx="3.2" ry="1.6" transform="rotate(-24 42 30)" fill="#f9a8d4"/>
-        <ellipse cx="68" cy="44" rx="2.8" ry="1.4" transform="rotate(18 68 44)" fill="#fbcfe8"/>
-        <ellipse cx="26" cy="48" rx="2.5" ry="1.3" transform="rotate(-12 26 48)" fill="#f472b6"/>
-        <ellipse cx="132" cy="42" rx="2.8" ry="1.4" transform="rotate(28 132 42)" fill="#fbcfe8"/>
-      `);
-    case 'ocean-tide':
-      return wrap(`
-        <path d="M0 50 Q40 42 80 50 T160 50 L160 90 L0 90 Z" fill="#082f49" opacity="0.8"/>
-        <path d="M0 62 Q40 52 80 62 T160 62" fill="none" stroke="#22d3ee" stroke-width="1.6" opacity="0.72"/>
-        <path d="M0 74 Q40 64 80 74 T160 74" fill="none" stroke="#38bdf8" stroke-width="1.8" opacity="0.86"/>
-        <path d="M0 84 Q40 76 80 84 T160 84" fill="none" stroke="#67e8f9" stroke-width="1.4" opacity="0.62"/>
-      `);
-    case 'black-hole':
-      return wrap(`
-        <ellipse cx="80" cy="45" rx="54" ry="11" transform="rotate(-12 80 45)" fill="none" stroke="#f97316" stroke-width="4" opacity="0.72"/>
-        <circle cx="80" cy="45" r="15" fill="#020204" stroke="#fde68a" stroke-width="1.6"/>
-        <path d="M30 55 Q80 65 130 36" fill="none" stroke="#fef08a" stroke-width="2.2" opacity="0.88"/>
-      `);
-    case 'ringed-planet':
-      return wrap(`
-        <ellipse cx="84" cy="45" rx="52" ry="13" transform="rotate(-18 84 45)" fill="none" stroke="#c4b5fd" stroke-width="4.5" opacity="0.52"/>
-        <circle cx="84" cy="45" r="19" fill="#4c1d95" stroke="#ddd6fe" stroke-width="0.9" opacity="0.95"/>
-        <path d="M36 60 Q86 58 132 30" fill="none" stroke="#e9d5ff" stroke-width="3.2" opacity="0.8"/>
-      `);
-    case 'lofi-city':
-      return wrap(`
-        <rect x="10" y="34" width="22" height="32" fill="#0f172a"/>
-        <rect x="34" y="22" width="26" height="44" fill="#0b1120"/>
-        <rect x="64" y="30" width="24" height="36" fill="#0f172a"/>
-        <rect x="92" y="18" width="28" height="48" fill="#0b1120"/>
-        <rect x="124" y="28" width="26" height="38" fill="#0f172a"/>
-        <rect x="40" y="30" width="4" height="4" fill="#fde047" opacity="0.85"/>
-        <rect x="48" y="38" width="4" height="4" fill="#38bdf8" opacity="0.85"/>
-        <rect x="98" y="26" width="4" height="4" fill="#f472b6" opacity="0.9"/>
-        <rect x="106" y="34" width="4" height="4" fill="#fde047" opacity="0.85"/>
-        <rect x="0" y="66" width="160" height="24" fill="#090b16" opacity="0.85"/>
-        <rect x="36" y="70" width="12" height="14" fill="#ec4899" opacity="0.28"/>
-        <rect x="98" y="70" width="14" height="14" fill="#38bdf8" opacity="0.28"/>
-      `);
-    case 'starlit-campfire':
-      return wrap(`
-        <polygon points="18,74 30,42 42,74" fill="#070a12"/>
-        <polygon points="118,74 132,38 146,74" fill="#070a12"/>
-        <rect x="0" y="74" width="160" height="16" fill="#06080f"/>
-        <path d="M72 78 Q76 58 80 50 Q84 58 88 78 Z" fill="#f97316"/>
-        <path d="M75 78 Q78 64 80 58 Q82 64 85 78 Z" fill="#fde047"/>
-        <circle cx="76" cy="40" r="1.4" fill="#fb923c"/>
-        <circle cx="84" cy="34" r="1.2" fill="#fde047"/>
-        <circle cx="80" cy="26" r="1.1" fill="#fb923c" opacity="0.8"/>
-      `);
-    case 'liquid-obsidian':
-      return wrap(`
-        <path d="M0 34 Q42 14 84 36 T160 28" fill="none" stroke="#c4b5fd" stroke-width="2" opacity="0.52"/>
-        <path d="M0 54 Q46 32 90 54 T160 48" fill="none" stroke="#38bdf8" stroke-width="2.2" opacity="0.58"/>
-        <path d="M0 72 Q40 54 82 72 T160 66" fill="none" stroke="#a78bfa" stroke-width="1.8" opacity="0.42"/>
-      `);
-    case 'topo-waves':
-      return wrap(`
-        <path d="M0 24 Q40 16 80 26 T160 22" fill="none" stroke="#34d399" stroke-width="1.1" opacity="0.32"/>
-        <path d="M0 38 Q40 26 80 40 T160 35" fill="none" stroke="#34d399" stroke-width="1.2" opacity="0.48"/>
-        <path d="M0 54 Q40 40 80 56 T160 50" fill="none" stroke="#10b981" stroke-width="1.4" opacity="0.68"/>
-        <path d="M0 70 Q40 56 80 72 T160 66" fill="none" stroke="#38bdf8" stroke-width="1.5" opacity="0.78"/>
-      `);
-    case 'synthwave-highway':
-      return wrap(`
-        <circle cx="80" cy="44" r="18" fill="#fb923c" opacity="0.9"/>
-        <rect x="60" y="44" width="40" height="2" fill="#2e094d"/>
-        <rect x="60" y="49" width="40" height="2.4" fill="#2e094d"/>
-        <rect x="60" y="54" width="40" height="3" fill="#2e094d"/>
-        <rect x="0" y="54" width="160" height="36" fill="#120522"/>
-        <line x1="0" y1="54" x2="160" y2="54" stroke="#22d3ee" stroke-width="1.4"/>
-        <line x1="80" y1="54" x2="24" y2="90" stroke="#ec4899" stroke-width="1"/>
-        <line x1="80" y1="54" x2="136" y2="90" stroke="#ec4899" stroke-width="1"/>
-        <line x1="80" y1="54" x2="80" y2="90" stroke="#22d3ee" stroke-width="1.3" stroke-dasharray="3 3"/>
-      `);
-    default:
-      return '';
-  }
 }
 
 function injectSettingsStyles() {
@@ -608,16 +512,56 @@ function injectSettingsStyles() {
       background-position: center;
     }
     .vset-wp-img,
-    .vset-wp-svg {
+    .vset-wp-live-canvas {
       width: 100%;
       height: 100%;
       object-fit: cover;
       display: block;
-      transition: transform 240ms ease;
+      transition: transform 240ms cubic-bezier(0.16, 1, 0.3, 1);
     }
     .vset-wp-tile:hover .vset-wp-img,
-    .vset-wp-tile:hover .vset-wp-svg {
-      transform: scale(1.03);
+    .vset-wp-tile:hover .vset-wp-live-canvas {
+      transform: scale(1.035);
+    }
+    .vset-wp-peek-btn {
+      position: absolute;
+      bottom: 6px;
+      right: 6px;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 8px;
+      border-radius: 6px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(8, 9, 14, 0.72);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      color: #f8fafc;
+      font-size: 10.5px;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+      opacity: 0;
+      transform: translateY(2px);
+      transition: opacity 140ms ease, transform 140ms ease, background 140ms ease, border-color 140ms ease;
+      z-index: 2;
+    }
+    .vset-wp-tile:hover .vset-wp-peek-btn,
+    .vset-wp-tile:focus-within .vset-wp-peek-btn,
+    .vset-wp-tile.active .vset-wp-peek-btn {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    @media (hover: none) {
+      .vset-wp-peek-btn {
+        opacity: 0.92;
+        transform: translateY(0);
+      }
+    }
+    .vset-wp-peek-btn:hover {
+      background: var(--vault-accent-primary);
+      border-color: var(--vault-accent-primary);
+      color: #ffffff;
     }
     .vset-wp-check {
       position: absolute;
@@ -632,6 +576,52 @@ function injectSettingsStyles() {
       align-items: center;
       justify-content: center;
       box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+      z-index: 2;
+    }
+    .vset-peek-bar {
+      position: fixed;
+      left: 50%;
+      bottom: calc(28px + var(--safe-bottom, 0px));
+      transform: translateX(-50%);
+      z-index: 99990;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 8px 10px 8px 16px;
+      border-radius: 14px;
+      background: rgba(11, 12, 18, 0.86);
+      backdrop-filter: blur(22px) saturate(1.3);
+      -webkit-backdrop-filter: blur(22px) saturate(1.3);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.58);
+      color: #f8fafc;
+      font-family: var(--vault-font-sans);
+      max-width: calc(100vw - 24px);
+    }
+    [data-theme="light"] .vset-peek-bar {
+      background: rgba(255, 255, 255, 0.88);
+      border-color: rgba(15, 23, 42, 0.12);
+      color: #0f172a;
+    }
+    .vset-peek-label {
+      font-size: 12.5px;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 220px;
+    }
+    .vset-peek-sub {
+      font-size: 11px;
+      font-weight: 500;
+      opacity: 0.65;
+      margin-left: 6px;
+    }
+    .vset-peek-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
     }
     .vset-wp-meta {
       padding: 0 3px 2px;
@@ -1065,6 +1055,8 @@ export const AppManifest = {
     let videoLoadError = '';
     let recordingPanic = false;
     let panicKeyHandler = null;
+    let activePeekBar = null;
+    let peekKeyHandler = null;
     let quotaEstimate = 'Measuring storage...';
 
     if (navigator.storage && navigator.storage.estimate) {
@@ -1116,6 +1108,28 @@ export const AppManifest = {
       if (panicKeyHandler) {
         window.removeEventListener('keydown', panicKeyHandler, true);
         panicKeyHandler = null;
+      }
+    };
+
+    const closePeek = ({ commit = false, prevSnapshot = null, rerender = true } = {}) => {
+      if (peekKeyHandler) {
+        window.removeEventListener('keydown', peekKeyHandler, true);
+        peekKeyHandler = null;
+      }
+      if (activePeekBar) {
+        activePeekBar.remove();
+        activePeekBar = null;
+      }
+      const winEl = rootEl.closest('.vault-window');
+      if (winEl) {
+        winEl.style.opacity = '';
+        winEl.style.pointerEvents = '';
+      }
+      if (!commit && prevSnapshot) {
+        settingsManager.setMany(prevSnapshot);
+      }
+      if (rerender) {
+        render();
       }
     };
 
@@ -1234,17 +1248,21 @@ export const AppManifest = {
                       ? (wp.fallbackBg || '#0b0c12')
                       : (wp.kind === 'live' ? (wp.previewBg || wp.value) : wp.value);
                     return `
-                      <button type="button" class="vset-wp-tile ${isActive ? 'active' : ''}" data-wp-id="${wp.id}" aria-pressed="${isActive ? 'true' : 'false'}">
+                      <div class="vset-wp-tile ${isActive ? 'active' : ''}" role="button" tabindex="0" data-wp-id="${wp.id}" aria-pressed="${isActive ? 'true' : 'false'}">
                         <div class="vset-wp-thumb" style="background:${thumbBg};">
                           ${wp.kind === 'artwork' ? `<img src="${wp.value}" alt="${escapeHtml(wp.name)}" loading="lazy" referrerpolicy="no-referrer" class="vset-wp-img" onerror="this.style.display='none'">` : ''}
-                          ${wp.kind === 'live' ? getLiveSceneThumbSvg(wp.sceneId) : ''}
+                          ${wp.kind === 'live' ? `<canvas class="vset-wp-live-canvas" data-live-scene="${wp.sceneId}" aria-hidden="true"></canvas>` : ''}
                           ${isActive ? `<span class="vset-wp-check" aria-hidden="true">${getUiIconSvg('check', { size: 12 })}</span>` : ''}
+                          <button type="button" class="vset-wp-peek-btn" data-wp-peek="${wp.id}" title="Peek full-screen behind desktop" aria-label="Peek ${escapeHtml(wp.name)} full-screen">
+                            ${getUiIconSvg('eye', { size: 11 })}
+                            <span>Peek</span>
+                          </button>
                         </div>
                         <div class="vset-wp-meta">
                           <div class="vset-wp-title">${escapeHtml(wp.name)}</div>
                           <div class="vset-wp-sub">${escapeHtml(wp.subtitle || '')}</div>
                         </div>
-                      </button>
+                      </div>
                     `;
                   }).join('')}
                 </div>
@@ -1264,50 +1282,69 @@ export const AppManifest = {
               ${(() => {
                 const activeWpObj = WALLPAPERS.find(w => w.id === s.wallpaper);
                 const isLiveOrVideo = isVideoWallpaperUrl(s.customWallpaperUrl || '') || (!s.customWallpaperUrl && activeWpObj?.kind === 'live');
-                if (!isLiveOrVideo && activeWpCategory !== 'live') return '';
-                const liveQuality = ['eco', 'balanced', 'ultra'].includes(s.liveWallpaperQuality) ? s.liveWallpaperQuality : 'balanced';
-                const liveSpeed = Number(s.liveWallpaperSpeed ?? 1.0);
-                return `
-                  <div class="vset-row">
-                    <div class="vset-row-info">
-                      <div class="vset-row-title">Live Animation Speed</div>
-                      <div class="vset-row-desc">Adjust scene motion and video playback speed from calm (0.4x) to lively (2.0x).</div>
+                const isPhotoActive = (Boolean(s.customWallpaperUrl) && !isVideoWallpaperUrl(s.customWallpaperUrl)) || (!s.customWallpaperUrl && activeWpObj?.kind === 'artwork');
+                let html = '';
+
+                if (isLiveOrVideo || activeWpCategory === 'live') {
+                  const liveQuality = ['auto', 'eco', 'balanced', 'ultra'].includes(s.liveWallpaperQuality) ? s.liveWallpaperQuality : 'auto';
+                  const liveSpeed = Number(s.liveWallpaperSpeed ?? 1.0);
+                  html += `
+                    <div class="vset-row">
+                      <div class="vset-row-info">
+                        <div class="vset-row-title">Live Animation Speed</div>
+                        <div class="vset-row-desc">Adjust GPU shader motion and video playback speed from calm (0.4x) to lively (2.0x).</div>
+                      </div>
+                      <div class="vset-slider-wrap">
+                        <input type="range" id="vset-live-speed" class="vset-slider" min="0.4" max="2.0" step="0.1" value="${liveSpeed.toFixed(1)}">
+                        <span class="vset-mono-val" id="vset-live-speed-val">${liveSpeed.toFixed(1)}x</span>
+                      </div>
                     </div>
-                    <div class="vset-slider-wrap">
-                      <input type="range" id="vset-live-speed" class="vset-slider" min="0.4" max="2.0" step="0.1" value="${liveSpeed.toFixed(1)}">
-                      <span class="vset-mono-val" id="vset-live-speed-val">${liveSpeed.toFixed(1)}x</span>
+                    <div class="vset-row">
+                      <div class="vset-row-info">
+                        <div class="vset-row-title">GPU Render Quality</div>
+                        <div class="vset-row-desc">Auto scales Retina sharpness to your GPU live. Eco (24 FPS) saves battery on Chromebooks; Ultra locks full Retina.</div>
+                      </div>
+                      <div class="vset-segmented">
+                        ${[
+                          { id: 'auto', label: 'Auto' },
+                          { id: 'eco', label: 'Eco' },
+                          { id: 'balanced', label: 'Balanced' },
+                          { id: 'ultra', label: 'Ultra' }
+                        ].map(q => `
+                          <button type="button" class="vset-seg-btn ${liveQuality === q.id ? 'active' : ''}" data-live-quality="${q.id}">${q.label}</button>
+                        `).join('')}
+                      </div>
                     </div>
-                  </div>
-                  <div class="vset-row">
-                    <div class="vset-row-info">
-                      <div class="vset-row-title">Live Performance Preset</div>
-                      <div class="vset-row-desc">Eco saves battery on Chromebooks (24 FPS), Balanced targets 40 FPS, Ultra runs at 60 FPS Retina.</div>
+                    <div class="vset-row">
+                      <div class="vset-row-info">
+                        <div class="vset-row-title">Auto-Pause on Maximized Windows</div>
+                        <div class="vset-row-desc">Freezes live shaders cleanly while a window fills the screen or in Potato Mode, keeping the last frame crisp behind glass.</div>
+                      </div>
+                      ${renderSwitch('vset-live-autopause', s.liveWallpaperAutoPause !== false, 'Auto-Pause on Maximized Windows')}
                     </div>
-                    <div class="vset-segmented">
-                      ${[
-                        { id: 'eco', label: 'Eco' },
-                        { id: 'balanced', label: 'Balanced' },
-                        { id: 'ultra', label: 'Ultra' }
-                      ].map(q => `
-                        <button type="button" class="vset-seg-btn ${liveQuality === q.id ? 'active' : ''}" data-live-quality="${q.id}">${q.label}</button>
-                      `).join('')}
+                    <div class="vset-row">
+                      <div class="vset-row-info">
+                        <div class="vset-row-title">Harmonize Shader with Accent Color</div>
+                        <div class="vset-row-desc">Subtly blends your active VaultOS accent into live shader highlights, auroras, and metallic rims.</div>
+                      </div>
+                      ${renderSwitch('vset-live-accent', s.liveWallpaperMatchAccent !== false, 'Harmonize Shader with Accent Color')}
                     </div>
-                  </div>
-                  <div class="vset-row">
-                    <div class="vset-row-info">
-                      <div class="vset-row-title">Auto-Pause on Maximized Windows</div>
-                      <div class="vset-row-desc">Freezes live scenes and videos cleanly while a window fills the screen or in Potato Mode, keeping the last frame visible behind glass.</div>
+                  `;
+                }
+
+                if (isPhotoActive || activeWpCategory === 'artwork') {
+                  html += `
+                    <div class="vset-row">
+                      <div class="vset-row-info">
+                        <div class="vset-row-title">Living Photo Motion</div>
+                        <div class="vset-row-desc">Adds gentle GPU-composited pointer parallax and slow breathing depth to static photography wallpapers.</div>
+                      </div>
+                      ${renderSwitch('vset-living-photo', s.livingPhotoMotion !== false, 'Living Photo Motion')}
                     </div>
-                    ${renderSwitch('vset-live-autopause', s.liveWallpaperAutoPause !== false, 'Auto-Pause on Maximized Windows')}
-                  </div>
-                  <div class="vset-row">
-                    <div class="vset-row-info">
-                      <div class="vset-row-title">Tint Live Scene with Accent Color</div>
-                      <div class="vset-row-desc">Harmonizes live world lighting, glow, neon, and contours with your active VaultOS accent.</div>
-                    </div>
-                    ${renderSwitch('vset-live-accent', Boolean(s.liveWallpaperMatchAccent), 'Tint Live Scene with Accent Color')}
-                  </div>
-                `;
+                  `;
+                }
+
+                return html;
               })()}
               <div class="vset-row">
                 <div class="vset-row-info">
@@ -2200,22 +2237,92 @@ export const AppManifest = {
         });
       });
 
-      mainEl.querySelectorAll('[data-wp-id]').forEach(card => {
-        card.addEventListener('click', () => {
-          const wpId = card.dataset.wpId;
-          settingsManager.setMany({ wallpaper: wpId, customWallpaperUrl: '' });
-          const wp = WALLPAPERS.find(w => w.id === wpId);
-          const currentAccent = settingsManager.get('accent');
-          if (wp && wp.suggestedAccent && wp.suggestedAccent !== currentAccent) {
-            const acc = ACCENTS.find(a => a.id === wp.suggestedAccent);
-            suggestedAccentPrompt = acc
-              ? { wallpaperName: wp.name, accentId: acc.id, accentName: acc.name, accentHex: acc.primary }
-              : null;
-          } else {
-            suggestedAccentPrompt = null;
-          }
+      const startPeek = (wpId) => {
+        const wp = WALLPAPERS.find(w => w.id === wpId);
+        if (!wp) return;
+        if (activePeekBar || peekKeyHandler) {
+          closePeek({ commit: true, rerender: false });
+        }
+        const prevSnapshot = {
+          wallpaper: settingsManager.get('wallpaper'),
+          customWallpaperUrl: settingsManager.get('customWallpaperUrl') || ''
+        };
+        settingsManager.setMany({ wallpaper: wpId, customWallpaperUrl: '' });
+        soundEngine.playClick();
+
+        const winEl = rootEl.closest('.vault-window');
+        if (winEl) {
+          winEl.style.transition = 'opacity 180ms ease';
+          winEl.style.opacity = '0';
+          winEl.style.pointerEvents = 'none';
+        }
+
+        document.querySelectorAll('.vset-peek-bar').forEach(el => el.remove());
+        const bar = document.createElement('div');
+        bar.className = 'vset-peek-bar';
+        bar.setAttribute('role', 'dialog');
+        bar.setAttribute('aria-label', `Previewing ${wp.name}`);
+        bar.innerHTML = `
+          <div class="vset-peek-label">${escapeHtml(wp.name)}<span class="vset-peek-sub">Full-screen peek</span></div>
+          <div class="vset-peek-actions">
+            <button type="button" class="vset-btn vset-btn--primary" id="vset-peek-keep" style="padding:5px 11px;font-size:11.5px;">Keep Wallpaper</button>
+            <button type="button" class="vset-btn" id="vset-peek-back" style="padding:5px 10px;font-size:11.5px;">Back</button>
+          </div>
+        `;
+        bar.querySelector('#vset-peek-keep').addEventListener('click', () => {
+          soundEngine.playToggle(true);
+          closePeek({ commit: true });
+        });
+        bar.querySelector('#vset-peek-back').addEventListener('click', () => {
           soundEngine.playClick();
-          render();
+          closePeek({ commit: false, prevSnapshot });
+        });
+        peekKeyHandler = (ev) => {
+          if (ev.key === 'Escape') {
+            ev.preventDefault();
+            ev.stopPropagation();
+            closePeek({ commit: false, prevSnapshot });
+          }
+        };
+        window.addEventListener('keydown', peekKeyHandler, true);
+        document.body.appendChild(bar);
+        activePeekBar = bar;
+      };
+
+      mainEl.querySelectorAll('[data-wp-peek]').forEach(peekBtn => {
+        peekBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          startPeek(peekBtn.dataset.wpPeek);
+        });
+      });
+
+      const selectWallpaperTile = (wpId) => {
+        settingsManager.setMany({ wallpaper: wpId, customWallpaperUrl: '' });
+        const wp = WALLPAPERS.find(w => w.id === wpId);
+        const currentAccent = settingsManager.get('accent');
+        if (wp && wp.suggestedAccent && wp.suggestedAccent !== currentAccent) {
+          const acc = ACCENTS.find(a => a.id === wp.suggestedAccent);
+          suggestedAccentPrompt = acc
+            ? { wallpaperName: wp.name, accentId: acc.id, accentName: acc.name, accentHex: acc.primary }
+            : null;
+        } else {
+          suggestedAccentPrompt = null;
+        }
+        soundEngine.playClick();
+        render();
+      };
+
+      mainEl.querySelectorAll('[data-wp-id]').forEach(card => {
+        card.addEventListener('click', (e) => {
+          if (e.target.closest('[data-wp-peek]')) return;
+          selectWallpaperTile(card.dataset.wpId);
+        });
+        card.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            if (e.target.closest('[data-wp-peek]')) return;
+            e.preventDefault();
+            selectWallpaperTile(card.dataset.wpId);
+          }
         });
       });
 
@@ -2258,6 +2365,12 @@ export const AppManifest = {
       const liveAccentEl = mainEl.querySelector('#vset-live-accent');
       liveAccentEl?.addEventListener('change', (e) => {
         settingsManager.set('liveWallpaperMatchAccent', e.target.checked);
+        soundEngine.playToggle(e.target.checked);
+      });
+
+      const livingPhotoEl = mainEl.querySelector('#vset-living-photo');
+      livingPhotoEl?.addEventListener('change', (e) => {
+        settingsManager.set('livingPhotoMotion', e.target.checked);
         soundEngine.playToggle(e.target.checked);
       });
 
@@ -2906,6 +3019,11 @@ export const AppManifest = {
           rootEl.classList.remove('vset-mobile-detail');
         });
         bindSectionHandlers();
+        if (mainEl.querySelector('.vset-wp-live-canvas')) {
+          liveWallpaperEngine.attachPreviewTiles(mainEl);
+        } else {
+          liveWallpaperEngine.detachPreviewTiles();
+        }
         return;
       }
 
@@ -2939,6 +3057,11 @@ export const AppManifest = {
       });
 
       bindSectionHandlers();
+      if (mainEl.querySelector('.vset-wp-live-canvas')) {
+        liveWallpaperEngine.attachPreviewTiles(mainEl);
+      } else {
+        liveWallpaperEngine.detachPreviewTiles();
+      }
     };
 
     // Sidebar clicks
@@ -3000,6 +3123,9 @@ export const AppManifest = {
 
     return () => {
       stopRecordingPanic();
+      closePeek({ commit: true, rerender: false });
+      liveWallpaperEngine.detachPreviewTiles();
+      document.querySelectorAll('.vset-peek-bar').forEach(el => el.remove());
       unsubReset?.();
       unsubExport?.();
       unsubClose?.();

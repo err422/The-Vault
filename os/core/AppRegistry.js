@@ -105,6 +105,30 @@ class AppRegistry {
       console.warn(`[AppRegistry] Overwriting existing manifest for "${manifest.id}".`);
     }
     this._manifests.set(manifest.id, manifest);
+    store.emit('app:registered', { appId: manifest.id, manifest });
+  }
+
+  /**
+   * Unregister an application manifest (used when uninstalling from App Store).
+   *
+   * @param {string} appId
+   * @returns {boolean}
+   */
+  unregister(appId) {
+    if (!this._manifests.has(appId)) return false;
+    this._manifests.delete(appId);
+    store.emit('app:unregistered', { appId });
+    return true;
+  }
+
+  /**
+   * Check whether a manifest is currently registered.
+   *
+   * @param {string} appId
+   * @returns {boolean}
+   */
+  hasApp(appId) {
+    return this._manifests.has(appId);
   }
 
   /* ---------------------------------------------------------------- */

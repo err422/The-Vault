@@ -13,6 +13,7 @@
 import store from './Store.js';
 import windowManager from './WindowManager.js';
 import appRegistry from './AppRegistry.js';
+import appPackageManager from './AppPackageManager.js';
 import virtualFS from './VirtualFS.js';
 import settingsManager from './SettingsManager.js';
 import deviceModeManager from './DeviceModeManager.js';
@@ -477,15 +478,9 @@ function _registerCoreApps() {
     VaultPlusAdminApp
   ];
 
-  for (const manifest of apps) {
-    try {
-      appRegistry.register(manifest);
-    } catch (err) {
-      console.error(`[Kernel] Failed to register app ${manifest?.id}:`, err);
-    }
-  }
+  appPackageManager.init(apps);
 
-  console.log(`[Kernel] Registered ${apps.length} core WebOS applications.`);
+  console.log(`[Kernel] Initialized AppPackageManager with ${apps.length} core manifests (${appRegistry.getAllApps().length} active apps).`);
 }
 
 function _mountShell() {

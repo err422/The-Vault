@@ -68,96 +68,12 @@ export const WALLPAPER_CATEGORIES = [
 ];
 
 export const WALLPAPERS = [
-  // ── 10 Full-Scene Interactive Live Wallpapers ─────────────────────────
-  {
-    id: 'live-dynamic-alpine',
-    sceneId: 'dynamic-alpine',
-    name: 'Alpine Horizon',
-    subtitle: 'Time-of-Day · Live Scene',
-    category: 'landscapes',
-    kind: 'live',
-    tone: 'dark',
-    suggestedAccent: 'cyan',
-    previewBg: 'radial-gradient(circle at 74% 28%, rgba(251, 191, 36, 0.55) 0%, transparent 28%), linear-gradient(180deg, #10203a 0%, #2d3e66 42%, #7a526e 68%, #161d2e 82%, #0a0f1a 100%)',
-    value: 'linear-gradient(180deg, #10203a 0%, #1c2c4a 55%, #090e18 100%)'
-  },
-  {
-    id: 'live-sakura-river',
-    sceneId: 'sakura-river',
-    name: 'Sakura River',
-    subtitle: 'Moonlit petals · Live Scene',
-    category: 'night-zen',
-    kind: 'live',
-    tone: 'dark',
-    suggestedAccent: 'rose',
-    previewBg: 'radial-gradient(circle at 68% 26%, rgba(255, 241, 242, 0.72) 0%, rgba(244, 114, 182, 0.28) 18%, transparent 44%), linear-gradient(180deg, #120d21 0%, #2b1938 48%, #1f1730 68%, #0e1022 100%)',
-    value: 'linear-gradient(180deg, #120d21 0%, #231530 55%, #0c0d1c 100%)'
-  },
-  {
-    id: 'live-ocean-tide',
-    sceneId: 'ocean-tide',
-    name: 'Bioluminescent Tide',
-    subtitle: 'Glowing waves · Live Scene',
-    category: 'landscapes',
-    kind: 'live',
-    tone: 'dark',
-    suggestedAccent: 'cyan',
-    previewBg: 'radial-gradient(ellipse at 50% 62%, rgba(34, 211, 238, 0.44) 0%, transparent 56%), linear-gradient(180deg, #040b17 0%, #091c31 48%, #072b3a 74%, #030e18 100%)',
-    value: 'linear-gradient(180deg, #040b17 0%, #081e30 55%, #030d16 100%)'
-  },
-  {
-    id: 'live-black-hole',
-    sceneId: 'black-hole',
-    name: 'Gargantua Singularity',
-    subtitle: 'Accretion disk · Live Scene',
-    category: 'cosmic',
-    kind: 'live',
-    tone: 'dark',
-    suggestedAccent: 'amber',
-    previewBg: 'radial-gradient(circle at 50% 50%, #020204 0%, #020204 16%, rgba(251, 191, 36, 0.85) 20%, rgba(234, 88, 12, 0.45) 30%, rgba(76, 29, 149, 0.25) 48%, #04040a 76%)',
-    value: 'radial-gradient(circle at 50% 50%, #1b1109 0%, #05050a 70%)'
-  },
-  {
-    id: 'live-ringed-planet',
-    sceneId: 'ringed-planet',
-    name: 'Saturnian Rings',
-    subtitle: 'Orbital nebula · Live Scene',
-    category: 'cosmic',
-    kind: 'live',
-    tone: 'dark',
-    suggestedAccent: 'violet',
-    previewBg: 'radial-gradient(circle at 54% 48%, #c4b5fd 0%, #4c1d95 22%, #130b29 46%, #05040d 100%)',
-    value: 'radial-gradient(ellipse at 55% 45%, #221445 0%, #06050e 72%)'
-  },
-  {
-    id: 'live-lofi-city',
-    sceneId: 'lofi-city',
-    name: 'Midnight Tokyo Rain',
-    subtitle: 'Neon skyline · Live Scene',
-    category: 'night-zen',
-    kind: 'live',
-    tone: 'dark',
-    suggestedAccent: 'magenta',
-    previewBg: 'radial-gradient(ellipse at 28% 66%, rgba(236, 72, 153, 0.35) 0%, transparent 45%), radial-gradient(ellipse at 74% 64%, rgba(56, 189, 248, 0.34) 0%, transparent 46%), linear-gradient(180deg, #090d1b 0%, #161830 56%, #0c0e1c 100%)',
-    value: 'linear-gradient(180deg, #090d1b 0%, #14172b 58%, #090b16 100%)'
-  },
-  {
-    id: 'live-starlit-campfire',
-    sceneId: 'starlit-campfire',
-    name: 'Starlit Campfire',
-    subtitle: 'Forest embers · Live Scene',
-    category: 'night-zen',
-    kind: 'live',
-    tone: 'dark',
-    suggestedAccent: 'amber',
-    previewBg: 'radial-gradient(ellipse at 50% 88%, rgba(249, 115, 22, 0.65) 0%, rgba(217, 119, 6, 0.24) 32%, transparent 60%), linear-gradient(180deg, #060a18 0%, #0f172a 56%, #080b12 100%)',
-    value: 'linear-gradient(180deg, #060a18 0%, #101626 56%, #090b12 100%)'
-  },
+  // ── 11 Full-Scene WebGL GPU Live Wallpapers (Zero 2D JS Shapes) ───────
   {
     id: 'live-liquid-obsidian',
     sceneId: 'liquid-obsidian',
     name: 'Liquid Obsidian',
-    subtitle: 'Molten glass · Live Scene',
+    subtitle: 'Molten titanium · GPU Shader',
     category: 'abstract',
     kind: 'live',
     tone: 'dark',
@@ -166,10 +82,106 @@ export const WALLPAPERS = [
     value: 'linear-gradient(135deg, #090910 0%, #181628 50%, #07070c 100%)'
   },
   {
+    id: 'live-northern-aurora',
+    sceneId: 'northern-aurora',
+    name: 'Northern Aurora',
+    subtitle: 'Volumetric curtains · GPU Shader',
+    category: 'landscapes',
+    kind: 'live',
+    tone: 'dark',
+    suggestedAccent: 'emerald',
+    previewBg: 'radial-gradient(ellipse at 48% 36%, rgba(16, 185, 129, 0.46) 0%, rgba(56, 189, 248, 0.24) 36%, transparent 66%), linear-gradient(180deg, #040814 0%, #091828 54%, #050a14 100%)',
+    value: 'linear-gradient(180deg, #040814 0%, #091828 55%, #050a14 100%)'
+  },
+  {
+    id: 'live-black-hole',
+    sceneId: 'black-hole',
+    name: 'Gargantua Singularity',
+    subtitle: 'Raymarched lensing · GPU Shader',
+    category: 'cosmic',
+    kind: 'live',
+    tone: 'dark',
+    suggestedAccent: 'amber',
+    previewBg: 'radial-gradient(circle at 50% 50%, #020204 0%, #020204 16%, rgba(251, 191, 36, 0.85) 20%, rgba(234, 88, 12, 0.45) 30%, rgba(76, 29, 149, 0.25) 48%, #04040a 76%)',
+    value: 'radial-gradient(circle at 50% 50%, #1b1109 0%, #05050a 70%)'
+  },
+  {
+    id: 'live-dynamic-alpine',
+    sceneId: 'dynamic-alpine',
+    name: 'Alpine Horizon',
+    subtitle: 'Real-Time 24h sky · GPU Shader',
+    category: 'landscapes',
+    kind: 'live',
+    tone: 'dark',
+    suggestedAccent: 'cyan',
+    previewBg: 'radial-gradient(circle at 74% 28%, rgba(251, 191, 36, 0.55) 0%, transparent 28%), linear-gradient(180deg, #10203a 0%, #2d3e66 42%, #7a526e 68%, #161d2e 82%, #0a0f1a 100%)',
+    value: 'linear-gradient(180deg, #10203a 0%, #1c2c4a 55%, #090e18 100%)'
+  },
+  {
+    id: 'live-rain-glass',
+    sceneId: 'rain-glass',
+    name: 'Rain on Glass',
+    subtitle: 'Refractive bokeh · GPU Shader',
+    category: 'night-zen',
+    kind: 'live',
+    tone: 'dark',
+    suggestedAccent: 'rose',
+    previewBg: 'radial-gradient(ellipse at 28% 62%, rgba(236, 72, 153, 0.35) 0%, transparent 45%), radial-gradient(ellipse at 74% 58%, rgba(56, 189, 248, 0.34) 0%, transparent 46%), linear-gradient(180deg, #090d1b 0%, #161830 56%, #0c0e1c 100%)',
+    value: 'linear-gradient(180deg, #090d1b 0%, #14172b 58%, #090b16 100%)'
+  },
+  {
+    id: 'live-ocean-caustics',
+    sceneId: 'ocean-caustics',
+    name: 'Deep Ocean Caustics',
+    subtitle: 'Underwater light · GPU Shader',
+    category: 'landscapes',
+    kind: 'live',
+    tone: 'dark',
+    suggestedAccent: 'cyan',
+    previewBg: 'radial-gradient(ellipse at 50% 35%, rgba(34, 211, 238, 0.44) 0%, transparent 56%), linear-gradient(180deg, #06283a 0%, #091c31 48%, #040e1c 100%)',
+    value: 'linear-gradient(180deg, #062235 0%, #07192c 55%, #030b14 100%)'
+  },
+  {
+    id: 'live-sakura-river',
+    sceneId: 'sakura-river',
+    name: 'Sakura River',
+    subtitle: 'Moonlit reflections · GPU Shader',
+    category: 'night-zen',
+    kind: 'live',
+    tone: 'dark',
+    suggestedAccent: 'rose',
+    previewBg: 'radial-gradient(circle at 68% 26%, rgba(255, 241, 242, 0.72) 0%, rgba(244, 114, 182, 0.28) 18%, transparent 44%), linear-gradient(180deg, #120d21 0%, #2b1938 48%, #1f1730 68%, #0e1022 100%)',
+    value: 'linear-gradient(180deg, #120d21 0%, #231530 55%, #0c0d1c 100%)'
+  },
+  {
+    id: 'live-ringed-planet',
+    sceneId: 'ringed-planet',
+    name: 'Saturnian Rings',
+    subtitle: 'Raymarched gas giant · GPU Shader',
+    category: 'cosmic',
+    kind: 'live',
+    tone: 'dark',
+    suggestedAccent: 'violet',
+    previewBg: 'radial-gradient(circle at 54% 48%, #c4b5fd 0%, #4c1d95 22%, #130b29 46%, #05040d 100%)',
+    value: 'radial-gradient(ellipse at 55% 45%, #221445 0%, #06050e 72%)'
+  },
+  {
+    id: 'live-starlit-campfire',
+    sceneId: 'starlit-campfire',
+    name: 'Starlit Campfire',
+    subtitle: 'Milky Way embers · GPU Shader',
+    category: 'night-zen',
+    kind: 'live',
+    tone: 'dark',
+    suggestedAccent: 'amber',
+    previewBg: 'radial-gradient(ellipse at 50% 88%, rgba(249, 115, 22, 0.65) 0%, rgba(217, 119, 6, 0.24) 32%, transparent 60%), linear-gradient(180deg, #060a18 0%, #0f172a 56%, #080b12 100%)',
+    value: 'linear-gradient(180deg, #060a18 0%, #101626 56%, #090b12 100%)'
+  },
+  {
     id: 'live-topo-waves',
     sceneId: 'topo-waves',
     name: 'Topographic Flow',
-    subtitle: '3D silk contours · Live Scene',
+    subtitle: '3D silk contours · GPU Shader',
     category: 'abstract',
     kind: 'live',
     tone: 'dark',
@@ -181,7 +193,7 @@ export const WALLPAPERS = [
     id: 'live-synthwave-highway',
     sceneId: 'synthwave-highway',
     name: 'Outrun Highway',
-    subtitle: 'Retro horizon · Live Scene',
+    subtitle: 'Volumetric dusk grid · GPU Shader',
     category: 'abstract',
     kind: 'live',
     tone: 'dark',
@@ -190,72 +202,72 @@ export const WALLPAPERS = [
     value: 'linear-gradient(180deg, #0f0524 0%, #2b0948 52%, #090414 100%)'
   },
 
-  // ── 6 Bespoke High-Resolution 16:9 Artwork Wallpapers ────────────────
+  // ── 6 Ultra-Clean Zero-Grain High-Clarity Photography Artworks ───────
   {
-    id: 'art-obsidian-peaks',
-    name: 'Obsidian Peaks',
-    subtitle: 'Alpine twilight · Artwork',
+    id: 'art-alpine-fjord',
+    name: 'Alpine Fjord Peaks',
+    subtitle: 'Glacial twilight · Photo',
     category: 'landscapes',
     kind: 'artwork',
     tone: 'dark',
     suggestedAccent: 'cyan',
-    fallbackBg: 'linear-gradient(180deg, #1b2838 0%, #0f1722 55%, #070b11 100%)',
-    value: '/src/assets/images/wp_obsidian_peaks_1796696745634.jpg'
+    fallbackBg: 'linear-gradient(180deg, #3c5d99 0%, #1e3354 52%, #091321 100%)',
+    value: '/src/assets/images/wp_alpine_fjord_clean_1796771100205.jpg'
   },
   {
-    id: 'art-event-horizon',
-    name: 'Event Horizon',
-    subtitle: 'Ringed exoplanet · Artwork',
-    category: 'cosmic',
-    kind: 'artwork',
-    tone: 'dark',
-    suggestedAccent: 'violet',
-    fallbackBg: 'radial-gradient(ellipse at 60% 45%, #372566 0%, #120d26 55%, #05040a 100%)',
-    value: '/src/assets/images/wp_event_horizon_1796696745223.jpg'
-  },
-  {
-    id: 'art-obsidian-ribbons',
-    name: 'Obsidian Ribbons',
-    subtitle: 'Sculptural glass · Artwork',
+    id: 'art-obsidian-titanium',
+    name: 'Obsidian Titanium',
+    subtitle: 'Sculptural glass · Studio',
     category: 'abstract',
     kind: 'artwork',
     tone: 'dark',
-    suggestedAccent: 'magenta',
-    fallbackBg: 'linear-gradient(135deg, #19141f 0%, #0d0a12 50%, #241326 100%)',
-    value: '/src/assets/images/wp_obsidian_ribbons_1796696744730.jpg'
+    suggestedAccent: 'violet',
+    fallbackBg: 'linear-gradient(135deg, #1b1724 0%, #0e0c14 52%, #1d1628 100%)',
+    value: '/src/assets/images/wp_obsidian_titanium_1796771100421.jpg'
   },
   {
-    id: 'art-rainy-shinjuku',
-    name: 'Rainy Shinjuku',
-    subtitle: 'Nocturnal alley · Artwork',
+    id: 'art-arch-daylight',
+    name: 'Alabaster Curve',
+    subtitle: 'Daylight minimalism · Photo',
+    category: 'daylight',
+    kind: 'artwork',
+    tone: 'light',
+    suggestedAccent: 'cyan',
+    fallbackBg: 'linear-gradient(180deg, #d7e8f7 0%, #e7e3dc 58%, #d2c7b8 100%)',
+    value: '/src/assets/images/wp_arch_daylight_1796771101581.jpg'
+  },
+  {
+    id: 'art-arch-dusk',
+    name: 'Basalt Pavilion',
+    subtitle: 'Coastal dusk · Photo',
     category: 'night-zen',
     kind: 'artwork',
     tone: 'dark',
-    suggestedAccent: 'rose',
-    fallbackBg: 'linear-gradient(180deg, #141a24 0%, #24171c 58%, #0b0d12 100%)',
-    value: '/src/assets/images/wp_rainy_shinjuku_1796696746949.jpg'
+    suggestedAccent: 'amber',
+    fallbackBg: 'linear-gradient(180deg, #192d4a 0%, #1d2838 55%, #090e16 100%)',
+    value: '/src/assets/images/wp_arch_dusk_1796771102607.jpg'
   },
   {
-    id: 'art-kyoto-courtyard',
-    name: 'Kyoto Courtyard',
-    subtitle: 'Zen pavilion · Artwork',
+    id: 'art-kyoto-zen',
+    name: 'Kyoto Mirror Pavilion',
+    subtitle: 'Nocturnal zen · Photo',
     category: 'night-zen',
     kind: 'artwork',
     tone: 'dark',
     suggestedAccent: 'emerald',
-    fallbackBg: 'linear-gradient(180deg, #1a2835 0%, #16231f 55%, #090e0d 100%)',
-    value: '/src/assets/images/wp_kyoto_courtyard_1796696745890.jpg'
+    fallbackBg: 'linear-gradient(180deg, #1e2d42 0%, #16231e 55%, #070c0d 100%)',
+    value: '/src/assets/images/wp_kyoto_zen_night_1796771103514.jpg'
   },
   {
-    id: 'art-alabaster-dunes',
-    name: 'Alabaster Dunes',
-    subtitle: 'Morning sand · Artwork',
-    category: 'daylight',
+    id: 'art-iridescent-silk',
+    name: 'Iridescent Silk',
+    subtitle: 'Macro liquid fold · Studio',
+    category: 'abstract',
     kind: 'artwork',
-    tone: 'light',
-    suggestedAccent: 'amber',
-    fallbackBg: 'linear-gradient(180deg, #eef2f5 0%, #e7dfd1 58%, #d8cbb8 100%)',
-    value: '/src/assets/images/wp_alabaster_dunes_1796696747203.jpg'
+    tone: 'dark',
+    suggestedAccent: 'violet',
+    fallbackBg: 'linear-gradient(135deg, #161426 0%, #090912 52%, #1d1832 100%)',
+    value: '/src/assets/images/wp_iridescent_silk_1796771103816.jpg'
   },
 
   // ── 9 New Multi-Layered Studio Atmospheric Gradients ─────────────────
@@ -493,6 +505,7 @@ export const PRESET_SNAPSHOT_KEYS = [
   'liveWallpaperQuality',
   'liveWallpaperAutoPause',
   'liveWallpaperMatchAccent',
+  'livingPhotoMotion',
   'ambientWallpaper',
   'ambientIntensity',
   'glassBlur',
@@ -680,13 +693,14 @@ export const DEFAULT_SETTINGS = {
   theme: 'dark',
   accent: 'violet',
   customAccentHex: '#8b5cf6',
-  wallpaper: 'vault-default',
+  wallpaper: 'live-liquid-obsidian',
   customWallpaperUrl: '',
   wallpaperDim: 0, // 0..70 %
   liveWallpaperSpeed: 1.0, // 0.4..2.0
-  liveWallpaperQuality: 'balanced', // eco, balanced, ultra
+  liveWallpaperQuality: 'auto', // auto, eco, balanced, ultra
   liveWallpaperAutoPause: true,
-  liveWallpaperMatchAccent: false,
+  liveWallpaperMatchAccent: true,
+  livingPhotoMotion: true,
   glassBlur: 18, // 0..28 px
   monochromeWindowControls: false,
   fontFamily: 'obsidian',
@@ -750,7 +764,14 @@ export const DEFAULT_SETTINGS = {
   tabCloakIcon: '',
   panicKeyEnabled: false,
   panicKeyCombo: 'Shift+Escape',
-  panicUrl: 'https://classroom.google.com'
+  panicUrl: 'https://classroom.google.com',
+
+  // App Store & Package Manager (cloud-synced)
+  installedCatalogApps: [],
+  uninstalledBuiltinApps: [],
+  customWebApps: [],
+  installedGames: [],
+  userStoreReviews: {}
 };
 
 export function sanitizeWallpaperUrl(rawUrl) {
@@ -1002,11 +1023,29 @@ class SettingsManager {
         }));
     }
 
+    const LEGACY_WALLPAPER_MAP = {
+      'live-lofi-city': 'live-rain-glass',
+      'live-ocean-tide': 'live-ocean-caustics',
+      'art-obsidian-peaks': 'art-alpine-fjord',
+      'art-obsidian-ribbons': 'art-obsidian-titanium',
+      'art-alabaster-dunes': 'art-arch-daylight',
+      'art-event-horizon': 'art-iridescent-silk',
+      'art-rainy-shinjuku': 'art-arch-dusk',
+      'art-kyoto-courtyard': 'art-kyoto-zen'
+    };
+    if (LEGACY_WALLPAPER_MAP[out.wallpaper]) {
+      out.wallpaper = LEGACY_WALLPAPER_MAP[out.wallpaper];
+    }
+    if (!WALLPAPERS.some((w) => w.id === out.wallpaper)) {
+      out.wallpaper = DEFAULT_SETTINGS.wallpaper;
+    }
+
     out.wallpaperDim = Math.max(0, Math.min(70, Math.round(Number(out.wallpaperDim) || 0)));
     out.liveWallpaperSpeed = Math.max(0.4, Math.min(2.0, Math.round((Number(out.liveWallpaperSpeed ?? 1) || 1) * 10) / 10));
-    if (!['eco', 'balanced', 'ultra'].includes(out.liveWallpaperQuality)) out.liveWallpaperQuality = 'balanced';
+    if (!['auto', 'eco', 'balanced', 'ultra'].includes(out.liveWallpaperQuality)) out.liveWallpaperQuality = 'auto';
     out.liveWallpaperAutoPause = out.liveWallpaperAutoPause !== false;
-    out.liveWallpaperMatchAccent = Boolean(out.liveWallpaperMatchAccent);
+    out.liveWallpaperMatchAccent = out.liveWallpaperMatchAccent !== false;
+    out.livingPhotoMotion = out.livingPhotoMotion !== false;
     out.seriousMode = Boolean(out.seriousMode);
     if (!FONT_PRESETS.some((f) => f.id === out.fontFamily)) out.fontFamily = 'obsidian';
     if (!Array.isArray(out.startupApps)) out.startupApps = [];
@@ -1014,6 +1053,61 @@ class SettingsManager {
     if (out.tabCloakIcon && !out.tabCloakIcon.startsWith('data:image/')) {
       out.tabCloakIcon = sanitizeWallpaperUrl(out.tabCloakIcon);
     }
+
+    // Normalize App Store & Package Manager state
+    const PROTECTED_SYSTEM_APPS = new Set(['app-store', 'settings']);
+    out.installedCatalogApps = Array.isArray(out.installedCatalogApps)
+      ? [...new Set(out.installedCatalogApps.filter((id) => typeof id === 'string' && id.trim().length > 0))].slice(0, 80)
+      : [];
+    out.uninstalledBuiltinApps = Array.isArray(out.uninstalledBuiltinApps)
+      ? [...new Set(out.uninstalledBuiltinApps.filter((id) => typeof id === 'string' && id.trim().length > 0 && !PROTECTED_SYSTEM_APPS.has(id)))].slice(0, 40)
+      : [];
+    out.customWebApps = Array.isArray(out.customWebApps)
+      ? out.customWebApps
+          .filter((item) => item && typeof item.id === 'string' && typeof item.name === 'string' && item.name.trim() && sanitizeHttpUrl(item.url))
+          .slice(0, 60)
+          .map((item) => ({
+            id: item.id.slice(0, 64),
+            name: item.name.trim().slice(0, 42),
+            url: sanitizeHttpUrl(item.url),
+            category: ['Productivity', 'Entertainment', 'Social', 'Utility', 'Education', 'Creative'].includes(item.category) ? item.category : 'Utility',
+            iconMode: item.iconMode === 'favicon' ? 'favicon' : 'glyph',
+            iconGlyph: typeof item.iconGlyph === 'string' && item.iconGlyph ? item.iconGlyph.slice(0, 32) : 'globe',
+            accentColor: sanitizeHexColor(item.accentColor, '#8b5cf6'),
+            faviconUrl: item.faviconUrl ? sanitizeHttpUrl(item.faviconUrl) : '',
+            useProxy: item.useProxy !== false,
+            createdAt: Number(item.createdAt) || Date.now()
+          }))
+      : [];
+    out.installedGames = Array.isArray(out.installedGames)
+      ? out.installedGames
+          .filter((g) => g && typeof g.id === 'string' && typeof g.title === 'string' && g.title.trim() && sanitizeHttpUrl(g.url))
+          .slice(0, 80)
+          .map((g) => ({
+            id: g.id.slice(0, 72),
+            title: g.title.trim().slice(0, 48),
+            url: sanitizeHttpUrl(g.url),
+            category: typeof g.category === 'string' ? g.category.slice(0, 28) : 'Games',
+            description: typeof g.description === 'string' ? g.description.slice(0, 180) : 'Installed from Vault Games catalog.',
+            accentColor: sanitizeHexColor(g.accentColor, '#a855f7'),
+            useProxy: g.useProxy === true
+          }))
+      : [];
+    const cleanReviews = {};
+    if (out.userStoreReviews && typeof out.userStoreReviews === 'object' && !Array.isArray(out.userStoreReviews)) {
+      for (const [k, rev] of Object.entries(out.userStoreReviews).slice(0, 80)) {
+        if (rev && typeof rev === 'object' && typeof rev.body === 'string' && rev.body.trim()) {
+          cleanReviews[k.slice(0, 72)] = {
+            rating: Math.max(1, Math.min(5, Math.round(Number(rev.rating) || 5))),
+            author: String(rev.author || 'Vault User').slice(0, 32),
+            title: String(rev.title || '').slice(0, 64),
+            body: rev.body.trim().slice(0, 280),
+            createdAt: Number(rev.createdAt) || Date.now()
+          };
+        }
+      }
+    }
+    out.userStoreReviews = cleanReviews;
     return out;
   }
 
@@ -1046,9 +1140,10 @@ class SettingsManager {
     if (key === 'customWallpaperUrl') nextValue = sanitizeWallpaperUrl(value);
     else if (key === 'wallpaperDim') nextValue = Math.max(0, Math.min(70, Math.round(Number(value) || 0)));
     else if (key === 'liveWallpaperSpeed') nextValue = Math.max(0.4, Math.min(2.0, Math.round((Number(value) || 1) * 10) / 10));
-    else if (key === 'liveWallpaperQuality') nextValue = ['eco', 'balanced', 'ultra'].includes(value) ? value : 'balanced';
+    else if (key === 'liveWallpaperQuality') nextValue = ['auto', 'eco', 'balanced', 'ultra'].includes(value) ? value : 'auto';
     else if (key === 'liveWallpaperAutoPause') nextValue = Boolean(value);
     else if (key === 'liveWallpaperMatchAccent') nextValue = Boolean(value);
+    else if (key === 'livingPhotoMotion') nextValue = Boolean(value);
     else if (key === 'seriousMode') nextValue = Boolean(value);
     else if (key === 'customAccentHex') nextValue = sanitizeHexColor(value, this._settings.customAccentHex);
     else if (key === 'panicUrl') nextValue = sanitizeHttpUrl(value, 'https://classroom.google.com');

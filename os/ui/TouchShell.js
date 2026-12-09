@@ -27,9 +27,8 @@ import deviceModeManager, { SHELL_MODES } from '../core/DeviceModeManager.js';
 import notificationManager from '../core/NotificationManager.js';
 import soundEngine from '../core/SoundEngine.js';
 import virtualFS from '../core/VirtualFS.js';
-import socialService, { isSafeHttpUrl } from '../services/SocialService.js';
-import activityTracker from '../services/ActivityTracker.js';
-import { createAppIconEl, createUiIconEl } from './IconRegistry.js';
+import socialService from '../services/SocialService.js';
+import { createAppIconEl, createUiIconEl, renderIconInto } from './IconRegistry.js';
 import { TouchWidgetDeck } from './TouchWidgets.js';
 
 const PHONE_DOCK_IDS = ['browser', 'games', 'profile', 'settings'];
@@ -62,7 +61,6 @@ class TouchShell {
     this._initialized = false;
     this._root = null;
     this._statusEl = null;
-    this._islandEl = null;
     this._homeEl = null;
     this._appGridEl = null;
     this._dockEl = null;
@@ -75,9 +73,6 @@ class TouchShell {
     this._splitDividerEl = null;
     this._widgetDeck = null;
 
-    this._islandExpanded = false;
-    this._islandAlert = null;
-    this._islandAlertTimer = null;
     this._switcherOpen = false;
     this._controlCenterOpen = false;
     this._notifShadeOpen = false;
@@ -116,7 +111,7 @@ class TouchShell {
   }
 
   /* ---------------------------------------------------------------- */
-  /*  1. Status Bar & Interactive Dynamic Island                      */
+  /*  1. Clean Touch Status Bar (Center Clear for Device Camera)      */
   /* ---------------------------------------------------------------- */
 
   _buildStatusBar() {
@@ -131,18 +126,6 @@ class TouchShell {
     left.append(this._statusTimeEl, this._statusDateEl, this._statusNotifDot);
     left.addEventListener('click', () => this.toggleNotificationShade());
 
-    // Center Interactive Dynamic Island (Phone)
-    this._islandEl = el('div', 'vts-island');
-    this._islandEl.setAttribute('role', 'button');
-    this._islandEl.setAttribute('tabindex', '0');
-    this._islandEl.setAttribute('aria-label', 'Dynamic Island');
-    this._islandEl.addEventListener('click', (e) => {
-      if (e.target.closest('button')) return;
-      soundEngine.playClick();
-      this._islandExpanded = !this._islandExpanded;
-      this._renderIsland();
-    });
-
     const right = el('button', 'vts-status-right');
     right.type = 'button';
     right.setAttribute('aria-label', 'Open Control Center');
@@ -155,7 +138,6 @@ class TouchShell {
     let pullStartX = 0;
     let pulling = false;
     this._statusEl.addEventListener('pointerdown', (e) => {
-      if (e.target.closest('.vts-island')) return;
       pullStartY = e.clientY;
       pullStartX = e.clientX;
       pulling = true;
@@ -173,11 +155,10 @@ class TouchShell {
       }
     });
 
-    this._statusEl.append(left, this._islandEl, right);
+    this._statusEl.append(left, right);
     this._root.appendChild(this._statusEl);
     this._updateStatusClock();
     this._updateStatusIcons();
-    this._renderIsland();
   }
 
   _updateStatusClock() {
@@ -222,118 +203,6 @@ class TouchShell {
     const history = notificationManager.getHistory();
     const unreadSocial = socialService.getSnapshot().unreadCount || 0;
     this._statusNotifDot?.classList.toggle('active', history.length > 0 || unreadSocial > 0);
-  }
-
-  _renderIsland() {
-    if (!this._islandEl) return;
-    const ambient = soundEngine.getAmbientState();
-    const act = activityTracker.getCurrentActivity();
-    const social = socialService.getSnapshot();
-
-    const hasLive = ambient.playing || Boolean(act) || Boolean(this._islandAlert);
-    this._islandEl.classList.toggle('is-active', hasLive);
-    this._islandEl.classList.toggle('is-expanded', this._islandExpanded);
-    this._islandEl.replaceChildren();
-
-    if (!this._islandExpanded) {
-      if (this._islandAlert) {
-        const dot = el('span', 'vts-island-dot alert');
-        const txt = el('span', 'vts-island-compact-txt', this._islandAlert.title);
-        this._islandEl.append(dot, txt);
-        return;
-      }
-      if (ambient.playing) {
-        const eq = el('span', 'vtw-eq is-playing');
-        eq.append(el('i'), el('i'), el('i'));
-        const txt = el('span', 'vts-island-compact-txt', ambient.track.title);
-        this._islandEl.append(eq, txt);
-        return;
-      }
-      if (act) {
-        const dot = el('span', 'vts-island-dot live');
-        const txt = el('span', 'vts-island-compact-txt', act.title);
-        this._islandEl.append(dot, txt);
-        return;
-      }
-      const camera = el('span', 'vts-island-lens');
-      this._islandEl.appendChild(camera);
-      return;
-    }
-
-    // Expanded Interactive Dynamic Island Card
-    const card = el('div', 'vts-island-card');
-    const top = el('div', 'vts-island-card-top');
-    const titleWrap = el('div', 'vts-island-meta');
-    const heading = this._islandAlert
-      ? this._islandAlert.title
-      : (ambient.playing ? ambient.track.title : (act ? act.title : 'VaultOS Live'));
-    const sub = this._islandAlert
-      ? this._islandAlert.message
-      : (ambient.playing
-        ? ambient.track.subtitle
-        : (act ? `${act.type === 'game' ? 'Playing' : 'Browsing'} · Tap to resume` : `${social.onlineFriendsCount} friends online`));
-    titleWrap.append(
-      el('div', 'vts-island-title', heading),
-      el('div', 'vts-island-sub', sub)
-    );
-
-    const closeBtn = el('button', 'vts-island-mini-btn');
-    closeBtn.type = 'button';
-    closeBtn.setAttribute('aria-label', 'Collapse Dynamic Island');
-    closeBtn.appendChild(createUiIconEl('close', { size: 13 }));
-    closeBtn.addEventListener('click', (e) => {
-      e.stopPropagation();
-      this._islandExpanded = false;
-      this._renderIsland();
-    });
-    top.append(titleWrap, closeBtn);
-
-    const actions = el('div', 'vts-island-actions');
-    const playBtn = el('button', 'vts-island-action-btn primary');
-    playBtn.type = 'button';
-    playBtn.textContent = ambient.playing ? 'Pause Audio' : 'Play Focus Audio';
-    playBtn.addEventListener('click', (e) => {
-      e.stopPropagation();
-      soundEngine.toggleAmbient();
-    });
-
-    const nextBtn = el('button', 'vts-island-action-btn');
-    nextBtn.type = 'button';
-    nextBtn.textContent = 'Next Track';
-    nextBtn.addEventListener('click', (e) => {
-      e.stopPropagation();
-      soundEngine.nextAmbientTrack();
-    });
-
-    actions.append(playBtn, nextBtn);
-
-    if (act && isSafeHttpUrl(act.url)) {
-      const openBtn = el('button', 'vts-island-action-btn');
-      openBtn.type = 'button';
-      openBtn.textContent = 'Resume';
-      openBtn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        this._islandExpanded = false;
-        this._renderIsland();
-        appRegistry.launch('browser', { url: act.url, title: act.title, source: act.type });
-      });
-      actions.appendChild(openBtn);
-    }
-
-    card.append(top, actions);
-    this._islandEl.appendChild(card);
-  }
-
-  _pulseIslandNotification(item) {
-    if (!deviceModeManager.isPhone() || !item) return;
-    if (settingsManager.get('dndEnabled')) return;
-    this._islandAlert = { title: item.title || 'Alert', message: item.message || '' };
-    this._renderIsland();
-    if (this._islandAlertTimer) clearTimeout(this._islandAlertTimer);
-    this._islandAlertTimer = setTimeout(() => {
-      this._islandAlert = null;
-      this._renderIsland();
-    }, 3400);
   }
 
   /* ---------------------------------------------------------------- */
@@ -418,7 +287,7 @@ class TouchShell {
       btn.type = 'button';
       btn.dataset.appId = app.id;
       const iconBox = el('span', 'vts-app-icon');
-      iconBox.appendChild(createAppIconEl(app.icon || app.id, { size: iconSize, variant: 'tile' }));
+      renderIconInto(iconBox, app.icon || app.id, { size: iconSize, variant: 'tile' });
       const label = el('span', 'vts-app-label', app.name || app.id);
       btn.append(iconBox, label);
       btn.addEventListener('click', () => {
@@ -448,7 +317,9 @@ class TouchShell {
       btn.type = 'button';
       btn.title = app.name || appId;
       btn.setAttribute('aria-label', app.name || appId);
-      btn.appendChild(createAppIconEl(app.icon || appId, { size: iconSize, variant: 'tile' }));
+      const iconWrap = el('span', 'vts-dock-icon-wrap');
+      renderIconInto(iconWrap, app.icon || appId, { size: iconSize, variant: 'tile' });
+      btn.appendChild(iconWrap);
       if (openByAppId.has(appId)) {
         btn.appendChild(el('span', 'vts-dock-dot'));
       }
@@ -1459,10 +1330,6 @@ class TouchShell {
     if (!keepShade) this.closeNotificationShade();
     if (!keepSpot) this.closeSpotlight();
     this._closeIpadMenu();
-    if (this._islandExpanded) {
-      this._islandExpanded = false;
-      this._renderIsland();
-    }
   }
 
   _bindGlobalEvents() {
@@ -1501,42 +1368,41 @@ class TouchShell {
       if (this._controlCenterOpen) this._renderControlCenter();
       if (this._notifShadeOpen) this._renderNotificationShade();
     });
+    const refreshTouchApps = () => {
+      this._renderAppGrid();
+      this._renderDock();
+    };
+    store.on('packages:changed', refreshTouchApps);
+    store.on('app:registered', refreshTouchApps);
+    store.on('app:unregistered', refreshTouchApps);
 
     store.on('notify', () => {
       const hist = notificationManager.getHistory();
       if (hist.length > this._lastNotifCount) {
         this._lastNotifCount = hist.length;
-        this._pulseIslandNotification(hist[hist.length - 1]);
       }
       this._updateStatusIcons();
       if (this._notifShadeOpen) this._renderNotificationShade();
     });
 
     soundEngine.subscribeAmbient(() => {
-      this._renderIsland();
       if (this._controlCenterOpen) this._renderControlCenter();
-    });
-
-    activityTracker.subscribe(() => {
-      this._renderIsland();
     });
 
     socialService.subscribe(() => {
       this._updateStatusIcons();
-      this._renderIsland();
       if (this._notifShadeOpen) this._renderNotificationShade();
     });
 
     window.addEventListener('online', () => this._updateStatusIcons());
     window.addEventListener('offline', () => this._updateStatusIcons());
 
-    // Intercept NotificationManager.notify so even direct calls pulse Dynamic Island
+    // Keep notification indicator & shade synced on direct NotificationManager calls
     const origNotify = notificationManager.notify.bind(notificationManager);
     notificationManager.notify = (payload) => {
       const id = origNotify(payload);
       const hist = notificationManager.getHistory();
       this._lastNotifCount = hist.length;
-      if (hist.length > 0) this._pulseIslandNotification(hist[hist.length - 1]);
       this._updateStatusIcons();
       if (this._notifShadeOpen) this._renderNotificationShade();
       return id;
@@ -1554,7 +1420,6 @@ class TouchShell {
     this._renderDock();
     this._updateStatusClock();
     this._updateStatusIcons();
-    this._renderIsland();
     this._syncWorkspaceChrome({
       mode: deviceModeManager.getMode(),
       homeActive: windowManager.isTouchHomeActive(),

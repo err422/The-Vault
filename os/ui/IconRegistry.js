@@ -519,8 +519,227 @@ const APP_ICON_SPECS = {
       <path d="M3.5 17.5L5.4 7.5l4.4 4.2L12 5.5l2.2 6.2 4.4-4.2 1.9 10H3.5z" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"/>
       <line x1="4" y1="20" x2="20" y2="20" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/>
     `
+  },
+
+  // 15. Focus Pomodoro: Warm amber/emerald hourglass & precision focus ring
+  'focus-pomodoro': {
+    accent: '#f59e0b',
+    glow: '#10b981',
+    tile: () => {
+      const g = uid('vpomo');
+      return `
+        <defs>
+          <linearGradient id="${g}" x1="12" y1="10" x2="36" y2="38" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#fde68a"/>
+            <stop offset="55%" stop-color="#f59e0b"/>
+            <stop offset="100%" stop-color="#10b981"/>
+          </linearGradient>
+        </defs>
+        <circle cx="24" cy="24" r="14" fill="rgba(245,158,11,0.10)" stroke="rgba(255,255,255,0.16)" stroke-width="1.6"/>
+        <path d="M24 10a14 14 0 1 1-11.2 22.4" fill="none" stroke="url(#${g})" stroke-width="2.6" stroke-linecap="round"/>
+        <path d="M24 15.5v8.5l5.5 3.4" fill="none" stroke="#fef3c7" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="24" cy="24" r="2.2" fill="#f59e0b"/>
+      `;
+    },
+    glyph: () => `
+      <circle cx="12" cy="12.5" r="8" fill="none" stroke="currentColor" stroke-width="1.75"/>
+      <path d="M12 8.5v4.2l3 1.8" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M9.5 2.5h5" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/>
+    `
+  },
+
+  // 16. Pixel Canvas: Crisp layered pixel mosaic & studio stylus
+  'pixel-canvas': {
+    accent: '#ec4899',
+    glow: '#8b5cf6',
+    tile: () => `
+      <rect x="10" y="10" width="8.5" height="8.5" rx="2" fill="#f472b6"/>
+      <rect x="19.75" y="10" width="8.5" height="8.5" rx="2" fill="#a855f7"/>
+      <rect x="29.5" y="10" width="8.5" height="8.5" rx="2" fill="rgba(56,189,248,0.28)" stroke="#38bdf8" stroke-width="1.2"/>
+      <rect x="10" y="19.75" width="8.5" height="8.5" rx="2" fill="#38bdf8"/>
+      <rect x="19.75" y="19.75" width="8.5" height="8.5" rx="2" fill="#fde047"/>
+      <rect x="29.5" y="19.75" width="8.5" height="8.5" rx="2" fill="#ec4899" opacity="0.88"/>
+      <rect x="10" y="29.5" width="8.5" height="8.5" rx="2" fill="rgba(168,85,247,0.22)" stroke="#c084fc" stroke-width="1.2"/>
+      <rect x="19.75" y="29.5" width="8.5" height="8.5" rx="2" fill="#34d399"/>
+      <rect x="29.5" y="29.5" width="8.5" height="8.5" rx="2" fill="#818cf8"/>
+    `,
+    glyph: () => `
+      <rect x="4" y="4" width="6.5" height="6.5" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.6"/>
+      <rect x="13.5" y="4" width="6.5" height="6.5" rx="1.2" fill="currentColor" opacity="0.85"/>
+      <rect x="4" y="13.5" width="6.5" height="6.5" rx="1.2" fill="currentColor" opacity="0.85"/>
+      <rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.6"/>
+    `
+  },
+
+  // 17. Synth & Soundboard: Tactile pad matrix + luminous audio wave
+  'synth-soundboard': {
+    accent: '#06b6d4',
+    glow: '#a855f7',
+    tile: () => `
+      <rect x="10" y="11" width="7.8" height="7.8" rx="2.2" fill="#22d3ee"/>
+      <rect x="20.1" y="11" width="7.8" height="7.8" rx="2.2" fill="rgba(255,255,255,0.12)" stroke="#67e8f9" stroke-width="1.2"/>
+      <rect x="30.2" y="11" width="7.8" height="7.8" rx="2.2" fill="#a855f7"/>
+      <rect x="10" y="21.1" width="7.8" height="7.8" rx="2.2" fill="rgba(255,255,255,0.10)" stroke="#c084fc" stroke-width="1.2"/>
+      <rect x="20.1" y="21.1" width="7.8" height="7.8" rx="2.2" fill="#f472b6"/>
+      <rect x="30.2" y="21.1" width="7.8" height="7.8" rx="2.2" fill="rgba(255,255,255,0.12)" stroke="#38bdf8" stroke-width="1.2"/>
+      <path d="M11 35h5l2.5-3.2 3.2 5.4 3.1-5.8 2.8 4.4 2.4-2.2H37" fill="none" stroke="#67e8f9" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    `,
+    glyph: () => `
+      <rect x="3.5" y="4" width="6.5" height="6.5" rx="1.4" fill="none" stroke="currentColor" stroke-width="1.6"/>
+      <rect x="14" y="4" width="6.5" height="6.5" rx="1.4" fill="none" stroke="currentColor" stroke-width="1.6"/>
+      <path d="M3.5 17h3.5l2-3 2.5 5 2.5-5 2 3H20.5" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/>
+    `
+  },
+
+  // 18. Quick Tasks Kanban: Three precision columns with completion check
+  'quick-tasks': {
+    accent: '#10b981',
+    glow: '#38bdf8',
+    tile: () => `
+      <rect x="9.5" y="11" width="8" height="26" rx="2.5" fill="rgba(255,255,255,0.08)" stroke="rgba(255,255,255,0.22)" stroke-width="1.3"/>
+      <rect x="20" y="11" width="8" height="20" rx="2.5" fill="rgba(56,189,248,0.22)" stroke="#38bdf8" stroke-width="1.5"/>
+      <rect x="30.5" y="11" width="8" height="14" rx="2.5" fill="rgba(16,185,129,0.26)" stroke="#34d399" stroke-width="1.5"/>
+      <path d="M31.2 32.2l2.3 2.3 4.8-5" fill="none" stroke="#34d399" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+    `,
+    glyph: () => `
+      <rect x="3.5" y="4.5" width="4.5" height="15" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.6"/>
+      <rect x="9.75" y="4.5" width="4.5" height="11" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.6"/>
+      <rect x="16" y="4.5" width="4.5" height="8" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.6"/>
+    `
+  },
+
+  // 19. Curated Web App Icons
+  'web-youtube': {
+    accent: '#ef4444',
+    glow: '#f87171',
+    tile: () => `
+      <rect x="9" y="14" width="30" height="20" rx="5.5" fill="rgba(239,68,68,0.26)" stroke="#f87171" stroke-width="1.8"/>
+      <polygon points="21,19.2 30.2,24 21,28.8" fill="#fef2f2"/>
+    `,
+    glyph: () => `<rect x="3" y="6" width="18" height="12" rx="3" fill="none" stroke="currentColor" stroke-width="1.75"/><polygon points="10,9.2 15.5,12 10,14.8" fill="currentColor"/>`
+  },
+  'web-spotify': {
+    accent: '#22c55e',
+    glow: '#4ade80',
+    tile: () => `
+      <circle cx="24" cy="24" r="13.5" fill="rgba(34,197,94,0.2)" stroke="#4ade80" stroke-width="1.8"/>
+      <path d="M16.5 19.5c4.8-1.4 10.6-1.1 15 1.3" fill="none" stroke="#dcfce7" stroke-width="2.2" stroke-linecap="round"/>
+      <path d="M18 24.4c3.9-1.1 8.5-.8 12.1 1.1" fill="none" stroke="#bbf7d0" stroke-width="2" stroke-linecap="round"/>
+      <path d="M19.5 29c3-.8 6.5-.5 9.2.9" fill="none" stroke="#86efac" stroke-width="1.8" stroke-linecap="round"/>
+    `,
+    glyph: () => `<circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M8 9.8c2.6-.7 5.8-.5 8.2.8M8.8 12.6c2.1-.5 4.7-.4 6.6.7M9.7 15.3c1.6-.4 3.5-.3 5 .5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>`
+  },
+  'web-discord': {
+    accent: '#5865f2',
+    glow: '#818cf8',
+    tile: () => `
+      <path d="M15.2 14.5c2.2-1 4.6-1.5 6.8-1.6l.8 1.6c2.2 0 4.4 0 6.4 0l.8-1.6c2.2.1 4.6.6 6.8 1.6 2.6 4 3.5 8.2 3.2 12.8-2.4 1.8-5 3-7.8 3.7l-1.4-2.1c1-.4 2-.9 2.9-1.5M14.3 27.4c.9.6 1.9 1.1 2.9 1.5l-1.4 2.1c-2.8-.7-5.4-1.9-7.8-3.7-.3-4.6.6-8.8 3.2-12.8" fill="rgba(88,101,242,0.22)" stroke="#a5b4fc" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="19.5" cy="23.2" r="2.1" fill="#e0e7ff"/>
+      <circle cx="28.5" cy="23.2" r="2.1" fill="#e0e7ff"/>
+    `,
+    glyph: () => `<rect x="4" y="6.5" width="16" height="11" rx="4" fill="none" stroke="currentColor" stroke-width="1.75"/><circle cx="9.5" cy="12" r="1.2" fill="currentColor"/><circle cx="14.5" cy="12" r="1.2" fill="currentColor"/>`
+  },
+  'web-docs': {
+    accent: '#3b82f6',
+    glow: '#60a5fa',
+    tile: () => `
+      <path d="M14 10h13l7 7v20a2 2 0 0 1-2 2H14a2 2 0 0 1-2-2V12a2 2 0 0 1 2-2z" fill="rgba(59,130,246,0.2)" stroke="#93c5fd" stroke-width="1.8" stroke-linejoin="round"/>
+      <path d="M27 10v7h7" fill="none" stroke="#93c5fd" stroke-width="1.8" stroke-linejoin="round"/>
+      <line x1="16.5" y1="22.5" x2="29.5" y2="22.5" stroke="#eff6ff" stroke-width="1.9" stroke-linecap="round"/>
+      <line x1="16.5" y1="27.2" x2="29.5" y2="27.2" stroke="#bfdbfe" stroke-width="1.9" stroke-linecap="round"/>
+      <line x1="16.5" y1="31.9" x2="24.5" y2="31.9" stroke="#93c5fd" stroke-width="1.9" stroke-linecap="round"/>
+    `,
+    glyph: () => `<path d="M6 3.5h8l4.5 4.5v12.5a1.5 1.5 0 0 1-1.5 1.5H6a1.5 1.5 0 0 1-1.5-1.5V5A1.5 1.5 0 0 1 6 3.5z" fill="none" stroke="currentColor" stroke-width="1.75"/><line x1="8" y1="12" x2="15.5" y2="12" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><line x1="8" y1="16" x2="13.5" y2="16" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>`
+  },
+  'web-photopea': {
+    accent: '#14b8a6',
+    glow: '#2dd4bf',
+    tile: () => `
+      <rect x="10.5" y="10.5" width="27" height="27" rx="6" fill="rgba(20,184,166,0.2)" stroke="#5eead4" stroke-width="1.8"/>
+      <path d="M18.5 31.5V16.5h6.2a4.6 4.6 0 0 1 0 9.2h-6.2" fill="none" stroke="#f0fdfa" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+    `,
+    glyph: () => `<rect x="4" y="4" width="16" height="16" rx="3.5" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M9 16V8h3.5a2.5 2.5 0 0 1 0 5H9" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>`
+  },
+  'web-desmos': {
+    accent: '#22c55e',
+    glow: '#38bdf8',
+    tile: () => `
+      <rect x="10" y="10" width="28" height="28" rx="5.5" fill="rgba(34,197,94,0.14)" stroke="#4ade80" stroke-width="1.6"/>
+      <path d="M13 31C18 14 23 14 26 24s6 10 9-9" fill="none" stroke="#86efac" stroke-width="2.3" stroke-linecap="round"/>
+    `,
+    glyph: () => `<rect x="4" y="4" width="16" height="16" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M6.5 16c2.5-8 5-8 6.5-3s3 5 4.5-4.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>`
+  },
+  'web-wikipedia': {
+    accent: '#94a3b8',
+    glow: '#e2e8f0',
+    tile: () => `
+      <circle cx="24" cy="24" r="13.5" fill="rgba(148,163,184,0.16)" stroke="#cbd5e1" stroke-width="1.7"/>
+      <path d="M14.5 18.5l4 11.5 3.5-8.5 3.5 8.5 4-11.5" fill="none" stroke="#f8fafc" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    `,
+    glyph: () => `<circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M7.5 9.2l2 5.8 2.5-4.4 2.5 4.4 2-5.8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>`
+  },
+  'web-codepen': {
+    accent: '#f59e0b',
+    glow: '#fbbf24',
+    tile: () => `
+      <polygon points="24,10 36,18 36,30 24,38 12,30 12,18" fill="rgba(245,158,11,0.14)" stroke="#fde68a" stroke-width="1.8" stroke-linejoin="round"/>
+      <path d="M12 18l12 8 12-8M12 30l12-8 12 8M24 10v8M24 30v8" fill="none" stroke="#fbbf24" stroke-width="1.5" stroke-linejoin="round"/>
+    `,
+    glyph: () => `<polygon points="12,3 20,8.5 20,15.5 12,21 4,15.5 4,8.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M4 8.5l8 5.5 8-5.5M4 15.5l8-5.5 8 5.5" fill="none" stroke="currentColor" stroke-width="1.3"/>`
+  },
+  'web-twitch': {
+    accent: '#9146ff',
+    glow: '#c084fc',
+    tile: () => `
+      <path d="M12 11h24v16.5l-5.5 5.5h-5.2L21 37v-4h-9V11z" fill="rgba(145,70,255,0.22)" stroke="#d8b4fe" stroke-width="1.8" stroke-linejoin="round"/>
+      <line x1="21.5" y1="17" x2="21.5" y2="23.5" stroke="#faf5ff" stroke-width="2.2" stroke-linecap="round"/>
+      <line x1="28.5" y1="17" x2="28.5" y2="23.5" stroke="#faf5ff" stroke-width="2.2" stroke-linecap="round"/>
+    `,
+    glyph: () => `<path d="M5 4h14v10l-3.5 3.5h-3L9.5 20v-2.5H5V4z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><line x1="10.5" y1="8" x2="10.5" y2="12" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><line x1="14.5" y1="8" x2="14.5" y2="12" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>`
+  },
+  'web-notion': {
+    accent: '#e2e8f0',
+    glow: '#94a3b8',
+    tile: () => `
+      <rect x="11.5" y="10.5" width="25" height="27" rx="4.5" fill="rgba(226,232,240,0.12)" stroke="#e2e8f0" stroke-width="1.8"/>
+      <path d="M18 30V18l12 12V18" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+    `,
+    glyph: () => `<rect x="4.5" y="4" width="15" height="16" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M8.5 15.5v-7l7 7v-7" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>`
   }
 };
+
+// Dynamic icon registry for user-created Custom Web Apps & Installed Games
+const DYNAMIC_ICON_SPECS = new Map();
+
+function sanitizeSafeHex(raw, fallback = '#8b5cf6') {
+  if (typeof raw !== 'string') return fallback;
+  const s = raw.trim();
+  return /^#[0-9a-fA-F]{6}$/.test(s) ? s : fallback;
+}
+
+export function registerDynamicAppIcon(appId, config = {}) {
+  if (!appId) return;
+  DYNAMIC_ICON_SPECS.set(String(appId), {
+    accent: sanitizeSafeHex(config.accent, '#8b5cf6'),
+    glyph: String(config.glyph || 'globe'),
+    faviconUrl: typeof config.faviconUrl === 'string' && /^https?:\/\//i.test(config.faviconUrl) ? config.faviconUrl : '',
+    label: String(config.label || '').trim()
+  });
+}
+
+export function unregisterDynamicAppIcon(appId) {
+  DYNAMIC_ICON_SPECS.delete(String(appId));
+}
+
+function buildDynamicTileMarkup(spec, size, variant, className) {
+  const glyphKey = UI_ICON_PATHS[spec.glyph] ? spec.glyph : 'globe';
+  const body = UI_ICON_PATHS[glyphKey];
+  if (variant === 'glyph') {
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="vault-svg-icon vault-app-glyph ${className}" aria-hidden="true" focusable="false" style="display:inline-block;vertical-align:middle;flex-shrink:0;">${body}</svg>`;
+  }
+  const inner = `<g transform="translate(11.5 11.5) scale(1.04)" fill="none" stroke="#f8fafc" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${body}</g>`;
+  return wrapDarkGlassTile(size, spec.accent, spec.accent, inner, className);
+}
 
 // ── Brushed Gold Three-Point Vault+ Crown Badge ──────────────────────
 export function getCrownSvg({ size = 13, className = '' } = {}) {
@@ -621,7 +840,15 @@ const UI_ICON_PATHS = {
   'eye': `<path d="M2 12s3.8-7 10-7 10 7 10 7-3.8 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/>`,
   'eye-off': `<path d="M17.94 17.94A10.1 10.1 0 0 1 12 19c-6.2 0-10-7-10-7a18.4 18.4 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.1 9.1 0 0 1 12 5c6.2 0 10 7 10 7a18.5 18.5 0 0 1-2.16 3.19"/><line x1="2" y1="2" x2="22" y2="22"/>`,
   'incognito': `<path d="M3 11h18"/><path d="M6.5 11l1.4-4.7a1.5 1.5 0 0 1 1.4-1.1h5.4a1.5 1.5 0 0 1 1.4 1.1L17.5 11"/><circle cx="8" cy="16.2" r="2.7"/><circle cx="16" cy="16.2" r="2.7"/><path d="M10.7 16.2h2.6"/>`,
-  'keyboard': `<rect x="2.5" y="5.5" width="19" height="13" rx="2"/><line x1="6" y1="9.5" x2="6.01" y2="9.5"/><line x1="10" y1="9.5" x2="10.01" y2="9.5"/><line x1="14" y1="9.5" x2="14.01" y2="9.5"/><line x1="18" y1="9.5" x2="18.01" y2="9.5"/><line x1="7" y1="14.5" x2="17" y2="14.5"/>`
+  'keyboard': `<rect x="2.5" y="5.5" width="19" height="13" rx="2"/><line x1="6" y1="9.5" x2="6.01" y2="9.5"/><line x1="10" y1="9.5" x2="10.01" y2="9.5"/><line x1="14" y1="9.5" x2="14.01" y2="9.5"/><line x1="18" y1="9.5" x2="18.01" y2="9.5"/><line x1="7" y1="14.5" x2="17" y2="14.5"/>`,
+  'music': `<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>`,
+  'headphones': `<path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/>`,
+  'grid': `<rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/>`,
+  'layers': `<polygon points="12 2.5 2 7.5 12 12.5 22 7.5 12 2.5"/><polyline points="2 12.5 12 17.5 22 12.5"/><polyline points="2 17.5 12 22.5 22 17.5"/>`,
+  'arrow-left': `<line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/>`,
+  'check-square': `<polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>`,
+  'brush': `<path d="M18.37 2.63L14 7l-1.59-1.59a2 2 0 0 0-2.82 0L8 7l9 9 1.59-1.59a2 2 0 0 0 0-2.82L17 10l4.37-4.37a2.12 2.12 0 1 0-3-3Z"/><path d="M9 8c-2 3-4 3.5-7 4l8 10c2-1 6-5 6-7"/>`,
+  'plus-circle': `<circle cx="12" cy="12" r="9"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/>`
 };
 
 // ── 16 Custom Geometric Vector Avatars ───────────────────────────────
@@ -647,13 +874,17 @@ const AVATAR_GEOMETRY = {
 export function getAppIconSvg(appIdOrLegacy, { size = 40, variant = 'tile', className = '' } = {}) {
   const key = LEGACY_APP_ICON_MAP[appIdOrLegacy] || String(appIdOrLegacy || '').trim();
   const spec = APP_ICON_SPECS[key];
-  if (!spec) {
-    return getUiIconSvg(LEGACY_UI_ICON_MAP[appIdOrLegacy] || key || 'package', { size, className });
+  if (spec) {
+    if (variant === 'glyph') {
+      return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="${size}" height="${size}" class="vault-svg-icon vault-app-glyph ${className}" aria-hidden="true" focusable="false" style="display:inline-block;vertical-align:middle;flex-shrink:0;">${spec.glyph()}</svg>`;
+    }
+    return wrapDarkGlassTile(size, spec.accent, spec.glow, spec.tile(), className);
   }
-  if (variant === 'glyph') {
-    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="${size}" height="${size}" class="vault-svg-icon vault-app-glyph ${className}" aria-hidden="true" focusable="false" style="display:inline-block;vertical-align:middle;flex-shrink:0;">${spec.glyph()}</svg>`;
+  const dyn = DYNAMIC_ICON_SPECS.get(key);
+  if (dyn) {
+    return buildDynamicTileMarkup(dyn, size, variant, className);
   }
-  return wrapDarkGlassTile(size, spec.accent, spec.glow, spec.tile(), className);
+  return getUiIconSvg(LEGACY_UI_ICON_MAP[appIdOrLegacy] || key || 'package', { size, className });
 }
 
 export function getUiIconSvg(nameOrLegacy, { size = 16, strokeWidth = 1.75, color = 'currentColor', className = '' } = {}) {
@@ -711,7 +942,24 @@ export function renderIconInto(containerEl, iconKey, { size = 18, variant = 'til
   containerEl.replaceChildren();
   const str = String(iconKey || '').trim();
   const appKey = LEGACY_APP_ICON_MAP[str] || str;
-  const svgEl = APP_ICON_SPECS[appKey]
+  const dyn = DYNAMIC_ICON_SPECS.get(appKey);
+  if (dyn && dyn.faviconUrl && variant === 'tile') {
+    const wrap = document.createElement('div');
+    wrap.style.cssText = `position:relative;width:${size}px;height:${size}px;border-radius:${Math.round(size * 0.24)}px;overflow:hidden;display:flex;align-items:center;justify-content:center;background:linear-gradient(145deg,#1e1733,#0a0814);border:1px solid rgba(255,255,255,0.16);box-shadow:inset 0 1px 0 rgba(255,255,255,0.14);flex-shrink:0;`;
+    const fallbackSvg = createSvgEl(buildDynamicTileMarkup(dyn, size, 'tile', ''));
+    const img = document.createElement('img');
+    img.src = dyn.faviconUrl;
+    img.alt = dyn.label || appKey;
+    img.referrerPolicy = 'no-referrer';
+    img.style.cssText = `width:${Math.round(size * 0.62)}px;height:${Math.round(size * 0.62)}px;object-fit:contain;border-radius:${Math.round(size * 0.12)}px;display:block;`;
+    img.addEventListener('error', () => {
+      wrap.replaceWith(fallbackSvg);
+    });
+    wrap.appendChild(img);
+    containerEl.appendChild(wrap);
+    return wrap;
+  }
+  const svgEl = (APP_ICON_SPECS[appKey] || dyn)
     ? createAppIconEl(appKey, { size, variant })
     : createUiIconEl(LEGACY_UI_ICON_MAP[str] || str || 'package', { size, color });
   containerEl.appendChild(svgEl);
@@ -720,7 +968,7 @@ export function renderIconInto(containerEl, iconKey, { size = 18, variant = 'til
 
 export function isAppIconKey(key) {
   const mapped = LEGACY_APP_ICON_MAP[key] || key;
-  return Object.prototype.hasOwnProperty.call(APP_ICON_SPECS, mapped);
+  return Object.prototype.hasOwnProperty.call(APP_ICON_SPECS, mapped) || DYNAMIC_ICON_SPECS.has(mapped);
 }
 
 const IconRegistry = {
@@ -741,7 +989,9 @@ const IconRegistry = {
   createAvatarEl,
   createCrownEl,
   renderIconInto,
-  isAppIconKey
+  isAppIconKey,
+  registerDynamicAppIcon,
+  unregisterDynamicAppIcon
 };
 
 if (typeof window !== 'undefined') {

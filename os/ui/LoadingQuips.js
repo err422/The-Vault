@@ -84,8 +84,23 @@ export const SERIOUS_DECKS = {
   ]
 };
 
+function dedupeDeck(lines) {
+  const seen = new Set();
+  const out = [];
+  for (const raw of lines) {
+    if (typeof raw !== 'string') continue;
+    const clean = raw.trim();
+    if (!clean) continue;
+    const norm = clean.toLowerCase().replace(/["'`]/g, '').replace(/\s+/g, ' ');
+    if (seen.has(norm)) continue;
+    seen.add(norm);
+    out.push(clean);
+  }
+  return out;
+}
+
 export const LOADING_DECKS = {
-  newTab: [
+  newTab: dedupeDeck([
     // Class-clown school & Chromebook humor
     'Look busy. The syllabus is definitely in another tab.',
     'Your Chromebook fan just shifted into third gear.',
@@ -130,10 +145,31 @@ export const LOADING_DECKS = {
     'Adulting is mostly remembering which password needed a symbol.',
     'Wait until you hear how long an MP3 used to take to download.',
     'Check your posture. Unclench your jaw. Drink some water.',
-    'Somewhere, a forgotten Neopet is still waiting for an omelet.'
-  ],
+    'Somewhere, a forgotten Neopet is still waiting for an omelet.',
 
-  incognito: [
+    // Unhinged expansion
+    'Another tab. Your Chromebook just sighed in binary.',
+    'Welcome back to the void. Tabs multiply when you\'re not looking.',
+    'This is fine. Everything is fine. The fan disagrees.',
+    'You could close some tabs. Or you could not. Chaos wins.',
+    'New tab, same existential dread, same dying battery.',
+    'Your browser history called. It wants a restraining order.',
+    'Loading the illusion of productivity...',
+    'One more tab won\'t hurt. Famous last words of every student.',
+    'The void stares back and asks for more RAM.',
+    'Fresh tab energy. It will not last.',
+    'Congratulations, you found the least useful button.',
+    'Your attention span just filed for divorce.',
+    'Another window into the abyss. Enjoy the view.',
+    'Tabs are free. Dignity is not.',
+    'You opened this for a reason. Neither of us remembers it.',
+    'The desktop is judging you from behind this tab.',
+    'New tab protocol: deny, deflect, doomscroll.',
+    'This tab will outlive your current motivation.',
+    'Welcome to the party. The party is tabs.'
+  ]),
+
+  incognito: dedupeDeck([
     'Sure, "gift shopping." We will both pretend to believe that.',
     'Ah yes, the "I swear I know how to spell this word" window.',
     'Relax. Nobody needs to know you are about to Google "what is 7 times 8".',
@@ -155,10 +191,29 @@ export const LOADING_DECKS = {
     'Opening incognito just to check if your own site works logged out. Classic.',
     'We will keep your secret. Unless you forget to mute the tab.',
     'Yes, we turned Proxy ON for you. You clearly mean business today.',
-    'Stealth mode engaged. Try not to type your password into the search bar.'
-  ],
+    'Stealth mode engaged. Try not to type your password into the search bar.',
+    'Incognito mode: because your regular history is already a war crime.',
+    'Nobody is watching. Except the website, the ISP, and your own shame.',
+    'Private browsing is just public browsing with extra steps and denial.',
+    'This tab dies when you close it. Your search history does not.',
+    'You really thought this protected you from yourself?',
+    'Incognito: the digital equivalent of whispering in an empty room.',
+    'Whatever you\'re about to do, history will still judge you later.',
+    'Nice try. The cookies still know.',
+    'Private mode activated. Dignity mode remains offline.',
+    'Your secrets are safe here. From everyone except the internet.',
+    'Incognito doesn\'t make the regret temporary.',
+    'We both know this isn\'t for \'research.\'',
+    'Closing this tab will not erase what just happened.',
+    'The only thing private here is how little you care about privacy.',
+    'Incognito: for when regular tabs feel too honest.',
+    'Your mom\'s old advice still applies. The browser just lies better.',
+    'This mode exists so you can pretend the algorithm doesn\'t know you.',
+    'Private browsing: theater for the chronically online.',
+    'Whatever you searched, the fan spun up in solidarity.'
+  ]),
 
-  lock: [
+  lock: dedupeDeck([
     // School & Chromebook
     'Welcome back. Your open tabs missed you.',
     'Totally doing serious academic research right now.',
@@ -188,10 +243,31 @@ export const LOADING_DECKS = {
     'Wait a second before unlocking. Enjoy the quiet.',
     'Back from the real world? How were the graphics out there?',
     'Yes, you still have to pay taxes. No, VaultOS cannot do them.',
-    'Safe mode for your dignity and your open browser windows.'
-  ],
+    'Safe mode for your dignity and your open browser windows.',
 
-  boot: [
+    // Unhinged expansion
+    'The lock screen missed you. Mostly the free CPU cycles.',
+    'Password or die trying. The Chromebook prefers the second option.',
+    'Welcome back. Your tabs are still open and still judging.',
+    'Time away from the screen did not fix the thermal throttling.',
+    'The desktop waited. It has questions about your life choices.',
+    'Locked for your protection. Mostly from yourself.',
+    'Enter password to resume the slow-motion crash.',
+    'The real world has better refresh rates. You came back anyway.',
+    'Unlock to continue existing in low power mode.',
+    'Your session missed you. The battery did not.',
+    'Back already? The void kept your place.',
+    'Password accepted. Chaos resumes.',
+    'The lock screen is the only part of this OS still functional.',
+    'You left. The tabs multiplied. Classic.',
+    'Welcome home. Nothing has improved.',
+    'Authentication successful. Motivation still pending.',
+    'The real world was a side quest. Main story continues here.',
+    'Lock screen energy: pure judgment in dark mode.',
+    'You returned. The Chromebook is not impressed.'
+  ]),
+
+  boot: dedupeDeck([
     'fortune: Never deploy to production on a Friday unless you hate weekends.',
     'fortune: 640K ought to be enough for anybody. (Narrator: It was not.)',
     'fortune: The cloud is just somebody else\'s computer with better AC.',
@@ -207,10 +283,29 @@ export const LOADING_DECKS = {
     'fortune: Loading nostalgia.ko ... 56k modem handshake skipped for your ears.',
     'fortune: Your future self will appreciate a clean desk and a saved file.',
     'fortune: Unix is user-friendly; it is just picky about its friends.',
-    'fortune: Notice — three tabs are still playing lo-fi beats somewhere.'
-  ],
+    'fortune: Notice — three tabs are still playing lo-fi beats somewhere.',
+    'fortune: Memory check failed. Continuing anyway because we have standards.',
+    'fortune: Initializing the illusion that this Chromebook can run anything.',
+    'fortune: Kernel panic avoided by pure spite and duct tape.',
+    'fortune: Mounting /dev/null as your future plans.',
+    'fortune: Loading drivers for hardware that gave up years ago.',
+    'fortune: BIOS version: \'please stop opening tabs\'.',
+    'fortune: Checking for updates... none exist that will save you.',
+    'fortune: The system is ready. You are not.',
+    'fortune: Boot sequence complete. Existential dread loaded successfully.',
+    'fortune: RAM detected: insufficient. Proceeding with confidence.',
+    'fortune: Thermal sensors report the laptop is already done with you.',
+    'fortune: Starting services: procrastination, denial, Chrome tabs.',
+    'fortune: Welcome to VaultOS. Please lower your expectations.',
+    'fortune: Hardware self-test: everything is on fire but functional.',
+    'fortune: Loading user profile: sleep-deprived and optimistic.',
+    'fortune: The fan has entered the chat and it is not happy.',
+    'fortune: System clock set to \'later\'.',
+    'fortune: Initializing dark mode as a lifestyle choice.',
+    'fortune: Boot complete. The void awaits your password.'
+  ]),
 
-  desktop: [
+  desktop: dedupeDeck([
     'Focus on what matters today. Or reorganize your dock twice.',
     'One task at a time. Forty-two browser tabs optional.',
     'Uncurl your shoulders. Your spine will send a thank-you note.',
@@ -226,10 +321,29 @@ export const LOADING_DECKS = {
     'Check your water bottle. Yes, the one sitting three feet away.',
     'Quiet focus mode. Notifications can wait five minutes.',
     'Somewhere out there, your 2007 self thinks this setup is sci-fi.',
-    'Take a breath. Close the tabs you opened three days ago.'
-  ],
+    'Take a breath. Close the tabs you opened three days ago.',
+    'Your wallpaper is the only organized part of this setup.',
+    'Desktop icons are just unresolved trauma with shortcuts.',
+    'Focus mode activated. The tabs are already plotting against it.',
+    'Welcome to the desktop. Please ignore the thermal warnings.',
+    'Your files are sorted alphabetically by the order you gave up.',
+    'This desktop has seen things. Mostly unfinished assignments.',
+    'Minimalism is just procrastination with better aesthetics.',
+    'The dock is full of good intentions and abandoned apps.',
+    'Desktop cleared. Clutter relocated to your mental RAM.',
+    'You organized once. The icons have since staged a coup.',
+    'Wallpaper: the only high-resolution thing still working.',
+    'Focus banner: you will not maintain this.',
+    'Clean surface, chaotic soul. Classic student setup.',
+    'The desktop is judging the number of open windows behind it.',
+    'Icons arranged by denial and alphabetical regret.',
+    'This is your command center. The command is mostly \'later\'.',
+    'Desktop ready. Motivation still compiling.',
+    'You have a beautiful empty desktop and 47 open tabs. Balance.',
+    'The only thing more empty than this desktop is your sleep schedule.'
+  ]),
 
-  games: [
+  games: dedupeDeck([
     'Spinning up the emulator... your teacher definitely thinks this is a graphing calculator.',
     'Negotiating with your Chromebook fan so it does not lift off the desk...',
     'Polishing pixels and hiding your actual high score...',
@@ -244,10 +358,29 @@ export const LOADING_DECKS = {
     'Compiling shaders on hopes, prayers, and integrated graphics...',
     'Syncing controller vibes... keyboard warriors welcome...',
     'Spawning enemies and questionable decision-making...',
-    'Remember: blaming lag is a time-honored tradition...'
-  ],
+    'Remember: blaming lag is a time-honored tradition...',
+    'Loading assets into RAM that does not exist...',
+    'Compiling excuses for why the framerate looks like a slideshow...',
+    'Convincing the GPU that 30 FPS is a lifestyle choice...',
+    'Downloading more pixels. Please wait while the battery weeps...',
+    'Warming up the thermal paste with pure rage...',
+    'Checking if your Chromebook can handle more than browser tabs...',
+    'Loading the game. Or at least the loading screen of the loading screen...',
+    'Allocating imaginary VRAM...',
+    'Preparing to run this at the visual fidelity of a 2009 PowerPoint...',
+    'Fan spin-up sequence initiated. Prepare for liftoff...',
+    'Optimizing settings to \'playable on paper\'...',
+    'Loading shaders that will never finish compiling...',
+    'Estimating time remaining: longer than your attention span...',
+    'Checking for updates that will brick the performance further...',
+    'Initializing the \'this was a bad idea\' protocol...',
+    'Loading multiplayer. Your teammates are already disappointed...',
+    'Rendering the first frame. Eventually...',
+    'Convincing ChromeOS this is not just another tab...',
+    'Game library ready. Hardware is not.'
+  ]),
 
-  hub: [
+  hub: dedupeDeck([
     'Waking up the Community Hub servers... someone probably forgot to feed them.',
     'Fetching unread messages and dramatic friend requests...',
     'Connecting to the Lounge... act natural.',
@@ -259,10 +392,29 @@ export const LOADING_DECKS = {
     'Dusting off the virtual breakroom couch...',
     'Synchronizing inside jokes across multiple time zones...',
     'Dialing into the chatroom without kicking anyone off the landline...',
-    'Checking who changed their nickname again...'
-  ],
+    'Checking who changed their nickname again...',
+    'Syncing friend statuses: online, idle, or lying...',
+    'Loading the group chat where no one is actually listening...',
+    'Fetching messages from people who are also not doing homework...',
+    'Scanning for anyone still awake at this hour...',
+    'Updating presence: \'in a meeting\' means \'in a game\'...',
+    'Connecting to the void where friends pretend to be productive...',
+    'Loading DMs that should have stayed unread...',
+    'Checking who left you on read for academic reasons...',
+    'Fetching the server where the only active channel is memes...',
+    'Syncing notifications you will ignore until tomorrow...',
+    'Loading the friends list. Most of them are ghosts now...',
+    'Verifying who is actually online and who just forgot to log off...',
+    'Pulling status updates from the chronically online...',
+    'Connecting to the group that only talks at 2 AM...',
+    'Loading chat history. Regret included free of charge...',
+    'Scanning for study buddies who are currently mid-ranked...',
+    'Fetching the channel where productivity goes to die...',
+    'Updating the roster of people who said \'one more game\'...',
+    'Hub ready. Social battery is not.'
+  ]),
 
-  browser: [
+  browser: dedupeDeck([
     'Routing packets through the Vault tunnel... hold onto your tabs.',
     'Convincing the school Wi-Fi that this is totally an encyclopedia...',
     'Warming up Scramjet engines... mind the jet wash.',
@@ -274,10 +426,29 @@ export const LOADING_DECKS = {
     'Escorting your packets past overly dramatic firewalls...',
     'Summoning HTML, CSS, and at least 14 megabytes of JavaScript...',
     'Fetching the internet. All of it looks fine, mostly...',
-    'Spinning up the virtual proxy hamster wheel...'
-  ],
+    'Spinning up the virtual proxy hamster wheel...',
+    'Loading the page. Your patience is the real bottleneck...',
+    'Fetching resources from a server that also needs a nap...',
+    'Parsing scripts that could have been a static image...',
+    'Downloading trackers so the internet can know you better...',
+    'Rendering a site designed by someone who hates batteries...',
+    'Waiting for the CDN to remember it exists...',
+    'Loading ads first, content never...',
+    'Compiling enough JavaScript to heat a small room...',
+    'Resolving DNS while your attention span expires...',
+    'Fetching the page. Estimated time: one existential crisis...',
+    'Loading fonts that weigh more than the actual content...',
+    'Connecting to the internet. The internet is unimpressed...',
+    'Downloading the same 3MB of framework code for the 40th time...',
+    'Waiting for the spinner to finish spinning into the void...',
+    'Parsing cookies that know more about you than your parents...',
+    'Loading the site. Please do not refresh. It will only make it worse...',
+    'Fetching more JavaScript. Always more JavaScript...',
+    'Initializing the part where the page pretends to be fast...',
+    'Browser ready. The web is not.'
+  ]),
 
-  store: [
+  store: dedupeDeck([
     'Stocking the Vault App Store shelves...',
     'Polishing shiny new desktop icons...',
     'Checking which apps you forgot to pin to your dock...',
@@ -285,10 +456,29 @@ export const LOADING_DECKS = {
     'Inspecting packages for unnecessary subscription tiers (found zero)...',
     'Unpacking fresh software without a single "restart required" prompt...',
     'Curating tools that actually fit inside 100% of your screen...',
-    'Organizing the digital aisle by vibes and utility...'
-  ],
+    'Organizing the digital aisle by vibes and utility...',
+    'Loading apps you will install and never open again...',
+    'Fetching recommendations based on your worst habits...',
+    'Cataloging software that will further destroy your battery...',
+    'Scanning for tools that promise productivity and deliver tabs...',
+    'Loading the store. Your free space is already scared...',
+    'Sorting by \'most likely to be abandoned in a week\'...',
+    'Fetching updates for apps you forgot existed...',
+    'Preparing the illusion of choice among identical utilities...',
+    'Loading featured apps. Featured in how quickly they drain RAM...',
+    'Checking for anything that does not require an account...',
+    'Sorting free from freemium from \'why is this $4.99\'...',
+    'Loading the section where good intentions go to die...',
+    'Fetching the apps that will sit in your dock forever unused...',
+    'Scanning categories: tools, games, and pure cope...',
+    'Preparing install buttons that lead to disappointment...',
+    'Loading reviews written by people who never used the app...',
+    'Sorting by size so you know which one kills the Chromebook first...',
+    'Fetching the storefront of broken promises...',
+    'Store ready. Your storage is not.'
+  ]),
 
-  generic: [
+  generic: dedupeDeck([
     'Bootstrapping modules... totally knew what we were doing at 2am.',
     'Loading... please do not aggressively spam-click the dock.',
     'Spinning up the VaultOS runtime...',
@@ -298,8 +488,27 @@ export const LOADING_DECKS = {
     'Aligning glassmorphism layers to sub-pixel perfection...',
     'Consulting the ancient Stack Overflow scrolls...',
     'Waiting politely for the garbage collector to finish sweeping...',
-    'Almost there. Appreciate the brief pause in a noisy world...'
-  ]
+    'Almost there. Appreciate the brief pause in a noisy world...',
+    'Almost ready. Or at least close enough to pretend.',
+    'Processing... the universe is still compiling.',
+    'Please wait while nothing particularly useful happens...',
+    'Loading in progress. Your expectations should not be.',
+    'Working on it. Define \'it\' however you like.',
+    'Still loading. The spinner is the only honest part of this OS.',
+    'Please stand by while the application considers existing...',
+    'Loading... this may take longer than your remaining battery.',
+    'Almost there. \'There\' is a flexible concept.',
+    'Please wait. Or don\'t. The result will be the same.',
+    'Loading sequence initiated. Hope is optional.',
+    'Still thinking. Or at least the progress bar is.',
+    'Please hold. The app is having a moment.',
+    'Loading... do not refresh. It already hates you.',
+    'Working... results may vary and probably will.',
+    'Please wait while we pretend this is optimized...',
+    'Loading complete is a myth we tell ourselves.',
+    'Still going. The fan is the real progress indicator.',
+    'Almost done. Famous last words of every loading screen.'
+  ])
 };
 
 /**

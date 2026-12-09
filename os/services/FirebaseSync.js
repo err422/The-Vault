@@ -26,6 +26,7 @@ const SYNCABLE_SETTING_KEYS = [
   'liveWallpaperQuality',
   'liveWallpaperAutoPause',
   'liveWallpaperMatchAccent',
+  'livingPhotoMotion',
   'glassBlur',
   'fontFamily',
   'uiScale',
@@ -74,7 +75,12 @@ const SYNCABLE_SETTING_KEYS = [
   'tabCloakIcon',
   'panicKeyEnabled',
   'panicKeyCombo',
-  'panicUrl'
+  'panicUrl',
+  'installedCatalogApps',
+  'uninstalledBuiltinApps',
+  'customWebApps',
+  'installedGames',
+  'userStoreReviews'
 ];
 
 const REMEMBERED_PROFILE_KEY = 'vault_remembered_profile_v1';
