@@ -563,8 +563,8 @@ export const BUILT_IN_PRESETS = [
   },
   {
     id: 'preset-gaming',
-    name: 'Gaming Rig',
-    desc: 'Midnight AMOLED, Cyber Horizon grid, Friends Online, Playtime Stats, Now Playing & Telemetry.',
+    name: 'Cyber Studio',
+    desc: 'Midnight AMOLED, Cyber Horizon grid, Friends Online, Activity Stats, Live Media & Telemetry.',
     snapshot: {
       theme: 'amoled',
       accent: 'violet',
@@ -1134,7 +1134,7 @@ class SettingsManager {
             title: g.title.trim().slice(0, 48),
             url: sanitizeHttpUrl(g.url),
             category: typeof g.category === 'string' ? g.category.slice(0, 28) : 'Games',
-            description: typeof g.description === 'string' ? g.description.slice(0, 180) : 'Installed from Vault Games catalog.',
+            description: typeof g.description === 'string' ? g.description.slice(0, 180) : 'Installed from Activity Hub catalog.',
             accentColor: sanitizeHexColor(g.accentColor, '#a855f7'),
             compatMode: g.compatMode === true
           }))

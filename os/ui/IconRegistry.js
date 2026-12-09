@@ -222,32 +222,31 @@ const APP_ICON_SPECS = {
     `
   },
 
-  // 3. Games: Modern ergonomic gamepad silhouette with subtle accent buttons
+  // 3. Activity Hub: Modular layered interactive canvas tiles in violet-pink
   'games': {
     accent: '#a855f7',
     glow: '#ec4899',
     tile: () => {
-      const g = uid('vgam');
+      const g = uid('vact');
       return `
         <defs>
-          <linearGradient id="${g}" x1="10" y1="14" x2="38" y2="36" gradientUnits="userSpaceOnUse">
+          <linearGradient id="${g}" x1="10" y1="10" x2="38" y2="38" gradientUnits="userSpaceOnUse">
             <stop offset="0%" stop-color="#f5f3ff"/>
-            <stop offset="100%" stop-color="#c084fc"/>
+            <stop offset="52%" stop-color="#c084fc"/>
+            <stop offset="100%" stop-color="#f472b6"/>
           </linearGradient>
         </defs>
-        <path d="M15.8 15.5h16.4c3.1 0 5.5 2.2 6.2 5.4l1.5 7.4c.5 2.6-1.3 4.7-3.6 4.7-1.4 0-2.6-.7-3.6-2l-2.1-2.7c-.7-.8-1.6-1.3-2.7-1.3h-7.8c-1.1 0-2 .5-2.7 1.3L15.3 31c-1 1.3-2.2 2-3.6 2-2.3 0-4.1-2.1-3.6-4.7l1.5-7.4c.7-3.2 3.1-5.4 6.2-5.4z" fill="rgba(168,85,247,0.16)" stroke="url(#${g})" stroke-width="1.9" stroke-linejoin="round"/>
-        <path d="M16.5 19.5v5.4M13.8 22.2h5.4" stroke="#f5f3ff" stroke-width="2" stroke-linecap="round"/>
-        <circle cx="31.5" cy="20.4" r="1.4" fill="#f472b6"/>
-        <circle cx="34.2" cy="22.8" r="1.4" fill="#38bdf8"/>
-        <circle cx="28.8" cy="22.8" r="1.4" fill="#c084fc"/>
-        <circle cx="31.5" cy="25.2" r="1.4" fill="#34d399"/>
+        <rect x="11" y="11" width="11.5" height="11.5" rx="3.2" fill="rgba(168,85,247,0.22)" stroke="url(#${g})" stroke-width="1.85"/>
+        <rect x="25.5" y="11" width="11.5" height="11.5" rx="3.2" fill="rgba(236,72,153,0.18)" stroke="url(#${g})" stroke-width="1.85"/>
+        <rect x="11" y="25.5" width="11.5" height="11.5" rx="3.2" fill="rgba(236,72,153,0.18)" stroke="url(#${g})" stroke-width="1.85"/>
+        <polygon points="28.2,27.2 35.8,31.25 28.2,35.3" fill="url(#${g})"/>
       `;
     },
     glyph: () => `
-      <path d="M6.8 7h10.4c2 0 3.5 1.4 4 3.5l.8 4.4c.3 1.7-.9 3.1-2.4 3.1-.9 0-1.7-.5-2.3-1.3l-1.2-1.5c-.4-.5-1-.7-1.6-.7h-5c-.6 0-1.2.2-1.6.7l-1.2 1.5C6.1 17.5 5.3 18 4.4 18c-1.5 0-2.7-1.4-2.4-3.1l.8-4.4C3.3 8.4 4.8 7 6.8 7z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
-      <path d="M8.5 10.2v3.6M6.7 12h3.6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
-      <circle cx="15.5" cy="11.2" r="0.9" fill="currentColor"/>
-      <circle cx="17.2" cy="12.9" r="0.9" fill="currentColor"/>
+      <rect x="3.5" y="3.5" width="7" height="7" rx="1.8" fill="none" stroke="currentColor" stroke-width="1.7"/>
+      <rect x="13.5" y="3.5" width="7" height="7" rx="1.8" fill="none" stroke="currentColor" stroke-width="1.7"/>
+      <rect x="3.5" y="13.5" width="7" height="7" rx="1.8" fill="none" stroke="currentColor" stroke-width="1.7"/>
+      <polygon points="14.5,14 20,17 14.5,20" fill="currentColor"/>
     `
   },
 
@@ -734,7 +733,7 @@ const APP_ICON_SPECS = {
     `
   },
 
-  // 21. UGS Hub: Emerald-cyan stacked arcade cartridge archive vault
+  // 21. UGS Hub: Emerald-cyan isometric standalone archive vault
   'ugs-hub': {
     accent: '#10b981',
     glow: '#06b6d4',

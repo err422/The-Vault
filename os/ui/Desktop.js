@@ -45,7 +45,7 @@ const DEFAULT_ICONS = [
   { appId: 'file-explorer', label: 'File Explorer', icon: 'file-explorer' },
   { appId: 'browser',       label: 'Browser',       icon: 'browser' },
   { appId: 'music',         label: 'Vault Music',   icon: 'music' },
-  { appId: 'games',         label: 'Games',         icon: 'games' },
+  { appId: 'games',         label: 'Activity Hub',  icon: 'games' },
   { appId: 'ugs-hub',       label: 'UGS Hub',       icon: 'ugs-hub' },
   { appId: 'terminal',      label: 'Terminal',      icon: 'terminal' },
   { appId: 'notes',         label: 'Notes',         icon: 'notes' },

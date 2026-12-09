@@ -7,7 +7,7 @@
  *   - 4 Vault Original native mini-apps (Pomodoro, Pixel Canvas, Synth, Tasks)
  *   - 10 Curated standalone Web Apps (YouTube, Spotify, Discord, etc.)
  *   - User-created Custom Web Apps (any URL + favicon/custom icon + compatibility toggle)
- *   - Installable Vault Games from `Data/games.json`
+ *   - Installable Activity Hub items from `Data/games.json`
  *   - Sarcastic VaultOS ratings & reviews + user-submitted reviews
  *   - Full Firebase cloud sync hydration via `SettingsManager`
  * ============================================================================
@@ -233,7 +233,7 @@ const CURATED_WEB_APP_DEFS = [
     name: 'Twitch',
     url: 'https://www.twitch.tv',
     category: 'Entertainment',
-    tagline: 'Live gaming streams, esports tournaments, and cozy coworking.',
+    tagline: 'Live video streams, creative channels, and cozy coworking.',
     description: 'Keep your favorite stream running in a compact corner window while working on your VaultOS desktop.',
     developer: 'Twitch Interactive · Web Wrapper',
     version: '2.1',
@@ -412,36 +412,36 @@ const CATALOG_METADATA = {
   },
   games: {
     id: 'games',
-    name: 'Vault Arcade',
+    name: 'Activity Hub',
     section: 'builtin',
-    category: 'Entertainment',
-    tagline: 'Full browser arcade library with instant fullscreen play.',
-    description: 'Browse dozens of curated browser games spanning FPS, roguelikes, sandboxes, classics, and idle clickers.',
+    category: 'Web Apps',
+    tagline: 'Interactive browser catalog with instant sandboxed viewing.',
+    description: 'Browse curated interactive HTML5 web projects and canvas modules with instant search, favorites, and recent history.',
     developer: 'VaultOS Core',
     version: '2.5',
     size: '540 KB',
     rating: 4.9,
     ratingCount: 16200,
-    accent: '#f43f5e',
-    highlights: ['38+ curated playable browser titles', 'Category filtering & instant search', 'Now install individual games straight to your desktop via App Store'],
+    accent: '#a855f7',
+    highlights: ['Curated interactive HTML5 web catalog', 'Instant live search & favorites shelf', 'Runs inside an isolated sandbox frame'],
     reviews: [
-      { author: 'just_one_more_run', rating: 5, date: '1d ago', title: 'Productivity officially cancelled', body: 'Said I would play 5 minutes of UltraKill. It is now Tuesday.' }
+      { author: 'canvas_builder', rating: 5, date: '1d ago', title: 'Fast and organized', body: 'Quick search and favorites make jumping back into projects effortless.' }
     ]
   },
   'ugs-hub': {
     id: 'ugs-hub',
     name: 'UGS Hub',
     section: 'builtin',
-    category: 'Entertainment',
-    tagline: 'Nearly 3,000 single-file HTML5 games credited to The Ultimate Game Stash.',
-    description: 'Browse and play the Ultimate Game Stash single-file library directly inside VaultOS or pop any title out into a clean browser tab, complete with A–Z jump filtering, favorites, and recent history.',
-    developer: 'The Ultimate Game Stash · VaultOS Integration',
+    category: 'Web Apps',
+    tagline: 'Nearly 3,000 standalone HTML5 web applets from the UGS community archive.',
+    description: 'Browse and open the UGS community single-file HTML5 archive directly inside VaultOS or pop any item out into a clean browser tab, complete with A–Z jump filtering, favorites, and recent history.',
+    developer: 'UGS Community · VaultOS Integration',
     version: '1.0',
     size: '42 KB',
     rating: 4.9,
     ratingCount: 4120,
     accent: '#10b981',
-    highlights: ['~2,956 single-file HTML5 games streamed via jsDelivr', 'Readable cleaned titles, A–Z filter, search & favorites', 'Play inside VaultOS or pop out to a new tab in one click'],
+    highlights: ['~2,956 standalone HTML5 applets streamed via jsDelivr', 'Readable cleaned titles, A–Z filter, search & favorites', 'Open inside VaultOS or pop out to a new tab in one click'],
     reviews: []
   },
   'file-explorer': {
@@ -611,15 +611,15 @@ const CATALOG_METADATA = {
     name: 'Vault App Store',
     section: 'builtin',
     category: 'System',
-    tagline: 'Editorial storefront for Vault Originals, Web Apps, Games & Custom Apps.',
-    description: 'Discover native mini-apps, standalone proxied web apps, installable desktop games, and build your own custom URL apps.',
+    tagline: 'Editorial storefront for Vault Originals, Web Apps, Activity Hub & Custom Apps.',
+    description: 'Discover native mini-apps, standalone web apps, installable Activity Hub items, and build your own custom URL apps.',
     developer: 'VaultOS Core',
     version: '3.0',
     size: '480 KB',
     rating: 5.0,
     ratingCount: 8910,
     accent: '#3b82f6',
-    highlights: ['Editorial Today showcase & curated collections', 'Installable mini-apps, web apps, and Vault Arcade games', 'Built-in Custom Web App Builder'],
+    highlights: ['Editorial Today showcase & curated collections', 'Installable mini-apps, web apps, and Activity Hub items', 'Built-in Custom Web App Builder'],
     reviews: [
       { author: 'glow_up_witness', rating: 5, date: 'Just now', title: 'Finally looks like a real App Store', body: 'Remember what this used to look like? We do not speak of those dark times anymore.' }
     ]
@@ -815,19 +815,19 @@ class AppPackageManager {
 
   _gameToCatalogItem(game) {
     const id = game.id || `game-${_slugify(game.title || game.name)}`;
-    const title = game.title || game.name || 'Vault Game';
+    const title = game.title || game.name || 'Vault Web App';
     const rawRating = Number(game.rating) || 4.6;
     return {
       id,
       name: title,
       section: 'game',
-      category: game.category || 'Games',
+      category: game.category || 'Web Apps',
       url: game.url,
       iconUrl: game.icon || game.iconUrl || '',
       compatMode: game.compatMode === true,
-      tagline: game.description || 'Playable browser game installable right to your VaultOS desktop.',
-      description: game.description || `Play ${title} in a dedicated standalone VaultOS window with one-click fullscreen and instant desktop launch.`,
-      developer: 'Vault Arcade',
+      tagline: game.description || 'Interactive web app installable right to your VaultOS desktop.',
+      description: game.description || `Open ${title} in a dedicated standalone VaultOS window with one-click fullscreen and instant desktop launch.`,
+      developer: 'Activity Hub',
       version: '1.0',
       size: 'Web Stream',
       rating: Math.min(5, Math.max(3.8, rawRating)),
@@ -835,16 +835,16 @@ class AppPackageManager {
       accent: '#f43f5e',
       highlights: [
         'Launches directly from your Desktop, Dock, or Launcher',
-        'Full-bleed standalone game window with 1-click fullscreen',
+        'Full-bleed standalone app window with 1-click fullscreen',
         'Switch between Direct View and Compatibility View anytime'
       ],
       reviews: [
         {
-          author: 'arcade_regular',
+          author: 'desktop_poweruser',
           rating: 5,
           date: '3d ago',
           title: 'Way better as a desktop app',
-          body: `Installed ${title} straight to my desktop so I don't even have to open Vault Arcade first.`
+          body: `Pinned ${title} straight to my desktop so I can launch it in one click.`
         }
       ]
     };
@@ -1189,7 +1189,7 @@ class AppPackageManager {
             id: `game-${_slugify(g.title)}`,
             title: String(g.title),
             description: String(g.description || ''),
-            category: String(g.category || 'Arcade'),
+            category: String(g.category || 'Interactive'),
             icon: String(g.icon || ''),
             rating: Number(g.rating) || 4.6,
             url: String(g.url)
@@ -1241,7 +1241,7 @@ class AppPackageManager {
       title: String(gameObj.title).slice(0, 60),
       url: String(gameObj.url),
       icon: String(gameObj.icon || ''),
-      category: String(gameObj.category || 'Games').slice(0, 32),
+      category: String(gameObj.category || 'Web Apps').slice(0, 32),
       description: String(gameObj.description || '').slice(0, 220),
       rating: Number(gameObj.rating) || 4.7,
       compatMode: !_isLikelyLocalOrDirectGameUrl(gameObj.url)

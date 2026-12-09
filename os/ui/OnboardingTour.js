@@ -59,9 +59,9 @@ const OS_TOUR_STEPS = [
   {
     getTarget: () => document.querySelector('.vault-desktop-icon[data-app-id="games"]') || document.querySelector('.vault-dock__item[data-app-id="games"]'),
     icon: 'games',
-    title: 'Games Library, Live Search & Favorites',
-    description: 'Open Games and hit the "/" key to jump straight to live search, star your favorites to sync them to your account, or roll the Random Game button.',
-    quip: 'Yes, the search bar works now. You can put the pitchforks away.',
+    title: 'Activity Hub, Live Search & Favorites',
+    description: 'Open Activity Hub and hit the "/" key to jump straight to live search, star your favorites to sync them to your account, or try the Random Item button.',
+    quip: 'Quick search and synced favorites keep everything one click away.',
     padding: 8
   },
   {
@@ -75,9 +75,9 @@ const OS_TOUR_STEPS = [
   {
     getTarget: () => document.querySelector('.vault-desktop-icon[data-app-id="settings"]') || document.querySelector('.vault-dock__item[data-app-id="settings"]'),
     icon: 'settings',
-    title: 'Settings, Stealth & Terminal',
-    description: 'Open Settings for Starfield Studio, Potato Mode, Tab Cloaking, Panic Key redirects, and JSON backups — or open Terminal to run commands like help and neofetch.',
-    quip: 'You are officially cleared for takeoff. Go break a high score.',
+    title: 'Settings, Focus & Terminal',
+    description: 'Open Settings for Starfield Studio, Performance Mode, Tab Appearance, Quick Switch shortcuts, and JSON backups — or open Terminal to run commands like help and neofetch.',
+    quip: 'You are officially set up. Enjoy your VaultOS workspace.',
     padding: 8
   }
 ];

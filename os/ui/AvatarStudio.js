@@ -579,7 +579,7 @@ export function mountAvatarStudio(containerEl, {
     const cats = [
       { id: 'all', label: 'All (24)' },
       { id: 'characters', label: 'Characters' },
-      { id: 'gaming', label: 'Gaming' },
+      { id: 'gaming', label: 'Icons' },
       { id: 'monograms', label: 'Monograms' },
       { id: 'classic', label: 'Classic' }
     ];
@@ -771,7 +771,7 @@ export function mountAvatarStudio(containerEl, {
     const stickerCats = [
       { id: 'shields', label: 'Shields' },
       { id: 'characters', label: 'Characters' },
-      { id: 'gaming', label: 'Gaming' },
+      { id: 'gaming', label: 'Icons' },
       { id: 'shapes', label: 'Shapes' },
       { id: 'text', label: 'Text' }
     ];

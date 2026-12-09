@@ -45,7 +45,7 @@ const STYLE_ID = 'vault-first-run-setup-styles';
 const DESKTOP_APP_CHOICES = [
   { id: 'file-explorer', label: 'File Explorer' },
   { id: 'browser', label: 'Vault Browser' },
-  { id: 'games', label: 'Games' },
+  { id: 'games', label: 'Activity Hub' },
   { id: 'terminal', label: 'Terminal' },
   { id: 'notes', label: 'Notes' },
   { id: 'settings', label: 'Settings' },
@@ -55,7 +55,7 @@ const DESKTOP_APP_CHOICES = [
 
 const STARTUP_APP_CHOICES = [
   { id: 'vault-hub', label: 'Vault Hub' },
-  { id: 'games', label: 'Games' },
+  { id: 'games', label: 'Activity Hub' },
   { id: 'browser', label: 'Browser' },
   { id: 'notes', label: 'Notes' },
   { id: 'terminal', label: 'Terminal' }

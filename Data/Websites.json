@@ -1,18 +1,18 @@
 [
   {
     "title": "Void Network",
-    "description": "Collection of HTML5 titles and classic arcade games including puzzle, action, and strategy genres.",
-    "category": "Games",
+    "description": "Collection of interactive HTML5 web apps across puzzle, strategy, and sandbox categories.",
+    "category": "Web Apps",
     "rating": "★★★★★",
-    "icon": "🎮",
+    "icon": "🌐",
     "url": "https://brainpop.work/"
   },
   {
-    "title": "Arctic Arcade",
-    "description": "Large catalog of browser-based HTML5 games across action, arcade, and puzzle categories.",
-    "category": "Games",
+    "title": "Arctic Hub",
+    "description": "Large catalog of browser-based HTML5 experiences across interactive and puzzle categories.",
+    "category": "Web Apps",
     "rating": "★★★★★",
-    "icon": "🎮",
+    "icon": "🌐",
     "url": "https://storage.googleapis.com/math-homework/index.html"
   },
   {
@@ -25,103 +25,103 @@
   },
   {
     "title": "Velara",
-    "description": "Browser games library featuring customizable tab preferences and popular titles like Slope, 2048, and multiplayer .io games.",
-    "category": "Games",
+    "description": "Web app directory featuring customizable tab preferences and interactive browser tools.",
+    "category": "Web Apps",
     "rating": "★★☆☆☆",
-    "icon": "🎮",
+    "icon": "🌐",
     "url": "https://velara.cc/"
   },
   {
-    "title": "Frogies Arcade",
-    "description": "Community game collection featuring indie web games, emulated classics, and user ratings.",
-    "category": "Games",
+    "title": "Frogies Hub",
+    "description": "Community web collection featuring indie HTML5 apps, classic web ports, and user ratings.",
+    "category": "Web Apps",
     "rating": "★★★☆☆",
-    "icon": "🎮",
+    "icon": "🌐",
     "url": "https://oldmillschool.org/"
   },
   {
-    "title": "FallGuy Games",
-    "description": "Fall Guys-themed content including character guides, gameplay tips, and cosmetic showcases.",
-    "category": "Games",
+    "title": "FallGuy Showcase",
+    "description": "Character guides, strategy tips, and cosmetic showcases.",
+    "category": "Web Apps",
     "rating": "★☆☆☆☆",
-    "icon": "🎮",
+    "icon": "🌐",
     "url": "https://fallguys.onl"
   },
   {
-    "title": "Slope Games",
-    "description": "Multiple versions of the Slope ball-rolling game with different themes, leaderboards, and difficulty levels.",
-    "category": "Games",
+    "title": "Slope Editions",
+    "description": "Multiple interactive 3D slope challenges with different visual themes and difficulty modes.",
+    "category": "Web Apps",
     "rating": "★★☆☆☆",
-    "icon": "🎮",
+    "icon": "🌐",
     "url": "https://slopeio.org"
   },
   {
-    "title": "Subkeys Game Shack",
-    "description": "GitHub-hosted collection of ad-free HTML5 platformers, puzzles, and arcade-style games.",
-    "category": "Games",
+    "title": "Subkeys Collection",
+    "description": "GitHub-hosted collection of lightweight HTML5 puzzles and interactive web apps.",
+    "category": "Web Apps",
     "rating": "★★★★☆",
-    "icon": "🎮",
+    "icon": "🌐",
     "url": "https://subkeys.github.io/sayeo"
   },
   {
     "title": "Afilite",
-    "description": "Educational games mixed with casual titles, including math games, typing tests, and classic arcade games.",
-    "category": "Games",
+    "description": "Educational activities mixed with casual web tools, math drills, and typing tests.",
+    "category": "Web Apps",
     "rating": "★★★☆☆",
-    "icon": "🎮",
+    "icon": "🌐",
     "url": "https://afilite.app/"
   },
   {
-    "title": "BCHS Arcade",
-    "description": "Browser games library combined with retro web emulation tools and educational web applications.",
-    "category": "Games",
+    "title": "BCHS Hub",
+    "description": "Interactive web library combined with classic web emulation tools and educational applications.",
+    "category": "Web Apps",
     "rating": "★★★☆☆",
-    "icon": "🎮",
+    "icon": "🌐",
     "url": "https://bchs.pages.dev"
   },
   {
-    "title": "CrazyGames Mirror",
-    "description": "Web portal hosting popular HTML5 titles including action, puzzle, and multiplayer browser games.",
-    "category": "Games",
+    "title": "CG Web Mirror",
+    "description": "Web portal hosting popular HTML5 interactive apps across multiple categories.",
+    "category": "Web Apps",
     "rating": "★★★☆☆",
-    "icon": "🎮",
+    "icon": "🌐",
     "url": "https://crazygames.ee"
   },
   {
     "title": "Planet Clicker",
-    "description": "Incremental clicking game where players upgrade planets, unlock solar systems, and manage intergalactic resources.",
-    "category": "Games",
+    "description": "Incremental resource simulation where users upgrade planets and manage solar systems.",
+    "category": "Web Apps",
     "rating": "★★★☆☆",
-    "icon": "🎮",
+    "icon": "🌐",
     "url": "https://planetclicker.io"
   },
   {
-    "title": "Glacier Arcade",
-    "description": "Curated selection of browser games including puzzles, platformers, and arcade titles with fast loading speeds.",
-    "category": "Games",
+    "title": "Glacier Hub",
+    "description": "Curated selection of fast-loading HTML5 puzzles and interactive browser experiences.",
+    "category": "Web Apps",
     "rating": "★★★★☆",
-    "icon": "🎮",
+    "icon": "🌐",
     "url": "https://glacierarcade.win/"
   },
   {
-    "title": "IO Games",
-    "description": "Directory of .io multiplayer games including Agar.io, Slither.io, and real-time competitive web titles.",
-    "category": "Games",
+    "title": "IO Directory",
+    "description": "Directory of real-time multiplayer HTML5 web rooms and interactive browser apps.",
+    "category": "Web Apps",
     "rating": "★★★☆☆",
-    "icon": "🎮",
+    "icon": "🌐",
     "url": "https://iogames.onl"
   },
   {
-    "title": "Ghost Arcade",
-    "description": "Casual browser game collection with community leaderboards and social features for sharing scores.",
-    "category": "Games",
+    "title": "Ghost Hub",
+    "description": "Casual HTML5 web collection with community leaderboards and social score sharing.",
+    "category": "Web Apps",
     "rating": "★★☆☆☆",
-    "icon": "🎮",
+    "icon": "🌐",
     "url": "https://immortal2willlose.xyz"
   },
   {
     "title": "VaultV6 Study",
-    "description": "Study helpers combined with educational games, calculators, converters, and subject-specific learning tools.",
+    "description": "Study helpers combined with interactive learning activities, calculators, converters, and subject tools.",
     "category": "Education",
     "rating": "★★★★☆",
     "icon": "🎓",
@@ -129,23 +129,23 @@
   },
   {
     "title": "MathsFrame",
-    "description": "Mathematics-focused educational games covering arithmetic, geometry, and algebra.",
+    "description": "Mathematics-focused interactive exercises covering arithmetic, geometry, and algebra.",
     "category": "Education",
     "rating": "★★★☆☆",
     "icon": "🎓",
     "url": "https://mathsframe.github.io"
   },
   {
-    "title": "Arcade 365",
-    "description": "Daily-updated collection of HTML5 action, puzzle, and arcade games hosted on GitHub.",
-    "category": "Games",
+    "title": "Hub 365",
+    "description": "Daily-updated collection of HTML5 puzzles and interactive web apps hosted on GitHub.",
+    "category": "Web Apps",
     "rating": "★★★☆☆",
-    "icon": "🎮",
+    "icon": "🌐",
     "url": "https://ubg365.github.io"
   },
   {
     "title": "ExtremeMath",
-    "description": "Mathematical problem-solving games and challenges with progress tracking and competitive exercises.",
+    "description": "Mathematical problem-solving challenges with progress tracking and timed practice exercises.",
     "category": "Education",
     "rating": "★★★★☆",
     "icon": "🎓",
@@ -153,15 +153,15 @@
   },
   {
     "title": "DuckMath",
-    "description": "Collection of 200+ creative browser games including experimental indie titles and classic puzzles.",
-    "category": "Games",
+    "description": "Collection of 200+ creative HTML5 web apps including indie experiments and classic puzzles.",
+    "category": "Web Apps",
     "rating": "★★★☆☆",
-    "icon": "🎮",
+    "icon": "🌐",
     "url": "https://duckmath.org/index.html"
   },
   {
     "title": "JustStudy CE",
-    "description": "Study tools and flashcard systems combined with casual mini-games for study breaks.",
+    "description": "Study tools and flashcard systems combined with quick break activities.",
     "category": "Education",
     "rating": "★★★☆☆",
     "icon": "🎓",
@@ -169,7 +169,7 @@
   },
   {
     "title": "Lunar Hub",
-    "description": "Web portal with integrated game launcher, retro emulators, and browser utilities.",
+    "description": "Web portal with an integrated app launcher, web tools, and browser utilities.",
     "category": "Other",
     "rating": "★★★☆☆",
     "icon": "🌐",
@@ -177,10 +177,10 @@
   },
   {
     "title": "Boredom V2",
-    "description": "Curated selection of quick casual games including idle games, puzzles, and short arcade sessions.",
-    "category": "Games",
+    "description": "Curated selection of quick casual web apps, idle simulations, and short puzzles.",
+    "category": "Web Apps",
     "rating": "★★★☆☆",
-    "icon": "🎮",
+    "icon": "🌐",
     "url": "http://boredomarcade.xyz"
   },
   {
@@ -192,24 +192,24 @@
     "url": "https://mexi.my/notes.html"
   },
   {
-    "title": "Truffled Arcade",
-    "description": "Browser gaming portal featuring HTML5 titles alongside customizable appearance preferences.",
-    "category": "Games",
+    "title": "Truffled Hub",
+    "description": "Browser web portal featuring HTML5 apps alongside customizable appearance preferences.",
+    "category": "Web Apps",
     "rating": "★★★☆☆",
-    "icon": "🎮",
+    "icon": "🌐",
     "url": "https://truffled.lol"
   },
   {
     "title": "Pete Zah Retro",
-    "description": "Web entertainment hub bundled with retro console emulators supporting NES, SNES, and classic systems.",
-    "category": "Games",
+    "description": "Web media hub bundled with classic web-based system archives and interactive tools.",
+    "category": "Web Apps",
     "rating": "★★★☆☆",
-    "icon": "🎮",
+    "icon": "🌐",
     "url": "https://broenoughbandwith.web.app"
   },
   {
     "title": "Compass Hub",
-    "description": "Open-source community web portal with an integrated browser game launcher.",
+    "description": "Open-source community web portal with an integrated browser app launcher.",
     "category": "Other",
     "rating": "★★★★☆",
     "icon": "🌐",
@@ -217,23 +217,23 @@
   },
   {
     "title": "Quasar",
-    "description": "Play HTML5 and retro browser games solo or with friends.",
-    "category": "Games",
+    "description": "Explore HTML5 and retro web experiences solo or with friends.",
+    "category": "Web Apps",
     "rating": "★★★☆☆",
-    "icon": "🎮",
+    "icon": "🌐",
     "url": "https://qzqzqz.sghub.co.za/"
   },
   {
     "title": "Jordans Math Homework",
-    "description": "Interactive browser games and study-break activities.",
-    "category": "Games",
+    "description": "Interactive browser web apps and study-break activities.",
+    "category": "Web Apps",
     "rating": "★★★☆☆",
-    "icon": "🎮",
+    "icon": "🌐",
     "url": "https://jmw-v5.pages.dev/"
   },
   {
     "title": "Fern Portal",
-    "description": "Web portal with curated HTML5 games and browser utilities.",
+    "description": "Web portal with curated HTML5 web apps and browser utilities.",
     "category": "Other",
     "rating": "★★★☆☆",
     "icon": "🌐",
@@ -241,7 +241,7 @@
   },
   {
     "title": "Mantle",
-    "description": "Web workspace featuring browser apps, sandbox titles, and casual games.",
+    "description": "Web workspace featuring browser apps, sandbox tools, and interactive utilities.",
     "category": "Other",
     "rating": "★★★☆☆",
     "icon": "🌐",
@@ -249,18 +249,18 @@
   },
   {
     "title": "Magma",
-    "description": "Browser arcade featuring sandbox games and web entertainment.",
-    "category": "Games",
+    "description": "Browser workspace featuring sandbox tools and interactive web apps.",
+    "category": "Web Apps",
     "rating": "★★★☆☆",
-    "icon": "🎮",
+    "icon": "🌐",
     "url": "https://magma2-mantle.laneesports.com/"
   },
   {
-    "title": "WASM Arcade",
-    "description": "Browser-based arcade featuring games powered by WebAssembly.",
-    "category": "Games",
+    "title": "WASM Hub",
+    "description": "Browser-based web app collection powered by WebAssembly.",
+    "category": "Web Apps",
     "rating": "★★★★☆",
-    "icon": "🎮",
+    "icon": "🌐",
     "url": "https://wasmarcade.com/"
   }
 ]

@@ -339,16 +339,16 @@ export function computeBadges(profile, friendsCount = 0, isVaultPlus = false) {
       id: 'hour-club',
       name: 'Hour Club',
       icon: 'clock',
-      description: 'Reach 1 hour of total active playtime',
+      description: 'Reach 1 hour of total active time',
       earned: totalSec >= 3600,
       progressPct: pct(totalSec, 3600),
       progressText: totalSec >= 3600 ? 'Unlocked' : `${formatDuration(totalSec)} / 1h`
     },
     {
       id: 'dedicated-10h',
-      name: 'Dedicated Player',
+      name: 'Dedicated Member',
       icon: 'target',
-      description: 'Reach 10 hours of active playtime',
+      description: 'Reach 10 hours of active time',
       earned: totalSec >= 36000,
       progressPct: pct(totalSec, 36000),
       progressText: totalSec >= 36000 ? 'Unlocked' : `${formatDuration(totalSec)} / 10h`
@@ -357,7 +357,7 @@ export function computeBadges(profile, friendsCount = 0, isVaultPlus = false) {
       id: 'legend-50h',
       name: 'Vault Legend',
       icon: 'trophy',
-      description: 'Log 50 hours of active playtime',
+      description: 'Log 50 hours of active time',
       earned: totalSec >= 180000,
       progressPct: pct(totalSec, 180000),
       progressText: totalSec >= 180000 ? 'Unlocked' : `${formatDuration(totalSec)} / 50h`
@@ -856,18 +856,18 @@ class SocialService {
     if (nudge.type === 'invite' && nudge.url) {
       notificationManager.notify({
         title: `Invite from @${nudge.fromUsername}`,
-        message: `Join "${nudge.title || 'Game'}" now — click to open in Browser.`,
+        message: `Join "${nudge.title || 'App'}" now — click to open in Browser.`,
         type: 'success',
         duration: 7500,
         action: () => {
-          this.joinActivityUrl(nudge.url, nudge.title || 'Game', 'game');
+          this.joinActivityUrl(nudge.url, nudge.title || 'App', 'game');
           this.dismissNudge(nudge.id);
         }
       });
     } else {
       notificationManager.notify({
         title: `@${nudge.fromUsername} waved at you!`,
-        message: 'Click to open Friends & Now Playing.',
+        message: 'Click to open Friends & Live Activity.',
         type: 'info',
         duration: 5000,
         action: () => AppRegistry.launch('profile', { tab: 'friends' })

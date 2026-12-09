@@ -44,7 +44,7 @@ const SEARCH_ENGINES = [
 
 const DEFAULT_SPEED_DIAL = [
   { id: 'sd-hub', name: 'Vault Hub', url: 'vault:hub', icon: 'vault-hub', isApp: true },
-  { id: 'sd-games', name: 'Games', url: 'vault:games', icon: 'games', isApp: true },
+  { id: 'sd-games', name: 'Activity Hub', url: 'vault:games', icon: 'games', isApp: true },
   { id: 'sd-google', name: 'Google', url: 'https://www.google.com/', icon: 'search' },
   { id: 'sd-ddg', name: 'DuckDuckGo', url: 'https://duckduckgo.com/', icon: 'shield' },
   { id: 'sd-youtube', name: 'YouTube', url: 'https://www.youtube.com/', icon: 'video' },
@@ -1069,7 +1069,7 @@ export const AppManifest = {
 
     const BOOKMARKS = [
       { name: 'Vault Hub', url: 'vault:hub', icon: 'vault-hub', isApp: true },
-      { name: 'Games', url: 'vault:games', icon: 'games', isApp: true },
+      { name: 'Activity Hub', url: 'vault:games', icon: 'games', isApp: true },
       { name: 'Google', url: 'https://www.google.com/', icon: 'search' },
       { name: 'DuckDuckGo', url: 'https://duckduckgo.com/', icon: 'shield' },
       { name: 'YouTube', url: 'https://www.youtube.com/', icon: 'video' },
@@ -2325,7 +2325,7 @@ export const AppManifest = {
       overlay.style.cssText = 'position:absolute;inset:0;z-index:1000;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(4,2,10,.68);backdrop-filter:blur(8px);';
       const panel = document.createElement('div');
       panel.style.cssText = 'width:min(440px,100%);max-height:90%;overflow:auto;background:var(--vault-popover-bg, #171023);border:1px solid var(--vault-accent-border, rgba(168,85,247,.45));border-radius:14px;padding:20px;color:var(--vault-text-primary, #f5f3ff);box-shadow:var(--vault-shadow-lg, 0 20px 70px #0009);';
-      panel.innerHTML = '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px"><strong style="font-size:18px">Vault Browser Shortcuts</strong><button type="button" aria-label="Close shortcuts" style="border:0;background:var(--vault-surface-raised, #ffffff12);color:var(--vault-text-primary, #fff);border-radius:7px;padding:5px 9px;cursor:pointer">✕</button></div><div style="display:grid;grid-template-columns:1fr auto;gap:10px 16px;font-size:13px;align-items:center"><span>New tab</span><kbd>Alt + T</kbd><span>New Incognito window</span><kbd>Alt + Shift + N</kbd><span>Close tab</span><kbd>Alt + W</kbd><span>Reopen closed tab</span><kbd>Alt + Shift + T</kbd><span>Next / previous tab</span><kbd>Alt + Shift + → / ←</kbd><span>Switch to tab 1–8</span><kbd>Alt + 1–8</kbd><span>Focus address bar</span><kbd>Alt + L</kbd><span>Back / forward</span><kbd>Alt + ← / →</kbd><span>Reload</span><kbd>Alt + R</kbd><span>Home</span><kbd>Alt + H</kbd><span>Fullscreen</span><kbd>Alt + Enter</kbd><span>Show this reference</span><kbd>Alt + /</kbd></div><p style="font-size:11px;color:var(--vault-text-muted, #b8a9d6);line-height:1.5;margin:16px 0 0">Shortcuts may not reach the browser while a website or game inside an iframe has keyboard focus. Some system-reserved shortcuts cannot be intercepted.</p>';
+      panel.innerHTML = '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px"><strong style="font-size:18px">Vault Browser Shortcuts</strong><button type="button" aria-label="Close shortcuts" style="border:0;background:var(--vault-surface-raised, #ffffff12);color:var(--vault-text-primary, #fff);border-radius:7px;padding:5px 9px;cursor:pointer">✕</button></div><div style="display:grid;grid-template-columns:1fr auto;gap:10px 16px;font-size:13px;align-items:center"><span>New tab</span><kbd>Alt + T</kbd><span>New Incognito window</span><kbd>Alt + Shift + N</kbd><span>Close tab</span><kbd>Alt + W</kbd><span>Reopen closed tab</span><kbd>Alt + Shift + T</kbd><span>Next / previous tab</span><kbd>Alt + Shift + → / ←</kbd><span>Switch to tab 1–8</span><kbd>Alt + 1–8</kbd><span>Focus address bar</span><kbd>Alt + L</kbd><span>Back / forward</span><kbd>Alt + ← / →</kbd><span>Reload</span><kbd>Alt + R</kbd><span>Home</span><kbd>Alt + H</kbd><span>Fullscreen</span><kbd>Alt + Enter</kbd><span>Show this reference</span><kbd>Alt + /</kbd></div><p style="font-size:11px;color:var(--vault-text-muted, #b8a9d6);line-height:1.5;margin:16px 0 0">Shortcuts may not reach the browser while an embedded page or web app inside an iframe has keyboard focus. Some system-reserved shortcuts cannot be intercepted.</p>';
       panel.querySelectorAll('kbd').forEach(k => { k.style.cssText = 'font:11px ui-monospace,monospace;background:var(--vault-surface-raised, #ffffff12);border:1px solid var(--vault-border-default, #ffffff20);border-radius:5px;padding:4px 7px;text-align:center;white-space:nowrap;color:var(--vault-text-primary, #fff);'; });
       panel.querySelector('button').addEventListener('click', () => overlay.remove());
       overlay.addEventListener('click', e => { if (e.target === overlay) overlay.remove(); });

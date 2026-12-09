@@ -313,7 +313,7 @@ export const AppManifest = {
       label: 'View',
       items: [
         { label: 'All Items', action: 'view:all' },
-        { label: 'Games Only', action: 'view:games' },
+        { label: 'Interactive Apps Only', action: 'view:games' },
         { label: 'Websites Only', action: 'view:websites' }
       ]
     }
@@ -333,13 +333,13 @@ export const AppManifest = {
         <div class="vhub-toolbar">
           <div class="vhub-tabs">
             <button class="hub-tab-btn active" data-tab="all">All</button>
-            <button class="hub-tab-btn" data-tab="games">Games</button>
-            <button class="hub-tab-btn" data-tab="websites">Websites &amp; Proxies</button>
+            <button class="hub-tab-btn" data-tab="games">Interactive</button>
+            <button class="hub-tab-btn" data-tab="websites">Websites &amp; Tools</button>
           </div>
 
           <div class="vhub-search">
             <span class="vhub-search-ico">${getUiIconSvg('search', { size: 14 })}</span>
-            <input type="text" id="hub-search-input" placeholder="Search games, tools, proxies..." autocomplete="off">
+            <input type="text" id="hub-search-input" placeholder="Search apps, tools, websites..." autocomplete="off">
             <span class="vhub-search-kbd">/</span>
           </div>
         </div>
@@ -443,7 +443,7 @@ export const AppManifest = {
         card.className = 'vhub-card';
 
         const ratingStars = item.rating || '★★★★☆';
-        const catLabel = item.category || (item.itemType === 'game' ? 'Game' : 'Website');
+        const catLabel = item.category || (item.itemType === 'game' ? 'Web App' : 'Website');
 
         const topWrap = document.createElement('div');
         const topRow = document.createElement('div');

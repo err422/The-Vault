@@ -49,15 +49,15 @@ export const WIDGET_CATALOG = [
     type: 'friends',
     category: 'Live & Social',
     name: 'Friends Online',
-    desc: 'See friends currently online or playing and jump in with one click.',
+    desc: 'See friends currently online or active and jump in with one click.',
     icon: 'users',
     defaultSize: 'md'
   },
   {
     type: 'stats',
     category: 'Live & Social',
-    name: 'Playtime & Daily Stats',
-    desc: 'Weekly playtime, daily streak, and top played app or game.',
+    name: 'Activity & Daily Stats',
+    desc: 'Weekly active time, daily streak, and most-used app or site.',
     icon: 'activity',
     defaultSize: 'sm'
   },
@@ -667,7 +667,7 @@ class WidgetEngine {
 
     body.replaceChildren();
     const head = el('div', 'vdw-head');
-    head.append(el('span', 'vdw-kicker', 'Playtime'), createUiIconEl('activity', { size: 13 }));
+    head.append(el('span', 'vdw-kicker', 'Activity'), createUiIconEl('activity', { size: 13 }));
 
     const grid = el('div', 'vdw-kpi-grid');
     const c1 = el('div', 'vdw-kpi');
@@ -708,7 +708,7 @@ class WidgetEngine {
       body.appendChild(el(
         'div',
         'vdw-muted-line',
-        topItems[0] ? `Top: ${topItems[0].title}` : 'Launch Games or Browser to log playtime'
+        topItems[0] ? `Top: ${topItems[0].title}` : 'Open apps or Browser to log activity'
       ));
     }
   }

@@ -248,7 +248,7 @@ export function mountNowPlayingTrigger(rightTrayEl, insertBeforeEl = null) {
   trigger.type = 'button';
   trigger.setAttribute('aria-haspopup', 'dialog');
   trigger.setAttribute('aria-expanded', 'false');
-  trigger.title = 'Friends & Now Playing';
+  trigger.title = 'Friends & Live Activity';
 
   if (insertBeforeEl && insertBeforeEl.parentNode === rightTrayEl) {
     rightTrayEl.insertBefore(trigger, insertBeforeEl);
@@ -291,15 +291,15 @@ export function mountNowPlayingTrigger(rightTrayEl, insertBeforeEl = null) {
     if (!popoverEl) {
       popoverEl = el('div', 'vnp-popover');
       popoverEl.setAttribute('role', 'dialog');
-      popoverEl.setAttribute('aria-label', 'Friends and Now Playing');
+      popoverEl.setAttribute('aria-label', 'Friends and Live Activity');
       document.body.appendChild(popoverEl);
     }
     popoverEl.replaceChildren();
 
     if (!socialSnap.isLoggedIn) {
       const empty = el('div', 'vnp-empty');
-      empty.appendChild(el('div', 'vnp-name', 'Friends & Now Playing'));
-      const sub = el('div', 'vnp-sub', 'Sign in to add friends by @username, see what they are playing, and join with one click.');
+      empty.appendChild(el('div', 'vnp-name', 'Friends & Live Activity'));
+      const sub = el('div', 'vnp-sub', 'Sign in to add friends by @username, see what they are browsing, and join with one click.');
       sub.style.whiteSpace = 'normal';
       sub.style.marginTop = '6px';
       empty.appendChild(sub);
@@ -358,7 +358,7 @@ export function mountNowPlayingTrigger(rightTrayEl, insertBeforeEl = null) {
 
     const actText = isHidden
       ? 'Appearing Offline — activity hidden from friends'
-      : (myAct ? `${myAct.type === 'game' ? 'Playing' : 'Browsing'} ${myAct.title}` : 'Online · Open a game or site to share activity');
+      : (myAct ? `${myAct.type === 'game' ? 'Using' : 'Browsing'} ${myAct.title}` : 'Online · Open an app or site to share activity');
     head.append(headTop, el('div', 'vnp-my-act', actText));
     popoverEl.appendChild(head);
 
@@ -396,7 +396,7 @@ export function mountNowPlayingTrigger(rightTrayEl, insertBeforeEl = null) {
         const row = el('div', 'vnp-row');
         const left = el('div', 'vnp-row-left');
         const nAv = el('div', 'vnp-av');
-        nAv.appendChild(createUiIconEl(n.type === 'invite' ? 'gamepad' : 'wave', {
+        nAv.appendChild(createUiIconEl(n.type === 'invite' ? 'sparkles' : 'wave', {
           size: 15,
           color: n.type === 'invite' ? '#c084fc' : '#a78bfa'
         }));
@@ -404,7 +404,7 @@ export function mountNowPlayingTrigger(rightTrayEl, insertBeforeEl = null) {
         const info = el('div', 'vnp-info');
         info.append(
           el('div', 'vnp-name', `@${n.fromUsername}`),
-          el('div', 'vnp-sub', n.type === 'invite' ? `Invite: ${n.title || 'Game'}` : 'Waved at you!')
+          el('div', 'vnp-sub', n.type === 'invite' ? `Invite: ${n.title || 'App'}` : 'Waved at you!')
         );
         left.appendChild(info);
 
@@ -413,7 +413,7 @@ export function mountNowPlayingTrigger(rightTrayEl, insertBeforeEl = null) {
           const jBtn = el('button', 'vnp-btn join', 'Join');
           jBtn.type = 'button';
           jBtn.addEventListener('click', () => {
-            socialService.joinActivityUrl(n.url, n.title || 'Game', 'game');
+            socialService.joinActivityUrl(n.url, n.title || 'App', 'game');
             socialService.dismissNudge(n.id);
             closePopover();
           });
@@ -429,8 +429,8 @@ export function mountNowPlayingTrigger(rightTrayEl, insertBeforeEl = null) {
       }
     }
 
-    // Friends Now Playing
-    scroll.appendChild(el('div', 'vnp-sec-label', `Now Playing (${socialSnap.onlineFriendsCount} online)`));
+    // Friends Live Activity
+    scroll.appendChild(el('div', 'vnp-sec-label', `Live Activity (${socialSnap.onlineFriendsCount} online)`));
 
     if (socialSnap.onlineFriends.length === 0) {
       scroll.appendChild(el('div', 'vnp-empty', socialSnap.friendsList.length === 0
@@ -466,7 +466,7 @@ export function mountNowPlayingTrigger(rightTrayEl, insertBeforeEl = null) {
         let sub = 'Online';
         if (f.presence && (f.presence.state === 'playing' || f.presence.state === 'browsing')) {
           const elap = formatElapsed(f.presence.startedAt);
-          sub = `${f.presence.state === 'playing' ? 'Playing' : 'Browsing'} ${f.presence.title}${elap ? ` · ${elap}` : ''}`;
+          sub = `${f.presence.state === 'playing' ? 'Using' : 'Browsing'} ${f.presence.title}${elap ? ` · ${elap}` : ''}`;
         }
         info.appendChild(el('div', 'vnp-sub', sub));
         left.appendChild(info);

@@ -21,7 +21,7 @@ export const AppManifest = {
     const entries = [
       { label: 'NEW', text: 'Dedicated Terms of Service & Privacy Policy page (terms.html) and in-OS Legal tab detailing data storage, analytics, and user privacy controls.' },
       { label: 'NEW', text: 'Late-90s dial-up era CRT boot screen with Award BIOS POST, ticking memory counter, CMOS Hardware Diagnostics, LILO menu, and SysVinit console.' },
-      { label: 'NEW', text: 'Profiles & Friends app with mutual requests, Now Playing presence, privacy toggles, playtime tracking, badges, and weekly leaderboards.' },
+      { label: 'NEW', text: 'Profiles & Friends app with mutual requests, Live Activity presence, privacy toggles, session tracking, badges, and weekly leaderboards.' },
       { label: 'IMPROVED', text: 'Custom layered dark-glass vector icon suite across all system apps and profiles with zero emojis.' },
       { label: 'NEW', text: 'Customizable Bell Schedule browser extension: build schedules for any school, search the community directory, or import with a share code.' },
       { label: 'IMPROVED', text: 'Streamlined ads to window-close smart links only for non-Vault+ users, with Sponsored buttons removed.' }
@@ -61,7 +61,7 @@ export const AppManifest = {
           <div id="about-panel-legal" style="display:none;font-size:13px;line-height:1.6;color:#d5cde2;">
             <div style="padding:12px 14px;border-radius:10px;background:rgba(139,92,246,.08);border:1px solid rgba(168,85,247,.22);margin-bottom:14px;">
               <div style="font-weight:700;color:#fff;margin-bottom:4px;">Privacy &amp; Data Summary (Effective Dec 4, 2026)</div>
-              <div>Guest sessions stay strictly in your browser (localStorage &amp; IndexedDB). Optional accounts sync only your username, email, profile, friends, playtime/presence (controlled by your privacy toggles), preferences, and bell schedules via Google Firebase.</div>
+              <div>Guest sessions stay strictly in your browser (localStorage &amp; IndexedDB). Optional accounts sync only your username, email, profile, friends, activity/presence (controlled by your privacy toggles), preferences, and bell schedules via Google Firebase.</div>
             </div>
 
             <div style="display:flex;flex-direction:column;gap:12px;">
@@ -72,7 +72,7 @@ export const AppManifest = {
 
               <div>
                 <div style="font-weight:700;color:#f5f3ff;margin-bottom:3px;">2. Analytics, Ads &amp; Third-Party Content</div>
-                <div>We use cookieless Cloudflare Web Analytics and an anonymous global visit counter. Non-Vault+ users may see a window-close Adsterra smart link; no tracking ad scripts are injected. Websites loaded in Vault Browser and third-party games follow their own external privacy policies.</div>
+                <div>We use cookieless Cloudflare Web Analytics and an anonymous global visit counter. Non-Vault+ users may see a window-close Adsterra smart link; no tracking ad scripts are injected. Websites loaded in Vault Browser and third-party web apps follow their own external privacy policies.</div>
               </div>
 
               <div>
@@ -87,7 +87,7 @@ export const AppManifest = {
 
               <div>
                 <div style="font-weight:700;color:#f5f3ff;margin-bottom:3px;">5. Disclaimer &amp; Liability</div>
-                <div>The Web Vault and VaultOS are provided "AS IS" without warranties of uptime or persistence. We are not liable for third-party sites/games, data cleared by your browser, or third-party network policy violations.</div>
+                <div>The Web Vault and VaultOS are provided "AS IS" without warranties of uptime or persistence. We are not liable for third-party sites or web apps, data cleared by your browser, or third-party network policy violations.</div>
               </div>
             </div>
           </div>

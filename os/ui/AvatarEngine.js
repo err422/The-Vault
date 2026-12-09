@@ -435,7 +435,7 @@ export const EMBLEM_STICKERS = [
   { id: 'skull',    name: 'Ops Skull',       category: 'characters', path: `<path d="M0,-40 C-22,-40 -34,-26 -34,-6 C-34,7 -26,16 -19,21 L-17,36 L-9,36 L-9,28 L-4,28 L-4,36 L4,36 L4,28 L9,28 L9,36 L17,36 L19,21 C26,16 34,7 34,-6 C34,-26 22,-40 0,-40 Z M-14,-4 A8,9 0 1,0 -14,14 A8,9 0 1,0 -14,-4 Z M14,-4 A8,9 0 1,0 14,14 A8,9 0 1,0 14,-4 Z M0,11 L-6,21 L6,21 Z" fill-rule="evenodd"/>` },
   { id: 'fox',      name: 'Fox Mask',        category: 'characters', path: `<path d="M-36,-36 L-8,-20 L8,-20 L36,-36 L30,14 L0,38 L-30,14 Z M-18,0 L-5,5 L-15,10 Z M18,0 L5,5 L15,10 Z" fill-rule="evenodd"/>` },
   { id: 'helmet',   name: 'Spartan Helm',    category: 'characters', path: `<path d="M0,-42 C-22,-42 -32,-26 -32,-4 L-28,28 L-10,40 L-10,12 L-22,6 L-22,-6 L22,-6 L22,6 L10,12 L10,40 L28,28 L32,-4 C32,-26 22,-42 0,-42 Z"/>` },
-  { id: 'cat',      name: 'Stealth Cat',     category: 'characters', path: `<path d="M-30,-38 L-10,-20 L10,-20 L30,-38 L32,6 C32,24 18,36 0,36 C-18,36 -32,24 -32,6 Z M-14,0 A6,7 0 1,0 -14,14 A6,7 0 1,0 -14,0 Z M14,0 A6,7 0 1,0 14,14 A6,7 0 1,0 14,0 Z" fill-rule="evenodd"/>` },
+  { id: 'cat',      name: 'Shadow Cat',      category: 'characters', path: `<path d="M-30,-38 L-10,-20 L10,-20 L30,-38 L32,6 C32,24 18,36 0,36 C-18,36 -32,24 -32,6 Z M-14,0 A6,7 0 1,0 -14,14 A6,7 0 1,0 -14,0 Z M14,0 A6,7 0 1,0 14,14 A6,7 0 1,0 14,0 Z" fill-rule="evenodd"/>` },
   { id: 'ghost',    name: 'Phantom',         category: 'characters', path: `<path d="M0,-38 C-20,-38 -30,-24 -30,2 L-30,36 L-16,26 L0,38 L16,26 L30,36 L30,2 C30,-24 20,-38 0,-38 Z M-11,-6 A6,8 0 1,0 -11,10 A6,8 0 1,0 -11,-6 Z M11,-6 A6,8 0 1,0 11,10 A6,8 0 1,0 11,-6 Z" fill-rule="evenodd"/>` },
   { id: 'bot',      name: 'Mech Head',       category: 'characters', path: `<path d="M-34,-24 H34 C38,-24 40,-20 40,-16 V22 C40,28 36,32 30,32 H-30 C-36,32 -40,28 -40,22 V-16 C-40,-20 -38,-24 -34,-24 Z M-22,-10 H-6 V4 H-22 Z M6,-10 H22 V4 H6 Z M-18,14 H18 V22 H-18 Z" fill-rule="evenodd"/>` },
   { id: 'dragon',   name: 'Drake Crest',     category: 'characters', path: `<path d="M-38,-22 L-14,-30 L-22,-6 L0,-38 L22,-6 L14,-30 L38,-22 L26,16 L0,40 L-26,16 Z"/>` },
@@ -463,8 +463,8 @@ export const EMBLEM_STICKERS = [
   { id: 'bar',      name: 'Slash Bar',       category: 'shapes',     path: `<rect x="-44" y="-8" width="88" height="16" rx="4"/>` },
   { id: 'arrow',    name: 'Arrow',           category: 'shapes',     path: `<polygon points="0,-42 36,-4 14,-4 14,40 -14,40 -14,-4 -36,-4"/>` },
 
-  // Custom Clan Tag / Letter Decal
-  { id: 'text',     name: 'Clan Tag / Text', category: 'text',       isText: true }
+  // Custom Monogram / Letter Decal
+  { id: 'text',     name: 'Monogram / Text', category: 'text',       isText: true }
 ];
 
 const STICKER_MAP = new Map(EMBLEM_STICKERS.map((s) => [s.id, s]));
@@ -500,7 +500,7 @@ export const EMBLEM_TEMPLATES = [
   },
   {
     id: 'tpl_arcade',
-    name: 'Arcade Ace',
+    name: 'Neon Pulse',
     emblem: {
       bg1: '#7c3aed', bg2: '#0f172a', bgType: 'linear', bgAngle: 135,
       layers: [

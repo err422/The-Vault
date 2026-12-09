@@ -1,36 +1,17 @@
 /**
  * ============================================================================
- *  GamesApp.js — Vault Games Station (Search Finally Fixed Edition)
+ *  GamesApp.js — VaultOS Activity Hub (Sandboxed Interactive Web Catalog)
  * ============================================================================
  *
- *  2AM DEV JOURNAL:
- *  Look, we don't talk about the old Games search bar. It used to scrape a
- *  tiny secondary dropdown above an unfiltered wall and straight-up shrug if
- *  the remote catalog loaded half a second late. Now:
- *   1. Search filters the ACTUAL game grid LIVE inside the sandboxed wall.
- *   2. Typing `/` anywhere (even inside the iframe!) jumps straight to search.
- *   3. Favorites + Recently Played shelf sits cleanly up top (localStorage).
- *   4. Random Game ("Surprise Me") + live Total Game Count in the header.
- *   5. Class-clown loading quips entertain you while the catalog wakes up.
+ *  Features:
+ *   1. Live search filters the interactive catalog inside the sandboxed frame.
+ *   2. Typing `/` anywhere (even inside the iframe) jumps straight to search.
+ *   3. Favorites + Recently Opened shelf pinned cleanly at the top.
+ *   4. Random picker + live item counter in the header.
  *
- *  FRAGILE-CODE WARNING (DO NOT TOUCH OR IT EXPLODES SECURITY):
- *  Keep `sandbox="allow-scripts"` WITHOUT `allow-same-origin`!
- *  The third-party catalog runs in an opaque origin on purpose so it can
- *  NEVER read VaultOS cookies, localStorage, or Firebase auth tokens.
- *  All communication crosses the border strictly via validated postMessage.
- *
- *  PLAIN-ENGLISH WORKAROUND RECAP:
- *  - Because keyboard events inside an iframe do NOT bubble up to the parent
- *    window, our sandbox bridge listens for `/` inside the iframe and fires
- *    `vault:focus-search` over postMessage so `/` works even after you click
- *    the game wall.
- *  - Remote game tiles hydrate asynchronously, so the sandbox runs a short
- *    startup poll + MutationObserver to re-apply your search query the instant
- *    cards finish appearing.
- *
- *  FUTURE-YOU TODO:
- *  - Add category/tag quick filters once we map genre metadata.
- *  - Sync Favorites to Firebase user profile when logged in.
+ *  SECURITY INVARIANT:
+ *  Keep `sandbox="allow-scripts"` WITHOUT `allow-same-origin` so the remote
+ *  catalog runs in an opaque origin isolated from VaultOS state.
  * ============================================================================
  */
 
@@ -593,8 +574,8 @@ function buildSandboxDocument() {
 <body>
   <div id="zg"></div>
   <div id="zg-empty-state" role="status" aria-live="polite">
-    <div id="zg-empty-title">No games matched your search</div>
-    <div id="zg-empty-sub">Either it does not exist yet or you misspelled it at 2am.</div>
+    <div id="zg-empty-title">No items matched your search</div>
+    <div id="zg-empty-sub">Try a different keyword or clear the search filter.</div>
     <button id="zg-empty-clear" type="button">Clear Search</button>
   </div>
   <script>
@@ -728,7 +709,7 @@ function buildSandboxDocument() {
         if (emptyState) {
           emptyState.classList.toggle('visible', showEmpty);
           if (showEmpty && emptyTitle) {
-            emptyTitle.textContent = 'No games matched "' + activeQuery.trim() + '"';
+            emptyTitle.textContent = 'No items matched "' + activeQuery.trim() + '"';
           }
         }
 
@@ -839,12 +820,12 @@ function buildSandboxDocument() {
         const title = detail.title
           || (window.ZenGS && typeof window.ZenGS.decodeTitle === 'function' ? window.ZenGS.decodeTitle(detail.item) : null)
           || lastClickedMeta.title
-          || 'Game';
+          || 'Item';
         const image = detail.image || detail.cover || detail.thumb || lastClickedMeta.image || '';
         window.parent.postMessage({
           type: 'vault:game-select',
           url: String(url || ''),
-          title: String(title || 'Game').slice(0, 120),
+          title: String(title || 'Item').slice(0, 120),
           image: String(image || '')
         }, '*');
       });
@@ -859,9 +840,9 @@ function buildSandboxDocument() {
 
 export const AppManifest = {
   id: 'games',
-  name: 'Games',
+  name: 'Activity Hub',
   icon: 'games',
-  category: 'Entertainment',
+  category: 'Web Apps',
   version: '3.0.0',
   singleton: true,
   defaultSize: { width: 1020, height: 660 },
@@ -880,7 +861,7 @@ export const AppManifest = {
           <div class="vg-brand">
             <span class="vg-brand-icon">${getAppIconSvg('games', { size: 17, variant: 'glyph' })}</span>
             <div class="vg-title-group">
-              <span class="vg-title">Vault Games</span>
+              <span class="vg-title">Activity Hub</span>
               <span id="vg-count-badge" class="vg-count">Loading...</span>
             </div>
           </div>
@@ -894,25 +875,25 @@ export const AppManifest = {
                 type="text"
                 autocomplete="off"
                 spellcheck="false"
-                placeholder="Search games..."
-                aria-label="Search games (press slash to focus)"
+                placeholder="Search catalog..."
+                aria-label="Search catalog (press slash to focus)"
               >
               <span id="vg-search-kbd" class="vg-search-kbd" title="Press / to search">/</span>
               <button id="vg-search-clear" class="vg-search-clear" type="button" title="Clear search (Esc)" aria-label="Clear search">&times;</button>
             </div>
-            <button id="vg-random-btn" class="vg-random-btn" type="button" disabled title="Pick a random game from the grid">
+            <button id="vg-random-btn" class="vg-random-btn" type="button" disabled title="Open a random item from the catalog">
               ${SVG_SHUFFLE}
               <span>Random</span>
             </button>
           </div>
         </header>
 
-        <section class="vg-shelf" aria-label="Favorites and Recently Played">
+        <section class="vg-shelf" aria-label="Favorites and Recently Opened">
           <div class="vg-shelf-top">
             <div class="vg-shelf-tabs" role="tablist">
               <button id="vg-tab-recent" class="vg-shelf-tab active" type="button" role="tab" aria-selected="true">
                 ${SVG_CLOCK}
-                <span>Recently Played</span>
+                <span>Recently Opened</span>
               </button>
               <button id="vg-tab-favs" class="vg-shelf-tab" type="button" role="tab" aria-selected="false">
                 ${SVG_STAR(false)}
@@ -927,7 +908,7 @@ export const AppManifest = {
         <div id="vg-frame-host" class="vg-frame-host">
           <div id="vg-loader" class="vg-loader">
             <div class="vg-spinner"></div>
-            <div class="vg-loader-title">Loading Vault Games</div>
+            <div class="vg-loader-title">Loading Activity Hub</div>
             <div id="vg-loader-quip" class="vg-loader-quip"></div>
           </div>
         </div>
@@ -966,18 +947,18 @@ export const AppManifest = {
     // Sandboxed iframe with allow-scripts ONLY (no allow-same-origin) so the
     // third-party catalog runs in an opaque origin isolated from WebOS state.
     const sandboxFrame = document.createElement('iframe');
-    sandboxFrame.title = 'Vault Games Catalog';
+    sandboxFrame.title = 'Activity Hub Catalog';
     sandboxFrame.setAttribute('sandbox', 'allow-scripts');
     sandboxFrame.referrerPolicy = 'no-referrer';
     sandboxFrame.style.cssText = 'width:100%;height:100%;border:0;background:#0a0a10;display:block;flex:1';
     sandboxFrame.srcdoc = buildSandboxDocument();
     frameHost.appendChild(sandboxFrame);
 
-    // Sanitize game entries before saving to localStorage or Firebase RTDB
+    // Sanitize catalog entries before saving to localStorage or Firebase RTDB
     // so they always pass database.rules.json validation cleanly.
     const sanitizeGameItem = (game, includePlayedAt = false) => {
       const clean = {
-        title: String(game.title || 'Game').trim().slice(0, 120)
+        title: String(game.title || 'Item').trim().slice(0, 120)
       };
       if (isSafeHttpUrl(game.url)) clean.url = game.url.trim().slice(0, 500);
       if (isSafeHttpUrl(game.image)) clean.image = game.image.trim().slice(0, 500);
@@ -1124,8 +1105,8 @@ export const AppManifest = {
       tabFavs.setAttribute('aria-selected', String(shelfMode === 'favorites'));
 
       tabRecent.querySelector('span').textContent = recent.length
-        ? `Recently Played (${recent.length})`
-        : 'Recently Played';
+        ? `Recently Opened (${recent.length})`
+        : 'Recently Opened';
       tabFavs.querySelector('span').textContent = favorites.length
         ? `Favorites (${favorites.length})`
         : 'Favorites';
@@ -1136,8 +1117,8 @@ export const AppManifest = {
         const empty = document.createElement('div');
         empty.className = 'vg-shelf-empty';
         empty.textContent = shelfMode === 'favorites'
-          ? 'No favorites pinned yet. Launch a game and click the star to keep it right here.'
-          : 'Play any game below and it will show up here for instant one-click relaunch.';
+          ? 'No favorites pinned yet. Click the star on any item to keep it right here.'
+          : 'Open any item below and it will show up here for instant one-click access.';
         shelfStrip.appendChild(empty);
         return;
       }
@@ -1145,7 +1126,7 @@ export const AppManifest = {
       list.forEach(game => {
         const card = document.createElement('div');
         card.className = 'vg-shelf-card';
-        card.title = `Launch ${game.title}`;
+        card.title = `Open ${game.title}`;
 
         if (isSafeHttpUrl(game.image)) {
           const thumb = document.createElement('img');
@@ -1263,10 +1244,10 @@ export const AppManifest = {
         }
         const title = (typeof data.title === 'string' && data.title.trim())
           ? data.title.trim().slice(0, 120)
-          : 'Game';
+          : 'Item';
         const image = isSafeHttpUrl(data.image) ? data.image.trim() : '';
         recordRecent({ title, url, image });
-        AppRegistry.launch('browser', { url, title, source: 'game' });
+        AppRegistry.launch('browser', { url, title, source: 'catalog' });
       } else if (data.type === 'vault:toggle-favorite') {
         const title = (typeof data.title === 'string' && data.title.trim())
           ? data.title.trim().slice(0, 120)
@@ -1289,7 +1270,7 @@ export const AppManifest = {
             countBadge.textContent = `${matched} of ${total}`;
             countBadge.classList.add('filtering');
           } else {
-            countBadge.textContent = `${total} Games`;
+            countBadge.textContent = `${total} Items`;
             countBadge.classList.remove('filtering');
           }
         }

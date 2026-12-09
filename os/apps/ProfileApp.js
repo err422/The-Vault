@@ -1684,8 +1684,8 @@ export const AppManifest = {
       );
       tracker.appendChild(lbl);
       tracker.appendChild(el('div', '', act
-        ? `${act.type === 'game' ? 'Playing' : 'Browsing'} ${act.title}`
-        : 'Launch a game or browse a site to log playtime.'));
+        ? `${act.type === 'game' ? 'Using' : 'Browsing'} ${act.title}`
+        : 'Open an app or browse a site to log active time.'));
       sidebar.appendChild(tracker);
     };
 
@@ -1705,7 +1705,7 @@ export const AppManifest = {
       } else {
         const titles = {
           profile: 'My Profile',
-          friends: 'Friends & Now Playing',
+          friends: 'Friends & Live Activity',
           leaderboard: 'Weekly Leaderboard',
           customize: 'Customize & Privacy'
         };
@@ -1732,7 +1732,7 @@ export const AppManifest = {
         titleRow.appendChild(el('span', 'vp-display-name', `@${inspectedData.username}`));
         if (inspectedData.isVaultPlus) titleRow.appendChild(createVaultPlusCrown());
         pad.appendChild(titleRow);
-        pad.appendChild(el('div', 'vp-bio-line', 'This profile is set to Mutual Friends Only. Send a friend request to view their stats, pinned favorites, and Now Playing status.'));
+        pad.appendChild(el('div', 'vp-bio-line', 'This profile is set to Mutual Friends Only. Send a friend request to view their stats, pinned favorites, and Live Activity status.'));
 
         const actions = el('div', 'vp-row-actions');
         const alreadySent = socialSnap.sentRequests.some(r => r.toUid === inspectedData.uid);
@@ -1785,12 +1785,12 @@ export const AppManifest = {
           : {
               uid: null,
               username: 'guest',
-              displayName: 'Guest Player',
+              displayName: 'Guest User',
               avatar: 'av_cipher',
               avatarFrame: 'none',
               banner: 'pat_grid',
               accentColor: '#8b5cf6',
-              bio: 'Playing locally in Guest Mode. Sign in to sync your profile, custom emblem, and friends across VaultOS.',
+              bio: 'Browsing locally in Guest Mode. Sign in to sync your profile, custom emblem, and friends across VaultOS.',
               customStatus: '',
               privacy: DEFAULT_PRIVACY,
               pinnedItems: [],
@@ -1892,7 +1892,7 @@ export const AppManifest = {
           heroActions.appendChild(waveBtn);
 
           if (activitySnap.activeActivity && isSafeHttpUrl(activitySnap.activeActivity.url)) {
-            const invBtn = el('button', 'vp-btn primary', 'Invite to Play');
+            const invBtn = el('button', 'vp-btn primary', 'Invite to Join');
             invBtn.type = 'button';
             invBtn.disabled = cd > 0;
             invBtn.addEventListener('click', async () => {
@@ -1944,7 +1944,7 @@ export const AppManifest = {
       if (isInspecting) {
         statusLine.appendChild(el('span', `vp-dot ${isOnline ? 'online' : 'offline'}`));
         if (isOnline && presence && (presence.state === 'playing' || presence.state === 'browsing')) {
-          const verb = presence.state === 'playing' ? 'Playing' : 'Browsing';
+          const verb = presence.state === 'playing' ? 'Using' : 'Browsing';
           const elapsed = formatElapsed(presence.startedAt);
           statusLine.appendChild(el('span', '', `${verb} ${presence.title}${elapsed ? ` · ${elapsed}` : ''}`));
         } else {
@@ -1955,7 +1955,7 @@ export const AppManifest = {
         const hidden = profile.privacy?.showNowPlaying === 'hidden';
         statusLine.appendChild(el('span', `vp-dot ${hidden ? 'offline' : 'online'}`));
         if (hidden) statusLine.appendChild(el('span', '', 'Appearing Offline'));
-        else if (myAct) statusLine.appendChild(el('span', '', `${myAct.type === 'game' ? 'Playing' : 'Browsing'} ${myAct.title}`));
+        else if (myAct) statusLine.appendChild(el('span', '', `${myAct.type === 'game' ? 'Using' : 'Browsing'} ${myAct.title}`));
         else statusLine.appendChild(el('span', '', socialSnap.isLoggedIn ? 'Online' : 'Local Session'));
       }
       if (profile.customStatus) {
@@ -1973,7 +1973,7 @@ export const AppManifest = {
       const stats = profile.stats || {};
       const strip = el('div', 'vp-stats-strip');
       const kpis = [
-        { label: 'Total Playtime', value: formatDuration(stats.totalSeconds || 0) },
+        { label: 'Active Time', value: formatDuration(stats.totalSeconds || 0) },
         { label: 'This Week', value: formatDuration(stats.weeklySeconds || 0) },
         { label: 'Current Streak', value: `${stats.currentStreak || 0}d` },
         isInspecting
@@ -2010,7 +2010,7 @@ export const AppManifest = {
           const txt = el('div', 'vp-empty-compact-text');
           txt.append(
             el('div', 'vp-empty-compact-title', 'Showcase your top 3 picks'),
-            el('div', 'vp-empty-compact-sub', 'Pin favorite games or study sites so friends can jump in from your profile.')
+            el('div', 'vp-empty-compact-sub', 'Pin favorite web apps or study sites so friends can jump in from your profile.')
           );
           compact.appendChild(txt);
           if (socialSnap.isLoggedIn) {
@@ -2026,11 +2026,11 @@ export const AppManifest = {
             const card = el('div', 'vp-pinned-item');
             const left = el('div', 'vp-pinned-left');
             const iconBox = el('div', 'vp-pinned-icon');
-            iconBox.appendChild(createUiIconEl(pin.type === 'game' ? 'gamepad' : 'globe', { size: 15 }));
+            iconBox.appendChild(createUiIconEl(pin.type === 'game' ? 'layers' : 'globe', { size: 15 }));
             const info = el('div', 'vp-pinned-info');
             info.append(
               el('div', 'vp-pinned-title', pin.title),
-              el('div', 'vp-pinned-meta', pin.type === 'game' ? 'Pinned Game' : 'Pinned Site')
+              el('div', 'vp-pinned-meta', pin.type === 'game' ? 'Pinned App' : 'Pinned Site')
             );
             left.append(iconBox, info);
 
@@ -2049,31 +2049,31 @@ export const AppManifest = {
         stack.appendChild(pinSec);
       }
 
-      // ── Two-Column Top Games & Most Visited Sites ─────────────
+      // ── Two-Column Top Apps & Most Visited Sites ──────────────
       const twoCol = el('div', 'vp-two-col');
 
-      // Games Column
+      // Activity Hub Column
       const gamesSec = el('section', 'vp-section');
       const gamesList = Object.values(stats.games || {})
         .filter(g => g && typeof g.title === 'string')
         .sort((a, b) => (b.seconds || 0) - (a.seconds || 0))
         .slice(0, 6);
       const gHead = el('div', 'vp-section-head');
-      gHead.append(el('span', 'vp-section-title', 'Most Played Games'), el('span', 'vp-section-sub vp-num', `${gamesList.length} tracked`));
+      gHead.append(el('span', 'vp-section-title', 'Most Used Apps'), el('span', 'vp-section-sub vp-num', `${gamesList.length} tracked`));
       gamesSec.appendChild(gHead);
 
       if (gamesList.length === 0) {
         const empty = el('div', 'vp-empty-compact');
         const txt = el('div', 'vp-empty-compact-text');
         txt.append(
-          el('div', 'vp-empty-compact-title', 'No games logged yet'),
+          el('div', 'vp-empty-compact-title', 'No apps logged yet'),
           el('div', 'vp-empty-compact-sub', isInspecting
-            ? `@${profile.username} hasn’t logged game playtime yet.`
-            : 'Launch a game to start recording playtime automatically.')
+            ? `@${profile.username} hasn’t logged app activity yet.`
+            : 'Open an Activity Hub item to start recording active time automatically.')
         );
         empty.appendChild(txt);
         if (!isInspecting) {
-          const launchGames = el('button', 'vp-btn sm', 'Open Games');
+          const launchGames = el('button', 'vp-btn sm', 'Open Activity Hub');
           launchGames.type = 'button';
           launchGames.addEventListener('click', () => {
             clickSfx();
@@ -2101,7 +2101,7 @@ export const AppManifest = {
           const rightCol = el('div', 'vp-rank-right');
           rightCol.appendChild(el('span', 'vp-duration vp-num', formatDuration(g.seconds || 0)));
           if (isSafeHttpUrl(g.url)) {
-            const playBtn = el('button', 'vp-btn sm', 'Play');
+            const playBtn = el('button', 'vp-btn sm', 'Open');
             playBtn.type = 'button';
             playBtn.addEventListener('click', () => {
               clickSfx();
@@ -2225,7 +2225,7 @@ export const AppManifest = {
         const txt = el('div', 'vp-empty-compact-text');
         txt.append(
           el('div', 'vp-empty-compact-title', 'No unlocked milestones yet'),
-          el('div', 'vp-empty-compact-sub', 'Log 5 minutes of active playtime to earn your First Steps badge.')
+          el('div', 'vp-empty-compact-sub', 'Log 5 minutes of active session time to earn your First Steps badge.')
         );
         empty.appendChild(txt);
         badgeSec.appendChild(empty);
@@ -2270,7 +2270,7 @@ export const AppManifest = {
         const sec = el('section', 'vp-section');
         const empty = el('div', 'vp-empty-center');
         empty.appendChild(el('div', 'vp-section-title', 'Sign in to connect with friends'));
-        empty.appendChild(el('p', '', 'Add mutual friends by @username, see what they are playing in real time, join in one click, and exchange waves or game invites.'));
+        empty.appendChild(el('p', '', 'Add mutual friends by @username, see their live activity in real time, join in one click, and exchange waves or invites.'));
         const btn = el('button', 'vp-btn primary', 'Sign In');
         btn.type = 'button';
         btn.addEventListener('click', openSignIn);
@@ -2292,7 +2292,7 @@ export const AppManifest = {
       const filterDefs = [
         { id: 'all', label: 'All', count: socialSnap.friendsList.length },
         { id: 'online', label: 'Online', count: onlineFriends.length },
-        { id: 'playing', label: 'Playing', count: playingFriends.length },
+        { id: 'playing', label: 'Active', count: playingFriends.length },
         { id: 'requests', label: 'Requests', count: requestsTotal }
       ];
       for (const f of filterDefs) {
@@ -2361,7 +2361,7 @@ export const AppManifest = {
           const left = el('div', 'vp-friend-left');
           const nAv = el('div', 'vp-avatar-sm');
           if (n.type === 'invite') {
-            nAv.appendChild(createUiIconEl('gamepad', { size: 18, color: 'var(--vp-accent)' }));
+            nAv.appendChild(createUiIconEl('sparkles', { size: 18, color: 'var(--vp-accent)' }));
           } else {
             nAv.appendChild(createAvatarEl(n.fromAvatar || 'av_cipher', { size: 36 }));
           }
@@ -2369,7 +2369,7 @@ export const AppManifest = {
 
           const info = el('div', 'vp-friend-info');
           info.appendChild(el('div', 'vp-friend-name', n.type === 'invite'
-            ? `@${n.fromUsername} invited you to play "${n.title || 'Game'}"`
+            ? `@${n.fromUsername} invited you to "${n.title || 'App'}"`
             : `@${n.fromUsername} waved at you`));
           info.appendChild(el('div', 'vp-friend-act', formatRelativeTime(n.createdAt)));
           left.appendChild(info);
@@ -2381,7 +2381,7 @@ export const AppManifest = {
             joinBtn.append(el('span', '', 'Join'), createUiIconEl('arrow-up-right', { size: 12 }));
             joinBtn.addEventListener('click', () => {
               clickSfx();
-              socialService.joinActivityUrl(n.url, n.title || 'Game', 'game');
+              socialService.joinActivityUrl(n.url, n.title || 'App', 'game');
               socialService.dismissNudge(n.id);
             });
             actions.appendChild(joinBtn);
@@ -2484,12 +2484,12 @@ export const AppManifest = {
         if (friendsFilter === 'requests') return;
       }
 
-      // Live Now Playing Spotlight Cards
+      // Live Activity Spotlight Cards
       if (playingFriends.length > 0 && (friendsFilter === 'all' || friendsFilter === 'online' || friendsFilter === 'playing')) {
         const spotSec = el('section', 'vp-section');
         const spHead = el('div', 'vp-section-head');
         spHead.append(
-          el('span', 'vp-section-title', 'Live Now Playing'),
+          el('span', 'vp-section-title', 'Live Activity'),
           el('span', 'vp-section-sub vp-num', `${playingFriends.length} active`)
         );
         spotSec.appendChild(spHead);
@@ -2518,7 +2518,7 @@ export const AppManifest = {
           if (f.isVaultPlus) nameLine.appendChild(createVaultPlusCrown());
           info.appendChild(nameLine);
 
-          const verb = f.presence.state === 'playing' ? 'Playing' : 'Browsing';
+          const verb = f.presence.state === 'playing' ? 'Using' : 'Browsing';
           const elap = formatElapsed(f.presence.startedAt);
           const actLine = el('div', 'vp-friend-act');
           actLine.append(
@@ -2555,7 +2555,7 @@ export const AppManifest = {
       const listTitles = {
         all: 'Mutual Friends',
         online: 'Online Friends',
-        playing: 'Currently Playing'
+        playing: 'Currently Active'
       };
       lHead.append(
         el('span', 'vp-section-title', listTitles[friendsFilter] || 'Mutual Friends'),
@@ -2567,9 +2567,9 @@ export const AppManifest = {
         const empty = el('div', 'vp-empty-compact');
         const txt = el('div', 'vp-empty-compact-text');
         const msgMap = {
-          all: ['No friends yet', 'Add a friend by @username above to see live activity and compete on the leaderboard.'],
+          all: ['No friends yet', 'Add a friend by @username above to see live activity and compare weekly streaks.'],
           online: ['No friends online right now', 'When your friends open VaultOS, they will appear here automatically.'],
-          playing: ['Nobody is in a game right now', 'Launch a game and invite a friend to jump in with you.']
+          playing: ['Nobody is active in an app right now', 'Open an app or site and invite a friend to jump in with you.']
         };
         const [title, sub] = msgMap[friendsFilter] || msgMap.all;
         txt.append(el('div', 'vp-empty-compact-title', title), el('div', 'vp-empty-compact-sub', sub));
@@ -2698,7 +2698,7 @@ export const AppManifest = {
         const sec = el('section', 'vp-section');
         const empty = el('div', 'vp-empty-center');
         empty.appendChild(el('div', 'vp-section-title', 'Weekly Friends Leaderboard'));
-        empty.appendChild(el('p', '', 'Sign in and add friends to compare active weekly playtime and daily streaks.'));
+        empty.appendChild(el('p', '', 'Sign in and add friends to compare active weekly hours and daily streaks.'));
         const btn = el('button', 'vp-btn primary', 'Sign In');
         btn.type = 'button';
         btn.addEventListener('click', openSignIn);
@@ -2717,7 +2717,7 @@ export const AppManifest = {
       const sLeft = el('div');
       sLeft.append(
         el('div', 'vp-section-title', `Week of ${lb.weekRangeLabel}`),
-        el('div', 'vp-section-sub', 'Active focused playtime across mutual friends · Resets Mondays')
+        el('div', 'vp-section-sub', 'Active focused time across mutual friends · Resets Mondays')
       );
       summary.appendChild(sLeft);
       if (myRow) {
@@ -2772,14 +2772,14 @@ export const AppManifest = {
       const head = el('div', 'vp-section-head');
       head.append(
         el('span', 'vp-section-title', 'Full Standings'),
-        el('span', 'vp-section-sub vp-num', `${lb.rows.length} ${lb.rows.length === 1 ? 'player' : 'players'}`)
+        el('span', 'vp-section-sub vp-num', `${lb.rows.length} ${lb.rows.length === 1 ? 'member' : 'members'}`)
       );
       sec.appendChild(head);
 
       const table = el('table', 'vp-table');
       const thead = el('thead');
       const hr = el('tr');
-      ['Rank', 'Player', 'Top Game / Site', 'Activity', 'Streak', 'This Week'].forEach((label, i) => {
+      ['Rank', 'Member', 'Top App / Site', 'Activity', 'Streak', 'This Week'].forEach((label, i) => {
         const th = el('th', '', label);
         if (i >= 4) th.style.textAlign = 'right';
         hr.appendChild(th);
@@ -2825,7 +2825,7 @@ export const AppManifest = {
 
         const pSub = el('div', 'vp-friend-act');
         if (row.online && row.presence?.state === 'playing') {
-          pSub.append(el('span', 'vp-dot playing'), el('span', '', `Playing ${row.presence.title}`));
+          pSub.append(el('span', 'vp-dot playing'), el('span', '', `Using ${row.presence.title}`));
         } else if (row.online && row.presence?.state === 'browsing') {
           pSub.append(el('span', 'vp-dot online'), el('span', '', `Browsing ${row.presence.title}`));
         } else {
@@ -2889,7 +2889,7 @@ export const AppManifest = {
         const sec = el('section', 'vp-section');
         const empty = el('div', 'vp-empty-center');
         empty.appendChild(el('div', 'vp-section-title', 'Sign in to customize your profile'));
-        empty.appendChild(el('p', '', 'Design a custom emblem or avatar, pick a gradient, pattern, or image banner, pin favorite games, and configure privacy rules.'));
+        empty.appendChild(el('p', '', 'Design a custom emblem or avatar, pick a gradient, pattern, or image banner, pin favorite apps, and configure privacy rules.'));
         const btn = el('button', 'vp-btn primary', 'Sign In');
         btn.type = 'button';
         btn.addEventListener('click', openSignIn);
@@ -3015,7 +3015,7 @@ export const AppManifest = {
         const stInput = el('input', 'vp-input');
         stInput.style.width = '100%';
         stInput.maxLength = 60;
-        stInput.placeholder = 'e.g. Studying calc or grinding Slope';
+        stInput.placeholder = 'e.g. Studying calc or organizing notes';
         stInput.value = customizeDraft.customStatus;
         stInput.addEventListener('input', () => {
           customizeDraft.customStatus = stInput.value;
@@ -3036,7 +3036,7 @@ export const AppManifest = {
         bioArea.maxLength = 160;
         bioArea.style.width = '100%';
         bioArea.style.resize = 'vertical';
-        bioArea.placeholder = 'Tell your friends about your favorite games, music, or classes...';
+        bioArea.placeholder = 'Tell your friends about your favorite projects, music, or classes...';
         bioArea.value = customizeDraft.bio;
         bioArea.addEventListener('input', () => {
           customizeDraft.bio = bioArea.value;
@@ -3064,7 +3064,7 @@ export const AppManifest = {
             const lbl = el('span');
             lbl.style.cssText = 'display:inline-flex;align-items:center;gap:9px;min-width:0;';
             lbl.append(
-              createUiIconEl(item.type === 'game' ? 'gamepad' : 'globe', { size: 15, color: 'var(--vp-accent)' }),
+              createUiIconEl(item.type === 'game' ? 'layers' : 'globe', { size: 15, color: 'var(--vp-accent)' }),
               el('span', '', item.title)
             );
             row.appendChild(lbl);
@@ -3096,7 +3096,7 @@ export const AppManifest = {
           sel.style.minWidth = '200px';
           for (const cand of trackedCandidates.slice(0, 40)) {
             if (customizeDraft.pinnedItems.some(p => p.url === cand.url)) continue;
-            const opt = el('option', '', `${cand.type === 'game' ? 'Game' : 'Site'} · ${cand.title}`);
+            const opt = el('option', '', `${cand.type === 'game' ? 'App' : 'Site'} · ${cand.title}`);
             opt.value = cand.url;
             sel.appendChild(opt);
           }
@@ -3340,8 +3340,8 @@ export const AppManifest = {
         );
 
         addSelectRow(
-          'Now Playing Status',
-          'Choose who can see your real-time game or website activity.',
+          'Live Activity Status',
+          'Choose who can see your real-time app or website activity.',
           customizeDraft.privacy.showNowPlaying,
           [
             { value: 'friends', label: 'Mutual Friends Only' },
@@ -3353,14 +3353,14 @@ export const AppManifest = {
 
         addSwitchRow(
           'Allow One-Click Join',
-          'Include a Join button on your Now Playing status so friends can launch the same game or site.',
+          'Include a Join button on your Live Activity status so friends can open the same app or site.',
           customizeDraft.privacy.allowJoin,
           (v) => { customizeDraft.privacy.allowJoin = v; }
         );
 
         addSwitchRow(
           'Show Most Visited Sites',
-          'Display your top visited websites alongside your Most Played Games.',
+          'Display your top visited websites alongside your Most Used Apps.',
           customizeDraft.privacy.showSites,
           (v) => { customizeDraft.privacy.showSites = v; }
         );
@@ -3421,8 +3421,8 @@ export const AppManifest = {
         const resetRow = el('div', 'vp-toggle-row');
         const resetTxt = el('div', 'vp-toggle-copy');
         resetTxt.append(
-          el('div', 'vp-section-title', 'Clear Tracked Playtime & Visited Sites'),
-          el('div', 'vp-section-sub', 'Resets your total hours, weekly hours, streaks, and top titles to zero.')
+          el('div', 'vp-section-title', 'Clear Tracked Activity & Visited Sites'),
+          el('div', 'vp-section-sub', 'Resets your total hours, weekly hours, streaks, and top items to zero.')
         );
         const resetBtn = el('button', 'vp-btn sm danger', confirmResetStats ? 'Click Again to Confirm' : 'Reset Stats');
         resetBtn.type = 'button';
@@ -3435,7 +3435,7 @@ export const AppManifest = {
           }
           confirmResetStats = false;
           await socialService.clearTrackedStats();
-          notificationManager.notify({ title: 'Stats Reset', message: 'Your tracked playtime and site history have been cleared.', type: 'info' });
+          notificationManager.notify({ title: 'Stats Reset', message: 'Your tracked activity and site history have been cleared.', type: 'info' });
           render();
         });
         resetRow.append(resetTxt, resetBtn);

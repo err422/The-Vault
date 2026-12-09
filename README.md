@@ -1,16 +1,12 @@
-# The Vault
+# The Web Vault (VaultOS)
 
-> A browser-based games and web hub built with vanilla HTML, CSS, and JavaScript.
-
-🌐 **Live Site:** [err422.github.io/The-Vault](https://err422.github.io/The-Vault/)
+> A browser-based desktop environment and web app workspace built with HTML, CSS, and JavaScript.
 
 ---
 
 ## About
 
-The Vault is a personal web project that serves as a centralized hub for games and websites, as well as a showcase for my web development work. It features a clean, navigation-based layout with dedicated pages for games, websites, account management, and settings.
-
->**Intended Use:** The Vault is designed to be used during free time, downtime, or other non-instructional periods. Please respect your school's or workplace's policies and use it only when appropriate.
+The Web Vault is a browser-based desktop workspace featuring window management, notes, virtual files, a multi-tab web browser, curated web apps, account sync, and customizable settings.
 
 ---
 
@@ -18,12 +14,10 @@ The Vault is a personal web project that serves as a centralized hub for games a
 
 | Page | Description |
 |---|---|
-| `index.html` | Home / landing page |
-| `games.html` | Games hub |
-| `websites.html` | Website links hub |
-| `account.html` | User account page |
-| `settings.html` | Site settings |
-| `Error.html` | Custom error page |
+| `index.html` | VaultOS desktop environment |
+| `launcher.html` | Landing page & launcher |
+| `terms.html` | Terms of Service & Privacy Policy |
+| `404.html` | Custom error page |
 
 ---
 

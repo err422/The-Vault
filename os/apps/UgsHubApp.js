@@ -1,21 +1,18 @@
 /**
  * ============================================================================
- *  UgsHubApp.js — UGS Hub (The Ultimate Game Stash Library for VaultOS)
+ *  UgsHubApp.js — UGS Hub (Standalone HTML5 Archive Library for VaultOS)
  * ============================================================================
  *
- *  Dedicated VaultOS app giving full credit to The Ultimate Game Stash (UGS)
- *  community & bubbls/ugs-singlefile jsDelivr archive (~2,956 single-file
- *  HTML5 games).
+ *  Dedicated VaultOS app giving credit to the UGS community & public
+ *  single-file HTML5 archive on jsDelivr (~2,956 standalone web applets).
  *
  *  Features:
  *   - Live jsDelivr catalog sync with session cache (zero eval / safe JSON parse)
- *   - Smart game title formatter (strips `cl` prefix, segments concatenated
- *     lowercase filenames into clean spaced Title Case names)
+ *   - Smart title formatter (cleans concatenated lowercase IDs into Title Case)
  *   - Instant search (`/` shortcut), A–Z / # letter filter, Favorites & Recent
- *   - In-window sandboxed player (`iframe.srcdoc` without `allow-same-origin`,
- *     with safe in-memory Storage polyfill so HTML5 games never crash or read
- *     VaultOS credentials) + Fullscreen + synchronous Pop-Out to new tab
- *   - Dedicated Credits panel linking directly to the UGS Google Doc & Discord
+ *   - In-window sandboxed viewer (`iframe.srcdoc` without `allow-same-origin`,
+ *     with safe in-memory Storage polyfill) + Fullscreen + Pop-Out to new tab
+ *   - Dedicated Attribution modal linking to the UGS community resources
  * ============================================================================
  */
 
@@ -657,7 +654,7 @@ function parseCatalogFromScriptText(scriptText) {
   const startIdx = scriptText.indexOf('[');
   const endIdx = scriptText.indexOf('];');
   if (startIdx === -1 || endIdx === -1 || endIdx <= startIdx) {
-    throw new Error('Could not locate UGS game list in catalog payload.');
+    throw new Error('Could not locate UGS item list in catalog payload.');
   }
   const arraySlice = scriptText.slice(startIdx, endIdx + 1);
   // Extract quoted strings safely even if trailing commas exist in JS source.
@@ -738,7 +735,7 @@ async function fetchUgsCatalog(forceRefresh = false) {
       lastErr = err;
     }
   }
-  throw lastErr || new Error('Failed to load the UGS game catalog from jsDelivr.');
+  throw lastErr || new Error('Failed to load the UGS catalog from jsDelivr.');
 }
 
 async function fetchGameHtml(gameId) {
@@ -747,11 +744,11 @@ async function fetchGameHtml(gameId) {
   }
   const res = await fetch(getUgsFileUrl(gameId));
   if (!res.ok) {
-    throw new Error(`Could not download game file (HTTP ${res.status}).`);
+    throw new Error(`Could not download applet file (HTTP ${res.status}).`);
   }
   const html = await res.text();
   if (!html || html.length < 40) {
-    throw new Error('Downloaded game file was empty.');
+    throw new Error('Downloaded applet file was empty.');
   }
   // Keep memory footprint bounded to last 4 played single-file games
   if (htmlCache.size >= 4) {
@@ -1412,8 +1409,8 @@ const UgsHubApp = {
   id: 'ugs-hub',
   name: 'UGS Hub',
   icon: 'ugs-hub',
-  category: 'Games',
-  description: 'Play nearly 3,000 single-file HTML5 games powered by The Ultimate Game Stash.',
+  category: 'Web Apps',
+  description: 'Browse and open nearly 3,000 standalone HTML5 web applets from the UGS community archive.',
   defaultSize: { width: 1060, height: 700 },
   minSize: { width: 640, height: 440 },
   singleton: true,
@@ -1444,14 +1441,14 @@ const UgsHubApp = {
               <div class="ugs-meta-line">
                 <span id="ugs-count">Loading library...</span>
                 <span aria-hidden="true">·</span>
-                <span>by <button type="button" class="ugs-credit-trigger" id="ugs-credits-btn">The Ultimate Game Stash</button></span>
+                <span>by <button type="button" class="ugs-credit-trigger" id="ugs-credits-btn">UGS Community</button></span>
               </div>
             </div>
           </div>
 
           <div class="ugs-search-wrap">
             <span class="ugs-search-icon">${SVG_SEARCH}</span>
-            <input type="text" id="ugs-search" class="ugs-search-input" placeholder="Search games... (press /)" autocomplete="off" spellcheck="false" />
+            <input type="text" id="ugs-search" class="ugs-search-input" placeholder="Search library... (press /)" autocomplete="off" spellcheck="false" />
             <button type="button" id="ugs-search-clear" class="ugs-search-clear" aria-label="Clear search">×</button>
           </div>
 
@@ -1461,7 +1458,7 @@ const UgsHubApp = {
               <button type="button" class="ugs-seg-btn" data-view="favorites" role="tab" aria-selected="false">Favorites</button>
               <button type="button" class="ugs-seg-btn" data-view="recent" role="tab" aria-selected="false">Recent</button>
             </div>
-            <button type="button" class="ugs-btn" id="ugs-random-btn" title="Launch a random game">
+            <button type="button" class="ugs-btn" id="ugs-random-btn" title="Open a random item">
               ${SVG_SHUFFLE}
               <span>Random</span>
             </button>
@@ -1474,10 +1471,10 @@ const UgsHubApp = {
 
         <div class="ugs-library" id="ugs-library">
           <div class="ugs-credit-strip">
-            <span>Games archive curated by <strong>The Ultimate Game Stash</strong> &amp; streamed as single-file HTML5 titles via jsDelivr.</span>
+            <span>Standalone HTML5 archive curated by the <strong>UGS Community</strong> &amp; streamed via jsDelivr.</span>
             <div class="ugs-credit-links">
               <a href="${UGS_DOC_URL}" target="_blank" rel="noopener noreferrer">Official UGS Doc</a>
-              <a href="${UGS_DISCORD_URL}" target="_blank" rel="noopener noreferrer">UGS Discord</a>
+              <a href="${UGS_DISCORD_URL}" target="_blank" rel="noopener noreferrer">Community Server</a>
               <a href="${UGS_REPO_URL}" target="_blank" rel="noopener noreferrer">GitHub Mirror</a>
             </div>
           </div>
@@ -1485,11 +1482,11 @@ const UgsHubApp = {
           <div class="ugs-grid" id="ugs-grid"></div>
           <div class="ugs-state" id="ugs-state" hidden></div>
           <div class="ugs-load-more-wrap" id="ugs-load-more-wrap" hidden>
-            <button type="button" class="ugs-btn" id="ugs-load-more-btn">Load More Games</button>
+            <button type="button" class="ugs-btn" id="ugs-load-more-btn">Load More Items</button>
           </div>
         </div>
 
-        <section class="ugs-player" id="ugs-player" aria-label="Game player">
+        <section class="ugs-player" id="ugs-player" aria-label="Applet viewer">
           <div class="ugs-player-bar">
             <div class="ugs-player-left">
               <button type="button" class="ugs-btn" id="ugs-back-btn">
@@ -1503,7 +1500,7 @@ const UgsHubApp = {
                 ${SVG_STAR(false)}
                 <span>Favorite</span>
               </button>
-              <button type="button" class="ugs-btn" id="ugs-player-reload" title="Reload game">
+              <button type="button" class="ugs-btn" id="ugs-player-reload" title="Reload view">
                 ${SVG_RELOAD}
                 <span>Reload</span>
               </button>
@@ -1511,7 +1508,7 @@ const UgsHubApp = {
                 ${SVG_FULLSCREEN}
                 <span>Fullscreen</span>
               </button>
-              <button type="button" class="ugs-btn ugs-btn--accent" id="ugs-player-popout" title="Open game in a new tab">
+              <button type="button" class="ugs-btn ugs-btn--accent" id="ugs-player-popout" title="Open in a new tab">
                 ${SVG_POPOUT}
                 <span>Pop Out</span>
               </button>
@@ -1524,7 +1521,7 @@ const UgsHubApp = {
               sandbox="allow-scripts allow-forms allow-pointer-lock allow-modals allow-popups"
               allow="fullscreen; gamepad; autoplay"
               referrerpolicy="no-referrer"
-              title="UGS Game Player"
+              title="UGS Viewer"
             ></iframe>
             <div class="ugs-player-overlay" id="ugs-player-overlay"></div>
           </div>
@@ -1534,15 +1531,15 @@ const UgsHubApp = {
           <div class="ugs-modal">
             <h3 id="ugs-credits-heading">Credits &amp; Attribution</h3>
             <p>
-              UGS Hub streams single-file HTML5 games from <strong>The Ultimate Game Stash (UGS)</strong> community project and the public <code>bubbls/ugs-singlefile</code> archive on jsDelivr. All rights to individual games belong to their respective creators and publishers.
+              UGS Hub streams standalone HTML5 applets from the <strong>UGS</strong> community archive and the public <code>bubbls/ugs-singlefile</code> repository on jsDelivr. All rights to individual projects belong to their respective creators and publishers.
             </p>
             <div class="ugs-modal-links">
               <a href="${UGS_DOC_URL}" target="_blank" rel="noopener noreferrer">
-                <span>The Ultimate Game Stash Google Doc</span>
+                <span>UGS Community Index Doc</span>
                 ${SVG_POPOUT}
               </a>
               <a href="${UGS_DISCORD_URL}" target="_blank" rel="noopener noreferrer">
-                <span>The Ultimate Game Stash Discord</span>
+                <span>UGS Community Discord</span>
                 ${SVG_POPOUT}
               </a>
               <a href="${UGS_REPO_URL}" target="_blank" rel="noopener noreferrer">
@@ -1589,9 +1586,9 @@ const UgsHubApp = {
       if (!catalog.length) return;
       const total = catalog.length.toLocaleString();
       if (filtered.length === catalog.length && activeView === 'all' && activeLetter === 'ALL' && !searchQuery) {
-        countEl.textContent = `${total} games`;
+        countEl.textContent = `${total} items`;
       } else {
-        countEl.textContent = `${filtered.length.toLocaleString()} of ${total} games`;
+        countEl.textContent = `${filtered.length.toLocaleString()} of ${total} items`;
       }
     }
 
@@ -1779,21 +1776,21 @@ const UgsHubApp = {
       if (!filtered.length) {
         if (activeView === 'favorites' && !q) {
           showEmptyState(
-            'No favorite games yet',
-            'Click the star on any game card to pin your go-to titles here.',
-            'Browse All Games',
+            'No favorites pinned yet',
+            'Click the star on any item card to pin it here for quick access.',
+            'Browse All Items',
             () => setView('all')
           );
         } else if (activeView === 'recent' && !q) {
           showEmptyState(
-            'Nothing played yet',
-            'Games you launch in UGS Hub will show up here for quick access.',
-            'Pick a Random Game',
+            'Nothing opened yet',
+            'Items you open in UGS Hub will show up here for quick access.',
+            'Open a Random Item',
             () => launchRandomGame()
           );
         } else {
           showEmptyState(
-            'No matching games',
+            'No matching items',
             'Try a shorter search term or reset your active letter filter.',
             'Clear Filters',
             () => {
@@ -1831,15 +1828,15 @@ const UgsHubApp = {
         spin.className = 'ugs-spinner';
         const label = document.createElement('div');
         label.style.cssText = 'font-size:13.5px;color:#d4d5e2;';
-        label.textContent = message || 'Loading game from jsDelivr...';
+        label.textContent = message || 'Loading item from jsDelivr...';
         playerOverlay.append(spin, label);
       } else {
         const h = document.createElement('h3');
         h.style.cssText = 'margin:0;font-size:15px;color:#fca5a5;';
-        h.textContent = 'Could not load this game';
+        h.textContent = 'Could not load this item';
         const p = document.createElement('p');
         p.style.cssText = 'margin:0;max-width:420px;font-size:12.5px;color:#a8a9bc;line-height:1.5;';
-        p.textContent = message || 'The game file could not be fetched from jsDelivr.';
+        p.textContent = message || 'The file could not be fetched from jsDelivr.';
         const row = document.createElement('div');
         row.style.cssText = 'display:flex;gap:10px;margin-top:6px;';
         const retry = document.createElement('button');
@@ -2048,7 +2045,7 @@ const UgsHubApp = {
     // Initial catalog load
     async function initCatalog(force = false) {
       countEl.textContent = 'Loading library...';
-      showEmptyState('Loading UGS Hub...', 'Fetching the Ultimate Game Stash catalog from jsDelivr.');
+      showEmptyState('Loading UGS Hub...', 'Fetching the UGS catalog from jsDelivr.');
       try {
         catalog = await fetchUgsCatalog(force);
         updateAlphaAvailability();
@@ -2057,7 +2054,7 @@ const UgsHubApp = {
         countEl.textContent = 'Offline';
         showEmptyState(
           'Could not load UGS catalog',
-          err?.message || 'Unable to reach cdn.jsdelivr.net for the Ultimate Game Stash library.',
+          err?.message || 'Unable to reach cdn.jsdelivr.net for the UGS archive.',
           'Retry',
           () => initCatalog(true)
         );

@@ -1165,13 +1165,13 @@ class TouchShell {
       const body = el('div', 'vts-notif-card-body');
       body.append(
         el('div', 'vts-notif-card-title', `@${n.fromUsername}`),
-        el('div', 'vts-notif-card-msg', n.type === 'invite' ? `Invited you to ${n.title || 'a game'}` : 'Waved at you!')
+        el('div', 'vts-notif-card-msg', n.type === 'invite' ? `Invited you to ${n.title || 'an app'}` : 'Waved at you!')
       );
       if (n.type === 'invite' && isSafeHttpUrl(n.url)) {
         const joinBtn = el('button', 'vts-chip-btn primary', 'Join');
         joinBtn.type = 'button';
         joinBtn.addEventListener('click', () => {
-          socialService.joinActivityUrl(n.url, n.title || 'Game', 'game');
+          socialService.joinActivityUrl(n.url, n.title || 'App', 'game');
           socialService.dismissNudge(n.id);
           this.closeNotificationShade();
         });

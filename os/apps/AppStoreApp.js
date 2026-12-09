@@ -32,7 +32,7 @@ const NAV_ITEMS = [
   { id: 'discover',  label: 'Discover',   icon: 'compass' },
   { id: 'mini-apps', label: 'Mini-Apps',  icon: 'layers' },
   { id: 'web-apps',  label: 'Web Apps',   icon: 'globe' },
-  { id: 'games',     label: 'Games',      icon: 'gamepad' },
+  { id: 'games',     label: 'Activity Hub', icon: 'layers' },
   { id: 'create',    label: 'Create App', icon: 'plus-circle' },
   { id: 'library',   label: 'Library',    icon: 'grid' }
 ];
@@ -1545,7 +1545,7 @@ const AppStoreApp = {
 
       const desc = document.createElement('div');
       desc.className = 'vas-game-desc';
-      desc.textContent = rawGame.description || 'Playable desktop game from Vault Arcade.';
+      desc.textContent = rawGame.description || 'Interactive web app from Activity Hub.';
 
       const foot = document.createElement('div');
       foot.className = 'vas-game-foot';
@@ -1620,7 +1620,7 @@ const AppStoreApp = {
           img: CARD_WEBAPPS_IMG,
           kicker: 'Custom Builder',
           title: 'Turn Any Site Into an App',
-          sub: 'Standalone proxied windows with custom icons.',
+          sub: 'Standalone web windows with custom icons.',
           onClick: () => {
             activeNav = 'create';
             renderSidebar();
@@ -1630,8 +1630,8 @@ const AppStoreApp = {
         {
           img: CARD_ARCADE_IMG,
           kicker: 'Staff Picks',
-          title: 'Install Games to Desktop',
-          sub: 'Pin Buckshot Roulette, UltraKill & 38+ titles.',
+          title: 'Pin Activity Items to Desktop',
+          sub: 'Add 38+ standalone catalog items right to your desktop.',
           onClick: () => {
             activeNav = 'games';
             ensureGamesLoaded();
@@ -1722,9 +1722,9 @@ const AppStoreApp = {
         subtitle = 'Zero-bloat tools engineered specifically for the VaultOS desktop.';
         items = appPackageManager.getMiniAppCatalog();
       } else if (mode === 'web-apps') {
-        kicker = 'Standalone Proxied Windows';
+        kicker = 'Standalone Web Windows';
         title = 'Curated Web Apps';
-        subtitle = 'Run your favorite web platforms as dedicated desktop apps with built-in Vault Proxy routing.';
+        subtitle = 'Run your favorite web platforms as dedicated desktop apps with built-in Compatibility View.';
         items = appPackageManager.getCuratedWebAppDefs().map((d) => appPackageManager.getCatalogItem(d.id));
       }
 
@@ -1794,9 +1794,9 @@ const AppStoreApp = {
       head.className = 'vas-page-head';
       head.innerHTML = `
         <div>
-          <div class="vas-page-kicker">Vault Arcade · Desktop Installer</div>
-          <h1 class="vas-page-title">Games</h1>
-          <p class="vas-page-sub">Install any Vault Arcade title directly onto your Desktop, Dock, and App Launcher.</p>
+          <div class="vas-page-kicker">Activity Hub · Desktop Installer</div>
+          <h1 class="vas-page-title">Activity Hub</h1>
+          <p class="vas-page-sub">Pin any catalog item directly onto your Desktop, Dock, and App Launcher.</p>
         </div>
       `;
 
@@ -1804,7 +1804,7 @@ const AppStoreApp = {
       localFilter.type = 'search';
       localFilter.className = 'vas-input';
       localFilter.style.width = '220px';
-      localFilter.placeholder = 'Filter games catalog...';
+      localFilter.placeholder = 'Filter catalog...';
       localFilter.value = gamesSearch;
       localFilter.addEventListener('input', () => {
         gamesSearch = localFilter.value.trim().toLowerCase();
@@ -1816,7 +1816,7 @@ const AppStoreApp = {
       if (!gamesLoaded) {
         const loading = document.createElement('div');
         loading.className = 'vas-empty-state';
-        loading.textContent = 'Loading Vault Arcade catalog...';
+        loading.textContent = 'Loading Activity Hub catalog...';
         wrap.appendChild(loading);
         return;
       }
@@ -1846,7 +1846,7 @@ const AppStoreApp = {
       const catSec = document.createElement('section');
       const catHead = document.createElement('div');
       catHead.className = 'vas-section-head';
-      catHead.innerHTML = `<h2 class="vas-section-title">All Vault Games (${gamesList.length})</h2>`;
+      catHead.innerHTML = `<h2 class="vas-section-title">All Activity Catalog (${gamesList.length})</h2>`;
 
       const tabs = document.createElement('div');
       tabs.className = 'vas-tabs';
@@ -1881,7 +1881,7 @@ const AppStoreApp = {
           const empty = document.createElement('div');
           empty.className = 'vas-empty-state';
           empty.style.gridColumn = '1 / -1';
-          empty.textContent = 'No games matched that filter.';
+          empty.textContent = 'No items matched that filter.';
           catalogGrid.appendChild(empty);
           return;
         }
@@ -2251,7 +2251,7 @@ const AppStoreApp = {
       `;
       wrap.appendChild(head);
 
-      const filters = ['All', 'Running', 'Originals', 'Web Apps', 'Custom', 'Games', 'System'];
+      const filters = ['All', 'Running', 'Originals', 'Web Apps', 'Custom', 'Activity Hub', 'System'];
       const tabs = document.createElement('div');
       tabs.className = 'vas-tabs';
       for (const f of filters) {
@@ -2274,7 +2274,7 @@ const AppStoreApp = {
         if (libraryFilter === 'Originals') return it.section === 'mini-app';
         if (libraryFilter === 'Web Apps') return it.section === 'web-app';
         if (libraryFilter === 'Custom') return it.section === 'custom-web';
-        if (libraryFilter === 'Games') return it.section === 'game';
+        if (libraryFilter === 'Activity Hub') return it.section === 'game';
         if (libraryFilter === 'System') return it.section === 'builtin';
         return true;
       });
@@ -2417,7 +2417,7 @@ const AppStoreApp = {
         <div>
           <div class="vas-page-kicker">Store Search</div>
           <h1 class="vas-page-title">Results for "${searchQuery}"</h1>
-          <p class="vas-page-sub" style="font-variant-numeric:tabular-nums;">${catalogMatches.length + customMatches.length} apps · ${gameMatches.length} games</p>
+          <p class="vas-page-sub" style="font-variant-numeric:tabular-nums;">${catalogMatches.length + customMatches.length} apps · ${gameMatches.length} catalog items</p>
         </div>
       `;
       wrap.appendChild(head);
@@ -2436,7 +2436,7 @@ const AppStoreApp = {
 
       if (gameMatches.length > 0) {
         const sec = document.createElement('section');
-        sec.innerHTML = `<div class="vas-section-head"><h2 class="vas-section-title">Installable Games</h2></div>`;
+        sec.innerHTML = `<div class="vas-section-head"><h2 class="vas-section-title">Activity Hub Items</h2></div>`;
         const grid = document.createElement('div');
         grid.className = 'vas-game-grid';
         for (const g of gameMatches.slice(0, 18)) {

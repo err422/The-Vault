@@ -69,7 +69,7 @@ const NAV_SECTIONS = [
 
 const STARTUP_APP_CHOICES = [
   { id: 'vault-hub', name: 'Vault Hub' },
-  { id: 'games', name: 'Games' },
+  { id: 'games', name: 'Activity Hub' },
   { id: 'browser', name: 'Vault Browser' },
   { id: 'notes', name: 'Notes' },
   { id: 'terminal', name: 'Terminal' },
@@ -82,7 +82,7 @@ const STARTUP_APP_CHOICES = [
 const DOCK_APP_CHOICES = [
   { id: 'file-explorer', name: 'File Explorer' },
   { id: 'browser', name: 'Vault Browser' },
-  { id: 'games', name: 'Games' },
+  { id: 'games', name: 'Activity Hub' },
   { id: 'profile', name: 'Profile' },
   { id: 'terminal', name: 'Terminal' },
   { id: 'notes', name: 'Notes' },
@@ -1686,7 +1686,7 @@ export const AppManifest = {
             </div>
           </div>
 
-          <div class="vset-group" data-search="workspace presets study focus gaming rig minimal calm save custom share code export import sync">
+          <div class="vset-group" data-search="workspace presets study focus cyber studio minimal calm save custom share code export import sync">
             <div class="vset-group-label">Workspace Presets &amp; Share Codes</div>
             <div class="vset-panel">
               <div class="vset-row vset-row--stack">
