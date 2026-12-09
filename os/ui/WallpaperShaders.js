@@ -50,6 +50,7 @@ const GLSL_COMMON = `
   uniform float u_hour;
   uniform float u_intensity;
   uniform vec4 u_ripples[4];
+  uniform vec4 u_audio;
 
   const float PI = 3.14159265359;
   const float TAU = 6.28318530718;
@@ -123,8 +124,17 @@ const GLSL_COMMON = `
     return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0);
   }
 
-  // Ultra-fine triangular screen-space dither to eliminate 8-bit OLED banding
+  // Ultra-fine triangular screen-space dither + subtle audio-reactive luminance & bloom
   vec3 applyDither(vec3 col, vec2 fragCoord) {
+    float bass = u_audio.x;
+    float beat = u_audio.w;
+    if (bass + beat > 0.001) {
+      vec2 uv = fragCoord / max(u_res, vec2(1.0));
+      float radial = exp(-length((uv - vec2(0.5, 0.56)) * vec2(1.35, 1.0)) * 2.1);
+      vec3 audioTint = mix(vec3(0.84, 0.88, 1.0), u_accent, 0.72);
+      col *= (1.0 + bass * 0.14 + beat * 0.16);
+      col += audioTint * radial * (bass * 0.075 + beat * 0.095);
+    }
     float d = hash12(fragCoord + fract(u_time) * 0.01) - 0.5;
     return clamp(col + d * (1.0 / 255.0), 0.0, 1.0);
   }
@@ -1400,7 +1410,8 @@ export function compileShaderProgram(gl, fragSrc) {
       tint:      gl.getUniformLocation(prog, 'u_tint'),
       hour:      gl.getUniformLocation(prog, 'u_hour'),
       intensity: gl.getUniformLocation(prog, 'u_intensity'),
-      ripples:   gl.getUniformLocation(prog, 'u_ripples')
+      ripples:   gl.getUniformLocation(prog, 'u_ripples'),
+      audio:     gl.getUniformLocation(prog, 'u_audio')
     }
   };
 }

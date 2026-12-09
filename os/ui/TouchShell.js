@@ -26,16 +26,18 @@ import settingsManager, { THEMES, ACCENTS } from '../core/SettingsManager.js';
 import deviceModeManager, { SHELL_MODES } from '../core/DeviceModeManager.js';
 import notificationManager from '../core/NotificationManager.js';
 import soundEngine from '../core/SoundEngine.js';
+import musicEngine from '../core/MusicEngine.js';
 import virtualFS from '../core/VirtualFS.js';
 import socialService from '../services/SocialService.js';
 import { createAppIconEl, createUiIconEl, renderIconInto } from './IconRegistry.js';
 import { TouchWidgetDeck } from './TouchWidgets.js';
 
-const PHONE_DOCK_IDS = ['browser', 'games', 'profile', 'settings'];
-const IPAD_DOCK_PINNED_IDS = ['browser', 'games', 'profile', 'notes', 'file-explorer', 'vault-math', 'settings'];
+const PHONE_DOCK_IDS = ['browser', 'music', 'games', 'settings'];
+const IPAD_DOCK_PINNED_IDS = ['browser', 'music', 'games', 'profile', 'notes', 'file-explorer', 'settings'];
 const HOME_APP_ORDER = [
   'vault-hub',
   'browser',
+  'music',
   'games',
   'profile',
   'notes',
@@ -827,7 +829,6 @@ class TouchShell {
     const s = settingsManager.getAll();
     const themeMeta = THEMES.find((t) => t.id === s.theme) || THEMES[0];
     const accentHex = settingsManager.getActiveAccentHex();
-    const ambient = soundEngine.getAmbientState();
     const pref = deviceModeManager.getPreference();
     const isFs = Boolean(document.fullscreenElement);
 
@@ -929,22 +930,57 @@ class TouchShell {
       }
     });
 
-    // Now Playing Focus Audio Tile
+    const vizShortLabels = { bars: 'Bars', halo: 'Halo', ribbons: 'Ribbons', aurora: 'Aurora' };
+    const vizOn = Boolean(s.bgVisualizerEnabled);
+    addTile({
+      label: 'Visualizer',
+      sub: vizOn ? (vizShortLabels[s.bgVisualizerStyle] || 'Bars') : 'Off',
+      icon: 'waveform',
+      active: vizOn,
+      onClick: () => {
+        const next = !s.bgVisualizerEnabled;
+        settingsManager.set('bgVisualizerEnabled', next);
+        soundEngine.playToggle(next);
+      }
+    });
+
+    // Vault Music Now Playing Tile (synced globally across OS)
+    const ms = musicEngine.getState();
+    const tr = ms.currentTrack;
     const mediaTile = el('div', 'vts-cc-panel vts-cc-media');
     const mediaMeta = el('div', 'vts-cc-media-meta');
+    mediaMeta.style.cursor = 'pointer';
+    mediaMeta.addEventListener('click', () => {
+      this.closeControlCenter();
+      this._launchOrFocusApp('music');
+    });
     mediaMeta.append(
-      el('div', 'vts-cc-panel-kicker', 'Focus Audio'),
-      el('div', 'vts-cc-media-title', ambient.track.title),
-      el('div', 'vts-cc-media-sub', ambient.playing ? 'Playing' : ambient.track.subtitle)
+      el('div', 'vts-cc-panel-kicker', ms.needsResume ? 'Tap to Resume' : 'Vault Music'),
+      el('div', 'vts-cc-media-title', tr?.title || 'Vault Music'),
+      el('div', 'vts-cc-media-sub', ms.radioStatus === 'offline' ? 'Station offline' : (ms.isPlaying ? (tr?.artist || 'Playing') : (tr?.artist || 'Paused')))
     );
     const mediaBtns = el('div', 'vts-cc-media-btns');
-    const mPlay = el('button', 'vts-chip-btn primary', ambient.playing ? 'Pause' : 'Play');
+    const mPrev = el('button', 'vts-chip-btn', 'Prev');
+    mPrev.type = 'button';
+    mPrev.addEventListener('click', () => {
+      musicEngine.prev();
+      this._renderControlCenter();
+    });
+    const mPlay = el('button', 'vts-chip-btn primary', ms.needsResume ? 'Resume' : (ms.isPlaying ? 'Pause' : 'Play'));
     mPlay.type = 'button';
-    mPlay.addEventListener('click', () => soundEngine.toggleAmbient());
+    mPlay.addEventListener('click', () => {
+      if (ms.needsResume) musicEngine.resume();
+      else if (ms.radioStatus === 'offline') musicEngine.retryCurrentTrack();
+      else musicEngine.togglePlay();
+      this._renderControlCenter();
+    });
     const mNext = el('button', 'vts-chip-btn', 'Next');
     mNext.type = 'button';
-    mNext.addEventListener('click', () => soundEngine.nextAmbientTrack());
-    mediaBtns.append(mPlay, mNext);
+    mNext.addEventListener('click', () => {
+      musicEngine.next();
+      this._renderControlCenter();
+    });
+    mediaBtns.append(mPrev, mPlay, mNext);
     mediaTile.append(mediaMeta, mediaBtns);
 
     // Brightness & Night Light Sliders
@@ -1385,7 +1421,7 @@ class TouchShell {
       if (this._notifShadeOpen) this._renderNotificationShade();
     });
 
-    soundEngine.subscribeAmbient(() => {
+    musicEngine.subscribe(() => {
       if (this._controlCenterOpen) this._renderControlCenter();
     });
 

@@ -60,17 +60,44 @@
           localStorage.removeItem('vault_view_mode');
         } catch {}
 
-        // Load WebOS dynamically so import/startup failures are shown on the boot screen
-        // instead of leaving users with an unresponsive black overlay.
-        import('./os/core/Kernel.js?bootdiag=20261021')
-          .then(async ({ boot }) => {
+        // Load WebOS dynamically with automatic retry so transient network/proxy blips
+        // across the ES module graph never leave users stuck on a failed-module cache entry.
+        const KERNEL_BASE = './os/core/Kernel.js?bootdiag=20261209';
+        const RETRY_DELAYS_MS = [350, 850, 1600];
+
+        async function loadKernelModule() {
+          let lastError = null;
+          for (let attempt = 0; attempt <= RETRY_DELAYS_MS.length; attempt++) {
+            const url = attempt === 0 ? KERNEL_BASE : `${KERNEL_BASE}&retry=${attempt}&t=${Date.now()}`;
+            try {
+              return await import(url);
+            } catch (err) {
+              lastError = err;
+              const isFetchFailure =
+                err instanceof TypeError &&
+                /Failed to fetch dynamically imported module|Importing a module script failed|error loading dynamically imported module/i.test(String(err.message || err));
+              if (!isFetchFailure || attempt === RETRY_DELAYS_MS.length) {
+                throw err;
+              }
+              const prompt = document.getElementById('boot-prompt-bar');
+              if (prompt) {
+                prompt.textContent = `Reconnecting to boot module (attempt ${attempt + 2}/${RETRY_DELAYS_MS.length + 1})...`;
+              }
+              await new Promise((resolve) => setTimeout(resolve, RETRY_DELAYS_MS[attempt]));
+            }
+          }
+          throw lastError;
+        }
+
+        async function startVaultOS() {
+          try {
+            const { boot } = await loadKernelModule();
             if (document.readyState === 'loading') {
-              document.addEventListener('DOMContentLoaded', () => boot());
+              document.addEventListener('DOMContentLoaded', () => boot(), { once: true });
             } else {
               await boot();
             }
-          })
-          .catch((error) => {
+          } catch (error) {
             console.error('[WebOS] Startup failed:', error);
             const terminal = document.getElementById('boot-terminal-output');
             const prompt = document.getElementById('boot-prompt-bar');
@@ -81,14 +108,22 @@
               heading.style.cssText = 'color:#f87171;font-weight:bold;font-size:16px;margin-bottom:12px;';
               const detail = document.createElement('pre');
               detail.textContent = error?.stack || error?.message || String(error);
-              detail.style.cssText = 'color:#fecaca;white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;';
-              terminal.append(heading, detail);
+              detail.style.cssText = 'color:#fecaca;white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;margin-bottom:16px;';
+              const retryBtn = document.createElement('button');
+              retryBtn.type = 'button';
+              retryBtn.textContent = 'Retry Startup';
+              retryBtn.style.cssText = 'background:#8b5cf6;color:#fff;border:none;border-radius:6px;padding:8px 16px;font:600 13px monospace;cursor:pointer;';
+              retryBtn.addEventListener('click', () => window.location.reload());
+              terminal.append(heading, detail, retryBtn);
             }
             if (prompt) {
-              prompt.textContent = 'Startup error shown above — reload after the fix is deployed.';
+              prompt.textContent = 'Startup error shown above — click Retry Startup or reload.';
               prompt.style.color = '#f87171';
             }
-          });
+          }
+        }
+
+        startVaultOS();
     </script>
 </body>
 </html>

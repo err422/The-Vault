@@ -18,6 +18,7 @@ import WindowManager from '../core/WindowManager.js';
 import AppRegistry from '../core/AppRegistry.js';
 import { showContextMenu } from './ContextMenu.js';
 import { mountNowPlayingTrigger } from './NowPlayingPopover.js';
+import { mountMusicTrigger } from './MusicMenuPopover.js';
 import { createAppIconEl, createUiIconEl } from './IconRegistry.js';
 
 let _bar = null;
@@ -28,6 +29,7 @@ let _bellEl = null;
 let _clockInterval = null;
 let _unsubs = [];
 let _nowPlayingCleanup = null;
+let _musicMenuCleanup = null;
 let _peekHideTimer = 0;
 let _pointerOverBar = false;
 let _docPointerMoveHandler = null;
@@ -361,6 +363,7 @@ export function init() {
   right.appendChild(_bellEl);
   right.appendChild(controlCenter);
   right.appendChild(lockBtn);
+  _musicMenuCleanup = mountMusicTrigger(right);
   _nowPlayingCleanup = mountNowPlayingTrigger(right);
   right.appendChild(divider);
   right.appendChild(_userEl);
@@ -451,6 +454,10 @@ export function destroy() {
   if (_nowPlayingCleanup) {
     _nowPlayingCleanup();
     _nowPlayingCleanup = null;
+  }
+  if (_musicMenuCleanup) {
+    _musicMenuCleanup();
+    _musicMenuCleanup = null;
   }
   for (const u of _unsubs) u();
   _unsubs = [];

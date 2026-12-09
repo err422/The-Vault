@@ -607,6 +607,30 @@ const CATALOG_METADATA = {
     reviews: [
       { author: 'glow_up_witness', rating: 5, date: 'Just now', title: 'Finally looks like a real App Store', body: 'Remember what this used to look like? We do not speak of those dark times anymore.' }
     ]
+  },
+  music: {
+    id: 'music',
+    name: 'Vault Music',
+    section: 'builtin',
+    category: 'Entertainment',
+    tagline: 'Obsidian audio studio for YouTube, SoundCloud, Live Radio, Local FLAC/MP3 & Focus Beats.',
+    description: 'Listen across YouTube (including normalized YouTube Music links), SoundCloud tracks, 12 resilient HTTPS live radio stations with automatic backup failover, persistent IndexedDB local audio uploads, and offline procedural lofi beats — complete with a 5-band native EQ, independent 4-layer ambient soundscape channel, live spectrum visualizer, Sleep Timer, and Zen Mode.',
+    developer: 'VaultOS Core',
+    version: '3.0',
+    size: '520 KB',
+    rating: 4.9,
+    ratingCount: 11420,
+    accent: '#f43f5e',
+    featuredImage: '/src/assets/images/music_cover_lofi_1796783625700.jpg',
+    highlights: [
+      'YouTube & SoundCloud link hub plus 12 resilient Live Radio channels with backup relay failover',
+      'Persistent IndexedDB local MP3/WAV/OGG/FLAC library & custom cross-source playlists',
+      '5-Band Web Audio EQ, independent Rain/Vinyl/Fireplace/Brown ambient channel, Zen Mode & Sleep Timer'
+    ],
+    reviews: [
+      { author: 'lofi_desk_ceo', rating: 5, date: '1d ago', title: 'Replaced 4 open browser tabs', body: 'Having my YouTube links, SomaFM radio, and local MP3s in one obsidian studio that syncs with the top bar is unreal.' },
+      { author: 'late_night_coder', rating: 5, date: '3d ago', title: 'The Lofi Tape EQ + Rain channel hits different', body: 'Midnight Rhodes procedural beats even work completely offline when the school Wi-Fi gives up.' }
+    ]
   }
 };
 

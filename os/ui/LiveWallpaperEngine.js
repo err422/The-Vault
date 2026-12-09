@@ -28,6 +28,7 @@ import {
   resolveLiveSceneId,
   compileShaderProgram
 } from './WallpaperShaders.js';
+import musicEngine from '../core/MusicEngine.js';
 
 const QUALITY_SPECS = {
   auto:     { minFrameMs: 16, dprCap: 1.75 },
@@ -112,6 +113,10 @@ class LiveWallpaperEngine {
     this._smoothY = 0.5;
     this._ripples = [];
     this._rippleUniformData = new Float32Array(MAX_RIPPLES * 4);
+    this._audioReactEnabled = false;
+    this._audioIntensity = 0.7;
+    this._audioFrame = { bass: 0, mid: 0, treble: 0, beatPulse: 0, beatHit: false, active: false };
+    this._lastAudioRippleAt = 0;
 
     // Shared single-context live thumbnail previewer for Settings Gallery
     this._previewGlCanvas = null;
@@ -185,6 +190,9 @@ class LiveWallpaperEngine {
         key === 'liveWallpaperAutoPause' ||
         key === 'liveWallpaperMatchAccent' ||
         key === 'livingPhotoMotion' ||
+        key === 'bgVisualizerEnabled' ||
+        key === 'bgVisualizerReactShaders' ||
+        key === 'bgVisualizerIntensity' ||
         key === 'reducedMotion' ||
         key === 'potatoMode' ||
         key === 'accent' ||
@@ -284,6 +292,8 @@ class LiveWallpaperEngine {
     this._autoPause = settingsManager.get('liveWallpaperAutoPause') !== false;
     this._matchAccent = settingsManager.get('liveWallpaperMatchAccent') !== false;
     this._livingMotionEnabled = settingsManager.get('livingPhotoMotion') !== false;
+    this._audioReactEnabled = Boolean(settingsManager.get('bgVisualizerEnabled')) && (settingsManager.get('bgVisualizerReactShaders') !== false);
+    this._audioIntensity = clamp((Number(settingsManager.get('bgVisualizerIntensity') ?? 70) || 70) / 100, 0.2, 1.0);
     this._reducedMotion = Boolean(settingsManager.get('reducedMotion')) || Boolean(settingsManager.get('potatoMode'));
     this._accent = readAccentRgb();
 
@@ -652,7 +662,37 @@ class LiveWallpaperEngine {
     const rawDt = Math.min(0.08, Math.max(0.001, (now - this._lastNow) / 1000));
     this._lastNow = now;
     this._lastDraw = now;
-    this._elapsed += rawDt * this._speed;
+    // Sample live real-FFT audio reactivity when enabled & real audio is flowing
+    if (this._audioReactEnabled && !this._reducedMotion) {
+      const af = musicEngine.getAudioReactivityFrame();
+      const s = this._audioIntensity;
+      const isReal = Boolean(af.realFft && af.active);
+      this._audioFrame = {
+        bass: isReal ? af.bass * s : 0,
+        mid: isReal ? af.mid * s : 0,
+        treble: isReal ? af.treble * s : 0,
+        beatPulse: isReal ? af.beatPulse * s : 0,
+        beatHit: Boolean(isReal && af.beatHit),
+        active: isReal
+      };
+      if (this._mode === 'live' && this._audioFrame.beatHit && this._audioFrame.bass > 0.20 && (now - this._lastAudioRippleAt) > 320) {
+        this._lastAudioRippleAt = now;
+        this._ripples.push({
+          x: 0.36 + Math.random() * 0.28,
+          y: 0.34 + Math.random() * 0.30,
+          age: 0,
+          strength: clamp(0.32 + this._audioFrame.beatPulse * 0.48, 0.22, 0.80)
+        });
+        if (this._ripples.length > MAX_RIPPLES) this._ripples.shift();
+      }
+    } else {
+      this._audioFrame = { bass: 0, mid: 0, treble: 0, beatPulse: 0, beatHit: false, active: false };
+    }
+
+    const audioSpeedBoost = this._audioFrame.active
+      ? (1 + this._audioFrame.bass * 0.6 + this._audioFrame.beatPulse * 0.5)
+      : 1;
+    this._elapsed += rawDt * this._speed * audioSpeedBoost;
 
     // Smoothly damp pointer/touch drift
     const damp = 1 - Math.exp(-rawDt * 4.5);
@@ -686,7 +726,10 @@ class LiveWallpaperEngine {
     const py = (0.5 - this._smoothY) * 12;
     const breathX = Math.sin(t * 0.18) * 4.5;
     const breathY = Math.cos(t * 0.14) * 3.0;
-    const scale = 1.032 + Math.sin(t * 0.11) * 0.014;
+    const audioZoom = this._audioFrame.active
+      ? (this._audioFrame.bass * 0.016 + this._audioFrame.beatPulse * 0.014)
+      : 0;
+    const scale = 1.032 + Math.sin(t * 0.11) * 0.014 + audioZoom;
     this._livingEl.style.transform = `translate3d(${(px + breathX).toFixed(2)}px, ${(py + breathY).toFixed(2)}px, 0) scale(${scale.toFixed(4)})`;
   }
 
@@ -713,7 +756,16 @@ class LiveWallpaperEngine {
     if (locs.accent) gl.uniform3f(locs.accent, this._accent[0], this._accent[1], this._accent[2]);
     if (locs.tint) gl.uniform1f(locs.tint, this._matchAccent ? 1.0 : 0.0);
     if (locs.hour) gl.uniform1f(locs.hour, hourFloat);
-    if (locs.intensity) gl.uniform1f(locs.intensity, 1.0);
+    if (locs.intensity) gl.uniform1f(locs.intensity, 1.0 + (this._audioFrame.bass * 0.18 + this._audioFrame.beatPulse * 0.22));
+    if (locs.audio) {
+      gl.uniform4f(
+        locs.audio,
+        this._audioFrame.bass || 0,
+        this._audioFrame.mid || 0,
+        this._audioFrame.treble || 0,
+        this._audioFrame.beatPulse || 0
+      );
+    }
 
     if (locs.ripples) {
       this._rippleUniformData.fill(0);

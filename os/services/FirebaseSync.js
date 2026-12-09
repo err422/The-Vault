@@ -27,6 +27,11 @@ const SYNCABLE_SETTING_KEYS = [
   'liveWallpaperAutoPause',
   'liveWallpaperMatchAccent',
   'livingPhotoMotion',
+  'bgVisualizerEnabled',
+  'bgVisualizerStyle',
+  'bgVisualizerIntensity',
+  'bgVisualizerColorMode',
+  'bgVisualizerReactShaders',
   'glassBlur',
   'fontFamily',
   'uiScale',
@@ -80,7 +85,15 @@ const SYNCABLE_SETTING_KEYS = [
   'uninstalledBuiltinApps',
   'customWebApps',
   'installedGames',
-  'userStoreReviews'
+  'userStoreReviews',
+  'musicSavedLinks',
+  'musicPlaylists',
+  'musicFavorites',
+  'musicEqPreset',
+  'musicEqBands',
+  'musicAmbientLevels',
+  'musicAmbientEnabled',
+  'musicVolume'
 ];
 
 const REMEMBERED_PROFILE_KEY = 'vault_remembered_profile_v1';

@@ -447,6 +447,7 @@ export const AMBIENT_WALLPAPERS = [
 export const DEFAULT_DOCK_PINNED_APPS = [
   'file-explorer',
   'browser',
+  'music',
   'games',
   'profile',
   'terminal',
@@ -701,6 +702,11 @@ export const DEFAULT_SETTINGS = {
   liveWallpaperAutoPause: true,
   liveWallpaperMatchAccent: true,
   livingPhotoMotion: true,
+  bgVisualizerEnabled: false,
+  bgVisualizerStyle: 'bars', // bars, halo, ribbons, aurora
+  bgVisualizerIntensity: 70, // 20..100
+  bgVisualizerColorMode: 'accent', // accent, album, mono, prism
+  bgVisualizerReactShaders: true,
   glassBlur: 18, // 0..28 px
   monochromeWindowControls: false,
   fontFamily: 'obsidian',
@@ -771,7 +777,17 @@ export const DEFAULT_SETTINGS = {
   uninstalledBuiltinApps: [],
   customWebApps: [],
   installedGames: [],
-  userStoreReviews: {}
+  userStoreReviews: {},
+
+  // Vault Music Studio (cloud-synced preferences & playlists)
+  musicSavedLinks: [],
+  musicPlaylists: [],
+  musicFavorites: [],
+  musicEqPreset: 'flat',
+  musicEqBands: [0, 0, 0, 0, 0],
+  musicAmbientLevels: { rain: 42, vinyl: 28, fireplace: 0, brown: 0 },
+  musicAmbientEnabled: false,
+  musicVolume: 82
 };
 
 export function sanitizeWallpaperUrl(rawUrl) {
@@ -1046,6 +1062,11 @@ class SettingsManager {
     out.liveWallpaperAutoPause = out.liveWallpaperAutoPause !== false;
     out.liveWallpaperMatchAccent = out.liveWallpaperMatchAccent !== false;
     out.livingPhotoMotion = out.livingPhotoMotion !== false;
+    out.bgVisualizerEnabled = Boolean(out.bgVisualizerEnabled);
+    if (!['bars', 'halo', 'ribbons', 'aurora'].includes(out.bgVisualizerStyle)) out.bgVisualizerStyle = 'bars';
+    out.bgVisualizerIntensity = Math.max(20, Math.min(100, Math.round(Number(out.bgVisualizerIntensity ?? 70) || 70)));
+    if (!['accent', 'album', 'mono', 'prism'].includes(out.bgVisualizerColorMode)) out.bgVisualizerColorMode = 'accent';
+    out.bgVisualizerReactShaders = out.bgVisualizerReactShaders !== false;
     out.seriousMode = Boolean(out.seriousMode);
     if (!FONT_PRESETS.some((f) => f.id === out.fontFamily)) out.fontFamily = 'obsidian';
     if (!Array.isArray(out.startupApps)) out.startupApps = [];
@@ -1108,6 +1129,75 @@ class SettingsManager {
       }
     }
     out.userStoreReviews = cleanReviews;
+
+    // Normalize Vault Music Studio state
+    const validMusicSources = new Set(['youtube', 'soundcloud', 'radio', 'local', 'beat']);
+    const sanitizeTrackItem = (item) => {
+      if (!item || typeof item !== 'object') return null;
+      const source = validMusicSources.has(item.source) ? item.source : '';
+      if (!source) return null;
+      const id = typeof item.id === 'string' && item.id.trim() ? item.id.trim().slice(0, 96) : '';
+      if (!id) return null;
+      const cleanUrl = item.url ? sanitizeHttpUrl(item.url, '') : '';
+      if ((source === 'youtube' || source === 'soundcloud' || source === 'radio') && !cleanUrl && !item.videoId && !item.playlistId) {
+        return null;
+      }
+      return {
+        id,
+        source,
+        title: String(item.title || 'Untitled Track').trim().slice(0, 110) || 'Untitled Track',
+        artist: String(item.artist || '').trim().slice(0, 80),
+        url: cleanUrl,
+        backupUrl: item.backupUrl ? sanitizeHttpUrl(item.backupUrl, '') : '',
+        videoId: typeof item.videoId === 'string' ? item.videoId.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 20) : '',
+        playlistId: typeof item.playlistId === 'string' ? item.playlistId.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 64) : '',
+        artwork: typeof item.artwork === 'string' && (item.artwork.startsWith('/src/assets/') || /^https?:\/\//i.test(item.artwork)) ? item.artwork.slice(0, 280) : '',
+        accent: sanitizeHexColor(item.accent, '#8b5cf6'),
+        duration: Math.max(0, Math.round(Number(item.duration) || 0)),
+        isLive: Boolean(item.isLive),
+        createdAt: Number(item.createdAt) || Date.now()
+      };
+    };
+
+    out.musicSavedLinks = Array.isArray(out.musicSavedLinks)
+      ? out.musicSavedLinks.map(sanitizeTrackItem).filter(Boolean).slice(0, 150)
+      : [];
+
+    out.musicPlaylists = Array.isArray(out.musicPlaylists)
+      ? out.musicPlaylists
+          .filter((pl) => pl && typeof pl.id === 'string' && typeof pl.name === 'string' && pl.name.trim())
+          .slice(0, 40)
+          .map((pl) => ({
+            id: pl.id.trim().slice(0, 64),
+            name: pl.name.trim().slice(0, 56),
+            description: String(pl.description || '').trim().slice(0, 140),
+            accent: sanitizeHexColor(pl.accent, '#8b5cf6'),
+            items: Array.isArray(pl.items) ? pl.items.map(sanitizeTrackItem).filter(Boolean).slice(0, 120) : [],
+            createdAt: Number(pl.createdAt) || Date.now()
+          }))
+      : [];
+
+    out.musicFavorites = Array.isArray(out.musicFavorites)
+      ? [...new Set(out.musicFavorites.filter((id) => typeof id === 'string' && id.trim()).map((id) => id.trim().slice(0, 96)))].slice(0, 200)
+      : [];
+
+    if (!['flat', 'bass-boost', 'lofi', 'vocal', 'late-night', 'custom'].includes(out.musicEqPreset)) {
+      out.musicEqPreset = 'flat';
+    }
+    out.musicEqBands = Array.isArray(out.musicEqBands) && out.musicEqBands.length === 5
+      ? out.musicEqBands.map((v) => Math.max(-12, Math.min(12, Math.round(Number(v) || 0))))
+      : [0, 0, 0, 0, 0];
+
+    const rawAmb = out.musicAmbientLevels && typeof out.musicAmbientLevels === 'object' ? out.musicAmbientLevels : {};
+    out.musicAmbientLevels = {
+      rain: Math.max(0, Math.min(100, Math.round(Number(rawAmb.rain ?? 42) || 0))),
+      vinyl: Math.max(0, Math.min(100, Math.round(Number(rawAmb.vinyl ?? 28) || 0))),
+      fireplace: Math.max(0, Math.min(100, Math.round(Number(rawAmb.fireplace ?? 0) || 0))),
+      brown: Math.max(0, Math.min(100, Math.round(Number(rawAmb.brown ?? 0) || 0)))
+    };
+    out.musicAmbientEnabled = Boolean(out.musicAmbientEnabled);
+    out.musicVolume = Math.max(0, Math.min(100, Math.round(Number(out.musicVolume ?? 82) || 82)));
+
     return out;
   }
 
@@ -1144,6 +1234,11 @@ class SettingsManager {
     else if (key === 'liveWallpaperAutoPause') nextValue = Boolean(value);
     else if (key === 'liveWallpaperMatchAccent') nextValue = Boolean(value);
     else if (key === 'livingPhotoMotion') nextValue = Boolean(value);
+    else if (key === 'bgVisualizerEnabled') nextValue = Boolean(value);
+    else if (key === 'bgVisualizerStyle') nextValue = ['bars', 'halo', 'ribbons', 'aurora'].includes(value) ? value : 'bars';
+    else if (key === 'bgVisualizerIntensity') nextValue = Math.max(20, Math.min(100, Math.round(Number(value) || 70)));
+    else if (key === 'bgVisualizerColorMode') nextValue = ['accent', 'album', 'mono', 'prism'].includes(value) ? value : 'accent';
+    else if (key === 'bgVisualizerReactShaders') nextValue = Boolean(value);
     else if (key === 'seriousMode') nextValue = Boolean(value);
     else if (key === 'customAccentHex') nextValue = sanitizeHexColor(value, this._settings.customAccentHex);
     else if (key === 'panicUrl') nextValue = sanitizeHttpUrl(value, 'https://classroom.google.com');
@@ -1164,6 +1259,9 @@ class SettingsManager {
     else if (key === 'desktopGreetingAlign') nextValue = ['left', 'center'].includes(value) ? value : 'center';
     else if (key === 'desktopGreetingTitle') nextValue = String(value ?? '').slice(0, 60);
     else if (key === 'desktopGreetingSubtitle') nextValue = String(value ?? '').slice(0, 110);
+    else if (key === 'musicVolume') nextValue = Math.max(0, Math.min(100, Math.round(Number(value) || 0)));
+    else if (key === 'musicAmbientEnabled') nextValue = Boolean(value);
+    else if (key === 'musicEqPreset') nextValue = ['flat', 'bass-boost', 'lofi', 'vocal', 'late-night', 'custom'].includes(value) ? value : 'flat';
 
     this._settings[key] = nextValue;
     this._save();

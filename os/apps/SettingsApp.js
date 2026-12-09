@@ -54,6 +54,8 @@ import OnboardingTour from '../ui/OnboardingTour.js';
 import { showBrowserGuide } from '../ui/BrowserGuide.js';
 import SetupWizard from '../ui/SetupWizard.js';
 import liveWallpaperEngine from '../ui/LiveWallpaperEngine.js';
+import { BG_VISUALIZER_STYLES, BG_VISUALIZER_COLOR_MODES } from '../ui/BackgroundVisualizerEngine.js';
+import musicEngine from '../core/MusicEngine.js';
 import { getUiIconSvg, getAvatarSvg, getAppIconSvg } from '../ui/IconRegistry.js';
 
 const NAV_SECTIONS = [
@@ -1371,6 +1373,104 @@ export const AppManifest = {
             </div>
           </div>
 
+          <div class="vset-group" data-search="audio visualizer music reactive background spectrum bars halo ribbons aurora beat shader tab capture">
+            <div class="vset-group-label">Audio-Reactive Background</div>
+            <div class="vset-panel">
+              ${(() => {
+                const bgVizOn = Boolean(s.bgVisualizerEnabled);
+                const bgVizStyle = ['bars', 'halo', 'ribbons', 'aurora'].includes(s.bgVisualizerStyle) ? s.bgVisualizerStyle : 'bars';
+                const bgVizInt = Math.max(20, Math.min(100, Math.round(Number(s.bgVisualizerIntensity ?? 70) || 70)));
+                const bgVizColor = ['accent', 'album', 'mono', 'prism'].includes(s.bgVisualizerColorMode) ? s.bgVisualizerColorMode : 'accent';
+                const bgVizShaders = s.bgVisualizerReactShaders !== false;
+                const ms = musicEngine.getState();
+                const signalLabel = ms.audioSignalMode === 'tab-fft'
+                  ? 'Tab Audio Real FFT'
+                  : (ms.audioSignalMode === 'mic-fft'
+                    ? 'Mic Real-Beat FFT'
+                    : (ms.audioSignalMode === 'native-fft'
+                      ? 'Native Real FFT'
+                      : (ms.audioSignalMode === 'needs-capture' ? 'Waiting for Beat Sync' : 'Idle (Play music to react)')));
+                const vizPreviews = {
+                  bars: 'linear-gradient(180deg, rgba(10,10,18,0.9) 42%, rgba(139,92,246,0.55) 100%)',
+                  halo: 'radial-gradient(circle at 50% 50%, rgba(139,92,246,0.08) 28%, rgba(139,92,246,0.68) 46%, rgba(56,189,248,0.22) 60%, rgba(10,10,18,0.95) 78%)',
+                  ribbons: 'linear-gradient(135deg, rgba(10,10,18,0.95) 15%, rgba(139,92,246,0.48) 48%, rgba(236,72,153,0.42) 68%, rgba(10,10,18,0.95) 92%)',
+                  aurora: 'radial-gradient(ellipse at 25% 78%, rgba(56,189,248,0.52), transparent 55%), radial-gradient(ellipse at 72% 64%, rgba(139,92,246,0.58), transparent 58%), #090a14'
+                };
+                return `
+                  <div class="vset-row">
+                    <div class="vset-row-info">
+                      <div class="vset-row-title">Enable Audio Visualizer Overlay</div>
+                      <div class="vset-row-desc">Layer a 60fps music-reactive visualizer over any wallpaper behind icons and widgets. Automatically sleeps at 0% GPU when paused.</div>
+                    </div>
+                    ${renderSwitch('vset-bg-viz-enabled', bgVizOn, 'Enable Audio Visualizer Overlay')}
+                  </div>
+                  <div class="vset-row vset-row--stack">
+                    <div class="vset-row-info">
+                      <div class="vset-row-title">Visualizer Style</div>
+                      <div class="vset-row-desc">Choose how sound energy renders across your wallpaper.</div>
+                    </div>
+                    <div class="vset-ambient-grid">
+                      ${BG_VISUALIZER_STYLES.map((stOpt) => `
+                        <button type="button" class="vset-ambient-card ${bgVizStyle === stOpt.id ? 'active' : ''}" data-bg-viz-style="${stOpt.id}">
+                          <div class="vset-ambient-swatch" style="background:${vizPreviews[stOpt.id]};"></div>
+                          <div class="vset-ambient-name">${stOpt.name}</div>
+                          <div class="vset-ambient-desc">${stOpt.subtitle}</div>
+                        </button>
+                      `).join('')}
+                    </div>
+                  </div>
+                  <div class="vset-row">
+                    <div class="vset-row-info">
+                      <div class="vset-row-title">Visualizer Intensity</div>
+                      <div class="vset-row-desc">Control amplitude, bloom strength, and shader pulse depth.</div>
+                    </div>
+                    <div class="vset-slider-wrap">
+                      <input type="range" id="vset-bg-viz-intensity" class="vset-slider" min="20" max="100" step="5" value="${bgVizInt}">
+                      <span class="vset-mono-val" id="vset-bg-viz-intensity-val" style="font-variant-numeric:tabular-nums;">${bgVizInt}%</span>
+                    </div>
+                  </div>
+                  <div class="vset-row">
+                    <div class="vset-row-info">
+                      <div class="vset-row-title">Color Palette</div>
+                      <div class="vset-row-desc">Match your OS accent, pull from the active track artwork, or use studio monochrome or prism hues.</div>
+                    </div>
+                    <div class="vset-seg" role="group" aria-label="Visualizer Color Mode">
+                      ${BG_VISUALIZER_COLOR_MODES.map((cm) => `
+                        <button type="button" class="vset-seg-btn ${bgVizColor === cm.id ? 'active' : ''}" data-bg-viz-color="${cm.id}">${cm.label}</button>
+                      `).join('')}
+                    </div>
+                  </div>
+                  <div class="vset-row">
+                    <div class="vset-row-info">
+                      <div class="vset-row-title">Pulse Live Shaders &amp; Living Photos</div>
+                      <div class="vset-row-desc">Feed bass energy and kick-drum transients into WebGL live wallpapers and photo motion for subtle light and depth breathing.</div>
+                    </div>
+                    ${renderSwitch('vset-bg-viz-shaders', bgVizShaders, 'Pulse Live Shaders')}
+                  </div>
+                  <div class="vset-row">
+                    <div class="vset-row-info">
+                      <div class="vset-row-title">Live Beat Analysis · ${escapeHtml(signalLabel)}</div>
+                      <div class="vset-row-desc">Local files, Focus Beats, and Live Radio react natively with 1024-pt Web Audio FFT. For SoundCloud or external music, use Tab Audio Capture or Mic Beat Sync (zero echo).</div>
+                      ${ms.tabCaptureError ? `<div class="vset-status-msg error" style="margin-top:6px;">${escapeHtml(ms.tabCaptureError)}</div>` : ''}
+                    </div>
+                    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                      ${ms.tabCaptureSupported ? `
+                        <button type="button" id="vset-bg-viz-tabcap" class="vset-btn ${ms.audioCaptureMode === 'tab' ? 'vset-btn--primary' : ''}">
+                          ${ms.audioCaptureMode === 'tab' ? 'Stop Tab Sync' : 'Capture Tab Audio'}
+                        </button>
+                      ` : ''}
+                      ${ms.micCaptureSupported ? `
+                        <button type="button" id="vset-bg-viz-miccap" class="vset-btn ${ms.audioCaptureMode === 'mic' ? 'vset-btn--primary' : ''}">
+                          ${ms.audioCaptureMode === 'mic' ? 'Stop Mic Sync' : 'Mic Beat Sync'}
+                        </button>
+                      ` : ''}
+                    </div>
+                  </div>
+                `;
+              })()}
+            </div>
+          </div>
+
           <div class="vset-group" data-search="ambient animated wallpaper aurora waves rain glass bokeh cyber horizon obsidian matrix motion">
             <div class="vset-group-label">Animated Ambient Scenes (Desktop)</div>
             <div class="vset-panel">
@@ -2409,6 +2509,53 @@ export const AppManifest = {
         videoLoadError = '';
         settingsManager.set('customWallpaperUrl', '');
         soundEngine.playClick();
+        render();
+      });
+
+      // Audio-Reactive Background bindings
+      mainEl.querySelector('#vset-bg-viz-enabled')?.addEventListener('change', (e) => {
+        settingsManager.set('bgVisualizerEnabled', e.target.checked);
+        soundEngine.playToggle(e.target.checked);
+      });
+
+      mainEl.querySelectorAll('[data-bg-viz-style]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          settingsManager.setMany({ bgVisualizerStyle: btn.dataset.bgVizStyle, bgVisualizerEnabled: true });
+          soundEngine.playClick();
+          render();
+        });
+      });
+
+      const bgVizIntEl = mainEl.querySelector('#vset-bg-viz-intensity');
+      const bgVizIntVal = mainEl.querySelector('#vset-bg-viz-intensity-val');
+      bgVizIntEl?.addEventListener('input', (e) => {
+        const pct = Math.max(20, Math.min(100, Math.round(Number(e.target.value) || 70)));
+        if (bgVizIntVal) bgVizIntVal.textContent = `${pct}%`;
+        settingsManager.set('bgVisualizerIntensity', pct);
+      });
+
+      mainEl.querySelectorAll('[data-bg-viz-color]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          settingsManager.set('bgVisualizerColorMode', btn.dataset.bgVizColor);
+          soundEngine.playClick();
+          render();
+        });
+      });
+
+      mainEl.querySelector('#vset-bg-viz-shaders')?.addEventListener('change', (e) => {
+        settingsManager.set('bgVisualizerReactShaders', e.target.checked);
+        soundEngine.playToggle(e.target.checked);
+      });
+
+      mainEl.querySelector('#vset-bg-viz-tabcap')?.addEventListener('click', async () => {
+        soundEngine.playClick();
+        await musicEngine.toggleTabAudioCapture();
+        render();
+      });
+
+      mainEl.querySelector('#vset-bg-viz-miccap')?.addEventListener('click', async () => {
+        soundEngine.playClick();
+        await musicEngine.toggleMicAudioCapture();
         render();
       });
 

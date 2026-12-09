@@ -47,6 +47,8 @@ import AppStoreApp from '../apps/AppStoreApp.js';
 import ProfileApp from '../apps/ProfileApp.js';
 import AboutApp from '../apps/AboutApp.js';
 import VaultPlusAdminApp from '../apps/VaultPlusAdminApp.js';
+import MusicApp from '../apps/MusicApp.js';
+import musicEngine from './MusicEngine.js';
 
 let _shellBootComplete = false;
 let _setupCheckRunning = false;
@@ -175,8 +177,14 @@ export async function boot() {
   }
   await bootScreenUi.paceUnit(60);
 
-  /* ---- Unit 5: Initialize Notifications & QuickSettings ---- */
+  /* ---- Unit 5: Initialize Notifications, Music Engine & QuickSettings ---- */
   notificationManager.init();
+  musicEngine.init();
+  store.on('music:openStudio', () => {
+    if (appRegistry.hasApp('music')) {
+      appRegistry.launch('music');
+    }
+  });
   QuickSettings.init();
   bootScreenUi.logSysVinit('OK', 'Starting inetd, portmap & local notification daemon:');
   await bootScreenUi.paceUnit(60);
@@ -475,7 +483,8 @@ function _registerCoreApps() {
     AppStoreApp,
     ProfileApp,
     AboutApp,
-    VaultPlusAdminApp
+    VaultPlusAdminApp,
+    MusicApp
   ];
 
   appPackageManager.init(apps);

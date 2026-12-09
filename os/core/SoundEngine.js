@@ -169,14 +169,37 @@ class SoundEngine {
   }
 
   /* ---------------------------------------------------------------- */
-  /*  Focus Audio Soundscapes (Now Playing Widget / Dynamic Island)   */
+  /*  Focus Audio Bridge -> Proxies to Global Vault Music Engine      */
   /* ---------------------------------------------------------------- */
 
+  _getMusicBridge() {
+    return typeof window !== 'undefined' ? window.VaultMusic || null : null;
+  }
+
   getAmbientState() {
+    const m = this._getMusicBridge();
+    if (m) {
+      const s = m.getState();
+      const t = s.currentTrack || AMBIENT_TRACKS[0];
+      return {
+        playing: Boolean(s.isPlaying),
+        trackIndex: s.queueIndex || 0,
+        volume: (s.volume ?? 82) / 100,
+        track: {
+          id: t.id,
+          title: t.title,
+          subtitle: t.artist || 'Vault Music',
+          accent: t.accent || '#8b5cf6',
+          artwork: t.artwork || ''
+        },
+        tracks: AMBIENT_TRACKS
+      };
+    }
     const track = AMBIENT_TRACKS[this._ambientTrackIndex] || AMBIENT_TRACKS[0];
     return {
       playing: this._ambientPlaying,
       trackIndex: this._ambientTrackIndex,
+      volume: this._volume,
       track,
       tracks: AMBIENT_TRACKS
     };
@@ -184,8 +207,19 @@ class SoundEngine {
 
   subscribeAmbient(listener) {
     this._ambientListeners.add(listener);
-    try { listener(this.getAmbientState()); } catch {}
-    return () => this._ambientListeners.delete(listener);
+    const m = this._getMusicBridge();
+    let unsubMusic = null;
+    if (m) {
+      unsubMusic = m.subscribe(() => {
+        try { listener(this.getAmbientState()); } catch {}
+      });
+    } else {
+      try { listener(this.getAmbientState()); } catch {}
+    }
+    return () => {
+      this._ambientListeners.delete(listener);
+      try { unsubMusic?.(); } catch {}
+    };
   }
 
   _emitAmbientState() {
@@ -198,181 +232,71 @@ class SoundEngine {
     } catch {}
   }
 
-  _stopAmbientGraph() {
-    if (this._ambientTimer) {
-      clearInterval(this._ambientTimer);
-      this._ambientTimer = null;
-    }
-    for (const node of this._ambientNodes) {
-      try { node.stop?.(); } catch {}
-      try { node.disconnect?.(); } catch {}
-    }
-    this._ambientNodes = [];
-    if (this._ambientMaster) {
-      try { this._ambientMaster.disconnect(); } catch {}
-      this._ambientMaster = null;
-    }
-  }
-
-  _startAmbientGraph(trackId) {
-    this._stopAmbientGraph();
-    const ctx = this._getContext({ ignoreEnabled: true });
-    if (!ctx) return;
-
-    const master = ctx.createGain();
-    const level = Math.max(0.05, this._volume * 0.22);
-    master.gain.setValueAtTime(0.0001, ctx.currentTime);
-    master.gain.exponentialRampToValueAtTime(level, ctx.currentTime + 0.45);
-    master.connect(ctx.destination);
-    this._ambientMaster = master;
-
-    if (trackId === 'neon-rain') {
-      const sampleRate = ctx.sampleRate || 44100;
-      const length = sampleRate * 3;
-      const buffer = ctx.createBuffer(1, length, sampleRate);
-      const data = buffer.getChannelData(0);
-      let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
-      for (let i = 0; i < length; i++) {
-        const white = Math.random() * 2 - 1;
-        b0 = 0.99886 * b0 + white * 0.0555179;
-        b1 = 0.99332 * b1 + white * 0.0750759;
-        b2 = 0.96900 * b2 + white * 0.1538520;
-        b3 = 0.86650 * b3 + white * 0.3104856;
-        b4 = 0.55000 * b4 + white * 0.5329522;
-        b5 = -0.7616 * b5 - white * 0.0168980;
-        data[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + white * 0.5362) * 0.06;
-        b6 = white * 0.115926;
-      }
-      const src = ctx.createBufferSource();
-      src.buffer = buffer;
-      src.loop = true;
-
-      const lp = ctx.createBiquadFilter();
-      lp.type = 'lowpass';
-      lp.frequency.value = 1150;
-
-      const hp = ctx.createBiquadFilter();
-      hp.type = 'highpass';
-      hp.frequency.value = 190;
-
-      src.connect(lp);
-      lp.connect(hp);
-      hp.connect(master);
-      src.start();
-      this._ambientNodes.push(src, lp, hp);
+  setAmbientVolume(val01) {
+    const m = this._getMusicBridge();
+    if (m) {
+      m.setVolume(Math.round(Math.max(0, Math.min(1, Number(val01) || 0)) * 100));
       return;
     }
-
-    if (trackId === 'starlight-drift') {
-      const freqs = [110, 164.81, 220.4, 329.63];
-      const lp = ctx.createBiquadFilter();
-      lp.type = 'lowpass';
-      lp.frequency.value = 540;
-
-      const lfo = ctx.createOscillator();
-      const lfoGain = ctx.createGain();
-      lfo.frequency.value = 0.11;
-      lfoGain.gain.value = 210;
-      lfo.connect(lfoGain);
-      lfoGain.connect(lp.frequency);
-      lfo.start();
-      lp.connect(master);
-      this._ambientNodes.push(lp, lfo, lfoGain);
-
-      freqs.forEach((f, idx) => {
-        const osc = ctx.createOscillator();
-        const g = ctx.createGain();
-        osc.type = idx % 2 === 0 ? 'sine' : 'triangle';
-        osc.frequency.value = f;
-        g.gain.value = idx === 0 ? 0.28 : 0.16;
-        osc.connect(g);
-        g.connect(lp);
-        osc.start();
-        this._ambientNodes.push(osc, g);
-      });
-      return;
-    }
-
-    // Default: obsidian-lofi gentle Rhodes chord loop
-    const chords = [
-      [261.63, 329.63, 392.00, 493.88], // Cmaj7
-      [220.00, 261.63, 329.63, 392.00], // Am7
-      [174.61, 220.00, 261.63, 329.63], // Fmaj7
-      [196.00, 246.94, 293.66, 392.00]  // G6
-    ];
-    let step = 0;
-
-    const triggerChord = () => {
-      if (!this._ambientPlaying || !this._ambientMaster) return;
-      const chord = chords[step % chords.length];
-      step += 1;
-      const now = ctx.currentTime;
-      const lp = ctx.createBiquadFilter();
-      lp.type = 'lowpass';
-      lp.frequency.setValueAtTime(920, now);
-      lp.connect(this._ambientMaster);
-
-      chord.forEach((freq, i) => {
-        const osc = ctx.createOscillator();
-        const env = ctx.createGain();
-        osc.type = i === 0 ? 'triangle' : 'sine';
-        osc.frequency.setValueAtTime(freq, now + i * 0.04);
-        env.gain.setValueAtTime(0.0001, now + i * 0.04);
-        env.gain.exponentialRampToValueAtTime(0.18, now + i * 0.04 + 0.35);
-        env.gain.exponentialRampToValueAtTime(0.0001, now + 3.6);
-        osc.connect(env);
-        env.connect(lp);
-        osc.start(now + i * 0.04);
-        osc.stop(now + 3.7);
-      });
-    };
-
-    triggerChord();
-    this._ambientTimer = setInterval(triggerChord, 3800);
+    this._volume = Math.max(0, Math.min(1, Number(val01) || 0.55));
+    this._emitAmbientState();
   }
 
   playAmbient(index = this._ambientTrackIndex) {
-    const safeIdx = ((Number(index) || 0) % AMBIENT_TRACKS.length + AMBIENT_TRACKS.length) % AMBIENT_TRACKS.length;
-    this._ambientTrackIndex = safeIdx;
+    const m = this._getMusicBridge();
+    if (m) {
+      m.resume();
+      this._emitAmbientState();
+      return;
+    }
+    this._ambientTrackIndex = ((Number(index) || 0) % AMBIENT_TRACKS.length + AMBIENT_TRACKS.length) % AMBIENT_TRACKS.length;
     this._ambientPlaying = true;
-    const track = AMBIENT_TRACKS[safeIdx];
-    this._startAmbientGraph(track.id);
     this._emitAmbientState();
   }
 
   pauseAmbient() {
+    const m = this._getMusicBridge();
+    if (m) {
+      m.pause();
+      this._emitAmbientState();
+      return;
+    }
     this._ambientPlaying = false;
-    this._stopAmbientGraph();
     this._emitAmbientState();
   }
 
   toggleAmbient() {
-    if (this._ambientPlaying) {
-      this.pauseAmbient();
-    } else {
-      this.playAmbient(this._ambientTrackIndex);
+    const m = this._getMusicBridge();
+    if (m) {
+      const playing = m.togglePlay();
+      this._emitAmbientState();
+      return playing;
     }
+    this._ambientPlaying = !this._ambientPlaying;
+    this._emitAmbientState();
     return this._ambientPlaying;
   }
 
   nextAmbientTrack() {
-    const nextIdx = (this._ambientTrackIndex + 1) % AMBIENT_TRACKS.length;
-    this._ambientTrackIndex = nextIdx;
-    if (this._ambientPlaying) {
-      this.playAmbient(nextIdx);
-    } else {
+    const m = this._getMusicBridge();
+    if (m) {
+      m.next();
       this._emitAmbientState();
+      return;
     }
+    this._ambientTrackIndex = (this._ambientTrackIndex + 1) % AMBIENT_TRACKS.length;
+    this._emitAmbientState();
   }
 
   prevAmbientTrack() {
-    const prevIdx = (this._ambientTrackIndex - 1 + AMBIENT_TRACKS.length) % AMBIENT_TRACKS.length;
-    this._ambientTrackIndex = prevIdx;
-    if (this._ambientPlaying) {
-      this.playAmbient(prevIdx);
-    } else {
+    const m = this._getMusicBridge();
+    if (m) {
+      m.prev();
       this._emitAmbientState();
+      return;
     }
+    this._ambientTrackIndex = (this._ambientTrackIndex - 1 + AMBIENT_TRACKS.length) % AMBIENT_TRACKS.length;
+    this._emitAmbientState();
   }
 }
 

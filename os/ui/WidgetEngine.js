@@ -12,6 +12,7 @@
 import Store from '../core/Store.js';
 import settingsManager, { DEFAULT_WIDGET_DATA } from '../core/SettingsManager.js';
 import soundEngine from '../core/SoundEngine.js';
+import musicEngine from '../core/MusicEngine.js';
 import appRegistry from '../core/AppRegistry.js';
 import windowManager from '../core/WindowManager.js';
 import virtualFS from '../core/VirtualFS.js';
@@ -39,9 +40,9 @@ export const WIDGET_CATALOG = [
   {
     type: 'now-playing',
     category: 'Live & Social',
-    name: 'Now Playing & Focus Audio',
-    desc: 'Ambient focus soundscapes plus one-click resume for active tabs.',
-    icon: 'volume',
+    name: 'Vault Music · Now Playing',
+    desc: 'Live playback controls for YouTube, SoundCloud, Radio, Local tracks, and Focus Beats.',
+    icon: 'music',
     defaultSize: 'md'
   },
   {
@@ -195,6 +196,7 @@ class WidgetEngine {
     Store.on('vfs:change', () => this._refreshVfsCount());
 
     soundEngine.subscribeAmbient(() => this._emit(['now-playing']));
+    musicEngine.subscribe(() => this._emit(['now-playing']));
     activityTracker.subscribe(() => this._emit(['now-playing', 'stats']));
     socialService.subscribe(() => this._emit(['friends', 'stats', 'mantra']));
 
@@ -417,82 +419,148 @@ class WidgetEngine {
     }
   }
 
-  // ── 2. Now Playing & Focus Audio ────────────────────────────────────────
+  // ── 2. Vault Music · Now Playing ───────────────────────────────────────
 
   _renderNowPlaying(body, size, isPreview) {
-    const ambient = soundEngine.getAmbientState();
+    const ms = musicEngine.getState();
+    const tr = ms.currentTrack;
     const act = activityTracker.getCurrentActivity();
     body.replaceChildren();
 
+    const sourceTag = tr?.source === 'youtube'
+      ? 'YouTube'
+      : tr?.source === 'soundcloud'
+        ? 'SoundCloud'
+        : tr?.source === 'radio'
+          ? (ms.radioStatus === 'backup' ? 'Radio · Backup' : ms.radioStatus === 'offline' ? 'Radio · Offline' : 'Live Radio')
+          : tr?.source === 'local'
+            ? 'Local Audio'
+            : 'Focus Beats';
+
     const head = el('div', 'vdw-head');
-    const kicker = el('span', 'vdw-kicker', ambient.playing ? 'Focus Audio' : (act ? 'Active Session' : 'Now Playing'));
-    const eq = el('span', `vdw-eq${ambient.playing ? ' is-playing' : ''}`);
+    const kicker = el('span', 'vdw-kicker', ms.needsResume ? 'Tap to Resume' : (ms.isPlaying ? sourceTag : 'Vault Music'));
+    const eq = el('span', `vdw-eq${ms.isPlaying ? ' is-playing' : ''}`);
     eq.append(el('i'), el('i'), el('i'));
     head.append(kicker, eq);
 
-    const meta = el('div', 'vdw-np-meta');
-    meta.append(
-      el('div', 'vdw-np-title', ambient.track.title),
-      el('div', 'vdw-np-sub', act ? `${act.type === 'game' ? 'Playing' : 'Browsing'} ${act.title}` : ambient.track.subtitle)
+    const metaRow = el('div', 'vdw-np-meta');
+    metaRow.style.display = 'flex';
+    metaRow.style.alignItems = 'center';
+    metaRow.style.gap = '10px';
+    metaRow.style.cursor = isPreview ? 'default' : 'pointer';
+    if (!isPreview) {
+      metaRow.title = 'Open Vault Music Studio';
+      metaRow.addEventListener('click', (e) => {
+        e.stopPropagation();
+        soundEngine.playClick();
+        appRegistry.launch('music');
+      });
+    }
+
+    if (size !== 'sm') {
+      const thumb = el('div', '');
+      thumb.style.cssText = 'width:44px;height:44px;border-radius:8px;overflow:hidden;flex:none;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.1);display:flex;align-items:center;justify-content:center;';
+      if (tr?.artwork) {
+        const img = document.createElement('img');
+        img.src = tr.artwork;
+        img.alt = tr.title || 'Artwork';
+        img.referrerPolicy = 'no-referrer';
+        img.style.cssText = 'width:100%;height:100%;object-fit:cover;display:block;';
+        img.addEventListener('error', () => thumb.replaceChildren(createUiIconEl('disc', { size: 20 })));
+        thumb.appendChild(img);
+      } else {
+        thumb.appendChild(createUiIconEl('disc', { size: 20 }));
+      }
+      metaRow.appendChild(thumb);
+    }
+
+    const textCol = el('div', '');
+    textCol.style.minWidth = '0';
+    textCol.style.flex = '1';
+    textCol.append(
+      el('div', 'vdw-np-title', tr?.title || 'Vault Music'),
+      el('div', 'vdw-np-sub', ms.radioStatus === 'offline'
+        ? 'Station offline · Retry or skip'
+        : (tr?.artist || (act ? `${act.type === 'game' ? 'Playing' : 'Browsing'} ${act.title}` : 'Obsidian Audio Studio')))
     );
+    metaRow.appendChild(textCol);
 
     const controls = el('div', 'vdw-np-controls');
     const prevBtn = el('button', 'vdw-ctrl-btn');
     prevBtn.type = 'button';
-    prevBtn.setAttribute('aria-label', 'Previous soundscape');
+    prevBtn.setAttribute('aria-label', 'Previous track');
     prevBtn.innerHTML = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="19 20 9 12 19 4 19 20"/><line x1="5" y1="19" x2="5" y2="5"/></svg>';
-    if (!isPreview) prevBtn.addEventListener('click', (e) => { e.stopPropagation(); soundEngine.prevAmbientTrack(); });
+    if (!isPreview) prevBtn.addEventListener('click', (e) => { e.stopPropagation(); musicEngine.prev(); });
 
     const playBtn = el('button', 'vdw-ctrl-btn vdw-ctrl-btn--primary');
     playBtn.type = 'button';
-    playBtn.setAttribute('aria-label', ambient.playing ? 'Pause Focus Audio' : 'Play Focus Audio');
-    playBtn.innerHTML = ambient.playing
+    playBtn.setAttribute('aria-label', ms.isPlaying ? 'Pause' : 'Play');
+    playBtn.innerHTML = ms.isPlaying
       ? '<svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>'
       : '<svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><polygon points="7 5 19 12 7 19 7 5"/></svg>';
-    if (!isPreview) playBtn.addEventListener('click', (e) => { e.stopPropagation(); soundEngine.toggleAmbient(); });
+    if (!isPreview) {
+      playBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (ms.needsResume) musicEngine.resume();
+        else if (ms.radioStatus === 'offline') musicEngine.retryCurrentTrack();
+        else musicEngine.togglePlay();
+      });
+    }
 
     const nextBtn = el('button', 'vdw-ctrl-btn');
     nextBtn.type = 'button';
-    nextBtn.setAttribute('aria-label', 'Next soundscape');
+    nextBtn.setAttribute('aria-label', 'Next track');
     nextBtn.innerHTML = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 4 15 12 5 20 5 4"/><line x1="19" y1="5" x2="19" y2="19"/></svg>';
-    if (!isPreview) nextBtn.addEventListener('click', (e) => { e.stopPropagation(); soundEngine.nextAmbientTrack(); });
+    if (!isPreview) nextBtn.addEventListener('click', (e) => { e.stopPropagation(); musicEngine.next(); });
 
     controls.append(prevBtn, playBtn, nextBtn);
 
-    if (act && isSafeHttpUrl(act.url)) {
-      const resumeBtn = el('button', 'vdw-action-btn', 'Resume');
-      resumeBtn.type = 'button';
+    if (size !== 'sm') {
+      const openBtn = el('button', 'vdw-action-btn', ms.needsResume ? 'Resume' : (ms.radioStatus === 'offline' ? 'Retry' : 'Studio'));
+      openBtn.type = 'button';
       if (!isPreview) {
-        resumeBtn.addEventListener('click', (e) => {
+        openBtn.addEventListener('click', (e) => {
           e.stopPropagation();
           soundEngine.playClick();
-          appRegistry.launch('browser', { url: act.url, title: act.title, source: act.type });
+          if (ms.needsResume) musicEngine.resume();
+          else if (ms.radioStatus === 'offline') musicEngine.retryCurrentTrack();
+          else appRegistry.launch('music');
         });
       }
-      controls.appendChild(resumeBtn);
+      controls.appendChild(openBtn);
     }
 
-    body.append(head, meta, controls);
+    body.append(head, metaRow, controls);
 
     if (size === 'lg') {
       const volRow = el('div', 'vdw-vol-row');
-      volRow.appendChild(el('span', 'vdw-muted-line', `Ambient Volume · ${Math.round((ambient.volume ?? 0.35) * 100)}%`));
+      volRow.appendChild(el('span', 'vdw-muted-line', `Volume · ${ms.muted ? 0 : ms.volume}%${ms.ambientEnabled ? ' · Ambience On' : ''}`));
       const slider = document.createElement('input');
       slider.type = 'range';
       slider.className = 'vdw-range';
-      slider.min = '5';
+      slider.min = '0';
       slider.max = '100';
-      slider.value = String(Math.round((ambient.volume ?? 0.35) * 100));
-      slider.setAttribute('aria-label', 'Ambient audio volume');
+      slider.value = String(ms.muted ? 0 : ms.volume);
+      slider.setAttribute('aria-label', 'Vault Music volume');
       if (isPreview) {
         slider.disabled = true;
       } else {
         slider.addEventListener('input', () => {
-          soundEngine.setAmbientVolume?.(Number(slider.value) / 100);
+          musicEngine.setVolume(Number(slider.value));
         });
       }
       volRow.appendChild(slider);
-      body.appendChild(volRow);
+
+      const ambBtn = el('button', 'vdw-action-btn', ms.ambientEnabled ? 'Ambient Soundscape: On' : 'Enable Ambient Soundscape');
+      ambBtn.type = 'button';
+      ambBtn.style.marginTop = '8px';
+      if (!isPreview) {
+        ambBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          musicEngine.toggleAmbientChannel();
+        });
+      }
+      body.append(volRow, ambBtn);
     }
   }
 

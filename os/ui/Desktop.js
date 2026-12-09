@@ -25,12 +25,14 @@ import { maybeTriggerChaos } from '../core/VaultChaos.js';
 import { renderIconInto, isAppIconKey, getCrownSvg, getUiIconSvg } from './IconRegistry.js';
 import ambientWallpaperEngine from './AmbientWallpaperEngine.js';
 import liveWallpaperEngine from './LiveWallpaperEngine.js';
+import backgroundVisualizerEngine from './BackgroundVisualizerEngine.js';
 import desktopWidgets from './DesktopWidgets.js';
 import { getLoadingQuip } from './LoadingQuips.js';
 
 const DEFAULT_ICONS = [
   { appId: 'file-explorer', label: 'File Explorer', icon: 'file-explorer' },
   { appId: 'browser',       label: 'Browser',       icon: 'browser' },
+  { appId: 'music',         label: 'Vault Music',   icon: 'music' },
   { appId: 'games',         label: 'Games',         icon: 'games' },
   { appId: 'terminal',      label: 'Terminal',      icon: 'terminal' },
   { appId: 'notes',         label: 'Notes',         icon: 'notes' },
@@ -307,7 +309,7 @@ function _injectStyles() {
     .vault-desktop-icons {
       position: absolute;
       inset: 32px 0 var(--vault-taskbar-height, 14px) 0;
-      z-index: 2;
+      z-index: 3;
       overflow: hidden;
     }
     .vault-desktop-icon {
@@ -933,6 +935,7 @@ export function init(mountTarget) {
   window.VaultStars?.mount?.(_root);
   ambientWallpaperEngine.mount(_root);
   liveWallpaperEngine.mount(_root);
+  backgroundVisualizerEngine.mount(_root);
   _root.appendChild(_createGreetingHeader());
   desktopWidgets.init(_root);
   // Immediately push current SettingsManager starfield knobs now that stars are mounted!

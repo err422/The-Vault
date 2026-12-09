@@ -34,7 +34,16 @@ app.get('/sw.js', (req, res, next) => {
   next();
 });
 
-app.use(express.static(ROOT_DIR, { dotfiles: 'ignore', index: 'index.html' }));
+app.use(express.static(ROOT_DIR, {
+  dotfiles: 'ignore',
+  index: 'index.html',
+  setHeaders: (res, filePath) => {
+    const ext = path.extname(filePath).toLowerCase();
+    if (ext === '.js' || ext === '.css' || ext === '.html') {
+      res.setHeader('Cache-Control', 'no-cache, must-revalidate');
+    }
+  }
+}));
 
 app.use((req, res) => {
   if (req.method !== 'GET' && req.method !== 'HEAD') {
@@ -48,6 +57,10 @@ app.use((req, res) => {
   return res.status(404).sendFile(path.join(ROOT_DIR, '404.html'));
 });
 
-app.listen(PORT, '0.0.0.0', () => {
+const server = app.listen(PORT, '0.0.0.0', () => {
   console.log(`The Vault dev server listening on http://0.0.0.0:${PORT}`);
 });
+
+// Prevent 5s Node keep-alive races behind reverse proxies when loading 70+ ES modules concurrently.
+server.keepAliveTimeout = 65000;
+server.headersTimeout = 66000;
