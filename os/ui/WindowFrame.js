@@ -70,13 +70,11 @@ function injectStyles() {
       -webkit-backdrop-filter: var(--vault-glass-blur, blur(18px) saturate(140%));
       border: 1px solid var(--vault-window-border, rgba(255, 255, 255, 0.085));
       box-shadow: var(--vault-shadow-window, 0 12px 32px rgba(0, 0, 0, 0.48));
-      will-change: transform, opacity;
       contain: layout style;
       transition:
         border-color 160ms cubic-bezier(0.16, 1, 0.3, 1),
         box-shadow 180ms cubic-bezier(0.16, 1, 0.3, 1),
-        background-color 160ms cubic-bezier(0.16, 1, 0.3, 1),
-        filter 160ms cubic-bezier(0.16, 1, 0.3, 1);
+        background-color 160ms cubic-bezier(0.16, 1, 0.3, 1);
     }
 
     /* Continuous 1px inner specular highlight bevel (crisp top rim light) */
@@ -105,17 +103,20 @@ function injectStyles() {
         inset 0 0 0 0.5px rgba(255, 255, 255, 0.07);
     }
 
-    /* Unfocused window: gently recede into background hierarchy */
+    /* Unfocused window: gently recede without forcing full-iframe GPU filter/blur passes */
     .vault-window:not(.focused) {
-      background: var(--vault-window-bg-unfocused, rgba(13, 14, 19, 0.86));
-      filter: brightness(0.93) saturate(0.92);
+      background: var(--vault-window-bg-unfocused, rgba(14, 15, 21, 0.96));
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
+      border-color: rgba(255, 255, 255, 0.06);
     }
 
     [data-theme="light"] .vault-window:not(.focused) {
-      filter: brightness(0.985) saturate(0.94);
+      background: var(--vault-window-bg-unfocused, rgba(244, 245, 250, 0.97));
+      border-color: rgba(15, 23, 42, 0.09);
     }
 
-    /* Stealth Incognito Window Frame (stays dark charcoal even in Light theme) */
+    /* Private Incognito Window Frame (stays dark charcoal even in Light theme) */
     .vault-window.is-incognito-window,
     [data-theme="light"] .vault-window.is-incognito-window {
       background: rgba(15, 17, 23, 0.97) !important;
@@ -128,8 +129,9 @@ function injectStyles() {
       box-shadow: 0 28px 72px rgba(0, 0, 0, 0.78) !important;
     }
 
-    /* Active drag elevation lift + soft shadow expansion */
+    /* Active drag elevation lift + GPU promotion ONLY while dragging/animating */
     .vault-window.is-dragging {
+      will-change: transform;
       box-shadow: var(--vault-shadow-dragging, 0 38px 92px rgba(0, 0, 0, 0.78));
       border-color: var(--vault-window-border-focused, rgba(255, 255, 255, 0.22));
       transition: box-shadow 140ms cubic-bezier(0.16, 1, 0.3, 1);
@@ -416,6 +418,7 @@ function injectStyles() {
 
     /* ---- Snappy Spring-Damped State Transitions ---- */
     .vault-window.animating {
+      will-change: transform, opacity;
       transition:
         transform 210ms cubic-bezier(0.22, 1.10, 0.36, 1),
         width     200ms cubic-bezier(0.16, 1, 0.3, 1),
@@ -425,6 +428,7 @@ function injectStyles() {
     }
 
     .vault-window.animating-minimize {
+      will-change: transform, opacity;
       transition:
         transform 210ms cubic-bezier(0.32, 0.04, 0.24, 1),
         opacity   175ms cubic-bezier(0.4, 0, 0.2, 1);
@@ -434,6 +438,12 @@ function injectStyles() {
       border-radius: 0;
       border-width: 0;
       box-shadow: none;
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
+      background: var(--vault-window-content-bg, #0c0d13);
+    }
+    [data-theme="light"] .vault-window.state-maximized {
+      background: var(--vault-window-content-bg, #f6f7fb);
     }
     .vault-window.state-maximized::after {
       display: none;
@@ -1056,7 +1066,7 @@ export default class WindowFrame {
         overlay.show(activeZone);
       } else {
         overlay.hide();
-        // Magnetic window-to-window snapping (hold Shift to temporarily bypass)
+        // Magnetic window-to-window snapping (hold Shift to temporarily skip)
         if (!e.shiftKey) {
           const mag = this.#applyMagneticSnap(newX, newY);
           newX = mag.x;

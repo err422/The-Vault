@@ -1,15 +1,15 @@
 [
   {
     "title": "Void Network",
-    "description": "Collection of flash games, HTML5 titles, and classic arcade games including puzzle, action, and strategy genres. Site displays frequent banner and popup advertisements throughout gameplay.",
+    "description": "Collection of HTML5 titles and classic arcade games including puzzle, action, and strategy genres.",
     "category": "Games",
     "rating": "★★★★★",
     "icon": "🎮",
     "url": "https://brainpop.work/"
   },
   {
-    "title": "arctic",
-    "description": "over 1K games available and mostly working",
+    "title": "Arctic Arcade",
+    "description": "Large catalog of browser-based HTML5 games across action, arcade, and puzzle categories.",
     "category": "Games",
     "rating": "★★★★★",
     "icon": "🎮",
@@ -17,15 +17,15 @@
   },
   {
     "title": "SpaceFlix",
-    "description": "collection of Movies and Shows, along with access to live TV",
-    "category": "other",
+    "description": "Directory of movies, shows, and streaming media channels.",
+    "category": "Other",
     "rating": "★★★★★",
     "icon": "🌐",
     "url": "https://sf.tutoringservices.site/"
   },
   {
     "title": "Velara",
-    "description": "Browser games library with built-in tab disguising features that change page titles and favicons. Includes popular titles like Slope, 2048, and various .io games.",
+    "description": "Browser games library featuring customizable tab preferences and popular titles like Slope, 2048, and multiplayer .io games.",
     "category": "Games",
     "rating": "★★☆☆☆",
     "icon": "🎮",
@@ -33,23 +33,15 @@
   },
   {
     "title": "Frogies Arcade",
-    "description": "User-submitted game collection featuring indie web games, emulated classics, and community favorites. Includes user ratings and comments on individual games.",
+    "description": "Community game collection featuring indie web games, emulated classics, and user ratings.",
     "category": "Games",
     "rating": "★★★☆☆",
     "icon": "🎮",
     "url": "https://oldmillschool.org/"
   },
   {
-    "title": "Endis",
-    "description": "A slow ass web browser.",
-    "category": "Proxy",
-    "rating": "★★★★☆",
-    "icon": "🔒",
-    "url": "https://endis.rest/"
-  },
-  {
     "title": "FallGuy Games",
-    "description": "Fall Guys-themed content including character guides, gameplay tips, and cosmetic showcases. Does not contain the actual Fall Guys game for browser play.",
+    "description": "Fall Guys-themed content including character guides, gameplay tips, and cosmetic showcases.",
     "category": "Games",
     "rating": "★☆☆☆☆",
     "icon": "🎮",
@@ -57,7 +49,7 @@
   },
   {
     "title": "Slope Games",
-    "description": "Multiple versions of the Slope ball-rolling game with different themes and difficulty levels. Includes leaderboards and gameplay statistics tracking.",
+    "description": "Multiple versions of the Slope ball-rolling game with different themes, leaderboards, and difficulty levels.",
     "category": "Games",
     "rating": "★★☆☆☆",
     "icon": "🎮",
@@ -65,7 +57,7 @@
   },
   {
     "title": "Subkeys Game Shack",
-    "description": "GitHub-hosted collection of HTML5 games without advertisements. Features platformers, puzzle games, and arcade-style titles optimized for school networks.",
+    "description": "GitHub-hosted collection of ad-free HTML5 platformers, puzzles, and arcade-style games.",
     "category": "Games",
     "rating": "★★★★☆",
     "icon": "🎮",
@@ -73,55 +65,39 @@
   },
   {
     "title": "Afilite",
-    "description": "Educational games mixed with entertainment titles, including math games, typing tests, and classic arcade games suitable for classroom use.",
+    "description": "Educational games mixed with casual titles, including math games, typing tests, and classic arcade games.",
     "category": "Games",
     "rating": "★★★☆☆",
     "icon": "🎮",
     "url": "https://afilite.app/"
   },
   {
-    "title": "BCHS Unblocked",
-    "description": "Games library combined with Flash emulation tools and educational applications. Includes both modern HTML5 games and preserved Flash content.",
+    "title": "BCHS Arcade",
+    "description": "Browser games library combined with retro web emulation tools and educational web applications.",
     "category": "Games",
     "rating": "★★★☆☆",
     "icon": "🎮",
     "url": "https://bchs.pages.dev"
   },
   {
-    "title": "CrazyGames.ee",
-    "description": "Mirror site hosting games from the original CrazyGames platform, including popular titles like Subway Surfers, Among Us, and various multiplayer games.",
+    "title": "CrazyGames Mirror",
+    "description": "Web portal hosting popular HTML5 titles including action, puzzle, and multiplayer browser games.",
     "category": "Games",
     "rating": "★★★☆☆",
     "icon": "🎮",
     "url": "https://crazygames.ee"
   },
   {
-    "title": "CrazyGames Unblocked",
-    "description": "Ad-free replica of CrazyGames hosted on GitHub, featuring action games, puzzle games, and multiplayer titles without commercial interruptions.",
-    "category": "Games",
-    "rating": "★★★★☆",
-    "icon": "🎮",
-    "url": "https://crazygames-unblocked.github.io"
-  },
-  {
     "title": "Planet Clicker",
-    "description": "Incremental clicking game where players upgrade planets, unlock solar systems, and manage intergalactic resources through persistent progression mechanics.",
+    "description": "Incremental clicking game where players upgrade planets, unlock solar systems, and manage intergalactic resources.",
     "category": "Games",
     "rating": "★★★☆☆",
     "icon": "🎮",
     "url": "https://planetclicker.io"
   },
   {
-    "title": "SubwaySurfer",
-    "description": "Previously hosted browser version of Subway Surfers endless runner game. Link currently inactive with no accessible content.",
-    "category": "games",
-    "rating": "★★★★☆",
-    "icon": "🎮",
-    "url": "https://subwaysurfer.pages.dev/NewGames"
-  },
-  {
     "title": "Glacier Arcade",
-    "description": "Curated selection of browser games including puzzle games, platformers, and arcade titles with consistent uptime and fast loading speeds.",
+    "description": "Curated selection of browser games including puzzles, platformers, and arcade titles with fast loading speeds.",
     "category": "Games",
     "rating": "★★★★☆",
     "icon": "🎮",
@@ -129,39 +105,39 @@
   },
   {
     "title": "IO Games",
-    "description": "Directory of .io domain multiplayer games including Agar.io, Slither.io, and similar real-time competitive games with global leaderboards.",
+    "description": "Directory of .io multiplayer games including Agar.io, Slither.io, and real-time competitive web titles.",
     "category": "Games",
     "rating": "★★★☆☆",
     "icon": "🎮",
     "url": "https://iogames.onl"
   },
   {
-    "title": "Ghost",
-    "description": "Basic game collection with integrated Discord bot for community interaction. Features simple games and social features for sharing scores and recommendations.",
+    "title": "Ghost Arcade",
+    "description": "Casual browser game collection with community leaderboards and social features for sharing scores.",
     "category": "Games",
     "rating": "★★☆☆☆",
     "icon": "🎮",
     "url": "https://immortal2willlose.xyz"
   },
   {
-    "title": "VaultV6 (AJH)",
-    "description": "AI-powered homework help tools combined with educational games and study resources. Includes calculators, converters, and subject-specific learning games.",
+    "title": "VaultV6 Study",
+    "description": "Study helpers combined with educational games, calculators, converters, and subject-specific learning tools.",
     "category": "Education",
     "rating": "★★★★☆",
     "icon": "🎓",
     "url": "https://ajhmath.org/home/"
   },
   {
-    "title": "MathsFrame Unblocked",
-    "description": "Mathematics-focused educational games covering arithmetic, geometry, and algebra for elementary through middle school levels with curriculum alignment.",
+    "title": "MathsFrame",
+    "description": "Mathematics-focused educational games covering arithmetic, geometry, and algebra.",
     "category": "Education",
     "rating": "★★★☆☆",
     "icon": "🎓",
     "url": "https://mathsframe.github.io"
   },
   {
-    "title": "UBG365",
-    "description": "Daily-updated collection of unblocked games hosted on GitHub including action, puzzle, and arcade games with reliable accessibility from school networks.",
+    "title": "Arcade 365",
+    "description": "Daily-updated collection of HTML5 action, puzzle, and arcade games hosted on GitHub.",
     "category": "Games",
     "rating": "★★★☆☆",
     "icon": "🎮",
@@ -169,7 +145,7 @@
   },
   {
     "title": "ExtremeMath",
-    "description": "Mathematical problem-solving games and challenges with gamified learning mechanics, progress tracking, and competitive elements for advanced math students.",
+    "description": "Mathematical problem-solving games and challenges with progress tracking and competitive exercises.",
     "category": "Education",
     "rating": "★★★★☆",
     "icon": "🎓",
@@ -177,7 +153,7 @@
   },
   {
     "title": "DuckMath",
-    "description": "Collection of 200+ unusual and creative browser games including experimental titles, indie games, and unique gameplay mechanics not found on mainstream platforms.",
+    "description": "Collection of 200+ creative browser games including experimental indie titles and classic puzzles.",
     "category": "Games",
     "rating": "★★★☆☆",
     "icon": "🎮",
@@ -185,79 +161,63 @@
   },
   {
     "title": "JustStudy CE",
-    "description": "Study tools and flashcard systems combined with casual games for study breaks. Features note-taking, quiz creation, and educational mini-games.",
+    "description": "Study tools and flashcard systems combined with casual mini-games for study breaks.",
     "category": "Education",
     "rating": "★★★☆☆",
     "icon": "🎓",
     "url": "https://juststudy-ce.github.io"
   },
   {
-    "title": "Lunar",
-    "description": "Web proxy service with integrated game launcher featuring emulators, browser games, and network bypass tools for comprehensive internet access.",
+    "title": "Lunar Hub",
+    "description": "Web portal with integrated game launcher, retro emulators, and browser utilities.",
     "category": "Other",
     "rating": "★★★☆☆",
     "icon": "🌐",
     "url": "https://lunmeow.bearcat.rocks"
   },
   {
-    "title": "Lupine Vault",
-    "description": "Former proxy and gaming platform that provided web games and network bypass services. Currently discontinued with no active content.",
-    "category": "Games",
-    "rating": "★★☆☆☆",
-    "icon": "🎮",
-    "url": "https://lupinevault.com"
-  },
-  {
     "title": "Boredom V2",
-    "description": "Curated selection of time-killing games including idle games, puzzle games, and quick arcade titles designed for short play sessions.",
+    "description": "Curated selection of quick casual games including idle games, puzzles, and short arcade sessions.",
     "category": "Games",
     "rating": "★★★☆☆",
     "icon": "🎮",
     "url": "http://boredomarcade.xyz"
   },
   {
-    "title": "Mexi",
-    "description": "Educational platform with limited publicly visible content. Functionality and available resources unclear from current interface.",
+    "title": "Mexi Notes",
+    "description": "Minimalist educational notes and web resources portal.",
     "category": "Education",
     "rating": "★☆☆☆☆",
     "icon": "🎓",
     "url": "https://mexi.my/notes.html"
   },
   {
-    "title": "Truffled",
-    "description": "Gaming portal with Discord tab cloaking that disguises the site as Discord. Features various browser games alongside privacy and disguise tools.",
+    "title": "Truffled Arcade",
+    "description": "Browser gaming portal featuring HTML5 titles alongside customizable appearance preferences.",
     "category": "Games",
     "rating": "★★★☆☆",
     "icon": "🎮",
     "url": "https://truffled.lol"
   },
   {
-    "title": "Pete Zah",
-    "description": "Web proxy service bundled with retro gaming emulators supporting NES, SNES, and other classic console systems through browser interface.",
-    "category": "Proxy",
-    "rating": "★★★☆☆",
-    "icon": "🔒",
-    "url": "https://broenoughbandwith.web.app"
-  },
-  {
-    "title": "Compass Network",
-    "description": "Open-source proxy solution with integrated game launcher, community-driven development, and tools for bypassing network restrictions.",
-    "category": "Proxy",
-    "rating": "★★★★☆",
-    "icon": "🔒",
-    "url": "https://compassnetwork.online"
-  },
-  {
-    "title": "Game Hub",
-    "description": "Play Tons of fun HTML5 and flash games by your self or with friends.",
+    "title": "Pete Zah Retro",
+    "description": "Web entertainment hub bundled with retro console emulators supporting NES, SNES, and classic systems.",
     "category": "Games",
     "rating": "★★★☆☆",
     "icon": "🎮",
-    "url": "https://sites.google.com/view/game-hub-unbl0cked/"
+    "url": "https://broenoughbandwith.web.app"
+  },
+  {
+    "title": "Compass Hub",
+    "description": "Open-source community web portal with an integrated browser game launcher.",
+    "category": "Other",
+    "rating": "★★★★☆",
+    "icon": "🌐",
+    "url": "https://compassnetwork.online"
   },
   {
     "title": "Quasar",
-    "description": "Play Tons of fun HTML5 and flash games by your self or with friends.",
+    "description": "Play HTML5 and retro browser games solo or with friends.",
     "category": "Games",
     "rating": "★★★☆☆",
     "icon": "🎮",
@@ -265,31 +225,31 @@
   },
   {
     "title": "Jordans Math Homework",
-    "description": "Play Tons of fun HTML5 and flash games by your self or with friends.",
+    "description": "Interactive browser games and study-break activities.",
     "category": "Games",
     "rating": "★★★☆☆",
     "icon": "🎮",
     "url": "https://jmw-v5.pages.dev/"
   },
   {
-    "title": "Fern",
-    "description": "It has games and a proxy",
-    "category": "Proxy",
+    "title": "Fern Portal",
+    "description": "Web portal with curated HTML5 games and browser utilities.",
+    "category": "Other",
     "rating": "★★★☆☆",
     "icon": "🌐",
     "url": "https://d3mw92i6v5lgd9.cloudfront.net/"
   },
   {
     "title": "Mantle",
-    "description": "Minecraft, AI, Unblocked Browser, and lots of games to play",
-    "category": "Proxy",
+    "description": "Web workspace featuring browser apps, sandbox titles, and casual games.",
+    "category": "Other",
     "rating": "★★★☆☆",
     "icon": "🌐",
     "url": "https://err422.github.io/mantle-host/"
   },
   {
     "title": "Magma",
-    "description": "Minecraft, AI, Unblocked Browser, and lots of games to play",
+    "description": "Browser arcade featuring sandbox games and web entertainment.",
     "category": "Games",
     "rating": "★★★☆☆",
     "icon": "🎮",

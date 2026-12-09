@@ -9,6 +9,9 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="theme-color" content="#09090f">
+    <meta name="description" content="VaultOS — A modern browser-based desktop workspace with apps, notes, music, and productivity tools.">
+    <meta property="og:title" content="The Vault — VaultOS Workspace">
+    <meta property="og:description" content="A modern browser-based desktop workspace with apps, notes, music, and productivity tools.">
     <title>The Vault</title>
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect x='1.5' y='1.5' width='45' height='45' rx='11.5' fill='%23130f22' stroke='%238b5cf6' stroke-width='2'/%3E%3Ccircle cx='24' cy='24' r='14' fill='none' stroke='%23c4b5fd' stroke-width='2.2'/%3E%3Ccircle cx='24' cy='24' r='9.5' fill='none' stroke='%23a78bfa' stroke-width='1.4' stroke-dasharray='2.4 2.9'/%3E%3Cpath d='M24 10v3M24 35v3M10 24h3M35 24h3M24 24l-5.2-5.2M24 24l6-3.2M24 24v7' stroke='%23f5f3ff' stroke-width='2.1' stroke-linecap='round'/%3E%3Ccircle cx='24' cy='24' r='3.2' fill='%238b5cf6' stroke='%23f5f3ff' stroke-width='1.5'/%3E%3C/svg%3E">
     <!-- WebOS Tokens & Stylesheets -->
@@ -50,8 +53,7 @@
 
     <!-- WebOS Boot Script -->
     <script type="module">
-        // If developer runs Live Server via 127.0.0.1, seamlessly redirect to localhost
-        // so that proxy.thewebvault.org CSP frame-ancestors & postMessage origins match.
+        // Normalize 127.0.0.1 to localhost in local development so frame origins stay consistent.
         if (window.location.hostname === '127.0.0.1') {
           window.location.replace(window.location.href.replace('//127.0.0.1:', '//localhost:'));
         }
@@ -60,7 +62,7 @@
           localStorage.removeItem('vault_view_mode');
         } catch {}
 
-        // Load WebOS dynamically with automatic retry so transient network/proxy blips
+        // Load WebOS dynamically with automatic retry so transient network blips
         // across the ES module graph never leave users stuck on a failed-module cache entry.
         const KERNEL_BASE = './os/core/Kernel.js?bootdiag=20261209';
         const RETRY_DELAYS_MS = [350, 850, 1600];

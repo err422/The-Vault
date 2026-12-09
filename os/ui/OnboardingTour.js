@@ -68,7 +68,7 @@ const OS_TOUR_STEPS = [
     getTarget: () => document.querySelector('.vault-desktop-icon[data-app-id="browser"]') || document.querySelector('.vault-dock__item[data-app-id="browser"]'),
     icon: 'browser',
     title: 'Vault Browser',
-    description: 'Multi-tab browsing with Scramjet Proxy and Direct modes, backup proxy switching, and 1-click Pin to Desktop. It has its own spotlight tour the first time you open it.',
+    description: 'Multi-tab desktop browsing with private windows, custom speed dials, search engine switching, and 1-click Pin to Desktop.',
     quip: 'A browser inside a browser. Inception, except cooler.',
     padding: 8
   },

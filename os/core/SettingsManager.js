@@ -7,7 +7,7 @@
  *  Remember when half the checkboxes in Settings just saved a boolean into
  *  localStorage and went back to sleep? Yeah, we evicted those freeloaders.
  *  Every single key in DEFAULT_SETTINGS now drives a real CSS token, DOM
- *  overlay, audio engine, stealth cloaker, starfield knob, or OS listener.
+ *  overlay, audio engine, tab appearance preset, starfield knob, or OS listener.
  *
  *  FRAGILE-CODE WARNING:
  *  NEVER apply `filter: brightness(...)` directly to `document.documentElement`!
@@ -459,8 +459,8 @@ export const DEFAULT_DOCK_PINNED_APPS = [
 ];
 
 export const DEFAULT_DESKTOP_WIDGETS = [
-  { id: 'w-clock-1', type: 'clock', size: 'sm', x: -208, y: 52, config: {} },
-  { id: 'w-nowplaying-1', type: 'now-playing', size: 'md', x: -400, y: 252, config: {} }
+  { id: 'w-clock-1', type: 'clock', size: 'sm', col: -2, row: 0, x: -208, y: 52, config: {} },
+  { id: 'w-nowplaying-1', type: 'now-playing', size: 'md', col: -4, row: 2, x: -400, y: 252, config: {} }
 ];
 
 export const DEFAULT_PHONE_WIDGETS = [
@@ -661,7 +661,7 @@ function makeSvgFavicon(svgBody) {
   return `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">${svgBody}</svg>`)}`;
 }
 
-export const TAB_CLOAK_PRESETS = [
+export const TAB_APPEARANCE_PRESETS = [
   { id: 'none', name: 'Default (The Vault)', title: '', icon: '' },
   {
     id: 'docs',
@@ -687,7 +687,7 @@ export const TAB_CLOAK_PRESETS = [
     title: 'Wikipedia, the free encyclopedia',
     icon: makeSvgFavicon('<rect x="2" y="2" width="28" height="28" rx="6" fill="#ffffff" stroke="#d1d5db" stroke-width="1.5"/><text x="16" y="22" text-anchor="middle" font-family="Georgia,serif" font-size="18" font-weight="700" fill="#111827">W</text>')
   },
-  { id: 'custom', name: 'Custom Cloak', title: '', icon: '' }
+  { id: 'custom', name: 'Custom Tab Style', title: '', icon: '' }
 ];
 
 export const DEFAULT_SETTINGS = {
@@ -765,13 +765,13 @@ export const DEFAULT_SETTINGS = {
   potatoSnapshot: null,
   seriousMode: false,
 
-  // Privacy & Stealth
-  tabCloakPreset: 'none',
-  tabCloakTitle: '',
-  tabCloakIcon: '',
-  panicKeyEnabled: false,
-  panicKeyCombo: 'Shift+Escape',
-  panicUrl: 'https://classroom.google.com',
+  // Workspace & Focus
+  tabAppearancePreset: 'none',
+  tabAppearanceTitle: '',
+  tabAppearanceIcon: '',
+  quickSwitchEnabled: false,
+  quickSwitchCombo: 'Shift+Escape',
+  quickSwitchUrl: 'https://classroom.google.com',
 
   // App Store & Package Manager (cloud-synced)
   installedCatalogApps: [],
@@ -886,8 +886,8 @@ class SettingsManager {
     this._originalTitle = '';
     this._originalFavicon = '';
     this._displayOverlay = null;
-    this._panicHandlerInstalled = false;
-    this._isRecordingPanicKey = false;
+    this._quickSwitchHandlerInstalled = false;
+    this._isRecordingQuickSwitch = false;
   }
 
   async init() {
@@ -909,7 +909,7 @@ class SettingsManager {
     }
 
     this._initialized = true;
-    this._installPanicListener();
+    this._installQuickSwitchListener();
     this.applyAll();
   }
 
@@ -987,14 +987,23 @@ class SettingsManager {
       out.desktopWidgets = out.desktopWidgets
         .filter((w) => w && typeof w === 'object' && validWidgetTypes.has(w.type))
         .slice(0, 18)
-        .map((w, idx) => ({
-          id: typeof w.id === 'string' && w.id ? w.id.slice(0, 48) : `w-${w.type}-${idx}`,
-          type: w.type,
-          size: ['sm', 'md', 'lg'].includes(w.size) ? w.size : 'sm',
-          x: Number.isFinite(Number(w.x)) ? Math.round(Number(w.x)) : -220,
-          y: Number.isFinite(Number(w.y)) ? Math.round(Number(w.y)) : 56 + idx * 40,
-          config: w.config && typeof w.config === 'object' && !Array.isArray(w.config) ? { ...w.config } : {}
-        }));
+        .map((w, idx) => {
+          const item = {
+            id: typeof w.id === 'string' && w.id ? w.id.slice(0, 48) : `w-${w.type}-${idx}`,
+            type: w.type,
+            size: ['sm', 'md', 'lg'].includes(w.size) ? w.size : 'sm',
+            x: Number.isFinite(Number(w.x)) ? Math.round(Number(w.x)) : -220,
+            y: Number.isFinite(Number(w.y)) ? Math.round(Number(w.y)) : 56 + idx * 40,
+            config: w.config && typeof w.config === 'object' && !Array.isArray(w.config) ? { ...w.config } : {}
+          };
+          if (w.col !== undefined && w.col !== null && Number.isFinite(Number(w.col))) {
+            item.col = Math.round(Number(w.col));
+          }
+          if (w.row !== undefined && w.row !== null && Number.isFinite(Number(w.row))) {
+            item.row = Math.round(Number(w.row));
+          }
+          return item;
+        });
     }
 
     const normalizeTouchWidgets = (rawList, fallbackList, prefix) => {
@@ -1086,9 +1095,9 @@ class SettingsManager {
     out.seriousMode = Boolean(out.seriousMode);
     if (!FONT_PRESETS.some((f) => f.id === out.fontFamily)) out.fontFamily = 'obsidian';
     if (!Array.isArray(out.startupApps)) out.startupApps = [];
-    out.panicUrl = sanitizeHttpUrl(out.panicUrl, 'https://classroom.google.com');
-    if (out.tabCloakIcon && !out.tabCloakIcon.startsWith('data:image/')) {
-      out.tabCloakIcon = sanitizeWallpaperUrl(out.tabCloakIcon);
+    out.quickSwitchUrl = sanitizeHttpUrl(out.quickSwitchUrl, 'https://classroom.google.com');
+    if (out.tabAppearanceIcon && !out.tabAppearanceIcon.startsWith('data:image/')) {
+      out.tabAppearanceIcon = sanitizeWallpaperUrl(out.tabAppearanceIcon);
     }
 
     // Normalize App Store & Package Manager state
@@ -1112,7 +1121,7 @@ class SettingsManager {
             iconGlyph: typeof item.iconGlyph === 'string' && item.iconGlyph ? item.iconGlyph.slice(0, 32) : 'globe',
             accentColor: sanitizeHexColor(item.accentColor, '#8b5cf6'),
             faviconUrl: item.faviconUrl ? sanitizeHttpUrl(item.faviconUrl) : '',
-            useProxy: item.useProxy !== false,
+            compatMode: item.compatMode !== false,
             createdAt: Number(item.createdAt) || Date.now()
           }))
       : [];
@@ -1127,7 +1136,7 @@ class SettingsManager {
             category: typeof g.category === 'string' ? g.category.slice(0, 28) : 'Games',
             description: typeof g.description === 'string' ? g.description.slice(0, 180) : 'Installed from Vault Games catalog.',
             accentColor: sanitizeHexColor(g.accentColor, '#a855f7'),
-            useProxy: g.useProxy === true
+            compatMode: g.compatMode === true
           }))
       : [];
     const cleanReviews = {};
@@ -1217,12 +1226,12 @@ class SettingsManager {
     return out;
   }
 
-  setRecordingPanicKey(active) {
-    this._isRecordingPanicKey = Boolean(active);
+  setRecordingQuickSwitch(active) {
+    this._isRecordingQuickSwitch = Boolean(active);
   }
 
-  isRecordingPanicKey() {
-    return Boolean(this._isRecordingPanicKey);
+  isRecordingQuickSwitch() {
+    return Boolean(this._isRecordingQuickSwitch);
   }
 
   getActiveAccentHex() {
@@ -1257,7 +1266,7 @@ class SettingsManager {
     else if (key === 'bgVisualizerReactShaders') nextValue = Boolean(value);
     else if (key === 'seriousMode') nextValue = Boolean(value);
     else if (key === 'customAccentHex') nextValue = sanitizeHexColor(value, this._settings.customAccentHex);
-    else if (key === 'panicUrl') nextValue = sanitizeHttpUrl(value, 'https://classroom.google.com');
+    else if (key === 'quickSwitchUrl') nextValue = sanitizeHttpUrl(value, 'https://classroom.google.com');
     else if (key === 'glassBlur') nextValue = Math.max(0, Math.min(28, Number(value) || 0));
     else if (key === 'uiScale') nextValue = Math.max(90, Math.min(115, Math.round(Number(value) || 100)));
     else if (key === 'brightness') nextValue = Math.max(35, Math.min(100, Math.round(Number(value) || 100)));
@@ -1472,16 +1481,16 @@ class SettingsManager {
     });
   }
 
-  _applyTabCloak() {
-    const presetId = this._settings.tabCloakPreset || 'none';
-    const preset = TAB_CLOAK_PRESETS.find((p) => p.id === presetId) || TAB_CLOAK_PRESETS[0];
+  _applyTabAppearance() {
+    const presetId = this._settings.tabAppearancePreset || 'none';
+    const preset = TAB_APPEARANCE_PRESETS.find((p) => p.id === presetId) || TAB_APPEARANCE_PRESETS[0];
 
     let nextTitle = this._originalTitle || 'The Vault';
     let nextIcon = this._originalFavicon;
 
     if (presetId === 'custom') {
-      if (this._settings.tabCloakTitle?.trim()) nextTitle = this._settings.tabCloakTitle.trim().slice(0, 80);
-      if (this._settings.tabCloakIcon?.trim()) nextIcon = this._settings.tabCloakIcon.trim();
+      if (this._settings.tabAppearanceTitle?.trim()) nextTitle = this._settings.tabAppearanceTitle.trim().slice(0, 80);
+      if (this._settings.tabAppearanceIcon?.trim()) nextIcon = this._settings.tabAppearanceIcon.trim();
     } else if (presetId !== 'none') {
       nextTitle = preset.title;
       nextIcon = preset.icon;
@@ -1499,14 +1508,14 @@ class SettingsManager {
     }
   }
 
-  _installPanicListener() {
-    if (this._panicHandlerInstalled) return;
-    this._panicHandlerInstalled = true;
+  _installQuickSwitchListener() {
+    if (this._quickSwitchHandlerInstalled) return;
+    this._quickSwitchHandlerInstalled = true;
 
     window.addEventListener('keydown', (e) => {
-      if (this._isRecordingPanicKey) return;
-      if (!this._settings.panicKeyEnabled) return;
-      const targetCombo = this._settings.panicKeyCombo;
+      if (this._isRecordingQuickSwitch) return;
+      if (!this._settings.quickSwitchEnabled) return;
+      const targetCombo = this._settings.quickSwitchCombo;
       if (!targetCombo) return;
 
       // Never hijack typing inside inputs unless the combo uses a modifier or Escape/Function key
@@ -1521,13 +1530,13 @@ class SettingsManager {
       if (pressed.toLowerCase() === targetCombo.toLowerCase()) {
         e.preventDefault();
         e.stopPropagation();
-        this.triggerPanic();
+        this.triggerQuickSwitch();
       }
     }, true);
   }
 
-  triggerPanic() {
-    const url = sanitizeHttpUrl(this._settings.panicUrl, 'https://classroom.google.com');
+  triggerQuickSwitch() {
+    const url = sanitizeHttpUrl(this._settings.quickSwitchUrl, 'https://classroom.google.com');
     try {
       window.location.replace(url);
     } catch {
@@ -1679,10 +1688,10 @@ class SettingsManager {
         });
         break;
 
-      case 'tabCloakPreset':
-      case 'tabCloakTitle':
-      case 'tabCloakIcon':
-        this._applyTabCloak();
+      case 'tabAppearancePreset':
+      case 'tabAppearanceTitle':
+      case 'tabAppearanceIcon':
+        this._applyTabAppearance();
         break;
 
       default:

@@ -82,7 +82,7 @@ class VirtualFS {
       '- **Multi-window desktop** with Windows 11-style snap preview zones\n' +
       '- **Virtual Filesystem** syncing local state and notes\n' +
       '- **Terminal** with full CLI toolchain (ls, cat, mkdir, rm, neofetch, etc.)\n' +
-      '- **Vault Hub** with access to all 38+ games and proxy websites\n' +
+      '- **Vault Hub** with access to 38+ games and curated web links\n' +
       '- **System Monitor** with live DOM and memory diagnostics\n',
       'text/markdown'
     );

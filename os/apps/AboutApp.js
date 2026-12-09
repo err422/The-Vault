@@ -77,7 +77,7 @@ export const AppManifest = {
 
               <div>
                 <div style="font-weight:700;color:#f5f3ff;margin-bottom:3px;">3. Acceptable Use &amp; Network Rules</div>
-                <div>You are solely responsible for following applicable laws and any school or network acceptable-use rules. Harassment, impersonation, proxy abuse, or illegal activity may result in account removal.</div>
+                <div>You are solely responsible for following applicable laws and any school or network acceptable-use rules. Harassment, impersonation, service abuse, or illegal activity may result in account removal.</div>
               </div>
 
               <div>

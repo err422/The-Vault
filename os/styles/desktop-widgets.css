@@ -87,10 +87,10 @@
   color: rgba(15, 23, 42, 0.95);
 }
 
-/* ── Desktop Widgets Surface Layer ─────────────────────────────────────── */
+/* ── Desktop Widgets Surface Layer (Shared Grid with Desktop Icons) ────── */
 .vault-desktop-widgets {
   position: absolute;
-  inset: 0;
+  inset: var(--vault-menubar-height, 32px) 0 var(--vault-taskbar-height, 14px) 0;
   z-index: 14;
   pointer-events: none;
   overflow: hidden;
@@ -104,6 +104,34 @@
 .vault-desktop-widgets.has-open-windows .vdw-card:hover {
   opacity: 0.96;
   filter: saturate(1);
+}
+
+/* Shared Grid Drop-Slot Previews */
+.vdw-drop-preview,
+.vault-desktop-drop-ghost {
+  position: absolute;
+  box-sizing: border-box;
+  pointer-events: none;
+  opacity: 0;
+  z-index: 38;
+  border-radius: 18px;
+  border: 1.5px dashed var(--vault-accent-primary, #8b5cf6);
+  background: var(--vault-accent-soft, rgba(139, 92, 246, 0.14));
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+  transition:
+    left 110ms cubic-bezier(0.2, 1, 0.3, 1),
+    top 110ms cubic-bezier(0.2, 1, 0.3, 1),
+    width 110ms cubic-bezier(0.2, 1, 0.3, 1),
+    height 110ms cubic-bezier(0.2, 1, 0.3, 1),
+    opacity 100ms ease;
+}
+.vault-desktop-drop-ghost {
+  border-radius: 12px;
+  z-index: 2;
+}
+.vdw-drop-preview.is-visible,
+.vault-desktop-drop-ghost.is-visible {
+  opacity: 1;
 }
 
 /* Alignment Snap Guides */
@@ -150,6 +178,10 @@
   flex-direction: column;
   overflow: hidden;
   transition:
+    left 160ms cubic-bezier(0.2, 1, 0.3, 1),
+    top 160ms cubic-bezier(0.2, 1, 0.3, 1),
+    width 160ms cubic-bezier(0.2, 1, 0.3, 1),
+    height 160ms cubic-bezier(0.2, 1, 0.3, 1),
     opacity 220ms ease,
     filter 220ms ease,
     border-color 150ms ease,
@@ -166,6 +198,19 @@
   border-color: var(--vault-accent-primary, #8b5cf6);
   box-shadow: 0 18px 44px rgba(0, 0, 0, 0.55), 0 0 0 1px var(--vault-accent-primary, #8b5cf6);
   transition: border-color 120ms ease, box-shadow 120ms ease;
+}
+.vdw-card--compact .vdw-card__body {
+  padding: 10px 11px 11px;
+  gap: 5px;
+}
+.vdw-card--compact .vdw-clock-time {
+  font-size: 25px;
+}
+.vdw-card--compact .vdw-sys-val {
+  font-size: 12.5px;
+}
+.vdw-card--compact .vdw-sys-cell {
+  padding: 4px 6px;
 }
 
 [data-theme="light"] .vdw-card {
@@ -1678,7 +1723,8 @@ body.vault-widgets-editing #vault-windows-layer {
   width: 4px;
   height: 88px;
 }
-[data-dock-position="left"] .vault-desktop-icons {
+[data-dock-position="left"] .vault-desktop-icons,
+[data-dock-position="left"] .vault-desktop-widgets {
   left: 74px;
 }
 
@@ -1748,13 +1794,19 @@ body.vault-widgets-editing #vault-windows-layer {
   height: 88px;
 }
 
+[data-dock-position="right"] .vault-desktop-icons,
+[data-dock-position="right"] .vault-desktop-widgets {
+  right: 74px;
+}
+
 /* ============================================================================
  *  TOP MENU BAR STYLE & DENSITY CUSTOMIZATION — Desktop Only
  * ============================================================================ */
 .vault-topbar {
   height: var(--vault-menubar-height, 32px);
 }
-.vault-desktop-icons {
+.vault-desktop-icons,
+.vault-desktop-widgets {
   top: var(--vault-menubar-height, 32px);
 }
 
@@ -1775,6 +1827,10 @@ body.vault-widgets-editing #vault-windows-layer {
   border-radius: 12px;
   border: 1px solid var(--vault-border-default, rgba(255, 255, 255, 0.12));
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.32);
+}
+[data-topbar-style="floating"] .vault-desktop-icons,
+[data-topbar-style="floating"] .vault-desktop-widgets {
+  top: calc(var(--vault-menubar-height, 32px) + 8px);
 }
 
 /* Minimal Transparent Top Menu Bar */

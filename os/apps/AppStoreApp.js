@@ -5,9 +5,9 @@
  *  Apple App Store–inspired dark obsidian storefront for VaultOS:
  *   - Editorial Today showcase with 16:9 curated hero & collection banners
  *   - Vault Originals (Focus Pomodoro, Pixel Canvas, Synth & Soundboard, Tasks)
- *   - Curated standalone proxied Web Apps (YouTube, Spotify, Discord, Docs, etc.)
+ *   - Curated standalone Web Apps (YouTube, Spotify, Discord, Docs, etc.)
  *   - Staff Pick Games & full searchable Data/games.json desktop installer
- *   - Live Custom Web App Builder (any URL + favicon/custom glyph + proxy toggle)
+ *   - Live Custom Web App Builder (any URL + favicon/custom glyph + view mode toggle)
  *   - Rich App Detail pages with sarcastic VaultOS reviews + user review form
  *   - Unified Library manager with Dock/Desktop toggles & in-app Uninstall modal
  * ============================================================================
@@ -1216,7 +1216,7 @@ const AppStoreApp = {
       name: '',
       url: '',
       category: 'Web Apps',
-      useProxy: true,
+      compatMode: true,
       iconMode: 'favicon',
       glyph: 'globe',
       accent: '#3b82f6',
@@ -1904,7 +1904,7 @@ const AppStoreApp = {
         <div>
           <div class="vas-page-kicker">Custom Web App Builder</div>
           <h1 class="vas-page-title">${isEdit ? 'Edit Custom App' : 'Create a Web App'}</h1>
-          <p class="vas-page-sub">Turn any URL into a standalone VaultOS desktop app with its own icon, dock entry, and proxy routing.</p>
+          <p class="vas-page-sub">Turn any URL into a standalone VaultOS desktop app with its own icon, dock entry, and dedicated window.</p>
         </div>
       `;
       if (isEdit) {
@@ -1914,7 +1914,7 @@ const AppStoreApp = {
         cancelEdit.textContent = 'Cancel Edit';
         cancelEdit.addEventListener('click', () => {
           editingCustomId = null;
-          builderState = { name: '', url: '', category: 'Web Apps', useProxy: true, iconMode: 'favicon', glyph: 'globe', accent: '#3b82f6', error: '' };
+          builderState = { name: '', url: '', category: 'Web Apps', compatMode: true, iconMode: 'favicon', glyph: 'globe', accent: '#3b82f6', error: '' };
           renderMain();
         });
         head.appendChild(cancelEdit);
@@ -1967,24 +1967,24 @@ const AppStoreApp = {
       });
       catField.appendChild(catSelect);
 
-      // Proxy Toggle
-      const proxyRow = document.createElement('div');
-      proxyRow.className = 'vas-toggle-row';
-      proxyRow.innerHTML = `
+      // Compatibility View Toggle
+      const compatRow = document.createElement('div');
+      compatRow.className = 'vas-toggle-row';
+      compatRow.innerHTML = `
         <div>
-          <div class="vas-toggle-title">Route through Vault Proxy</div>
-          <div class="vas-toggle-sub">Recommended for sites that block iframes or school networks.</div>
+          <div class="vas-toggle-title">Use Compatibility View</div>
+          <div class="vas-toggle-sub">Recommended for full web apps that do not allow standard inline embedding.</div>
         </div>
       `;
-      const proxyCheck = document.createElement('input');
-      proxyCheck.type = 'checkbox';
-      proxyCheck.checked = builderState.useProxy;
-      proxyCheck.style.cssText = 'width:18px;height:18px;accent-color:#3b82f6;cursor:pointer;';
-      proxyCheck.addEventListener('change', () => {
-        builderState.useProxy = proxyCheck.checked;
+      const compatCheck = document.createElement('input');
+      compatCheck.type = 'checkbox';
+      compatCheck.checked = builderState.compatMode;
+      compatCheck.style.cssText = 'width:18px;height:18px;accent-color:#3b82f6;cursor:pointer;';
+      compatCheck.addEventListener('change', () => {
+        builderState.compatMode = compatCheck.checked;
         updatePreview();
       });
-      proxyRow.appendChild(proxyCheck);
+      compatRow.appendChild(compatCheck);
 
       // Icon Mode
       const iconModeField = document.createElement('div');
@@ -2090,12 +2090,12 @@ const AppStoreApp = {
           duration: 3000
         });
         editingCustomId = null;
-        builderState = { name: '', url: '', category: 'Web Apps', useProxy: true, iconMode: 'favicon', glyph: 'globe', accent: '#3b82f6', error: '' };
+        builderState = { name: '', url: '', category: 'Web Apps', compatMode: true, iconMode: 'favicon', glyph: 'globe', accent: '#3b82f6', error: '' };
         renderSidebar();
         renderMain();
       });
 
-      form.append(nameField, urlField, catField, proxyRow, iconModeField, customIconBox, errorBox, submitBtn);
+      form.append(nameField, urlField, catField, compatRow, iconModeField, customIconBox, errorBox, submitBtn);
 
       // Right: Live Preview Panel
       const previewPanel = document.createElement('div');
@@ -2149,7 +2149,7 @@ const AppStoreApp = {
         }
         previewTileHost.appendChild(tile);
 
-        previewMeta.textContent = `${builderState.category} · ${builderState.useProxy ? 'Vault Proxy Window' : 'Direct Embed Window'}${host ? ' · ' + host.replace(/^www\./, '') : ''}`;
+        previewMeta.textContent = `${builderState.category} · ${builderState.compatMode ? 'Compatibility View Window' : 'Direct Embed Window'}${host ? ' · ' + host.replace(/^www\./, '') : ''}`;
       };
 
       nameInput.addEventListener('input', () => {
@@ -2185,7 +2185,7 @@ const AppStoreApp = {
           renderIconInto(ico, c.id, { size: 38 });
           const info = document.createElement('div');
           info.className = 'vas-lib-info';
-          info.innerHTML = `<div class="vas-lib-name">${c.name}</div><div class="vas-lib-meta">${c.url} · ${c.useProxy !== false ? 'Proxy' : 'Direct'}</div>`;
+          info.innerHTML = `<div class="vas-lib-name">${c.name}</div><div class="vas-lib-meta">${c.url} · ${c.compatMode !== false ? 'Compat' : 'Direct'}</div>`;
 
           const acts = document.createElement('div');
           acts.className = 'vas-lib-actions';
@@ -2206,7 +2206,7 @@ const AppStoreApp = {
               name: c.name,
               url: c.url,
               category: c.category || 'Web Apps',
-              useProxy: c.useProxy !== false,
+              compatMode: c.compatMode !== false,
               iconMode: c.iconMode || 'favicon',
               glyph: c.glyph || 'globe',
               accent: c.accent || '#3b82f6',
@@ -2365,7 +2365,7 @@ const AppStoreApp = {
               name: raw.name,
               url: raw.url,
               category: raw.category || 'Web Apps',
-              useProxy: raw.useProxy !== false,
+              compatMode: raw.compatMode !== false,
               iconMode: raw.iconMode || 'favicon',
               glyph: raw.glyph || 'globe',
               accent: raw.accent || '#3b82f6',

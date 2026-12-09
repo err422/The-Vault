@@ -28,6 +28,18 @@ import liveWallpaperEngine from './LiveWallpaperEngine.js';
 import backgroundVisualizerEngine from './BackgroundVisualizerEngine.js';
 import desktopWidgets from './DesktopWidgets.js';
 import { getLoadingQuip } from './LoadingQuips.js';
+import {
+  GRID_PAD_X,
+  GRID_PAD_Y,
+  registerDesktopGridSurface,
+  getDesktopSizeSpec,
+  getGridMetrics,
+  cellRectToPixels,
+  clampArea,
+  setIconRects,
+  isWidgetOccupiedAt,
+  doesPixelBoxHitWidget
+} from './DesktopGrid.js';
 
 const DEFAULT_ICONS = [
   { appId: 'file-explorer', label: 'File Explorer', icon: 'file-explorer' },
@@ -43,15 +55,8 @@ const DEFAULT_ICONS = [
   { appId: 'profile',       label: 'Profile',       icon: 'profile' }
 ];
 
-const SIZE_SPECS = {
-  small:  { cellW: 78,  cellH: 88,  iconW: 74,  iconH: 84,  glyphBox: 54, tileSize: 42, surfaceSize: 22, fontSize: 10.5 },
-  medium: { cellW: 94,  cellH: 108, iconW: 88,  iconH: 104, glyphBox: 68, tileSize: 54, surfaceSize: 26, fontSize: 11 },
-  large:  { cellW: 114, cellH: 128, iconW: 108, iconH: 124, glyphBox: 84, tileSize: 68, surfaceSize: 32, fontSize: 12 }
-};
-
 function _getSizeSpec() {
-  const sz = settingsManager.get('desktopIconSize') || 'medium';
-  return SIZE_SPECS[sz] || SIZE_SPECS.medium;
+  return getDesktopSizeSpec();
 }
 
 const SHORTCUT_STORAGE_KEY = 'vaultos_custom_shortcuts';
@@ -169,12 +174,11 @@ function _iconKey(def) {
 }
 
 const LAYOUT_STORAGE_KEY = 'vaultos_desktop_layout_v1';
-const GRID_PAD_X = 10;
-const GRID_PAD_Y = 10;
 const DRAG_THRESHOLD = 5;
 
 let _root = null;
 let _iconGrid = null;
+let _dropGhost = null;
 let _greetingEl = null;
 let _greetingTitleEl = null;
 let _greetingSubEl = null;
@@ -182,6 +186,7 @@ let _desktopQuip = '';
 let _desktopQuipFadeTimer = null;
 let _selectedIcon = null;
 let _iconPositions = Object.create(null);
+let _iconElements = new Map();
 let _resizeObserver = null;
 let _resizeHandler = null;
 
@@ -309,7 +314,7 @@ function _injectStyles() {
     }
     .vault-desktop-icons {
       position: absolute;
-      inset: 32px 0 var(--vault-taskbar-height, 14px) 0;
+      inset: var(--vault-menubar-height, 32px) 0 var(--vault-taskbar-height, 14px) 0;
       z-index: 3;
       overflow: hidden;
     }
@@ -451,25 +456,19 @@ function _createVaultPlusPromo() {
 }
 
 function _getMaxCols() {
-  const spec = _getSizeSpec();
-  const width = _iconGrid?.clientWidth || window.innerWidth;
-  return Math.max(1, Math.floor(Math.max(0, width - GRID_PAD_X * 2 - spec.iconW) / spec.cellW) + 1);
+  return getGridMetrics(_iconGrid).maxCols;
 }
 
 function _getMaxRows() {
-  const spec = _getSizeSpec();
-  const height = _iconGrid?.clientHeight || Math.max(1, window.innerHeight - 104);
-  return Math.max(1, Math.floor(Math.max(0, height - GRID_PAD_Y * 2 - spec.iconH) / spec.cellH) + 1);
+  return getGridMetrics(_iconGrid).maxRows;
 }
 
 function _clampCell(col, row) {
-  return {
-    col: Math.max(0, Math.min(_getMaxCols() - 1, Math.round(col))),
-    row: Math.max(0, Math.min(_getMaxRows() - 1, Math.round(row)))
-  };
+  return clampArea(col, row, 1, 1, getGridMetrics(_iconGrid));
 }
 
 function _isCellOccupied(col, row, ignoreKey = null) {
+  if (isWidgetOccupiedAt(col, row, 1, 1)) return true;
   return Object.entries(_iconPositions).some(
     ([id, pos]) => id !== ignoreKey && pos && !pos.free && pos.col === col && pos.row === row
   );
@@ -502,14 +501,15 @@ function _findNearestFreeCell(targetCol, targetRow, ignoreKey = null) {
 }
 
 function _gridToPixels(col, row) {
-  const spec = _getSizeSpec();
-  return { x: GRID_PAD_X + col * spec.cellW, y: GRID_PAD_Y + row * spec.cellH };
+  const px = cellRectToPixels(col, row, 1, 1, getGridMetrics(_iconGrid));
+  return { x: px.x, y: px.y };
 }
 
 function _positionToPixels(pos) {
-  const spec = _getSizeSpec();
-  const maxX = Math.max(0, (_iconGrid?.clientWidth || window.innerWidth) - spec.iconW);
-  const maxY = Math.max(0, (_iconGrid?.clientHeight || window.innerHeight - 104) - spec.iconH);
+  const metrics = getGridMetrics(_iconGrid);
+  const spec = metrics.spec;
+  const maxX = Math.max(0, metrics.width - spec.iconW);
+  const maxY = Math.max(0, metrics.height - spec.iconH);
   if (pos && pos.free && Number.isFinite(pos.x) && Number.isFinite(pos.y)) {
     return {
       x: Math.max(0, Math.min(maxX, Math.round(pos.x))),
@@ -519,11 +519,67 @@ function _positionToPixels(pos) {
   return _gridToPixels(pos?.col ?? 0, pos?.row ?? 0);
 }
 
+function _syncIconOccupancy() {
+  setIconRects(_iconPositions);
+}
+
 function _saveLayout() {
+  _syncIconOccupancy();
   try {
     localStorage.setItem(LAYOUT_STORAGE_KEY, JSON.stringify(_iconPositions));
   } catch (err) {
     console.warn('[Desktop] Failed to save icon layout:', err);
+  }
+}
+
+function _showDropGhost(col, row) {
+  if (!_dropGhost) return;
+  const px = cellRectToPixels(col, row, 1, 1, getGridMetrics(_iconGrid));
+  _dropGhost.style.left = `${px.x}px`;
+  _dropGhost.style.top = `${px.y}px`;
+  _dropGhost.style.width = `${px.w}px`;
+  _dropGhost.style.height = `${px.h}px`;
+  _dropGhost.classList.add('is-visible');
+}
+
+function _hideDropGhost() {
+  _dropGhost?.classList.remove('is-visible');
+}
+
+function _relocateConflictingIcons() {
+  if (!_iconGrid) return;
+  const metrics = getGridMetrics(_iconGrid);
+  const spec = metrics.spec;
+  let changed = false;
+
+  for (const [key, pos] of Object.entries(_iconPositions)) {
+    if (!pos) continue;
+    let conflicts = false;
+    if (pos.free && Number.isFinite(pos.x) && Number.isFinite(pos.y)) {
+      const clamped = _positionToPixels(pos);
+      conflicts = doesPixelBoxHitWidget(clamped.x, clamped.y, spec.iconW, spec.iconH, metrics);
+    } else {
+      const col = Number.isFinite(pos.col) ? pos.col : 0;
+      const row = Number.isFinite(pos.row) ? pos.row : 0;
+      conflicts = isWidgetOccupiedAt(col, row, 1, 1);
+    }
+
+    if (conflicts) {
+      const next = _findNearestFreeCell(pos.col ?? 0, pos.row ?? 0, key);
+      _iconPositions[key] = next;
+      const el = _iconElements.get(key);
+      if (el) {
+        const px = _gridToPixels(next.col, next.row);
+        el.style.left = `${px.x}px`;
+        el.style.top = `${px.y}px`;
+      }
+      changed = true;
+    }
+  }
+
+  _syncIconOccupancy();
+  if (changed) {
+    _saveLayout();
   }
 }
 
@@ -538,15 +594,20 @@ function _loadLayout() {
   } catch {}
 
   const snapOn = settingsManager.get('snapToGrid') !== false;
+  const metrics = getGridMetrics(_iconGrid);
+  const spec = metrics.spec;
   _iconPositions = Object.create(null);
-  const maxRows = _getMaxRows();
+  const maxRows = metrics.maxRows;
 
   [..._getVisibleDesktopIcons(), ...customShortcuts].forEach((def, index) => {
     const key = _iconKey(def);
     const existing = saved[key];
     if (!snapOn && existing && existing.free && Number.isFinite(existing.x) && Number.isFinite(existing.y)) {
-      _iconPositions[key] = { free: true, x: existing.x, y: existing.y, col: existing.col ?? 0, row: existing.row ?? 0 };
-      return;
+      const clamped = _positionToPixels(existing);
+      if (!doesPixelBoxHitWidget(clamped.x, clamped.y, spec.iconW, spec.iconH, metrics)) {
+        _iconPositions[key] = { free: true, x: clamped.x, y: clamped.y, col: existing.col ?? 0, row: existing.row ?? 0 };
+        return;
+      }
     }
     if (existing && Number.isFinite(existing.col) && Number.isFinite(existing.row) && existing.col >= 0 && existing.row >= 0) {
       const cell = _clampCell(existing.col, existing.row);
@@ -559,12 +620,16 @@ function _loadLayout() {
     const defaultRow = index % maxRows;
     _iconPositions[key] = _findNearestFreeCell(defaultCol, defaultRow);
   });
+
+  _syncIconOccupancy();
 }
 
 function _reflowLayout() {
   if (!_iconGrid) return;
   const previous = _iconPositions;
   const snapOn = settingsManager.get('snapToGrid') !== false;
+  const metrics = getGridMetrics(_iconGrid);
+  const spec = metrics.spec;
   _iconPositions = Object.create(null);
 
   for (const def of [..._getVisibleDesktopIcons(), ...customShortcuts]) {
@@ -572,11 +637,13 @@ function _reflowLayout() {
     const pos = previous[key];
     if (!snapOn && pos?.free && Number.isFinite(pos.x) && Number.isFinite(pos.y)) {
       const clamped = _positionToPixels(pos);
-      _iconPositions[key] = { free: true, x: clamped.x, y: clamped.y, col: pos.col ?? 0, row: pos.row ?? 0 };
-    } else {
-      const cell = _findNearestFreeCell(pos?.col ?? 0, pos?.row ?? 0);
-      _iconPositions[key] = cell;
+      if (!doesPixelBoxHitWidget(clamped.x, clamped.y, spec.iconW, spec.iconH, metrics)) {
+        _iconPositions[key] = { free: true, x: clamped.x, y: clamped.y, col: pos.col ?? 0, row: pos.row ?? 0 };
+        continue;
+      }
     }
+    const cell = _findNearestFreeCell(pos?.col ?? 0, pos?.row ?? 0);
+    _iconPositions[key] = cell;
   }
   _renderIcons();
   _saveLayout();
@@ -672,8 +739,17 @@ function _createIcon(def) {
     const curSpec = _getSizeSpec();
     const maxX = Math.max(0, (_iconGrid?.clientWidth || window.innerWidth) - curSpec.iconW);
     const maxY = Math.max(0, (_iconGrid?.clientHeight || window.innerHeight - 104) - curSpec.iconH);
-    el.style.left = `${Math.max(0, Math.min(maxX, startIconX + dx))}px`;
-    el.style.top = `${Math.max(0, Math.min(maxY, startIconY + dy))}px`;
+    const nx = Math.max(0, Math.min(maxX, startIconX + dx));
+    const ny = Math.max(0, Math.min(maxY, startIconY + dy));
+    el.style.left = `${nx}px`;
+    el.style.top = `${ny}px`;
+
+    if (settingsManager.get('snapToGrid') !== false) {
+      const rawCol = Math.round((nx - GRID_PAD_X) / curSpec.cellW);
+      const rawRow = Math.round((ny - GRID_PAD_Y) / curSpec.cellH);
+      const preview = _findNearestFreeCell(rawCol, rawRow, key);
+      _showDropGhost(preview.col, preview.row);
+    }
   });
 
   const finishPointer = (e, cancelled = false) => {
@@ -686,6 +762,7 @@ function _createIcon(def) {
     } catch {}
 
     el.classList.remove('dragging');
+    _hideDropGhost();
     if (!hasMoved || cancelled) {
       const committed = _positionToPixels(_iconPositions[key] || pos);
       el.style.left = `${committed.x}px`;
@@ -693,14 +770,15 @@ function _createIcon(def) {
       return;
     }
 
-    const curSpec = _getSizeSpec();
+    const metrics = getGridMetrics(_iconGrid);
+    const curSpec = metrics.spec;
     const currentX = parseFloat(el.style.left) || 0;
     const currentY = parseFloat(el.style.top) || 0;
     const rawCol = Math.round((currentX - GRID_PAD_X) / curSpec.cellW);
     const rawRow = Math.round((currentY - GRID_PAD_Y) / curSpec.cellH);
 
-    if (settingsManager.get('snapToGrid') === false) {
-      // Freeform pixel placement!
+    if (settingsManager.get('snapToGrid') === false && !doesPixelBoxHitWidget(currentX, currentY, curSpec.iconW, curSpec.iconH, metrics)) {
+      // Freeform pixel placement (still never allowed to overlap widgets)
       _iconPositions[key] = { free: true, x: Math.round(currentX), y: Math.round(currentY), col: Math.max(0, rawCol), row: Math.max(0, rawRow) };
       _saveLayout();
       return;
@@ -711,6 +789,7 @@ function _createIcon(def) {
     const finalPixel = _gridToPixels(snapped.col, snapped.row);
     el.style.left = `${finalPixel.x}px`;
     el.style.top = `${finalPixel.y}px`;
+    soundEngine.playSnap();
     _saveLayout();
   };
 
@@ -894,6 +973,13 @@ function _onContextMenu(e) {
 async function _renderIcons() {
   if (!_iconGrid) return;
   _iconGrid.textContent = '';
+  _iconElements.clear();
+
+  if (!_dropGhost) {
+    _dropGhost = document.createElement('div');
+    _dropGhost.className = 'vault-desktop-drop-ghost';
+  }
+  _iconGrid.appendChild(_dropGhost);
 
   let vfsItems = [];
   try {
@@ -911,7 +997,16 @@ async function _renderIcons() {
   } catch {}
 
   const allIcons = [..._getVisibleDesktopIcons(), ...customShortcuts, ...vfsItems];
-  for (const def of allIcons) _iconGrid.appendChild(_createIcon(def));
+  for (const def of allIcons) {
+    const key = _iconKey(def);
+    if (!_iconPositions[key]) {
+      _iconPositions[key] = _findNearestFreeCell(0, 0, key);
+    }
+    const iconEl = _createIcon(def);
+    _iconElements.set(key, iconEl);
+    _iconGrid.appendChild(iconEl);
+  }
+  _syncIconOccupancy();
   _selectedIcon = null;
 }
 
@@ -933,6 +1028,7 @@ export function init(mountTarget) {
   // Desktop Vault+ promo card temporarily disabled until Vault+ setup is finalized
   // _root.appendChild(_createVaultPlusPromo());
   mount.appendChild(_root);
+  registerDesktopGridSurface(_iconGrid);
   window.VaultStars?.mount?.(_root);
   ambientWallpaperEngine.mount(_root);
   liveWallpaperEngine.mount(_root);
@@ -960,9 +1056,24 @@ export function init(mountTarget) {
   });
   window.addEventListener('authProfileReady', _syncGreetingHeader);
 
+  Store.on('desktop:gridChanged', ({ source } = {}) => {
+    if (source === 'widgets') {
+      _relocateConflictingIcons();
+    }
+  });
+
   // React to REAL settings changes!
   Store.on('settings:changed', ({ key }) => {
-    if (key === 'desktopApps' || key === 'desktopIconSize' || key === 'dockPosition' || key === null) {
+    if (
+      key === 'desktopApps' ||
+      key === 'desktopIconSize' ||
+      key === 'dockPosition' ||
+      key === 'dockAutoHide' ||
+      key === 'topBarDensity' ||
+      key === 'topBarStyle' ||
+      key === null
+    ) {
+      desktopWidgets.syncToGrid({ emit: false });
       _reflowLayout();
     } else if (key === 'snapToGrid') {
       if (settingsManager.get('snapToGrid') !== false) {
@@ -984,11 +1095,16 @@ export function init(mountTarget) {
   Store.on('desktop:tidy', () => tidyUpLayout());
   Store.on('packages:changed', () => _reflowLayout());
 
+  const handleSurfaceResize = () => {
+    desktopWidgets.syncToGrid({ emit: false });
+    _reflowLayout();
+  };
+
   if (typeof ResizeObserver !== 'undefined') {
-    _resizeObserver = new ResizeObserver(() => _reflowLayout());
+    _resizeObserver = new ResizeObserver(handleSurfaceResize);
     _resizeObserver.observe(_iconGrid);
   } else {
-    _resizeHandler = () => _reflowLayout();
+    _resizeHandler = handleSurfaceResize;
     window.addEventListener('resize', _resizeHandler);
   }
 

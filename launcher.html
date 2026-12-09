@@ -1314,8 +1314,8 @@ html.js.gsap .rv.item,html.js.gsap .rv.item.in{transition:border-color .25s,tran
         <span class="item-number">03 // CONNECTIVITY</span>
         <h3>Vault Browser</h3>
         <p>
-          A browser built on Scramjet, allowing all websites to load
-          through the Vault bypassing any device or network restrictions.
+          A multi-tab desktop browser built into VaultOS with bookmarks,
+          speed dial, private windows, and customizable search engines.
         </p>
       </article>
 
@@ -1446,8 +1446,8 @@ html.js.gsap .rv.item,html.js.gsap .rv.item.in{transition:border-color .25s,tran
             This opens a blank tab and loads the Vault inside it,
             so the address bar shows about:blank instead of the site.
           </p>
-          <button class="btn" id="cloak">Open in about:blank ↗</button>
-          <div class="msg" id="cloakmsg" aria-live="polite"></div>
+          <button class="btn" id="blank-launch">Open in New Window ↗</button>
+          <div class="msg" id="blank-launch-msg" aria-live="polite"></div>
           <div class="note">
             If nothing opens, your browser blocked the pop-up.
             Allow pop-ups for this page and try again.
@@ -2426,9 +2426,9 @@ function sparkButton(button) {
   }, 700));
 }
 
-  // about:blank
-  $("#cloak").addEventListener("click", function () {
-    var message = $("#cloakmsg");
+  // Standalone window launch
+  $("#blank-launch").addEventListener("click", function () {
+    var message = $("#blank-launch-msg");
     var win = window.open("about:blank", "_blank");
 
     if (!win) {

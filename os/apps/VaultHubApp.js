@@ -350,7 +350,6 @@ export const AppManifest = {
           <button class="cat-pill" data-cat="simulation">Simulation</button>
           <button class="cat-pill" data-cat="idle">Idle</button>
           <button class="cat-pill" data-cat="puzzle">Puzzle</button>
-          <button class="cat-pill" data-cat="proxy">Proxy</button>
           <button class="cat-pill" data-cat="education">Education</button>
         </div>
 

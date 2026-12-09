@@ -487,16 +487,30 @@ class LiveWallpaperEngine {
       return;
     }
     const wins = Store.getState('windows') || {};
-    let hasMax = false;
+    const vpArea = Math.max(1, (window.innerWidth || 1280) * (window.innerHeight || 720));
+    let hasHeavyCover = false;
+    let combinedArea = 0;
     for (const id of Object.keys(wins)) {
       const w = wins[id];
-      if (w && w.state === 'maximized') {
-        hasMax = true;
+      if (!w || w.state === 'minimized') continue;
+      if (w.state === 'maximized') {
+        hasHeavyCover = true;
         break;
       }
+      const b = w.bounds;
+      if (b && b.width > 0 && b.height > 0) {
+        const area = b.width * b.height;
+        combinedArea += area;
+        // Pause background WebGL shader when a large window (e.g. Browser or Settings)
+        // already covers most of the viewport so GPU stays free for foreground apps.
+        if (area / vpArea >= 0.58 || combinedArea / vpArea >= 0.72) {
+          hasHeavyCover = true;
+          break;
+        }
+      }
     }
-    if (hasMax !== this._hasMaximizedWindow) {
-      this._hasMaximizedWindow = hasMax;
+    if (hasHeavyCover !== this._hasMaximizedWindow) {
+      this._hasMaximizedWindow = hasHeavyCover;
       this._syncLoop();
     }
   }
@@ -783,19 +797,16 @@ class LiveWallpaperEngine {
   }
 
   // ==========================================================================
-  //  SHARED SINGLE-CONTEXT LIVE THUMBNAIL PREVIEWER (Settings Gallery)
+  //  ON-DEMAND SINGLE-CONTEXT LIVE THUMBNAIL PREVIEWER (Settings Gallery)
+  //  Zero WebGL contexts or shader compilations on Settings open — live tiles
+  //  render their crisp CSS gradient immediately and animate ONLY the single
+  //  tile the user hovers or focuses, reusing one tiny offscreen GL context.
   // ==========================================================================
-  attachPreviewTiles(containerEl) {
-    this.detachPreviewTiles();
-    if (!containerEl) return;
-
-    const canvases = Array.from(containerEl.querySelectorAll('canvas.vset-wp-live-canvas[data-live-scene]'));
-    if (canvases.length === 0) return;
-
-    // Spin up ONE tiny offscreen WebGL canvas to avoid hitting browser context caps
+  _ensurePreviewGl() {
+    if (this._previewGl && this._previewGlCanvas) return this._previewGl;
     const offscreen = document.createElement('canvas');
-    offscreen.width = 224;
-    offscreen.height = 140;
+    offscreen.width = 192;
+    offscreen.height = 120;
     let gl = null;
     try {
       gl = offscreen.getContext('webgl', {
@@ -803,12 +814,13 @@ class LiveWallpaperEngine {
         antialias: false,
         depth: false,
         stencil: false,
+        powerPreference: 'low-power',
         preserveDrawingBuffer: true
       }) || offscreen.getContext('experimental-webgl', { alpha: false, depth: false, preserveDrawingBuffer: true });
     } catch {
       gl = null;
     }
-    if (!gl) return;
+    if (!gl) return null;
 
     const quad = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, quad);
@@ -818,61 +830,119 @@ class LiveWallpaperEngine {
     this._previewGlCanvas = offscreen;
     this._previewGl = gl;
     this._previewQuadBuf = quad;
-    this._previewPrograms.clear();
-    this._previewVisibleSet.clear();
-    this._previewStartTime = performance.now();
-    this._previewLastDraw = 0;
-
-    this._previewTiles = canvases.map((canvas) => {
-      canvas.width = 224;
-      canvas.height = 140;
-      const ctx = canvas.getContext('2d');
-      const sceneId = resolveLiveSceneId(canvas.dataset.liveScene);
-      return { canvas, ctx, sceneId };
-    }).filter((t) => t.ctx && t.sceneId);
-
-    if (typeof IntersectionObserver !== 'undefined') {
-      this._previewObserver = new IntersectionObserver((entries) => {
-        for (const entry of entries) {
-          const item = this._previewTiles.find((t) => t.canvas === entry.target);
-          if (!item) continue;
-          if (entry.isIntersecting) this._previewVisibleSet.add(item);
-          else this._previewVisibleSet.delete(item);
-        }
-      }, { root: containerEl.closest('.vset-content') || null, threshold: 0.05 });
-
-      for (const tile of this._previewTiles) {
-        this._previewObserver.observe(tile.canvas);
-        // Paint immediate first frame so thumbnails never appear blank
-        this._paintSinglePreviewTile(tile, 3.2);
-      }
-    } else {
-      for (const tile of this._previewTiles) {
-        this._previewVisibleSet.add(tile);
-        this._paintSinglePreviewTile(tile, 3.2);
-      }
+    if (!this._previewRippleZeros) {
+      this._previewRippleZeros = new Float32Array(MAX_RIPPLES * 4);
     }
+    return gl;
+  }
 
-    if (!this._reducedMotion) {
+  _stopPreviewLoop() {
+    if (this._previewRaf) {
+      cancelAnimationFrame(this._previewRaf);
+      this._previewRaf = 0;
+    }
+    this._activePreviewTile = null;
+  }
+
+  attachPreviewTiles(containerEl) {
+    this._unbindPreviewListeners();
+    this._stopPreviewLoop();
+    if (!containerEl) return;
+
+    const canvases = Array.from(containerEl.querySelectorAll('canvas.vset-wp-live-canvas[data-live-scene]'));
+    if (canvases.length === 0) return;
+
+    const tileMap = new Map();
+    for (const canvas of canvases) {
+      const tileEl = canvas.closest('.vset-wp-tile');
+      const sceneId = resolveLiveSceneId(canvas.dataset.liveScene);
+      if (!tileEl || !sceneId) continue;
+      tileMap.set(tileEl, { canvas, ctx: null, sceneId, initialized: false });
+    }
+    if (tileMap.size === 0) return;
+
+    const startTile = (tileEl) => {
+      const tile = tileMap.get(tileEl);
+      if (!tile || !tile.canvas.isConnected) return;
+      if (this._activePreviewTile === tile && this._previewRaf) return;
+      this._stopPreviewLoop();
+
+      if (!tile.initialized) {
+        tile.canvas.width = 192;
+        tile.canvas.height = 120;
+        tile.ctx = tile.canvas.getContext('2d');
+        tile.initialized = true;
+      }
+      if (!tile.ctx) return;
+
+      const gl = this._ensurePreviewGl();
+      if (!gl) return;
+
+      this._activePreviewTile = tile;
+      this._previewStartTime = performance.now();
+      this._previewLastDraw = 0;
+
+      // Paint first frame immediately on hover and reveal canvas smoothly
+      this._paintSinglePreviewTile(tile, 3.2);
+      tile.canvas.classList.add('is-live-ready');
+
+      if (this._reducedMotion) return;
+
       const loop = (now) => {
-        if (!this._previewGl || this._previewTiles.length === 0) return;
-        if (!document.hidden && now - this._previewLastDraw >= 68) {
+        if (!this._previewGl || this._activePreviewTile !== tile || !tile.canvas.isConnected) {
+          this._previewRaf = 0;
+          return;
+        }
+        if (!document.hidden && now - this._previewLastDraw >= 55) {
           this._previewLastDraw = now;
           const t = 3.2 + (now - this._previewStartTime) / 1000;
-          for (const tile of this._previewVisibleSet) {
-            if (!tile.canvas.isConnected) continue;
-            this._paintSinglePreviewTile(tile, t);
-          }
+          this._paintSinglePreviewTile(tile, t);
         }
         this._previewRaf = requestAnimationFrame(loop);
       };
       this._previewRaf = requestAnimationFrame(loop);
+    };
+
+    const stopTile = (tileEl) => {
+      const tile = tileMap.get(tileEl);
+      if (tile && this._activePreviewTile === tile) {
+        this._stopPreviewLoop();
+      }
+    };
+
+    const onEnter = (e) => {
+      const tileEl = e.target?.closest?.('.vset-wp-tile');
+      if (tileEl && tileMap.has(tileEl)) startTile(tileEl);
+    };
+    const onLeave = (e) => {
+      const tileEl = e.target?.closest?.('.vset-wp-tile');
+      if (tileEl && tileMap.has(tileEl)) stopTile(tileEl);
+    };
+
+    containerEl.addEventListener('pointerover', onEnter);
+    containerEl.addEventListener('pointerout', onLeave);
+    containerEl.addEventListener('focusin', onEnter);
+    containerEl.addEventListener('focusout', onLeave);
+
+    this._previewContainer = containerEl;
+    this._previewListeners = { onEnter, onLeave };
+  }
+
+  _unbindPreviewListeners() {
+    if (this._previewContainer && this._previewListeners) {
+      const { onEnter, onLeave } = this._previewListeners;
+      this._previewContainer.removeEventListener('pointerover', onEnter);
+      this._previewContainer.removeEventListener('pointerout', onLeave);
+      this._previewContainer.removeEventListener('focusin', onEnter);
+      this._previewContainer.removeEventListener('focusout', onLeave);
     }
+    this._previewContainer = null;
+    this._previewListeners = null;
   }
 
   _paintSinglePreviewTile(tile, t) {
     const gl = this._previewGl;
-    if (!gl || !tile || !tile.sceneId) return;
+    if (!gl || !tile || !tile.sceneId || !tile.ctx) return;
 
     let entry = this._previewPrograms.get(tile.sceneId);
     if (!entry) {
@@ -901,17 +971,15 @@ class LiveWallpaperEngine {
     if (locs.tint) gl.uniform1f(locs.tint, this._matchAccent ? 0.7 : 0.0);
     if (locs.hour) gl.uniform1f(locs.hour, hourFloat);
     if (locs.intensity) gl.uniform1f(locs.intensity, 1.0);
-    if (locs.ripples) gl.uniform4fv(locs.ripples, new Float32Array(MAX_RIPPLES * 4));
+    if (locs.ripples) gl.uniform4fv(locs.ripples, this._previewRippleZeros);
 
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     tile.ctx.drawImage(this._previewGlCanvas, 0, 0);
   }
 
   detachPreviewTiles() {
-    if (this._previewRaf) {
-      cancelAnimationFrame(this._previewRaf);
-      this._previewRaf = 0;
-    }
+    this._unbindPreviewListeners();
+    this._stopPreviewLoop();
     if (this._previewObserver) {
       this._previewObserver.disconnect();
       this._previewObserver = null;

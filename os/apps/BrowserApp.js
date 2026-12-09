@@ -1,13 +1,13 @@
 /**
  * ============================================================================
- *  BrowserApp.js — Vault Browser (Scramjet Proxy + Minimalist New Tab)
+ *  BrowserApp.js — Vault Browser (Multi-Tab Desktop Browser)
  * ============================================================================
  *
- *  Multi-tab browser with Scramjet proxy routing, direct iframe fallback,
- *  full VaultOS theme & accent synchronization (Dark Obsidian, Light Alabaster,
- *  Midnight AMOLED), and a minimalist centered Clock & Search New Tab hero
- *  featuring rotating VaultOS quips, engine switcher, editable Speed Dial,
- *  and Recently Visited sites.
+ *  Multi-tab desktop browser with compatibility frame rendering, direct frame
+ *  mode, full VaultOS theme & accent synchronization (Dark Obsidian, Light
+ *  Alabaster, Midnight AMOLED), and a minimalist centered Clock & Search New
+ *  Tab hero featuring rotating VaultOS quips, engine switcher, editable Speed
+ *  Dial, and Recently Visited sites.
  *
  *  FRAGILE-CODE WARNING:
  *  BrowserApp steals WindowFrame's `.window-drag-region` and hides the native
@@ -21,6 +21,15 @@ import AppRegistry from '../core/AppRegistry.js';
 import Store from '../core/Store.js';
 import settingsManager from '../core/SettingsManager.js';
 import soundEngine from '../core/SoundEngine.js';
+import {
+  getAllowedWebOrigins,
+  getDefaultWebOrigin,
+  getWebOriginLabel,
+  isSecondaryOriginLocked,
+  resolveWebOrigin,
+  saveDefaultWebOrigin,
+  toggleWebOrigin
+} from '../core/WebEndpoints.js';
 import { mountBellExtension } from '../ui/BellExtension.js';
 import activityTracker from '../services/ActivityTracker.js';
 import { getAppIconSvg, getUiIconSvg, createUiIconEl } from '../ui/IconRegistry.js';
@@ -857,6 +866,68 @@ function injectBrowserChromeStyles() {
       background: var(--vault-accent-primary, #8b5cf6);
       color: #ffffff;
     }
+    .vbr-more-wrap {
+      position: relative;
+      flex: 0 0 auto;
+    }
+    .vbr-more-menu {
+      position: absolute;
+      top: calc(100% + 6px);
+      right: 0;
+      width: 248px;
+      padding: 6px;
+      border-radius: 11px;
+      border: 1px solid var(--vault-border-default, rgba(255, 255, 255, 0.14));
+      background: var(--vault-popover-bg, #171724);
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.45);
+      display: none;
+      flex-direction: column;
+      gap: 2px;
+      z-index: 60;
+    }
+    .vbr-more-menu.is-open {
+      display: flex;
+    }
+    .vbr-menu-item {
+      width: 100%;
+      padding: 8px 10px;
+      border: none;
+      border-radius: 7px;
+      background: transparent;
+      color: var(--vault-text-primary, #f4f4f7);
+      font-size: 12.5px;
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      cursor: pointer;
+      text-align: left;
+    }
+    .vbr-menu-item:hover:not(:disabled) {
+      background: var(--vault-surface-raised, rgba(255, 255, 255, 0.08));
+    }
+    .vbr-menu-item:disabled {
+      opacity: 0.52;
+      cursor: default;
+    }
+    .vbr-menu-item-left {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+    .vbr-menu-meta {
+      font-size: 11px;
+      color: var(--vault-text-muted, #94a3b8);
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .vbr-menu-sep {
+      height: 1px;
+      margin: 4px 6px;
+      background: var(--vault-border-subtle, rgba(255, 255, 255, 0.08));
+    }
   `;
   document.head.appendChild(s);
 }
@@ -892,23 +963,15 @@ export const AppManifest = {
         { label: 'Reload', action: 'browser:reload', shortcut: 'Alt+R' },
         { label: 'Go Home', action: 'browser:home', shortcut: 'Alt+H' },
         { label: 'Toggle Fullscreen', action: 'browser:fullscreen', shortcut: 'Alt+Enter' },
-        { label: 'Toggle Proxy Mode', action: 'browser:toggle-mode' }
+        { label: 'Toggle Compatibility View', action: 'browser:toggle-mode' }
       ]
     }
   ],
 
   mount(containerEl, context) {
-    // ---- Proxy configuration -------------------------------------------------
-    const PRIMARY_PROXY_ORIGIN = 'https://proxy.thewebvault.org';
-    const BACKUP_PROXY_ORIGIN = 'https://classroom.the-game-vault.men';
-    const PROXY_ORIGINS = [PRIMARY_PROXY_ORIGIN, BACKUP_PROXY_ORIGIN];
-    const PROXY_STORAGE_KEY = 'vault_browser_proxy_origin_v1';
-    let defaultProxyOrigin = PRIMARY_PROXY_ORIGIN;
-    try {
-      const savedProxyOrigin = localStorage.getItem(PROXY_STORAGE_KEY);
-      if (PROXY_ORIGINS.includes(savedProxyOrigin)) defaultProxyOrigin = savedProxyOrigin;
-    } catch {}
-    const proxyLabel = (origin) => origin === BACKUP_PROXY_ORIGIN ? 'Backup' : 'Primary';
+    // ---- Web Renderer Configuration -----------------------------------------
+    const lockedToSecondary = isSecondaryOriginLocked();
+    let defaultWebOrigin = getDefaultWebOrigin();
     const FRAME_ALLOW =
       'autoplay; clipboard-write; encrypted-media; picture-in-picture; fullscreen';
 
@@ -983,7 +1046,7 @@ export const AppManifest = {
     const browserInstanceId = context?.instanceId || `browser_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
     containerEl.__vaultBrowserInstanceId = browserInstanceId;
 
-    // Tabs state: { id, title, url, source, history, histIdx, frameEl, frameMode, useProxy, ready, queued, timer }
+    // Tabs state: { id, title, url, source, history, histIdx, frameEl, frameMode, useCompatRenderer, ready, queued, timer }
     let tabs = [
       {
         id: 1,
@@ -994,8 +1057,8 @@ export const AppManifest = {
         histIdx: 0,
         frameEl: null,
         frameMode: null,
-        proxyOrigin: defaultProxyOrigin,
-        useProxy: true,
+        webOrigin: defaultWebOrigin,
+        useCompatRenderer: true,
         ready: false,
         queued: null,
         timer: null
@@ -1012,8 +1075,7 @@ export const AppManifest = {
       { name: 'YouTube', url: 'https://www.youtube.com/', icon: 'video' },
       { name: 'Wikipedia', url: 'https://en.wikipedia.org/', icon: 'book' },
       { name: 'Reddit', url: 'https://www.reddit.com/', icon: 'message' },
-      { name: 'GitHub', url: 'https://github.com/', icon: 'code' },
-      { name: 'Endis Proxy', url: 'https://endis.rest/', icon: 'lock' }
+      { name: 'GitHub', url: 'https://github.com/', icon: 'code' }
     ];
     const renderBmIcon = (bm, size) => bm.isApp
       ? getAppIconSvg(bm.icon, { size, variant: 'glyph' })
@@ -1047,28 +1109,50 @@ export const AppManifest = {
           </div>
 
           <!-- URL / Search Omnibox -->
-          <div style="position:relative; flex:1 1 240px; min-width:0;">
-            <input type="text" id="browser-url-input" class="browser-omnibox" placeholder="${isIncognito ? `Search privately with ${escapeHtml(engine.name)} or type a URL...` : `Enter address or search with ${escapeHtml(engine.name)}...`}">
-            <span id="browser-ssl-icon" style="position:absolute; left:10px; top:50%; transform:translateY(-50%); display:inline-flex; align-items:center; justify-content:center; color:var(--vault-accent-light, #a78bfa); opacity:0.88;" title="Security mode">${getUiIconSvg('shield-check', { size: 13 })}</span>
+          <div style="position:relative; flex:1 1 260px; min-width:0;">
+            <input type="text" id="browser-url-input" class="browser-omnibox" placeholder="${isIncognito ? `Search privately with ${escapeHtml(engine.name)} or type a URL...` : `Search ${escapeHtml(engine.name)} or enter web address...`}">
+            <span id="browser-ssl-icon" style="position:absolute; left:10px; top:50%; transform:translateY(-50%); display:inline-flex; align-items:center; justify-content:center; color:var(--vault-text-muted, #94a3b8); opacity:0.88;" title="Connection info">${getUiIconSvg('lock', { size: 13 })}</span>
             <button id="browser-url-clear" title="Clear address" style="display:none; position:absolute; right:8px; top:50%; transform:translateY(-50%); background:none; border:none; color:var(--vault-text-muted, #8f8fa3); cursor:pointer; font-size:14px; padding:0 4px;">×</button>
           </div>
 
-          <!-- Mode Toggle Switch (Proxy vs Direct) -->
-          <button id="browser-mode-btn" type="button" role="switch" aria-checked="true" title="Scramjet Proxy is ON. Avoids iframe blocking. Click to switch to Direct." style="height:30px; min-width:116px; flex:0 0 auto; padding:0 9px; border-radius:8px; border:1px solid var(--vault-accent-border, rgba(139,92,246,.45)); background:var(--vault-accent-soft, rgba(139,92,246,.16)); color:var(--vault-text-primary, #ede9fe); font-size:11.5px; font-weight:600; cursor:pointer; white-space:nowrap; display:flex; align-items:center; justify-content:space-between; gap:7px; transition:all 150ms ease;">
-            <span class="browser-mode-label">Proxy</span>
-            <span class="browser-switch-track" aria-hidden="true" style="position:relative; width:32px; height:17px; border-radius:999px; background:var(--vault-accent-primary, #8b5cf6); flex:0 0 auto; transition:background 150ms ease;">
-              <span class="browser-switch-thumb" style="position:absolute; top:2px; left:17px; width:13px; height:13px; border-radius:50%; background:#fff; box-shadow:0 1px 3px #0006; transition:left 150ms ease;"></span>
-            </span>
-            <span class="browser-mode-state">ON</span>
-          </button>
-          <button id="browser-proxy-server-btn" type="button" class="browser-util-btn" title="Switch between the primary and backup proxy">⇄ Primary</button>
-
-          <!-- Utilities -->
-          <button id="browser-incognito-btn" type="button" class="browser-util-btn" title="${isIncognito ? 'Open another Incognito window (Alt+Shift+N)' : 'Open Incognito window (Alt+Shift+N)'}">${getUiIconSvg('incognito', { size: 13 })}<span>Incognito</span></button>
-          <button id="browser-popout-btn" class="browser-util-btn" title="Open current URL in an external browser tab">${getUiIconSvg('arrow-up-right', { size: 13 })}<span>Pop Out</span></button>
-          <button id="browser-pin-btn" class="browser-util-btn" title="Pin this website to your WebOS desktop">${getUiIconSvg('pin', { size: 13 })}<span>Pin</span></button>
+          <!-- Standard Browser Actions -->
+          <button id="browser-pin-btn" class="browser-util-btn" title="Pin this website to your desktop">${getUiIconSvg('pin', { size: 13 })}<span>Pin</span></button>
           <button id="browser-bell-btn" type="button" class="browser-util-btn" title="Bell Schedule extension" aria-expanded="false" style="font-variant-numeric:tabular-nums;">${getUiIconSvg('bell', { size: 13 })}<span>Bell</span></button>
-          <button id="browser-help-btn" class="browser-util-btn" title="Browser &amp; Scramjet proxy guide">${getUiIconSvg('help', { size: 13 })}<span>Help</span></button>
+          <div class="vbr-more-wrap">
+            <button id="browser-more-btn" type="button" class="browser-util-btn" aria-haspopup="menu" aria-expanded="false" title="Browser menu">
+              <span style="font-size:15px; line-height:1; letter-spacing:1px;">⋮</span>
+            </button>
+            <div id="browser-more-menu" class="vbr-more-menu" role="menu" aria-label="Browser menu">
+              <button type="button" class="vbr-menu-item" id="vbr-menu-newtab" role="menuitem">
+                <span class="vbr-menu-item-left">${getUiIconSvg('plus', { size: 13 })}<span>New Tab</span></span>
+                <span class="vbr-menu-meta">Alt+T</span>
+              </button>
+              <button type="button" class="vbr-menu-item" id="vbr-menu-incognito" role="menuitem">
+                <span class="vbr-menu-item-left">${getUiIconSvg('incognito', { size: 13 })}<span>New Incognito Window</span></span>
+                <span class="vbr-menu-meta">Alt+Shift+N</span>
+              </button>
+              <button type="button" class="vbr-menu-item" id="vbr-menu-popout" role="menuitem">
+                <span class="vbr-menu-item-left">${getUiIconSvg('arrow-up-right', { size: 13 })}<span>Open in New Tab</span></span>
+              </button>
+              <div class="vbr-menu-sep"></div>
+              <button type="button" class="vbr-menu-item" id="vbr-menu-compat" role="menuitem">
+                <span class="vbr-menu-item-left">${getUiIconSvg('globe', { size: 13 })}<span>Compatibility View</span></span>
+                <span class="vbr-menu-meta" id="vbr-menu-compat-state">ON</span>
+              </button>
+              <button type="button" class="vbr-menu-item" id="vbr-menu-server" role="menuitem" ${lockedToSecondary ? 'disabled' : ''}>
+                <span class="vbr-menu-item-left">${getUiIconSvg('swap', { size: 13 })}<span>Web Server</span></span>
+                <span class="vbr-menu-meta" id="vbr-menu-server-state">${lockedToSecondary ? 'Secondary (Locked)' : getWebOriginLabel(defaultWebOrigin)}</span>
+              </button>
+              <div class="vbr-menu-sep"></div>
+              <button type="button" class="vbr-menu-item" id="vbr-menu-shortcuts" role="menuitem">
+                <span class="vbr-menu-item-left">${getUiIconSvg('keyboard', { size: 13 })}<span>Keyboard Shortcuts</span></span>
+                <span class="vbr-menu-meta">Alt+/</span>
+              </button>
+              <button type="button" class="vbr-menu-item" id="vbr-menu-help" role="menuitem">
+                <span class="vbr-menu-item-left">${getUiIconSvg('help', { size: 13 })}<span>Browser Guide</span></span>
+              </button>
+            </div>
+          </div>
         </div>
 
         <!-- Bookmarks Bar -->
@@ -1084,20 +1168,14 @@ export const AppManifest = {
         <!-- Progress Loading Indicator -->
         <div id="browser-loading-bar" style="position:absolute; top:84px; left:0; width:0%; height:2px; background:linear-gradient(90deg, var(--vault-accent-primary, #8b5cf6), var(--vault-accent-light, #a78bfa)); z-index:15; transition:width 200ms ease, opacity 200ms ease; opacity:0; pointer-events:none;"></div>
 
-        <!-- Direct Mode Fallback Banner -->
-        <div id="browser-direct-banner" style="display:none; align-items:center; justify-content:space-between; gap:10px; padding:6px 14px; background:rgba(180,83,9,0.92); color:#fff; font-size:12px; z-index:14; position:relative; border-bottom:1px solid rgba(255,255,255,0.12);">
-          <span style="display:inline-flex;align-items:center;flex-wrap:wrap;gap:6px;">${getUiIconSvg('bolt', { size: 14 })} Direct Mode: If this website appears blank or restricts embedding, <button id="direct-enable-proxy" style="margin-left:2px; padding:3px 8px; border-radius:5px; border:none; background:#fff; color:#78350f; font-weight:700; cursor:pointer;">Switch to Proxy</button> or <button id="direct-popout" style="padding:3px 8px; border-radius:5px; border:1px solid rgba(255,255,255,0.45); background:transparent; color:#fff; cursor:pointer;">Open in New Tab</button></span>
-          <button id="direct-dismiss" style="background:none; border:none; color:#fff; font-size:16px; cursor:pointer; padding:0 4px;">×</button>
-        </div>
-
-        <!-- Proxy Status / Error Banner -->
-        <div id="browser-proxy-banner" style="display:none; align-items:center; justify-content:space-between; gap:10px; padding:6px 14px; background:rgba(185,28,28,0.92); color:#fff; font-size:12px; z-index:14; position:relative; border-bottom:1px solid rgba(255,255,255,0.12);">
-          <span style="display:inline-flex;align-items:center;gap:6px;">${getUiIconSvg('alert-triangle', { size: 14 })}<span id="proxy-banner-text">Scramjet proxy is connecting...</span></span>
+        <!-- Connection Notice Banner -->
+        <div id="browser-status-banner" style="display:none; align-items:center; justify-content:space-between; gap:10px; padding:6px 14px; background:rgba(30, 41, 59, 0.94); color:#f8fafc; font-size:12px; z-index:14; position:relative; border-bottom:1px solid rgba(255,255,255,0.12);">
+          <span style="display:inline-flex;align-items:center;gap:6px;">${getUiIconSvg('alert-triangle', { size: 14 })}<span id="status-banner-text">This page is taking longer than usual to respond.</span></span>
           <div style="display:flex; gap:6px;">
-            <button id="proxy-btn-direct" style="padding:3px 8px; border-radius:5px; border:none; background:#fff; color:#991b1b; font-weight:700; cursor:pointer;">Try Direct Mode</button>
-            <button id="proxy-btn-popout" style="padding:3px 8px; border-radius:5px; border:1px solid rgba(255,255,255,0.45); background:transparent; color:#fff; cursor:pointer;">Pop Out</button>
-            <button id="proxy-btn-retry" style="padding:3px 8px; border-radius:5px; border:1px solid rgba(255,255,255,0.45); background:transparent; color:#fff; cursor:pointer;">Retry</button>
-            <button id="proxy-btn-dismiss" style="background:none; border:none; color:#fff; font-size:16px; cursor:pointer; padding:0 4px;">×</button>
+            <button id="status-btn-toggle" style="padding:3px 8px; border-radius:5px; border:none; background:#fff; color:#0f172a; font-weight:700; cursor:pointer;">Try Direct View</button>
+            <button id="status-btn-popout" style="padding:3px 8px; border-radius:5px; border:1px solid rgba(255,255,255,0.35); background:transparent; color:#fff; cursor:pointer;">Open in New Tab</button>
+            <button id="status-btn-retry" style="padding:3px 8px; border-radius:5px; border:1px solid rgba(255,255,255,0.35); background:transparent; color:#fff; cursor:pointer;">Reload</button>
+            <button id="status-btn-dismiss" style="background:none; border:none; color:#fff; font-size:16px; cursor:pointer; padding:0 4px;">×</button>
           </div>
         </div>
 
@@ -1109,7 +1187,7 @@ export const AppManifest = {
             <span id="browser-quip-text">Loading web page...</span>
           </div>
 
-          <!-- New Tab Hero (Standard or Stealth Incognito) -->
+          <!-- New Tab Hero (Standard or Private Incognito) -->
           <div id="browser-home" class="vbr-home">
             <div class="vbr-home-inner">
               ${isIncognito ? `
@@ -1117,7 +1195,7 @@ export const AppManifest = {
                 <h2 class="vbr-incog-title">You are in Incognito</h2>
                 <p id="vbr-quip" class="vbr-quip" role="button" tabindex="0" title="Click for a fresh quote"></p>
 
-                <!-- Centered Stealth Search Bar + Engine Switcher -->
+                <!-- Centered Private Search Bar + Engine Switcher -->
                 <div class="vbr-search-wrap" style="margin-bottom:26px;">
                   <form id="home-search-form" class="vbr-search-form">
                     <button type="button" id="vbr-engine-btn" class="vbr-engine-btn" aria-haspopup="listbox" aria-expanded="false" title="Switch search engine">
@@ -1144,9 +1222,9 @@ export const AppManifest = {
                     </ul>
                   </div>
                   <div class="vbr-incog-card">
-                    <h3>Active stealth defaults</h3>
+                    <h3>Active privacy defaults</h3>
                     <ul>
-                      <li>Scramjet Proxy starts ON and search defaults to DuckDuckGo</li>
+                      <li>Search starts on DuckDuckGo with temporary session settings</li>
                       <li>Engine picks stay temporary for this window only</li>
                       <li>Websites you sign into can still recognize your account</li>
                     </ul>
@@ -1263,17 +1341,23 @@ export const AppManifest = {
     const fwdBtn = containerEl.querySelector('#browser-fwd-btn');
     const reloadBtn = containerEl.querySelector('#browser-reload-btn');
     const homeBtn = containerEl.querySelector('#browser-home-btn');
-    const modeBtn = containerEl.querySelector('#browser-mode-btn');
-    const proxyServerBtn = containerEl.querySelector('#browser-proxy-server-btn');
-    const incognitoBtn = containerEl.querySelector('#browser-incognito-btn');
-    const popoutBtn = containerEl.querySelector('#browser-popout-btn');
     const pinBtn = containerEl.querySelector('#browser-pin-btn');
-    const helpBtn = containerEl.querySelector('#browser-help-btn');
+    const moreBtn = containerEl.querySelector('#browser-more-btn');
+    const moreMenu = containerEl.querySelector('#browser-more-menu');
+    const menuNewTabBtn = containerEl.querySelector('#vbr-menu-newtab');
+    const menuIncognitoBtn = containerEl.querySelector('#vbr-menu-incognito');
+    const menuPopoutBtn = containerEl.querySelector('#vbr-menu-popout');
+    const menuCompatBtn = containerEl.querySelector('#vbr-menu-compat');
+    const menuCompatState = containerEl.querySelector('#vbr-menu-compat-state');
+    const menuServerBtn = containerEl.querySelector('#vbr-menu-server');
+    const menuServerState = containerEl.querySelector('#vbr-menu-server-state');
+    const menuShortcutsBtn = containerEl.querySelector('#vbr-menu-shortcuts');
+    const menuHelpBtn = containerEl.querySelector('#vbr-menu-help');
     const addTabBtn = containerEl.querySelector('#browser-add-tab-btn');
     const loadingBar = containerEl.querySelector('#browser-loading-bar');
-    const directBanner = containerEl.querySelector('#browser-direct-banner');
-    const proxyBanner = containerEl.querySelector('#browser-proxy-banner');
-    const proxyBannerText = containerEl.querySelector('#proxy-banner-text');
+    const statusBanner = containerEl.querySelector('#browser-status-banner');
+    const statusBannerText = containerEl.querySelector('#status-banner-text');
+    const statusToggleBtn = containerEl.querySelector('#status-btn-toggle');
 
     // New Tab Hero elements
     const homeClockEl = containerEl.querySelector('#vbr-clock');
@@ -1675,7 +1759,7 @@ export const AppManifest = {
           'position:absolute; inset:0; width:100%; height:100%; border:none; background:var(--vault-bg-primary, #07050c); display:none;';
 
         el.addEventListener('load', () => {
-          if (!tab.useProxy) finishLoading();
+          if (!tab.useCompatRenderer) finishLoading();
 
           try {
             const frameDocument = el.contentDocument;
@@ -1694,14 +1778,14 @@ export const AppManifest = {
 
     const sendToFrame = (tab, message) => {
       try {
-        tab.frameEl?.contentWindow?.postMessage(message, tab.proxyOrigin);
+        tab.frameEl?.contentWindow?.postMessage(message, resolveWebOrigin(tab.webOrigin));
       } catch (err) {
         console.warn('[BrowserApp] postMessage failed:', err);
       }
     };
 
     /**
-     * Load a target URL in a tab's iframe according to its mode.
+     * Load a target URL in a tab's iframe according to its rendering mode.
      */
     const loadInTab = (tab, url) => {
       if (!isHttpUrl(url)) {
@@ -1716,32 +1800,31 @@ export const AppManifest = {
         tab.timer = null;
       }
 
-      if (tab.useProxy) {
-        directBanner.style.display = 'none';
-        proxyBanner.style.display = 'none';
+      if (tab.useCompatRenderer) {
+        statusBanner.style.display = 'none';
+        tab.webOrigin = resolveWebOrigin(tab.webOrigin);
 
         tab.timer = setTimeout(() => {
-          if (!tab.ready && tab.useProxy && tab === getActiveTab()) {
-            proxyBannerText.textContent = 'Proxy connection is taking longer than usual. You can retry or switch to Direct mode.';
-            proxyBanner.style.display = 'flex';
+          if (!tab.ready && tab.useCompatRenderer && tab === getActiveTab()) {
+            statusBannerText.textContent = 'This page is taking longer than usual to respond.';
+            statusToggleBtn.textContent = 'Try Direct View';
+            statusBanner.style.display = 'flex';
             finishLoading();
           }
         }, 8500);
 
-        if (tab.frameMode !== 'proxy') {
-          tab.frameMode = 'proxy';
+        if (tab.frameMode !== 'compat') {
+          tab.frameMode = 'compat';
           tab.ready = false;
           tab.queued = url;
-          tab.frameEl.src = `${tab.proxyOrigin}/embed.html`;
+          tab.frameEl.src = `${tab.webOrigin}/embed.html`;
         } else if (tab.ready) {
           sendToFrame(tab, { type: 'go', url });
         } else {
           tab.queued = url;
         }
       } else {
-        proxyBanner.style.display = 'none';
-        directBanner.style.display = 'flex';
-
+        statusBanner.style.display = 'none';
         tab.frameMode = 'direct';
         tab.ready = false;
         tab.queued = null;
@@ -1749,16 +1832,16 @@ export const AppManifest = {
       }
     };
 
-    // ---- PostMessage Listener (Scramjet Embed Communication) -----------------
+    // ---- PostMessage Listener (Embedded Frame Communication) -----------------
     const onMessage = (e) => {
       if (!containerEl.isConnected) {
         window.removeEventListener('message', onMessage);
         return;
       }
 
-      if (!PROXY_ORIGINS.includes(e.origin)) return;
+      if (!getAllowedWebOrigins().includes(e.origin)) return;
       const tab = tabs.find(t => t.frameEl && t.frameEl.contentWindow === e.source);
-      if (!tab || !tab.useProxy || e.origin !== tab.proxyOrigin) return;
+      if (!tab || !tab.useCompatRenderer || e.origin !== resolveWebOrigin(tab.webOrigin)) return;
 
       const data = e.data;
       if (!data || typeof data !== 'object') return;
@@ -1769,7 +1852,7 @@ export const AppManifest = {
           tab.timer = null;
         }
         tab.ready = true;
-        proxyBanner.style.display = 'none';
+        statusBanner.style.display = 'none';
         finishLoading();
 
         if (tab.queued) {
@@ -1796,8 +1879,9 @@ export const AppManifest = {
       } else if (data.type === 'error') {
         finishLoading();
         if (tab === getActiveTab()) {
-          proxyBannerText.textContent = `Scramjet proxy error: ${data.message || 'Failed to route request'}`;
-          proxyBanner.style.display = 'flex';
+          statusBannerText.textContent = `Could not load page: ${data.message || 'Connection interrupted'}`;
+          statusToggleBtn.textContent = 'Try Direct View';
+          statusBanner.style.display = 'flex';
         }
       }
     };
@@ -1805,42 +1889,26 @@ export const AppManifest = {
     window.addEventListener('message', onMessage);
 
     // ---- UI Rendering --------------------------------------------------------
-    const renderProxyServerToggle = (active) => {
-      const label = proxyLabel(active.proxyOrigin);
-      proxyServerBtn.textContent = `⇄ ${label}`;
-      proxyServerBtn.title = `Using ${label.toLowerCase()} proxy: ${active.proxyOrigin}. Click to switch proxy URLs.`;
-    };
-
-    const renderModeToggle = (active) => {
-      const label = modeBtn.querySelector('.browser-mode-label');
-      const state = modeBtn.querySelector('.browser-mode-state');
-      const track = modeBtn.querySelector('.browser-switch-track');
-      const thumb = modeBtn.querySelector('.browser-switch-thumb');
-      modeBtn.setAttribute('aria-checked', String(active.useProxy));
-
-      if (active.useProxy) {
-        label.textContent = 'Proxy';
-        state.textContent = 'ON';
-        modeBtn.style.background = 'var(--vault-accent-soft, rgba(139, 92, 246, 0.22))';
-        modeBtn.style.borderColor = 'var(--vault-accent-border, rgba(168, 85, 247, 0.55))';
-        modeBtn.style.color = 'var(--vault-text-primary, #e9d5ff)';
-        track.style.background = 'var(--vault-accent-primary, #8b5cf6)';
-        thumb.style.left = '17px';
-        modeBtn.title = 'Scramjet Proxy is ON. Avoids iframe blocking. Click to switch to Direct mode.';
-        sslIcon.replaceChildren(createUiIconEl('shield-check', { size: 13, color: 'var(--vault-accent-primary, #a78bfa)' }));
-        sslIcon.title = 'Protected by Scramjet Proxy';
-      } else {
-        label.textContent = 'Proxy';
-        state.textContent = 'OFF';
-        modeBtn.style.background = 'rgba(245, 158, 11, 0.14)';
-        modeBtn.style.borderColor = 'rgba(245, 158, 11, 0.42)';
-        modeBtn.style.color = 'var(--vault-text-primary, #fde68a)';
-        track.style.background = 'rgba(148, 163, 184, 0.48)';
-        thumb.style.left = '2px';
-        modeBtn.title = 'Proxy is OFF (direct iframe mode). Click to turn Scramjet Proxy on.';
-        sslIcon.replaceChildren(createUiIconEl('bolt', { size: 13, color: '#f59e0b' }));
-        sslIcon.title = 'Direct iframe mode';
+    const renderViewMenuState = (active) => {
+      if (menuCompatState) {
+        menuCompatState.textContent = active.useCompatRenderer ? 'ON' : 'OFF';
       }
+      if (menuServerState) {
+        menuServerState.textContent = lockedToSecondary
+          ? 'Secondary (Locked)'
+          : getWebOriginLabel(resolveWebOrigin(active.webOrigin));
+      }
+      if (menuServerBtn) {
+        menuServerBtn.disabled = lockedToSecondary || !active.useCompatRenderer;
+      }
+
+      const isHome = isHomeUrl(active.url);
+      const isHttps = !isHome && /^https:\/\//i.test(active.url || '');
+      sslIcon.replaceChildren(createUiIconEl(isHome ? 'search' : (isHttps ? 'lock' : 'globe'), {
+        size: 13,
+        color: isHttps ? 'var(--vault-accent-light, #a78bfa)' : 'var(--vault-text-muted, #94a3b8)'
+      }));
+      sslIcon.title = isHome ? 'Search or enter URL' : (isHttps ? 'Connection is secure (HTTPS)' : 'Web page');
     };
 
     const renderTabs = () => {
@@ -1853,7 +1921,7 @@ export const AppManifest = {
         const icon = document.createElement('span');
         icon.style.cssText = 'display:inline-flex;align-items:center;justify-content:center;flex:none;';
         icon.appendChild(createUiIconEl(
-          isHomeUrl(tab.url) ? (isIncognito ? 'incognito' : 'home') : (tab.useProxy ? 'shield-check' : 'bolt'),
+          isHomeUrl(tab.url) ? (isIncognito ? 'incognito' : 'home') : 'globe',
           { size: 13 }
         ));
 
@@ -1893,16 +1961,12 @@ export const AppManifest = {
       fwdBtn.disabled = active.histIdx >= active.history.length - 1;
       fwdBtn.style.opacity = fwdBtn.disabled ? '0.3' : '1';
 
-      renderModeToggle(active);
-      renderProxyServerToggle(active);
+      renderViewMenuState(active);
 
       homeEl.style.display = home ? 'flex' : 'none';
-      if (home) updateHomeClock();
-
-      if (!home && !active.useProxy) {
-        directBanner.style.display = 'flex';
-      } else {
-        directBanner.style.display = 'none';
+      if (home) {
+        updateHomeClock();
+        statusBanner.style.display = 'none';
       }
 
       for (const tab of tabs) {
@@ -2003,7 +2067,7 @@ export const AppManifest = {
 
     const addTab = (url = 'about:home', title = isIncognito ? 'Incognito' : 'New Tab') => {
       const newId = nextTabId++;
-      const defaultProxyState = isIncognito ? true : (getActiveTab()?.useProxy ?? true);
+      const defaultCompatState = isIncognito ? true : (getActiveTab()?.useCompatRenderer ?? true);
       tabs.push({
         id: newId,
         title,
@@ -2012,8 +2076,8 @@ export const AppManifest = {
         histIdx: 0,
         frameEl: null,
         frameMode: null,
-        proxyOrigin: defaultProxyOrigin,
-        useProxy: defaultProxyState,
+        webOrigin: resolveWebOrigin(defaultWebOrigin),
+        useCompatRenderer: defaultCompatState,
         ready: false,
         queued: null,
         timer: null
@@ -2067,7 +2131,7 @@ export const AppManifest = {
     reloadBtn.addEventListener('click', () => {
       const active = getActiveTab();
       if (!isHomeUrl(active.url)) {
-        if (active.useProxy && active.ready) {
+        if (active.useCompatRenderer && active.ready) {
           startLoading();
           sendToFrame(active, { type: 'go', url: active.url });
         } else {
@@ -2080,45 +2144,92 @@ export const AppManifest = {
       navigate('about:home');
     });
 
-    // Toggle Proxy vs Direct mode
-    modeBtn.addEventListener('click', () => {
+    // Overflow Menu & View Mode Handlers
+    const closeMoreMenu = () => {
+      moreMenu?.classList.remove('is-open');
+      moreBtn?.setAttribute('aria-expanded', 'false');
+    };
+    const onDocClickCloseMore = (e) => {
+      if (!moreMenu?.classList.contains('is-open')) return;
+      if (!e.target.closest('.vbr-more-wrap')) closeMoreMenu();
+    };
+    document.addEventListener('click', onDocClickCloseMore);
+
+    moreBtn?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const willOpen = !moreMenu.classList.contains('is-open');
+      moreMenu.classList.toggle('is-open', willOpen);
+      moreBtn.setAttribute('aria-expanded', String(willOpen));
+      if (willOpen) renderViewMenuState(getActiveTab());
+    });
+
+    const toggleCompatMode = () => {
       const active = getActiveTab();
-      active.useProxy = !active.useProxy;
+      active.useCompatRenderer = !active.useCompatRenderer;
       if (!isHomeUrl(active.url)) {
         loadInTab(active, active.url);
       }
       renderTabs();
       renderViewport();
+      showBrowserNotice(
+        active.useCompatRenderer
+          ? 'Compatibility View enabled for this tab.'
+          : 'Switched to Direct View for this tab.'
+      );
+    };
+
+    menuNewTabBtn?.addEventListener('click', () => {
+      closeMoreMenu();
+      addTab();
     });
 
-    // Switch the active tab between the primary and backup Scramjet origins.
-    proxyServerBtn.addEventListener('click', () => {
-      const active = getActiveTab();
-      const nextOrigin = active.proxyOrigin === PRIMARY_PROXY_ORIGIN
-        ? BACKUP_PROXY_ORIGIN
-        : PRIMARY_PROXY_ORIGIN;
-      active.proxyOrigin = nextOrigin;
-      defaultProxyOrigin = nextOrigin;
-      try { localStorage.setItem(PROXY_STORAGE_KEY, nextOrigin); } catch {}
+    menuIncognitoBtn?.addEventListener('click', () => {
+      closeMoreMenu();
+      soundEngine.playClick();
+      AppRegistry.launch('browser', { incognito: true });
+    });
 
-      if (active.useProxy && !isHomeUrl(active.url)) {
+    menuPopoutBtn?.addEventListener('click', () => {
+      closeMoreMenu();
+      const active = getActiveTab();
+      if (active.url && !isHomeUrl(active.url)) {
+        window.open(active.url, '_blank', 'noopener,noreferrer');
+      } else {
+        showBrowserNotice('Navigate to a website first, then open it in a new tab.');
+      }
+    });
+
+    menuCompatBtn?.addEventListener('click', () => {
+      closeMoreMenu();
+      toggleCompatMode();
+    });
+
+    menuServerBtn?.addEventListener('click', () => {
+      closeMoreMenu();
+      if (lockedToSecondary) return;
+      const active = getActiveTab();
+      const nextOrigin = toggleWebOrigin(active.webOrigin);
+      active.webOrigin = nextOrigin;
+      defaultWebOrigin = saveDefaultWebOrigin(nextOrigin);
+
+      if (active.useCompatRenderer && !isHomeUrl(active.url)) {
         active.frameMode = null;
         active.ready = false;
         active.queued = active.url;
         loadInTab(active, active.url);
       }
       renderViewport();
-      showBrowserNotice(`Proxy switched to the ${proxyLabel(nextOrigin).toLowerCase()} server.`);
+      showBrowserNotice(`Switched to the ${getWebOriginLabel(nextOrigin).toLowerCase()} web server.`);
     });
 
-    // Pop out to native browser tab
-    popoutBtn.addEventListener('click', () => {
-      const active = getActiveTab();
-      if (active.url && !isHomeUrl(active.url)) {
-        window.open(active.url, '_blank', 'noopener,noreferrer');
-      } else {
-        showBrowserNotice('Navigate to a website first, then pop it out.');
-      }
+    menuShortcutsBtn?.addEventListener('click', () => {
+      closeMoreMenu();
+      showShortcutReference();
+    });
+
+    menuHelpBtn?.addEventListener('click', () => {
+      closeMoreMenu();
+      showBrowserGuide(true, containerEl);
     });
 
     // Pin current website shortcut to desktop
@@ -2164,46 +2275,22 @@ export const AppManifest = {
       window.setTimeout(() => notice.remove(), 2600);
     }
 
-    incognitoBtn?.addEventListener('click', () => {
-      soundEngine.playClick();
-      AppRegistry.launch('browser', { incognito: true });
-    });
-    helpBtn.addEventListener('click', () => showBrowserGuide());
     addTabBtn.addEventListener('click', () => addTab());
 
-    // Banner buttons
-    containerEl.querySelector('#direct-enable-proxy').addEventListener('click', () => {
-      const active = getActiveTab();
-      active.useProxy = true;
-      loadInTab(active, active.url);
-      renderTabs();
-      renderViewport();
+    // Connection status banner buttons
+    statusToggleBtn?.addEventListener('click', () => {
+      toggleCompatMode();
     });
-    containerEl.querySelector('#direct-popout').addEventListener('click', () => {
+    containerEl.querySelector('#status-btn-popout')?.addEventListener('click', () => {
       const active = getActiveTab();
       if (active.url && !isHomeUrl(active.url)) window.open(active.url, '_blank', 'noopener,noreferrer');
     });
-    containerEl.querySelector('#direct-dismiss').addEventListener('click', () => {
-      directBanner.style.display = 'none';
-    });
-
-    containerEl.querySelector('#proxy-btn-direct').addEventListener('click', () => {
-      const active = getActiveTab();
-      active.useProxy = false;
-      loadInTab(active, active.url);
-      renderTabs();
-      renderViewport();
-    });
-    containerEl.querySelector('#proxy-btn-popout').addEventListener('click', () => {
-      const active = getActiveTab();
-      if (active.url && !isHomeUrl(active.url)) window.open(active.url, '_blank', 'noopener,noreferrer');
-    });
-    containerEl.querySelector('#proxy-btn-retry').addEventListener('click', () => {
+    containerEl.querySelector('#status-btn-retry')?.addEventListener('click', () => {
       const active = getActiveTab();
       loadInTab(active, active.url);
     });
-    containerEl.querySelector('#proxy-btn-dismiss').addEventListener('click', () => {
-      proxyBanner.style.display = 'none';
+    containerEl.querySelector('#status-btn-dismiss')?.addEventListener('click', () => {
+      statusBanner.style.display = 'none';
     });
 
     // Bookmarks bar & New Tab Search Form
@@ -2251,7 +2338,7 @@ export const AppManifest = {
     const closeTabWithRestore = (id) => {
       if (!isIncognito) {
         const tab = tabs.find(t => t.id === id);
-        if (tab) closedTabs.push({ url: tab.url, title: tab.title, useProxy: tab.useProxy, proxyOrigin: tab.proxyOrigin });
+        if (tab) closedTabs.push({ url: tab.url, title: tab.title, useCompatRenderer: tab.useCompatRenderer, webOrigin: tab.webOrigin });
       }
       originalCloseTab(id);
     };
@@ -2264,8 +2351,8 @@ export const AppManifest = {
       const previous = closedTabs.pop();
       if (previous) {
         addTab(previous.url, previous.title || 'Reopened Tab');
-        getActiveTab().useProxy = previous.useProxy;
-        getActiveTab().proxyOrigin = previous.proxyOrigin || defaultProxyOrigin;
+        getActiveTab().useCompatRenderer = previous.useCompatRenderer;
+        getActiveTab().webOrigin = resolveWebOrigin(previous.webOrigin || defaultWebOrigin);
         renderTabs();
         renderViewport();
         if (!isHomeUrl(previous.url)) loadInTab(getActiveTab(), previous.url);
@@ -2342,7 +2429,7 @@ export const AppManifest = {
       else if (action === 'browser:reload') reloadBtn.click();
       else if (action === 'browser:home') homeBtn.click();
       else if (action === 'browser:fullscreen') toggleBrowserFullscreen();
-      else if (action === 'browser:toggle-mode') modeBtn.click();
+      else if (action === 'browser:toggle-mode') toggleCompatMode();
     });
 
     containerEl.__vaultBrowserCleanup = () => {
@@ -2352,6 +2439,7 @@ export const AppManifest = {
       clearTimeout(quipHideTimer);
       window.removeEventListener('authProfileReady', onAuthProfileReady);
       document.removeEventListener('click', closeEngineMenu);
+      document.removeEventListener('click', onDocClickCloseMore);
       window.removeEventListener('message', onMessage);
       if (typeof unsubSettings === 'function') unsubSettings();
       if (typeof unsubMenuAction === 'function') unsubMenuAction();

@@ -15,7 +15,7 @@
  *    4. System & Startup— Potato Mode (FPS rescue), Reduced Motion, Window Snapping,
  *                         Auto-Fullscreen, Skip Boot Animation, Startup Apps,
  *                         Restore Open Windows, Virtual Storage, Tour Replays
- *    5. Privacy & Stealth—Tab Cloak presets + custom title/favicon, Panic Key recorder
+ *    5. Workspace & Focus — Tab Appearance presets + custom title/icon, Quick Switch key
  *    6. Account & Backup— Profile + Lock Screen, Setup Wizard rerun, JSON Export/Import,
  *                         Reset Settings vs Factory Reset (in-app confirm modal)
  *
@@ -35,7 +35,7 @@ import settingsManager, {
   DEFAULT_DOCK_PINNED_APPS,
   ACCENTS,
   FONT_PRESETS,
-  TAB_CLOAK_PRESETS,
+  TAB_APPEARANCE_PRESETS,
   sanitizeWallpaperUrl,
   isVideoWallpaperUrl,
   sanitizeHttpUrl,
@@ -63,7 +63,7 @@ const NAV_SECTIONS = [
   { id: 'desktop',    label: 'Desktop & Dock', icon: 'monitor' },
   { id: 'display',    label: 'Display & Audio', icon: 'sliders' },
   { id: 'system',     label: 'System & Startup', icon: 'bolt' },
-  { id: 'stealth',    label: 'Privacy & Stealth', icon: 'shield' },
+  { id: 'workspace',  label: 'Workspace & Focus', icon: 'shield' },
   { id: 'account',    label: 'Account & Backup', icon: 'user' }
 ];
 
@@ -519,7 +519,13 @@ function injectSettingsStyles() {
       height: 100%;
       object-fit: cover;
       display: block;
-      transition: transform 240ms cubic-bezier(0.16, 1, 0.3, 1);
+      transition: transform 240ms cubic-bezier(0.16, 1, 0.3, 1), opacity 180ms ease;
+    }
+    .vset-wp-live-canvas {
+      opacity: 0;
+    }
+    .vset-wp-live-canvas.is-live-ready {
+      opacity: 1;
     }
     .vset-wp-tile:hover .vset-wp-img,
     .vset-wp-tile:hover .vset-wp-live-canvas {
@@ -1052,11 +1058,12 @@ export const AppManifest = {
 
     let activeSection = context?.section || 'appearance';
     let searchQuery = '';
+    let searchDebounceTimer = null;
     let activeWpCategory = 'all';
     let suggestedAccentPrompt = null;
     let videoLoadError = '';
-    let recordingPanic = false;
-    let panicKeyHandler = null;
+    let recordingQuickSwitch = false;
+    let quickSwitchKeyHandler = null;
     let activePeekBar = null;
     let peekKeyHandler = null;
     let quotaEstimate = 'Measuring storage...';
@@ -1103,13 +1110,13 @@ export const AppManifest = {
     const mainEl = containerEl.querySelector('#vset-main-content');
     const searchInput = containerEl.querySelector('#vset-search-input');
 
-    const stopRecordingPanic = () => {
-      if (!recordingPanic) return;
-      recordingPanic = false;
-      settingsManager.setRecordingPanicKey(false);
-      if (panicKeyHandler) {
-        window.removeEventListener('keydown', panicKeyHandler, true);
-        panicKeyHandler = null;
+    const stopRecordingQuickSwitch = () => {
+      if (!recordingQuickSwitch) return;
+      recordingQuickSwitch = false;
+      settingsManager.setRecordingQuickSwitch(false);
+      if (quickSwitchKeyHandler) {
+        window.removeEventListener('keydown', quickSwitchKeyHandler, true);
+        quickSwitchKeyHandler = null;
       }
     };
 
@@ -2103,60 +2110,60 @@ export const AppManifest = {
         `;
       }
 
-      if (sectionId === 'stealth') {
-        const isCustomCloak = s.tabCloakPreset === 'custom';
+      if (sectionId === 'workspace') {
+        const isCustomTab = s.tabAppearancePreset === 'custom';
         return `
           <div class="vset-header">
-            <h2>Privacy &amp; Stealth</h2>
-            <p>Disguise your browser tab title &amp; favicon instantly, or bind a Panic Key for an emergency redirect.</p>
+            <h2>Workspace &amp; Focus</h2>
+            <p>Customize how this browser tab appears in your tab bar, or set up a keyboard shortcut to jump to another workspace.</p>
           </div>
 
-          <div class="vset-group" data-search="tab cloak disguise title favicon google docs classroom canvas wikipedia stealth">
-            <div class="vset-group-label">Tab Cloaking</div>
+          <div class="vset-group" data-search="tab appearance label title favicon google docs classroom canvas wikipedia focus">
+            <div class="vset-group-label">Tab Appearance</div>
             <div class="vset-panel">
               <div class="vset-row vset-row--stack">
                 <div class="vset-row-info">
-                  <div class="vset-row-title">Browser Tab Disguise</div>
-                  <div class="vset-row-desc">Instantly updates the browser tab name and icon. Nobody needs to know you are setting a PB in Slope.</div>
+                  <div class="vset-row-title">Browser Tab Label &amp; Icon</div>
+                  <div class="vset-row-desc">Choose a clean preset or custom title and favicon for this browser tab.</div>
                 </div>
                 <div class="vset-accent-row">
-                  ${TAB_CLOAK_PRESETS.map(p => `
-                    <button type="button" class="vset-accent-chip ${s.tabCloakPreset === p.id ? 'active' : ''}" data-cloak-id="${p.id}">
+                  ${TAB_APPEARANCE_PRESETS.map(p => `
+                    <button type="button" class="vset-accent-chip ${s.tabAppearancePreset === p.id ? 'active' : ''}" data-tab-preset-id="${p.id}">
                       <span>${p.name}</span>
                     </button>
                   `).join('')}
                 </div>
               </div>
-              ${isCustomCloak ? `
+              ${isCustomTab ? `
                 <div class="vset-row vset-row--stack">
                   <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
                     <div>
                       <label style="font-size:11px;font-weight:600;color:var(--vault-text-secondary);display:block;margin-bottom:4px;">Custom Tab Title</label>
-                      <input type="text" id="vset-cloak-title" class="vset-input" style="width:100%;box-sizing:border-box;" placeholder="e.g. AP History Notes" value="${escapeHtml(s.tabCloakTitle || '')}">
+                      <input type="text" id="vset-tab-title" class="vset-input" style="width:100%;box-sizing:border-box;" placeholder="e.g. Study Notes" value="${escapeHtml(s.tabAppearanceTitle || '')}">
                     </div>
                     <div>
                       <label style="font-size:11px;font-weight:600;color:var(--vault-text-secondary);display:block;margin-bottom:4px;">Custom Favicon URL (optional)</label>
-                      <input type="url" id="vset-cloak-icon" class="vset-input" style="width:100%;box-sizing:border-box;" placeholder="https://..." value="${escapeHtml(s.tabCloakIcon || '')}">
+                      <input type="url" id="vset-tab-icon" class="vset-input" style="width:100%;box-sizing:border-box;" placeholder="https://..." value="${escapeHtml(s.tabAppearanceIcon || '')}">
                     </div>
                   </div>
                   <div style="display:flex;align-items:center;gap:10px;">
-                    <button type="button" id="vset-cloak-save" class="vset-btn vset-btn--primary">Apply Custom Cloak</button>
-                    <span id="vset-cloak-msg" class="vset-status-msg" style="margin:0;"></span>
+                    <button type="button" id="vset-tab-save" class="vset-btn vset-btn--primary">Apply Custom Style</button>
+                    <span id="vset-tab-msg" class="vset-status-msg" style="margin:0;"></span>
                   </div>
                 </div>
               ` : ''}
             </div>
           </div>
 
-          <div class="vset-group" data-search="panic key boss key emergency redirect shortcut url">
-            <div class="vset-group-label">Panic Key Redirect</div>
+          <div class="vset-group" data-search="quick switch shortcut workspace redirect url focus hotkey">
+            <div class="vset-group-label">Quick Workspace Switch</div>
             <div class="vset-panel">
               <div class="vset-row">
                 <div class="vset-row-info">
-                  <div class="vset-row-title">Enable Panic Key</div>
-                  <div class="vset-row-desc">Pressing your Panic Key anywhere immediately replaces this tab with your safe redirect URL.</div>
+                  <div class="vset-row-title">Enable Quick Switch Shortcut</div>
+                  <div class="vset-row-desc">Pressing your assigned key immediately opens your destination URL in this tab.</div>
                 </div>
-                ${renderSwitch('vset-panic-enabled', Boolean(s.panicKeyEnabled), 'Enable Panic Key')}
+                ${renderSwitch('vset-quickswitch-enabled', Boolean(s.quickSwitchEnabled), 'Enable Quick Switch Shortcut')}
               </div>
               <div class="vset-row">
                 <div class="vset-row-info">
@@ -2164,24 +2171,24 @@ export const AppManifest = {
                   <div class="vset-row-desc">Click Record Key and press any key or combo (e.g. Backquote, Escape, Shift+X).</div>
                 </div>
                 <div style="display:flex;align-items:center;gap:8px;">
-                  <span class="vset-mono-val" id="vset-panic-combo-label" style="padding:5px 10px;border-radius:6px;background:var(--vault-bg-secondary);border:1px solid var(--vault-border-default);">${escapeHtml(formatComboLabel(s.panicKeyCombo || 'Backquote'))}</span>
-                  <button type="button" id="vset-panic-record" class="vset-btn ${recordingPanic ? 'vset-btn--recording' : ''}">
+                  <span class="vset-mono-val" id="vset-quickswitch-combo-label" style="padding:5px 10px;border-radius:6px;background:var(--vault-bg-secondary);border:1px solid var(--vault-border-default);">${escapeHtml(formatComboLabel(s.quickSwitchCombo || 'Backquote'))}</span>
+                  <button type="button" id="vset-quickswitch-record" class="vset-btn ${recordingQuickSwitch ? 'vset-btn--recording' : ''}">
                     ${getUiIconSvg('keyboard', { size: 14 })}
-                    <span>${recordingPanic ? 'Press a key...' : 'Record Key'}</span>
+                    <span>${recordingQuickSwitch ? 'Press a key...' : 'Record Key'}</span>
                   </button>
                 </div>
               </div>
               <div class="vset-row vset-row--stack">
                 <div class="vset-row-info">
-                  <div class="vset-row-title">Safe Redirect URL</div>
+                  <div class="vset-row-title">Destination URL</div>
                   <div class="vset-row-desc">Must start with https:// or http:// (defaults to Google Classroom).</div>
                 </div>
                 <div style="display:flex;gap:8px;">
-                  <input type="url" id="vset-panic-url" class="vset-input" style="flex:1;" value="${escapeHtml(s.panicUrl || 'https://classroom.google.com')}">
-                  <button type="button" id="vset-panic-save-url" class="vset-btn vset-btn--primary">Save URL</button>
-                  <button type="button" id="vset-panic-test" class="vset-btn vset-btn--danger" title="Navigates this tab away immediately">Test Panic</button>
+                  <input type="url" id="vset-quickswitch-url" class="vset-input" style="flex:1;" value="${escapeHtml(s.quickSwitchUrl || 'https://classroom.google.com')}">
+                  <button type="button" id="vset-quickswitch-save-url" class="vset-btn vset-btn--primary">Save URL</button>
+                  <button type="button" id="vset-quickswitch-test" class="vset-btn" title="Opens destination URL in this tab">Test Switch</button>
                 </div>
-                <div id="vset-panic-msg" class="vset-status-msg"></div>
+                <div id="vset-quickswitch-msg" class="vset-status-msg"></div>
               </div>
             </div>
           </div>
@@ -2225,7 +2232,7 @@ export const AppManifest = {
             <div class="vset-row">
               <div class="vset-row-info">
                 <div class="vset-row-title">Run Setup Wizard Again</div>
-                <div class="vset-row-desc">Re-open the cinematic VaultOS setup cards to reconfigure identity, look, workspace, and stealth.</div>
+                <div class="vset-row-desc">Re-open the VaultOS setup cards to reconfigure identity, look, workspace, and preferences.</div>
               </div>
               <button type="button" id="vset-rerun-setup" class="vset-btn vset-btn--primary">Launch Setup</button>
             </div>
@@ -2280,7 +2287,7 @@ export const AppManifest = {
             <div class="vset-row">
               <div class="vset-row-info">
                 <div class="vset-row-title">Reset Settings Only</div>
-                <div class="vset-row-desc">Restores theme, dock, stealth, and startup preferences to defaults without deleting your VirtualFS files.</div>
+                <div class="vset-row-desc">Restores theme, dock, workspace, and startup preferences to defaults without deleting your VirtualFS files.</div>
               </div>
               <button type="button" id="vset-reset-settings-btn" class="vset-btn">Reset Settings</button>
             </div>
@@ -2934,19 +2941,19 @@ export const AppManifest = {
         }
       });
 
-      // Privacy & Stealth bindings
-      mainEl.querySelectorAll('[data-cloak-id]').forEach(btn => {
+      // Workspace & Focus bindings
+      mainEl.querySelectorAll('[data-tab-preset-id]').forEach(btn => {
         btn.addEventListener('click', () => {
-          settingsManager.set('tabCloakPreset', btn.dataset.cloakId);
+          settingsManager.set('tabAppearancePreset', btn.dataset.tabPresetId);
           soundEngine.playClick();
           render();
         });
       });
 
-      mainEl.querySelector('#vset-cloak-save')?.addEventListener('click', () => {
-        const title = (mainEl.querySelector('#vset-cloak-title')?.value || '').trim();
-        const iconRaw = (mainEl.querySelector('#vset-cloak-icon')?.value || '').trim();
-        const msg = mainEl.querySelector('#vset-cloak-msg');
+      mainEl.querySelector('#vset-tab-save')?.addEventListener('click', () => {
+        const title = (mainEl.querySelector('#vset-tab-title')?.value || '').trim();
+        const iconRaw = (mainEl.querySelector('#vset-tab-icon')?.value || '').trim();
+        const msg = mainEl.querySelector('#vset-tab-msg');
         let safeIcon = '';
         if (iconRaw) {
           safeIcon = sanitizeHttpUrl(iconRaw);
@@ -2959,46 +2966,46 @@ export const AppManifest = {
           }
         }
         settingsManager.setMany({
-          tabCloakPreset: 'custom',
-          tabCloakTitle: title || 'Documents',
-          tabCloakIcon: safeIcon
+          tabAppearancePreset: 'custom',
+          tabAppearanceTitle: title || 'Documents',
+          tabAppearanceIcon: safeIcon
         });
         soundEngine.playClick();
         if (msg) {
           msg.classList.remove('error');
-          msg.textContent = 'Tab cloak applied.';
+          msg.textContent = 'Tab style applied.';
         }
       });
 
-      bindToggle('vset-panic-enabled', 'panicKeyEnabled');
+      bindToggle('vset-quickswitch-enabled', 'quickSwitchEnabled');
 
-      mainEl.querySelector('#vset-panic-record')?.addEventListener('click', () => {
-        if (recordingPanic) {
-          stopRecordingPanic();
+      mainEl.querySelector('#vset-quickswitch-record')?.addEventListener('click', () => {
+        if (recordingQuickSwitch) {
+          stopRecordingQuickSwitch();
           render();
           return;
         }
-        recordingPanic = true;
-        settingsManager.setRecordingPanicKey(true);
+        recordingQuickSwitch = true;
+        settingsManager.setRecordingQuickSwitch(true);
         soundEngine.playClick();
         render();
 
-        panicKeyHandler = (e) => {
+        quickSwitchKeyHandler = (e) => {
           e.preventDefault();
           e.stopPropagation();
           const combo = eventToKeyCombo(e);
           if (!combo) return;
-          stopRecordingPanic();
-          settingsManager.set('panicKeyCombo', combo);
+          stopRecordingQuickSwitch();
+          settingsManager.set('quickSwitchCombo', combo);
           soundEngine.playSnap();
           render();
         };
-        window.addEventListener('keydown', panicKeyHandler, true);
+        window.addEventListener('keydown', quickSwitchKeyHandler, true);
       });
 
-      mainEl.querySelector('#vset-panic-save-url')?.addEventListener('click', () => {
-        const raw = (mainEl.querySelector('#vset-panic-url')?.value || '').trim();
-        const msg = mainEl.querySelector('#vset-panic-msg');
+      mainEl.querySelector('#vset-quickswitch-save-url')?.addEventListener('click', () => {
+        const raw = (mainEl.querySelector('#vset-quickswitch-url')?.value || '').trim();
+        const msg = mainEl.querySelector('#vset-quickswitch-msg');
         const safe = sanitizeHttpUrl(raw);
         if (!safe) {
           if (msg) {
@@ -3007,21 +3014,21 @@ export const AppManifest = {
           }
           return;
         }
-        settingsManager.set('panicUrl', safe);
+        settingsManager.set('quickSwitchUrl', safe);
         soundEngine.playClick();
         if (msg) {
           msg.classList.remove('error');
-          msg.textContent = 'Panic redirect URL saved.';
+          msg.textContent = 'Destination URL saved.';
         }
       });
 
-      mainEl.querySelector('#vset-panic-test')?.addEventListener('click', () => {
-        const safe = sanitizeHttpUrl(settingsManager.get('panicUrl')) || 'https://classroom.google.com';
+      mainEl.querySelector('#vset-quickswitch-test')?.addEventListener('click', () => {
+        const safe = sanitizeHttpUrl(settingsManager.get('quickSwitchUrl')) || 'https://classroom.google.com';
         showConfirmModal({
-          title: 'Test Panic Redirect?',
-          body: `This will immediately navigate the current browser tab to ${safe}. Continue?`,
-          confirmLabel: 'Redirect Now',
-          danger: true,
+          title: 'Test Quick Switch?',
+          body: `This will navigate the current browser tab to ${safe}. Continue?`,
+          confirmLabel: 'Open Now',
+          danger: false,
           onConfirm: () => window.location.replace(safe)
         });
       });
@@ -3117,7 +3124,7 @@ export const AppManifest = {
       mainEl.querySelector('#vset-reset-settings-btn')?.addEventListener('click', () => {
         showConfirmModal({
           title: 'Reset Settings to Defaults?',
-          body: 'This resets themes, dock, starfield, stealth, and startup settings back to VaultOS defaults. Your VirtualFS files and account stay untouched.',
+          body: 'This resets themes, dock, starfield, workspace, and startup settings back to VaultOS defaults. Your VirtualFS files and account stay untouched.',
           confirmLabel: 'Reset Settings',
           danger: false,
           onConfirm: () => {
@@ -3147,9 +3154,10 @@ export const AppManifest = {
       });
     };
 
-    const render = () => {
+    const render = ({ resetScroll = false } = {}) => {
       const s = settingsManager.getAll();
       const q = searchQuery.trim().toLowerCase();
+      const prevScroll = resetScroll ? 0 : mainEl.scrollTop;
 
       // Update sidebar active state
       containerEl.querySelectorAll('.vset-nav-btn').forEach(btn => {
@@ -3171,10 +3179,11 @@ export const AppManifest = {
         } else {
           liveWallpaperEngine.detachPreviewTiles();
         }
+        mainEl.scrollTop = prevScroll;
         return;
       }
 
-      // Live search across ALL 6 sections simultaneously!
+      // Live search across ALL 6 sections simultaneously (debounced at input)!
       const allHtml = NAV_SECTIONS.map(sec => buildSectionHtml(sec.id, s)).join('');
       const temp = document.createElement('div');
       temp.innerHTML = allHtml;
@@ -3194,13 +3203,13 @@ export const AppManifest = {
         </div>
         ${matchedNodes.length > 0
           ? matchedNodes.join('')
-          : `<div style="padding:32px 12px;text-align:center;color:var(--vault-text-muted);font-size:13px;">No settings matched "${escapeHtml(searchQuery.trim())}". Try "stars", "dock", "panic", or "potato".</div>`}
+          : `<div style="padding:32px 12px;text-align:center;color:var(--vault-text-muted);font-size:13px;">No settings matched "${escapeHtml(searchQuery.trim())}". Try "stars", "dock", "shortcut", or "potato".</div>`}
       `;
 
       mainEl.querySelector('#vset-clear-search')?.addEventListener('click', () => {
         searchQuery = '';
         if (searchInput) searchInput.value = '';
-        render();
+        render({ resetScroll: true });
       });
 
       bindSectionHandlers();
@@ -3209,26 +3218,35 @@ export const AppManifest = {
       } else {
         liveWallpaperEngine.detachPreviewTiles();
       }
+      mainEl.scrollTop = prevScroll;
     };
 
     // Sidebar clicks
     containerEl.querySelectorAll('.vset-nav-btn').forEach(btn => {
       btn.addEventListener('click', () => {
-        stopRecordingPanic();
+        stopRecordingQuickSwitch();
         searchQuery = '';
+        if (searchDebounceTimer) {
+          clearTimeout(searchDebounceTimer);
+          searchDebounceTimer = null;
+        }
         if (searchInput) searchInput.value = '';
         activeSection = btn.dataset.sec;
         rootEl.classList.add('vset-mobile-detail');
         soundEngine.playClick();
-        render();
+        render({ resetScroll: true });
       });
     });
 
-    // Live search input
+    // Debounced live search input (140ms) to keep typing responsive
     searchInput?.addEventListener('input', (e) => {
       searchQuery = e.target.value || '';
       if (searchQuery.trim()) rootEl.classList.add('vset-mobile-detail');
-      render();
+      if (searchDebounceTimer) clearTimeout(searchDebounceTimer);
+      searchDebounceTimer = setTimeout(() => {
+        searchDebounceTimer = null;
+        render({ resetScroll: true });
+      }, 140);
     });
 
     // Wire TopMenuBar Settings menu actions!
@@ -3266,10 +3284,14 @@ export const AppManifest = {
       if (activeSection === 'appearance') render();
     });
 
-    render();
+    render({ resetScroll: true });
 
     return () => {
-      stopRecordingPanic();
+      stopRecordingQuickSwitch();
+      if (searchDebounceTimer) {
+        clearTimeout(searchDebounceTimer);
+        searchDebounceTimer = null;
+      }
       closePeek({ commit: true, rerender: false });
       liveWallpaperEngine.detachPreviewTiles();
       document.querySelectorAll('.vset-peek-bar').forEach(el => el.remove());

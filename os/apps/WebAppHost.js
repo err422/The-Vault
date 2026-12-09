@@ -1,23 +1,25 @@
 /**
  * ============================================================================
- *  WebAppHost.js — Standalone Window Wrapper for Proxied Web Apps & Games
+ *  WebAppHost.js — Standalone Window Wrapper for Web Apps & Games
  * ============================================================================
  *  Turns any curated web app, custom URL app, or installed Vault game into a
  *  first-class VaultOS desktop application with a slim 36px obsidian chrome
- *  bar, Scramjet proxy handshake (`embed.html` + `postMessage`), backup proxy
- *  switching, direct-mode fallback, and Vault Browser handoff.
+ *  bar, embedded web frame bridge, alternate server fallback, direct frame
+ *  mode, and Vault Browser handoff.
  * ============================================================================
  */
 
 import appRegistry from '../core/AppRegistry.js';
 import soundEngine from '../core/SoundEngine.js';
+import {
+  SECONDARY_WEB_ORIGIN,
+  getDefaultWebOrigin,
+  isSecondaryOriginLocked,
+  toggleWebOrigin
+} from '../core/WebEndpoints.js';
 import { getUiIconSvg, renderIconInto } from '../ui/IconRegistry.js';
 import { getLoadingQuip } from '../ui/LoadingQuips.js';
 
-const PRIMARY_PROXY_ORIGIN = 'https://proxy.thewebvault.org';
-const BACKUP_PROXY_ORIGIN = 'https://classroom.the-game-vault.men';
-const PROXY_ORIGINS = [PRIMARY_PROXY_ORIGIN, BACKUP_PROXY_ORIGIN];
-const PROXY_STORAGE_KEY = 'vault_browser_proxy_origin_v1';
 const FRAME_ALLOW =
   'autoplay; clipboard-write; encrypted-media; picture-in-picture; fullscreen; gamepad';
 
@@ -203,14 +205,6 @@ function _injectStyles() {
   document.head.appendChild(s);
 }
 
-function _getDefaultProxyOrigin() {
-  try {
-    const saved = localStorage.getItem(PROXY_STORAGE_KEY);
-    if (PROXY_ORIGINS.includes(saved)) return saved;
-  } catch { /* ignore */ }
-  return PRIMARY_PROXY_ORIGIN;
-}
-
 function _formatHost(url) {
   try {
     const u = new URL(url, window.location.origin);
@@ -221,8 +215,8 @@ function _formatHost(url) {
 }
 
 /**
- * Resolve relative game URLs safely against the current origin so direct
- * local embeds work seamlessly, while external sites default to proxy mode.
+ * Resolve relative app URLs safely against the current origin so local
+ * embeds work seamlessly, while external sites use compatibility rendering.
  */
 function _resolveUrl(rawUrl) {
   const trimmed = String(rawUrl || '').trim();
@@ -245,7 +239,7 @@ export function createStandaloneWebAppManifest(config) {
     url,
     category = 'Web Apps',
     icon = id,
-    useProxy = true,
+    compatMode = true,
     isGame = false,
     defaultSize = isGame ? { width: 1080, height: 680 } : { width: 1040, height: 680 },
     minSize = { width: 460, height: 340 }
@@ -264,8 +258,9 @@ export function createStandaloneWebAppManifest(config) {
       _injectStyles();
 
       const targetUrl = _resolveUrl(context?.launchOptions?.url || url);
-      let proxyEnabled = Boolean(useProxy);
-      let proxyOrigin = _getDefaultProxyOrigin();
+      const lockedToSecondary = isSecondaryOriginLocked();
+      let compatEnabled = Boolean(compatMode);
+      let webOrigin = getDefaultWebOrigin();
       let readyReceived = false;
       let hideTimer = null;
       let slowTimer = null;
@@ -314,12 +309,12 @@ export function createStandaloneWebAppManifest(config) {
       const modeBtn = document.createElement('button');
       modeBtn.type = 'button';
       modeBtn.className = 'wah-btn';
-      modeBtn.title = 'Toggle Vault Proxy vs Direct mode';
+      modeBtn.title = 'Toggle Compatibility View vs Direct Frame';
 
       const nodeBtn = document.createElement('button');
       nodeBtn.type = 'button';
       nodeBtn.className = 'wah-btn';
-      nodeBtn.title = 'Switch Primary / Backup proxy relay';
+      nodeBtn.title = 'Switch between Primary and Secondary web servers';
 
       const openBrowserBtn = document.createElement('button');
       openBrowserBtn.type = 'button';
@@ -365,15 +360,18 @@ export function createStandaloneWebAppManifest(config) {
       const switchNodeFallback = document.createElement('button');
       switchNodeFallback.type = 'button';
       switchNodeFallback.className = 'wah-fallback-btn';
-      switchNodeFallback.textContent = 'Switch Proxy Relay';
+      switchNodeFallback.textContent = 'Switch Web Server';
+      if (lockedToSecondary) {
+        switchNodeFallback.style.display = 'none';
+      }
       const directFallback = document.createElement('button');
       directFallback.type = 'button';
       directFallback.className = 'wah-fallback-btn';
-      directFallback.textContent = 'Try Direct Embed';
+      directFallback.textContent = 'Try Direct View';
       const dismissFallback = document.createElement('button');
       dismissFallback.type = 'button';
       dismissFallback.className = 'wah-fallback-btn';
-      dismissFallback.textContent = 'Show Frame';
+      dismissFallback.textContent = 'Show Page';
       fallbackWrap.append(switchNodeFallback, directFallback, dismissFallback);
 
       loader.append(ring, loaderTitle, loaderQuip, fallbackWrap);
@@ -381,10 +379,10 @@ export function createStandaloneWebAppManifest(config) {
       root.append(bar, stage);
 
       const updateChromeButtons = () => {
-        modeBtn.textContent = proxyEnabled ? 'Proxy' : 'Direct';
-        modeBtn.classList.toggle('wah-btn--active', proxyEnabled);
-        nodeBtn.style.display = proxyEnabled ? 'inline-flex' : 'none';
-        nodeBtn.textContent = proxyOrigin === BACKUP_PROXY_ORIGIN ? 'Backup' : 'Primary';
+        modeBtn.textContent = compatEnabled ? 'Compat' : 'Direct';
+        modeBtn.classList.toggle('wah-btn--active', compatEnabled);
+        nodeBtn.style.display = (compatEnabled && !lockedToSecondary) ? 'inline-flex' : 'none';
+        nodeBtn.textContent = webOrigin === SECONDARY_WEB_ORIGIN ? 'Server 2' : 'Server 1';
       };
 
       const hideLoader = () => {
@@ -402,9 +400,10 @@ export function createStandaloneWebAppManifest(config) {
         loaderQuip.textContent = getLoadingQuip(isGame ? 'games' : 'browser');
         updateChromeButtons();
 
-        if (proxyEnabled) {
-          iframe.src = `${proxyOrigin}/embed.html`;
-          // Show fallback controls if proxy relay takes longer than 5.5s
+        if (compatEnabled) {
+          webOrigin = lockedToSecondary ? SECONDARY_WEB_ORIGIN : webOrigin;
+          iframe.src = `${webOrigin}/embed.html`;
+          // Show fallback controls if frame bridge takes longer than 5.5s
           slowTimer = setTimeout(() => {
             if (!readyReceived) {
               fallbackWrap.classList.add('is-visible');
@@ -418,20 +417,20 @@ export function createStandaloneWebAppManifest(config) {
       };
 
       const onMessage = (e) => {
-        if (!proxyEnabled) return;
+        if (!compatEnabled) return;
         if (e.source !== iframe.contentWindow) return;
-        if (e.origin !== proxyOrigin) return;
+        if (e.origin !== webOrigin) return;
         if (e.data && e.data.type === 'ready') {
           readyReceived = true;
           try {
-            iframe.contentWindow.postMessage({ type: 'go', url: targetUrl }, proxyOrigin);
+            iframe.contentWindow.postMessage({ type: 'go', url: targetUrl }, webOrigin);
           } catch { /* ignore */ }
           hideTimer = setTimeout(hideLoader, 750);
         }
       };
 
       iframe.addEventListener('load', () => {
-        if (!proxyEnabled) {
+        if (!compatEnabled) {
           hideTimer = setTimeout(hideLoader, 300);
         }
       });
@@ -450,26 +449,28 @@ export function createStandaloneWebAppManifest(config) {
 
       modeBtn.addEventListener('click', () => {
         soundEngine.playClick();
-        proxyEnabled = !proxyEnabled;
+        compatEnabled = !compatEnabled;
         loadTarget();
       });
 
       nodeBtn.addEventListener('click', () => {
+        if (lockedToSecondary) return;
         soundEngine.playClick();
-        proxyOrigin = proxyOrigin === PRIMARY_PROXY_ORIGIN ? BACKUP_PROXY_ORIGIN : PRIMARY_PROXY_ORIGIN;
+        webOrigin = toggleWebOrigin(webOrigin);
         loadTarget();
       });
 
       switchNodeFallback.addEventListener('click', () => {
+        if (lockedToSecondary) return;
         soundEngine.playClick();
-        proxyOrigin = proxyOrigin === PRIMARY_PROXY_ORIGIN ? BACKUP_PROXY_ORIGIN : PRIMARY_PROXY_ORIGIN;
-        proxyEnabled = true;
+        webOrigin = toggleWebOrigin(webOrigin);
+        compatEnabled = true;
         loadTarget();
       });
 
       directFallback.addEventListener('click', () => {
         soundEngine.playClick();
-        proxyEnabled = false;
+        compatEnabled = false;
         loadTarget();
       });
 

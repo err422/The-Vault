@@ -10,7 +10,7 @@
  *    2. Look             — 3 Themes, Accent + Custom Hex, Wallpaper, Starfield
  *    3. Workspace        — Desktop Apps, Dock Auto-Hide vs Always Visible,
  *                          Startup Apps, Skip Boot Animation
- *    4. Privacy & Comfort— Quick Tab Cloak preset, UI Sounds, Auto-Fullscreen
+ *    4. Privacy & Comfort— Quick Tab Appearance preset, UI Sounds, Auto-Fullscreen
  *    5. Summary Card     — Clean scannable recap of everything before entering
  *
  *  GUEST SUPPORT:
@@ -24,7 +24,7 @@ import settingsManager, {
   THEMES,
   ACCENTS,
   WALLPAPERS,
-  TAB_CLOAK_PRESETS,
+  TAB_APPEARANCE_PRESETS,
   sanitizeWallpaperUrl,
   sanitizeHexColor
 } from '../core/SettingsManager.js';
@@ -113,7 +113,7 @@ class SetupWizard {
         ? [...cloudPrefs.startupApps]
         : (Array.isArray(s.startupApps) ? [...s.startupApps] : []),
       skipBootAnimation: cloudPrefs.skipBootAnimation !== undefined ? Boolean(cloudPrefs.skipBootAnimation) : Boolean(s.skipBootAnimation),
-      tabCloakPreset: cloudPrefs.tabCloakPreset || s.tabCloakPreset || 'none',
+      tabAppearancePreset: cloudPrefs.tabAppearancePreset || s.tabAppearancePreset || 'none',
       soundEnabled: cloudPrefs.soundEnabled !== undefined ? Boolean(cloudPrefs.soundEnabled) : s.soundEnabled !== false,
       autoFullscreenOnClick: s.autoFullscreenOnClick === true
     };
@@ -437,15 +437,15 @@ class SetupWizard {
           soundEngine.playToggle(state.skipBootAnimation);
         });
       } else if (step === 3) {
-        const quickCloaks = TAB_CLOAK_PRESETS.filter(p => p.id !== 'custom');
+        const quickTabPresets = TAB_APPEARANCE_PRESETS.filter(p => p.id !== 'custom');
         bodyEl.innerHTML = `
-          <h1 class="vsw-title" id="vsw-step-title">Privacy &amp; comfort.</h1>
-          <p class="vsw-sub">Optional tab disguising, subtle synthesized UI audio, and fullscreen preference for this device.</p>
+          <h1 class="vsw-title" id="vsw-step-title">Workspace &amp; comfort.</h1>
+          <p class="vsw-sub">Optional tab appearance, subtle synthesized UI audio, and fullscreen preference for this device.</p>
 
-          <label class="vsw-field-label">Quick Tab Cloak Preset</label>
+          <label class="vsw-field-label">Tab Appearance Preset</label>
           <div class="vsw-toggle-row">
-            ${quickCloaks.map(c => `
-              <button type="button" class="vsw-check-pill ${state.tabCloakPreset === c.id ? 'active' : ''}" data-cloak="${c.id}">
+            ${quickTabPresets.map(c => `
+              <button type="button" class="vsw-check-pill ${state.tabAppearancePreset === c.id ? 'active' : ''}" data-tab-preset="${c.id}">
                 <span>${c.name}</span>
               </button>
             `).join('')}
@@ -476,10 +476,10 @@ class SetupWizard {
           </div>
         `;
 
-        bodyEl.querySelectorAll('[data-cloak]').forEach(btn => {
+        bodyEl.querySelectorAll('[data-tab-preset]').forEach(btn => {
           btn.addEventListener('click', () => {
-            state.tabCloakPreset = btn.dataset.cloak;
-            settingsManager.set('tabCloakPreset', state.tabCloakPreset);
+            state.tabAppearancePreset = btn.dataset.tabPreset;
+            settingsManager.set('tabAppearancePreset', state.tabAppearancePreset);
             soundEngine.playClick();
             renderStep();
           });
@@ -513,7 +513,7 @@ class SetupWizard {
         const wpName = state.customWallpaperUrl
           ? 'Custom Image URL'
           : (WALLPAPERS.find(w => w.id === state.wallpaper)?.name || state.wallpaper);
-        const cloakName = TAB_CLOAK_PRESETS.find(c => c.id === state.tabCloakPreset)?.name || 'Default';
+        const tabPresetName = TAB_APPEARANCE_PRESETS.find(c => c.id === state.tabAppearancePreset)?.name || 'Default';
 
         bodyEl.innerHTML = `
           <h1 class="vsw-title" id="vsw-step-title">Ready to launch, ${escapeHtml(state.displayName || 'friend')}.</h1>
@@ -549,8 +549,8 @@ class SetupWizard {
                 <strong>${state.startupApps.length ? `${state.startupApps.length} Auto-Open` : 'Clean Desktop'} · ${state.skipBootAnimation ? 'Fast Boot' : 'Retro BIOS'}</strong>
               </div>
               <div class="vsw-summary-item">
-                <span>Tab Cloak</span>
-                <strong>${escapeHtml(cloakName)}</strong>
+                <span>Tab Appearance</span>
+                <strong>${escapeHtml(tabPresetName)}</strong>
               </div>
               <div class="vsw-summary-item">
                 <span>Audio &amp; Screen</span>
@@ -581,7 +581,7 @@ class SetupWizard {
           dockAutoHide: state.dockAutoHide,
           startupApps: state.startupApps,
           skipBootAnimation: state.skipBootAnimation,
-          tabCloakPreset: state.tabCloakPreset,
+          tabAppearancePreset: state.tabAppearancePreset,
           soundEnabled: state.soundEnabled,
           autoFullscreenOnClick: state.autoFullscreenOnClick
         });

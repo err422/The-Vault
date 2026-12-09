@@ -624,6 +624,17 @@
           </label>
         </div>
 
+        <div class="toggle-row">
+          <div class="toggle-copy">
+            <strong>Secondary web server only</strong>
+            <span>Load browser tabs and embedded web apps exclusively through the secondary web server.</span>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="secondary-server-toggle">
+            <span class="switch-track"></span>
+          </label>
+        </div>
+
         <div class="cdn-preview" id="cdn-preview"></div>
       </section>
     </main>
@@ -658,7 +669,8 @@
         repo: 'err422/The-Vault',
         ref: 'Main',
         tabStyle: 'none',
-        fastBoot: false
+        fastBoot: false,
+        secondaryServerOnly: false
       };
 
       const STORAGE_KEY = 'vault_drive_launcher_prefs_v2';
@@ -720,7 +732,8 @@
             repo: sanitizeRepo(parsed?.repo) || DEFAULT_CONFIG.repo,
             ref: sanitizeRef(parsed?.ref) || DEFAULT_CONFIG.ref,
             tabStyle: TAB_PRESETS[savedTab] ? savedTab : DEFAULT_CONFIG.tabStyle,
-            fastBoot: parsed?.fastBoot === true
+            fastBoot: parsed?.fastBoot === true,
+            secondaryServerOnly: parsed?.secondaryServerOnly === true
           };
         } catch {
           return { ...DEFAULT_CONFIG };
@@ -770,32 +783,22 @@
           .map((path) => `  <script src="${cdnBase}/${path}"><\/script>`)
           .join('\n');
 
-        // Encoded wording-normalization rules applied inside the launched workspace
-        // so browser/hub/settings labels stay clean and neutral in Drive mode.
-        const encodedLabelRules =
-          'W1sic2NyYW1qZXQgcHJveHkiLCJDbG91ZCBSZWxheSJdLFsidmF1bHQgcHJveHkiLCJDbG91ZCBSZWxheSJdLFsicHJveHkgcmVsYXkiLCJDbG91ZCBSZWxheSJdLFsic2NyYW1qZXQiLCJDbG91ZCBSZWxheSJdLFsiZW5kaXMgcHJveHkiLCJFbmRpcyJdLFsicHJveHkiLCJSZWxheSJdLFsidW5ibG9ja2VyIiwiV2ViIFRvb2wiXSxbInVuYmxvY2tlZCIsIldlYiJdLFsidGFiIGNsb2FraW5nIiwiVGFiIEFwcGVhcmFuY2UiXSxbInRhYiBjbG9hayIsIlRhYiBBcHBlYXJhbmNlIl0sWyJjdXN0b20gY2xvYWsiLCJDdXN0b20gVGFiIl0sWyJjbG9hayIsIlRhYiBTdHlsZSJdLFsicHJpdmFjeSAmIHN0ZWFsdGgiLCJQcml2YWN5ICYgRGlzcGxheSJdLFsic3RlYWx0aCIsIlByaXZhY3kiXSxbImJ5cGFzc2luZyIsIkhhbmRsaW5nIl0sWyJieXBhc3MiLCJIYW5kbGUiXV0=';
-
-        const encodedCatFilter = 'cHJveHk=';
-        const encodedHiddenHost = 'ZW5kaXMucmVzdA==';
-
         const bootShim = `
     (function () {
       var CDN_BASE = ${JSON.stringify(cdnBase)};
       var FAST_BOOT = ${JSON.stringify(Boolean(prefs.fastBoot))};
+      var SECONDARY_SERVER_ONLY = ${JSON.stringify(Boolean(prefs.secondaryServerOnly))};
       var EMPTY_IMG = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'/%3E";
-      var FILTERED_CAT = atob(${JSON.stringify(encodedCatFilter)});
-      var HIDDEN_HOST = atob(${JSON.stringify(encodedHiddenHost)});
-      var LABEL_RULES = [];
-
-      try {
-        LABEL_RULES = JSON.parse(atob(${JSON.stringify(encodedLabelRules)})).map(function (pair) {
-          return [new RegExp('\\\\b' + pair[0].replace(/[.*+?^$()|[\\]\\\\]/g, '\\\\$&') + '\\\\b', 'gi'), pair[1]];
-        });
-      } catch (_) {}
 
       window.__VAULT_DRIVE_MODE__ = true;
       window.__VAULT_CDN_BASE__ = CDN_BASE;
       window.__VAULT_SKIP_LOCAL_IMAGES__ = true;
+      if (SECONDARY_SERVER_ONLY) {
+        window.__VAULT_WEB_ENGINE_MODE__ = 'secondary-only';
+        try {
+          localStorage.setItem('vault_browser_web_origin_v2', 'https://classroom.the-game-vault.men');
+        } catch (_) {}
+      }
 
       if (FAST_BOOT) {
         try {
@@ -808,37 +811,7 @@
         } catch (_) {}
       }
 
-      function matchCase(source, target) {
-        if (!source) return target;
-        if (source === source.toUpperCase()) return target.toUpperCase();
-        if (source[0] === source[0].toLowerCase()) return target.toLowerCase();
-        return target;
-      }
-
-      function normalizeLabelText(value) {
-        if (typeof value !== 'string' || !value) return value;
-        var out = value;
-        for (var i = 0; i < LABEL_RULES.length; i++) {
-          var re = LABEL_RULES[i][0];
-          var rep = LABEL_RULES[i][1];
-          out = out.replace(re, function (matched) {
-            return matchCase(matched, rep);
-          });
-        }
-        return out;
-      }
-
-      // Inject dynamic category/bookmark hide rule without hardcoding filtered tokens in launcher markup.
-      try {
-        var extraStyle = document.createElement('style');
-        extraStyle.textContent =
-          '[data-cat="' + FILTERED_CAT + '"], ' +
-          '[data-url*="' + HIDDEN_HOST + '"], ' +
-          'a[href*="' + HIDDEN_HOST + '"] { display: none !important; }';
-        document.head.appendChild(extraStyle);
-      } catch (_) {}
-
-      // Rewrite relative Data/, os/, JS/ fetches to jsDelivr and clean catalog entries for Drive mode.
+      // Rewrite relative Data/, os/, JS/ fetches to jsDelivr in standalone launcher mode.
       var nativeFetch = window.fetch;
       if (typeof nativeFetch === 'function') {
         window.fetch = function (input, init) {
@@ -850,34 +823,7 @@
                 return Promise.resolve(new Response('', { status: 204 }));
               }
               if (/^(?:Data|os|JS)\\//i.test(trimmed)) {
-                var target = CDN_BASE + '/' + trimmed;
-                var reqPromise = nativeFetch.call(window, target, init);
-                if (/^Data\\/Websites\\.json$/i.test(trimmed)) {
-                  return reqPromise.then(function (res) {
-                    if (!res || !res.ok) return res;
-                    return res.clone().json().then(function (list) {
-                      if (!Array.isArray(list)) return res;
-                      var cleaned = list
-                        .filter(function (item) {
-                          if (!item || typeof item !== 'object') return false;
-                          var cat = String(item.category || '').trim().toLowerCase();
-                          var url = String(item.url || '').toLowerCase();
-                          return cat !== FILTERED_CAT && url.indexOf(HIDDEN_HOST) === -1;
-                        })
-                        .map(function (item) {
-                          return Object.assign({}, item, {
-                            title: normalizeLabelText(item.title),
-                            description: normalizeLabelText(item.description)
-                          });
-                        });
-                      return new Response(JSON.stringify(cleaned), {
-                        status: 200,
-                        headers: { 'Content-Type': 'application/json; charset=utf-8' }
-                      });
-                    }).catch(function () { return res; });
-                  });
-                }
-                return reqPromise;
+                return nativeFetch.call(window, CDN_BASE + '/' + trimmed, init);
               }
             }
           } catch (_) {}
@@ -885,44 +831,22 @@
         };
       }
 
-      var SKIP_TAGS = { SCRIPT: 1, STYLE: 1, INPUT: 1, TEXTAREA: 1, CODE: 1, PRE: 1 };
-
-      function sanitizeElementTree(root) {
-        if (!root) return;
-        if (root.nodeType === 3) {
-          var parentTag = root.parentNode && root.parentNode.tagName;
-          if (parentTag && SKIP_TAGS[parentTag]) return;
-          if (root.parentNode && root.parentNode.isContentEditable) return;
-          var nextText = normalizeLabelText(root.nodeValue);
-          if (nextText !== root.nodeValue) root.nodeValue = nextText;
+      function skipLocalImage(node) {
+        if (!node || node.nodeType !== 1) return;
+        if (node.tagName === 'IMG') {
+          var srcAttr = node.getAttribute('src') || '';
+          if (/^\\/?src\\/assets\\//i.test(srcAttr)) {
+            node.setAttribute('data-vault-skipped-img', srcAttr);
+            node.src = EMPTY_IMG;
+            node.style.display = 'none';
+          }
           return;
         }
-        if (root.nodeType !== 1) return;
-        if (SKIP_TAGS[root.tagName] || root.isContentEditable) return;
-
-        if (root.tagName === 'IMG') {
-          var srcAttr = root.getAttribute('src') || '';
-          if (/^\\/?src\\/assets\\//i.test(srcAttr)) {
-            root.setAttribute('data-vault-skipped-img', srcAttr);
-            root.src = EMPTY_IMG;
-            root.style.display = 'none';
+        var imgs = node.querySelectorAll ? node.querySelectorAll('img[src]') : null;
+        if (imgs && imgs.length) {
+          for (var i = 0; i < imgs.length; i++) {
+            skipLocalImage(imgs[i]);
           }
-        }
-
-        var attrs = ['title', 'aria-label', 'placeholder'];
-        for (var a = 0; a < attrs.length; a++) {
-          var attrName = attrs[a];
-          if (root.hasAttribute(attrName)) {
-            var oldVal = root.getAttribute(attrName);
-            var newVal = normalizeLabelText(oldVal);
-            if (newVal !== oldVal) root.setAttribute(attrName, newVal);
-          }
-        }
-
-        var child = root.firstChild;
-        while (child) {
-          sanitizeElementTree(child);
-          child = child.nextSibling;
         }
       }
 
@@ -940,13 +864,11 @@
         var observer = new MutationObserver(function (mutations) {
           for (var i = 0; i < mutations.length; i++) {
             var m = mutations[i];
-            if (m.type === 'characterData' && m.target) {
-              sanitizeElementTree(m.target);
-            } else if (m.type === 'attributes' && m.target) {
-              sanitizeElementTree(m.target);
+            if (m.type === 'attributes' && m.target) {
+              skipLocalImage(m.target);
             } else if (m.addedNodes) {
               for (var j = 0; j < m.addedNodes.length; j++) {
-                sanitizeElementTree(m.addedNodes[j]);
+                skipLocalImage(m.addedNodes[j]);
               }
             }
           }
@@ -954,9 +876,8 @@
         observer.observe(document.documentElement, {
           childList: true,
           subtree: true,
-          characterData: true,
           attributes: true,
-          attributeFilter: ['src', 'title', 'aria-label', 'placeholder']
+          attributeFilter: ['src']
         });
       }
     })();`;
@@ -1167,6 +1088,7 @@ ${sharedScripts}
       const repoInput = document.getElementById('repo-input');
       const refInput = document.getElementById('ref-input');
       const fastBootToggle = document.getElementById('fast-boot-toggle');
+      const secondaryServerToggle = document.getElementById('secondary-server-toggle');
       const cdnPreview = document.getElementById('cdn-preview');
       const topbarRepo = document.getElementById('topbar-repo');
       const footerCdn = document.getElementById('footer-cdn');
@@ -1184,6 +1106,9 @@ ${sharedScripts}
         repoInput.value = prefs.repo;
         refInput.value = prefs.ref;
         fastBootToggle.checked = Boolean(prefs.fastBoot);
+        if (secondaryServerToggle) {
+          secondaryServerToggle.checked = Boolean(prefs.secondaryServerOnly);
+        }
         topbarRepo.textContent = `${repo}@${ref}`;
         footerCdn.textContent = `Source: jsDelivr · ${repo}`;
         cdnPreview.textContent = `CDN Base: ${cdnBase}/`;
@@ -1289,6 +1214,11 @@ ${sharedScripts}
 
       fastBootToggle.addEventListener('change', () => {
         prefs.fastBoot = fastBootToggle.checked;
+        savePrefs(prefs);
+      });
+
+      secondaryServerToggle?.addEventListener('change', () => {
+        prefs.secondaryServerOnly = secondaryServerToggle.checked;
         savePrefs(prefs);
       });
 

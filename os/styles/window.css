@@ -35,10 +35,6 @@
   min-width:  320px;
   min-height: 200px;
 
-  /* The window itself is positioned via transform: translate3d() by JS    */
-  /* for GPU-accelerated movement.  `left` and `top` are set once on open. */
-  will-change: transform, width, height;
-
   /* Contain paint to improve compositing performance */
   contain: layout style;
 
@@ -83,9 +79,11 @@
   border-color: var(--vault-border-focused);
 }
 
-/* Unfocused windows are visually de-emphasized */
+/* Unfocused windows are visually de-emphasized without redundant backdrop blur */
 .os-window:not(.is-focused) {
-  opacity: 0.88;
+  opacity: 0.92;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
 }
 
 .os-window:not(.is-focused) .os-titlebar {
@@ -372,6 +370,8 @@
   border-radius: 0;
   border: none;
   box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
 
   /* Animate to maximized position */
   transition: transform var(--vault-transition-smooth),

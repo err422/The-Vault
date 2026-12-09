@@ -5,8 +5,8 @@
  *  Manages the full lifecycle of VaultOS applications:
  *   - Built-in system apps (uninstallable except `app-store` and `settings`)
  *   - 4 Vault Original native mini-apps (Pomodoro, Pixel Canvas, Synth, Tasks)
- *   - 10 Curated standalone proxied Web Apps (YouTube, Spotify, Discord, etc.)
- *   - User-created Custom Web Apps (any URL + favicon/custom icon + proxy toggle)
+ *   - 10 Curated standalone Web Apps (YouTube, Spotify, Discord, etc.)
+ *   - User-created Custom Web Apps (any URL + favicon/custom icon + compatibility toggle)
  *   - Installable Vault Games from `Data/games.json`
  *   - Sarcastic VaultOS ratings & reviews + user-submitted reviews
  *   - Full Firebase cloud sync hydration via `SettingsManager`
@@ -43,23 +43,23 @@ const CURATED_WEB_APP_DEFS = [
     url: 'https://www.youtube.com',
     category: 'Entertainment',
     tagline: 'Videos, study playlists, and accidental 3-hour rabbit holes.',
-    description: 'Watch tutorials, lofi study streams, and video essays in a clean standalone window routed through Vault Proxy with zero browser tab clutter.',
+    description: 'Watch tutorials, lofi study streams, and video essays in a clean standalone window with zero browser tab clutter.',
     developer: 'Google LLC · Web Wrapper',
     version: '2.4',
     size: '1.2 MB',
     rating: 4.8,
     ratingCount: 14820,
     accent: '#ef4444',
-    useProxy: true,
+    compatMode: true,
     highlights: [
       'Dedicated standalone window without distracting browser tabs',
-      'Instant Primary/Backup Vault Proxy switching',
+      'Instant Compatibility View and Direct Frame switching',
       'One-click fullscreen theater playback'
     ],
     reviews: [
       { author: 'lofi_survivor', rating: 5, date: '2d ago', title: 'Saved my finals week', body: 'Opened it for a 6-minute calculus explanation. Somehow learned how medieval trebuchets work too. 10/10.' },
       { author: 'tab_hoarder99', rating: 4, date: '1w ago', title: 'Cleaner than 47 browser tabs', body: 'Having YouTube as its own desktop window stops me from losing my music in a sea of tabs.' },
-      { author: 'chromebook_fan', rating: 5, date: '2w ago', title: 'My fan only cried a little', body: 'Proxy mode loaded fast and didn’t even make my desk warm enough to fry an egg.' }
+      { author: 'chromebook_fan', rating: 5, date: '2w ago', title: 'My fan only cried a little', body: 'Loaded fast and didn’t even make my desk warm enough to fry an egg.' }
     ]
   },
   {
@@ -75,10 +75,10 @@ const CURATED_WEB_APP_DEFS = [
     rating: 4.7,
     ratingCount: 11240,
     accent: '#22c55e',
-    useProxy: true,
+    compatMode: true,
     highlights: [
       'Standalone player window that stays tucked in your dock',
-      'Proxy-ready web wrapper with quick relay switch',
+      'Built-in compatibility rendering with one-click view switching',
       'Pairs smoothly with Focus Pomodoro sprints'
     ],
     reviews: [
@@ -92,17 +92,17 @@ const CURATED_WEB_APP_DEFS = [
     url: 'https://discord.com/app',
     category: 'Social',
     tagline: 'Group chats, study servers, and midnight voice calls.',
-    description: 'Run Discord in its own dedicated VaultOS app window with built-in proxy routing so you can stay connected without keeping extra browser windows open.',
+    description: 'Run Discord in its own dedicated VaultOS app window so you can stay connected without keeping extra browser windows open.',
     developer: 'Discord Inc. · Web Wrapper',
     version: '2.3',
     size: '1.4 MB',
     rating: 4.6,
     ratingCount: 9840,
     accent: '#6366f1',
-    useProxy: true,
+    compatMode: true,
     highlights: [
       'Dedicated desktop icon and dock presence',
-      'Vault Proxy tunnel with one-click backup relay',
+      'Smooth embedded web view with alternate server fallback',
       'Quick handoff to Vault Browser whenever needed'
     ],
     reviews: [
@@ -116,17 +116,17 @@ const CURATED_WEB_APP_DEFS = [
     url: 'https://docs.google.com',
     category: 'Productivity',
     tagline: 'Essays, lab reports, and frantic 11:58 PM submissions.',
-    description: 'Launch Google Docs as a distraction-free desktop writing app. Draft essays, collaborate on group slides, and switch smoothly between Proxy or Direct mode.',
+    description: 'Launch Google Docs as a distraction-free desktop writing app. Draft essays, collaborate on group slides, and switch smoothly between Compatibility or Direct view.',
     developer: 'Google Workspace · Web Wrapper',
     version: '2.0',
     size: '1.0 MB',
     rating: 4.8,
     ratingCount: 8310,
     accent: '#3b82f6',
-    useProxy: false,
+    compatMode: false,
     highlights: [
       'Direct-mode default for fast cloud login and editing',
-      'Optional Vault Proxy toggle right in the app bar',
+      'Optional Compatibility View toggle right in the app bar',
       'Opens in a clean full-height document window'
     ],
     reviews: [
@@ -147,7 +147,7 @@ const CURATED_WEB_APP_DEFS = [
     rating: 4.9,
     ratingCount: 7420,
     accent: '#14b8a6',
-    useProxy: true,
+    compatMode: true,
     highlights: [
       'Supports PSD, Sketch, XD, PNG, SVG, and RAW workflows',
       'Full-window canvas layout with one-click fullscreen',
@@ -171,9 +171,9 @@ const CURATED_WEB_APP_DEFS = [
     rating: 4.9,
     ratingCount: 6150,
     accent: '#16a34a',
-    useProxy: false,
+    compatMode: false,
     highlights: [
-      'Fast direct-load graphing canvas with proxy fallback',
+      'Fast direct-load graphing canvas with compatibility fallback',
       'Resize side-by-side with Quick Tasks or Notes',
       'Supports sliders, inequalities, and polar plots'
     ],
@@ -195,10 +195,10 @@ const CURATED_WEB_APP_DEFS = [
     rating: 4.8,
     ratingCount: 5490,
     accent: '#94a3b8',
-    useProxy: true,
+    compatMode: true,
     highlights: [
       'Clean distraction-free reference window',
-      'Works smoothly through Vault Proxy',
+      'Smooth built-in Compatibility View support',
       'Great side-by-side companion for Notes'
     ],
     reviews: [
@@ -218,10 +218,10 @@ const CURATED_WEB_APP_DEFS = [
     rating: 4.7,
     ratingCount: 4120,
     accent: '#e2e8f0',
-    useProxy: true,
+    compatMode: true,
     highlights: [
       'Standalone coding sandbox outside your main browser',
-      'Toggle Proxy or Direct mode with a single click',
+      'Toggle Compatibility or Direct mode with a single click',
       'Fullscreen editor support'
     ],
     reviews: [
@@ -241,10 +241,10 @@ const CURATED_WEB_APP_DEFS = [
     rating: 4.5,
     ratingCount: 6830,
     accent: '#9333ea',
-    useProxy: true,
+    compatMode: true,
     highlights: [
       'Resizable corner-friendly live stream window',
-      'Built-in Primary/Backup proxy relay switching',
+      'Built-in alternate server fallback switching',
       'Fullscreen player mode'
     ],
     reviews: [
@@ -264,10 +264,10 @@ const CURATED_WEB_APP_DEFS = [
     rating: 4.7,
     ratingCount: 5290,
     accent: '#cbd5e1',
-    useProxy: false,
+    compatMode: false,
     highlights: [
       'Direct-mode default for seamless account sessions',
-      'Optional Vault Proxy switch in the top app bar',
+      'Optional Compatibility View toggle in the top app bar',
       'Pin to Dock for instant workspace access'
     ],
     reviews: [
@@ -397,17 +397,17 @@ const CATALOG_METADATA = {
     name: 'Vault Browser',
     section: 'builtin',
     category: 'Utilities',
-    tagline: 'Multi-tab web browser with Scramjet proxy and Incognito mode.',
-    description: 'Browse freely with multi-tab management, custom speed dials, Primary & Backup Scramjet proxy relays, and Incognito sessions.',
+    tagline: 'Multi-tab desktop web browser with Speed Dial and Incognito mode.',
+    description: 'Browse the web with multi-tab management, custom speed dials, private Incognito sessions, and one-click Pin to Desktop shortcuts.',
     developer: 'VaultOS Core',
     version: '2.5',
     size: '890 KB',
     rating: 4.8,
     ratingCount: 12410,
     accent: '#38bdf8',
-    highlights: ['Built-in Scramjet Primary & Backup proxy relays', 'Incognito mode with DuckDuckGo default', 'Custom speed dials & keyboard shortcuts'],
+    highlights: ['Clean multi-tab interface with Compatibility View', 'Incognito mode with DuckDuckGo default', 'Custom speed dials & keyboard shortcuts'],
     reviews: [
-      { author: 'proxy_pilot', rating: 5, date: '2d ago', title: 'Carries the whole OS', body: 'Switching between primary and backup relay in one click has saved me so many times.' }
+      { author: 'tab_navigator', rating: 5, date: '2d ago', title: 'Carries the whole OS', body: 'Pinning my favorite study sites straight to the desktop saves me so much time.' }
     ]
   },
   games: {
@@ -777,12 +777,12 @@ class AppPackageManager {
         section: 'custom-web',
         category: custom.category || 'Web Apps',
         url: custom.url,
-        useProxy: custom.useProxy !== false,
+        compatMode: custom.compatMode !== false,
         iconMode: custom.iconMode || 'favicon',
         glyph: custom.glyph || 'globe',
         accent: custom.accent || '#8b5cf6',
         tagline: `Custom standalone web app for ${this._safeHost(custom.url)}`,
-        description: `Created with the Vault Custom Web App Builder. Launches ${custom.url} inside its own dedicated window (${custom.useProxy !== false ? 'Vault Proxy enabled' : 'Direct mode'}).`,
+        description: `Created with the Vault Custom Web App Builder. Launches ${custom.url} inside its own dedicated window (${custom.compatMode !== false ? 'Compatibility View enabled' : 'Direct mode'}).`,
         developer: 'Custom Web App',
         version: '1.0',
         size: '0.4 MB',
@@ -790,7 +790,7 @@ class AppPackageManager {
         ratingCount: 1,
         highlights: [
           `Target URL: ${custom.url}`,
-          custom.useProxy !== false ? 'Routes through Vault Proxy by default' : 'Opens in Direct Embed mode by default',
+          custom.compatMode !== false ? 'Opens in Compatibility View by default' : 'Opens in Direct View by default',
           'Editable anytime from Vault App Store → Library'
         ],
         reviews: []
@@ -824,7 +824,7 @@ class AppPackageManager {
       category: game.category || 'Games',
       url: game.url,
       iconUrl: game.icon || game.iconUrl || '',
-      useProxy: game.useProxy === true,
+      compatMode: game.compatMode === true,
       tagline: game.description || 'Playable browser game installable right to your VaultOS desktop.',
       description: game.description || `Play ${title} in a dedicated standalone VaultOS window with one-click fullscreen and instant desktop launch.`,
       developer: 'Vault Arcade',
@@ -836,7 +836,7 @@ class AppPackageManager {
       highlights: [
         'Launches directly from your Desktop, Dock, or Launcher',
         'Full-bleed standalone game window with 1-click fullscreen',
-        'Switch between Direct Embed and Vault Proxy anytime'
+        'Switch between Direct View and Compatibility View anytime'
       ],
       reviews: [
         {
@@ -937,7 +937,7 @@ class AppPackageManager {
         url: custom.url,
         category: custom.category || 'Web Apps',
         icon: custom.id,
-        useProxy: custom.useProxy !== false
+        compatMode: custom.compatMode !== false
       }));
     }
 
@@ -964,7 +964,7 @@ class AppPackageManager {
         url: game.url,
         category: game.category || 'Games',
         icon: game.id,
-        useProxy: game.useProxy === true,
+        compatMode: game.compatMode === true,
         isGame: true
       }));
     }
@@ -1082,7 +1082,7 @@ class AppPackageManager {
     return true;
   }
 
-  createCustomWebApp({ name, url, category = 'Web Apps', useProxy = true, iconMode = 'favicon', glyph = 'globe', accent = '#8b5cf6' }) {
+  createCustomWebApp({ name, url, category = 'Web Apps', compatMode = true, iconMode = 'favicon', glyph = 'globe', accent = '#8b5cf6' }) {
     const cleanName = String(name || '').trim().slice(0, 48);
     let normalizedUrl = String(url || '').trim();
     if (normalizedUrl && !/^https?:\/\//i.test(normalizedUrl)) {
@@ -1107,7 +1107,7 @@ class AppPackageManager {
       name: cleanName,
       url: parsed.href,
       category: String(category || 'Web Apps').slice(0, 28),
-      useProxy: Boolean(useProxy),
+      compatMode: Boolean(compatMode),
       iconMode: iconMode === 'glyph' ? 'glyph' : 'favicon',
       glyph: String(glyph || 'globe').slice(0, 24),
       accent: /^#[0-9a-f]{3,8}$/i.test(String(accent || '')) ? accent : '#8b5cf6',
@@ -1123,7 +1123,7 @@ class AppPackageManager {
       url: record.url,
       category: record.category,
       icon: record.id,
-      useProxy: record.useProxy
+      compatMode: record.compatMode
     }));
     this._addToDesktopList(record.id);
     store.emit('packages:changed', { action: 'create-custom', appId: record.id });
@@ -1153,7 +1153,7 @@ class AppPackageManager {
       name: cleanName,
       url: parsed.href,
       category: String(updates.category || list[idx].category || 'Web Apps').slice(0, 28),
-      useProxy: updates.useProxy !== undefined ? Boolean(updates.useProxy) : list[idx].useProxy,
+      compatMode: updates.compatMode !== undefined ? Boolean(updates.compatMode) : list[idx].compatMode,
       iconMode: updates.iconMode === 'glyph' ? 'glyph' : 'favicon',
       glyph: String(updates.glyph || list[idx].glyph || 'globe').slice(0, 24),
       accent: /^#[0-9a-f]{3,8}$/i.test(String(updates.accent || '')) ? updates.accent : list[idx].accent
@@ -1169,7 +1169,7 @@ class AppPackageManager {
       url: updated.url,
       category: updated.category,
       icon: updated.id,
-      useProxy: updated.useProxy
+      compatMode: updated.compatMode
     }));
     store.emit('packages:changed', { action: 'update-custom', appId: updated.id });
     return { app: updated };
@@ -1244,7 +1244,7 @@ class AppPackageManager {
       category: String(gameObj.category || 'Games').slice(0, 32),
       description: String(gameObj.description || '').slice(0, 220),
       rating: Number(gameObj.rating) || 4.7,
-      useProxy: !_isLikelyLocalOrDirectGameUrl(gameObj.url)
+      compatMode: !_isLikelyLocalOrDirectGameUrl(gameObj.url)
     };
 
     settingsManager.set('installedGames', [...existing, record]);
@@ -1270,7 +1270,7 @@ class AppPackageManager {
       url: record.url,
       category: record.category,
       icon: record.id,
-      useProxy: record.useProxy,
+      compatMode: record.compatMode,
       isGame: true
     }));
 

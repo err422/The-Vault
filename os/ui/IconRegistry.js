@@ -196,7 +196,7 @@ const APP_ICON_SPECS = {
     `
   },
 
-  // 2. Vault Browser: Sleek orbital compass rose with proxy shield ring
+  // 2. Vault Browser: Sleek orbital compass rose with accent ring
   'browser': {
     accent: '#06b6d4',
     glow: '#38bdf8',
@@ -972,7 +972,7 @@ export function getCategoryIconKey(category, itemType = 'game') {
   if (cat === 'simulation') return 'cube';
   if (cat === 'idle') return 'clock';
   if (cat === 'puzzle') return 'puzzle';
-  if (cat === 'proxy') return 'shield';
+  if (cat === 'utility' || cat === 'utilities') return 'compass';
   if (cat === 'education') return 'book';
   if (cat === 'games' || itemType === 'game') return 'gamepad';
   return 'globe';
