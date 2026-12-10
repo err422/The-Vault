@@ -94,6 +94,14 @@ export const WIDGET_CATALOG = [
     defaultSize: 'sm'
   },
   {
+    type: 'exam-countdown',
+    category: 'Study & Productivity',
+    name: 'Exam & Assignment Countdown',
+    desc: 'Track multiple upcoming exams, quizzes, and due dates with class color tags.',
+    icon: 'graduation-cap',
+    defaultSize: 'md'
+  },
+  {
     type: 'mantra',
     category: 'Study & Productivity',
     name: 'Greeting & Mantra',
@@ -180,7 +188,7 @@ class WidgetEngine {
 
     Store.on('settings:changed', ({ key }) => {
       if (key === 'desktopWidgetData' || key === null) {
-        this._emit(['todo', 'mantra', 'countdown', 'pomodoro']);
+        this._emit(['todo', 'mantra', 'countdown', 'exam-countdown', 'pomodoro']);
       } else if (key === 'clock24h' || key === 'clockShowSeconds') {
         this._emit(['clock']);
       } else if (key === 'seriousMode') {
@@ -243,7 +251,7 @@ class WidgetEngine {
 
   _onSecondTick() {
     if (document.hidden) return;
-    const changed = ['clock', 'countdown'];
+    const changed = ['clock', 'countdown', 'exam-countdown'];
 
     if (this._pomo.running) {
       this._pomo.remainingSec = Math.max(0, this._pomo.remainingSec - 1);
@@ -353,6 +361,9 @@ class WidgetEngine {
         break;
       case 'countdown':
         this._renderCountdown(id, body, size, isPreview);
+        break;
+      case 'exam-countdown':
+        this._renderExamCountdown(id, body, size, isPreview);
         break;
       case 'calendar':
         this._renderCalendar(id, body, size, isPreview);
@@ -1195,6 +1206,204 @@ class WidgetEngine {
 
     const targetLabel = new Date(targetMs).toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' });
     body.append(head, titleEl, grid, el('div', 'vdw-muted-line', targetLabel));
+  }
+
+  // ── 8b. Multi-Item Exam & Assignment Countdown ──────────────────────────
+
+  _ensureExamStyles() {
+    if (document.getElementById('vdw-exam-widget-styles')) return;
+    const s = document.createElement('style');
+    s.id = 'vdw-exam-widget-styles';
+    s.textContent = `
+      .vdw-exam-list { display:flex; flex-direction:column; gap:6px; overflow-y:auto; flex:1; min-height:0; padding-right:2px; }
+      .vdw-exam-row { display:flex; align-items:center; gap:8px; padding:6px 8px; border-radius:9px; background:rgba(255,255,255,0.05); border:1px solid rgba(255,255,255,0.08); }
+      .vdw-exam-bar { width:3px; align-self:stretch; border-radius:3px; flex-shrink:0; }
+      .vdw-exam-info { flex:1; min-width:0; display:flex; flex-direction:column; gap:1px; }
+      .vdw-exam-title { font-size:12px; font-weight:600; color:var(--vault-text-primary, #f8fafc); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+      .vdw-exam-course { font-size:10px; color:var(--vault-text-muted, #94a3b8); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+      .vdw-exam-time { font-size:11px; font-weight:700; font-variant-numeric:tabular-nums; padding:2px 6px; border-radius:6px; background:rgba(139,92,246,0.18); color:#ddd6fe; flex-shrink:0; }
+      .vdw-exam-time.is-urgent { background:rgba(245,158,11,0.22); color:#fde68a; }
+      .vdw-exam-time.is-due { background:rgba(239,68,68,0.22); color:#fecaca; }
+      .vdw-exam-del { width:20px; height:20px; border:none; border-radius:6px; background:transparent; color:var(--vault-text-muted, #94a3b8); cursor:pointer; display:inline-flex; align-items:center; justify-content:center; flex-shrink:0; }
+      .vdw-exam-del:hover { background:rgba(239,68,68,0.18); color:#fca5a5; }
+      .vdw-exam-colors { display:flex; gap:6px; align-items:center; }
+      .vdw-exam-swatch { width:16px; height:16px; border-radius:50%; border:2px solid transparent; cursor:pointer; padding:0; }
+      .vdw-exam-swatch.active { border-color:#ffffff; transform:scale(1.1); }
+    `;
+    document.head.appendChild(s);
+  }
+
+  _renderExamCountdown(id, body, size, isPreview) {
+    this._ensureExamStyles();
+    const data = this.getWidgetData();
+    const exams = Array.isArray(data.exams) ? data.exams : [];
+    const isAdding = !isPreview && this._editingConfigIds.has(id);
+
+    body.replaceChildren();
+    const head = el('div', 'vdw-head');
+    head.appendChild(el('span', 'vdw-kicker', 'Exams & Due Dates'));
+
+    if (!isPreview) {
+      const addBtn = el('button', 'vdw-mini-icon-btn');
+      addBtn.type = 'button';
+      addBtn.title = isAdding ? 'Close form' : 'Add exam or assignment';
+      addBtn.appendChild(createUiIconEl(isAdding ? 'close' : 'plus', { size: 12 }));
+      addBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        soundEngine.playClick();
+        if (isAdding) this._editingConfigIds.delete(id);
+        else this._editingConfigIds.add(id);
+        this._renderExamCountdown(id, body, size, false);
+      });
+      head.appendChild(addBtn);
+    } else {
+      head.appendChild(createUiIconEl('graduation-cap', { size: 13 }));
+    }
+
+    if (isAdding) {
+      const form = el('form', 'vdw-inline-form');
+      const titleInput = document.createElement('input');
+      titleInput.type = 'text';
+      titleInput.maxLength = 64;
+      titleInput.required = true;
+      titleInput.placeholder = 'Exam or assignment (e.g. AP Chem Test)';
+      titleInput.className = 'vdw-input';
+
+      const courseInput = document.createElement('input');
+      courseInput.type = 'text';
+      courseInput.maxLength = 32;
+      courseInput.placeholder = 'Class (e.g. Chemistry)';
+      courseInput.className = 'vdw-input';
+
+      const dateInput = document.createElement('input');
+      dateInput.type = 'datetime-local';
+      dateInput.className = 'vdw-input';
+      const defDate = new Date(Date.now() + 3 * 86400000);
+      const pad = (n) => String(n).padStart(2, '0');
+      dateInput.value = `${defDate.getFullYear()}-${pad(defDate.getMonth() + 1)}-${pad(defDate.getDate())}T09:00`;
+
+      const palette = ['#8b5cf6', '#3b82f6', '#10b981', '#f59e0b', '#ec4899', '#ef4444'];
+      let pickedColor = palette[0];
+      const colorRow = el('div', 'vdw-exam-colors');
+      for (const hex of palette) {
+        const sw = el('button', `vdw-exam-swatch${hex === pickedColor ? ' active' : ''}`);
+        sw.type = 'button';
+        sw.style.background = hex;
+        sw.title = hex;
+        sw.addEventListener('click', (e) => {
+          e.stopPropagation();
+          pickedColor = hex;
+          colorRow.querySelectorAll('.vdw-exam-swatch').forEach((n) => n.classList.toggle('active', n === sw));
+        });
+        colorRow.appendChild(sw);
+      }
+
+      const saveBtn = el('button', 'vdw-action-btn vdw-action-btn--primary', 'Add Exam');
+      saveBtn.type = 'submit';
+      form.append(titleInput, courseInput, dateInput, colorRow, saveBtn);
+      form.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const title = titleInput.value.trim();
+        if (!title) return;
+        soundEngine.playClick();
+        const dueIso = dateInput.value ? new Date(dateInput.value).toISOString() : new Date(Date.now() + 86400000).toISOString();
+        this.updateWidgetData((d) => {
+          if (!Array.isArray(d.exams)) d.exams = [];
+          d.exams.push({
+            id: `ex-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 5)}`,
+            title,
+            course: courseInput.value.trim() || 'Study',
+            dueIso,
+            color: pickedColor
+          });
+        });
+        this._editingConfigIds.delete(id);
+      });
+      body.append(head, form);
+      return;
+    }
+
+    const now = Date.now();
+    const sorted = [...exams].sort((a, b) => {
+      const ta = Date.parse(a.dueIso) || Infinity;
+      const tb = Date.parse(b.dueIso) || Infinity;
+      return ta - tb;
+    });
+
+    if (sorted.length === 0) {
+      const empty = el('div', 'vdw-empty', 'No upcoming exams or assignments yet.');
+      const btn = el('button', 'vdw-action-btn', 'Add First Exam');
+      btn.type = 'button';
+      if (!isPreview) {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          soundEngine.playClick();
+          this._editingConfigIds.add(id);
+          this._renderExamCountdown(id, body, size, false);
+        });
+      }
+      body.append(head, empty, btn);
+      return;
+    }
+
+    const maxItems = size === 'sm' ? 2 : (size === 'md' ? 3 : 6);
+    const list = el('div', 'vdw-exam-list');
+
+    for (const item of sorted.slice(0, maxItems)) {
+      const dueMs = Date.parse(item.dueIso);
+      const diffMs = Number.isFinite(dueMs) ? dueMs - now : 0;
+      let badgeText = 'Due';
+      let badgeCls = 'vdw-exam-time';
+      if (!Number.isFinite(dueMs)) {
+        badgeText = 'TBD';
+      } else if (diffMs <= 0) {
+        badgeText = 'Past';
+        badgeCls += ' is-due';
+      } else {
+        const hrsTotal = Math.floor(diffMs / 3600000);
+        const days = Math.floor(hrsTotal / 24);
+        const hrs = hrsTotal % 24;
+        const mins = Math.max(1, Math.floor((diffMs % 3600000) / 60000));
+        if (days >= 2) badgeText = `${days}d ${hrs}h`;
+        else if (days === 1) { badgeText = `1d ${hrs}h`; badgeCls += ' is-urgent'; }
+        else if (hrs >= 1) { badgeText = `${hrs}h ${mins}m`; badgeCls += ' is-urgent'; }
+        else { badgeText = `${mins}m`; badgeCls += ' is-due'; }
+      }
+
+      const row = el('div', 'vdw-exam-row');
+      const bar = el('span', 'vdw-exam-bar');
+      bar.style.background = item.color || '#8b5cf6';
+
+      const info = el('div', 'vdw-exam-info');
+      const dateStr = Number.isFinite(dueMs)
+        ? new Date(dueMs).toLocaleDateString([], { month: 'short', day: 'numeric' })
+        : '';
+      info.append(
+        el('div', 'vdw-exam-title', item.title),
+        el('div', 'vdw-exam-course', `${item.course || 'Study'}${dateStr ? ` · ${dateStr}` : ''}`)
+      );
+
+      row.append(bar, info, el('span', badgeCls, badgeText));
+
+      if (!isPreview) {
+        const del = el('button', 'vdw-exam-del');
+        del.type = 'button';
+        del.title = 'Remove';
+        del.appendChild(createUiIconEl('close', { size: 11 }));
+        del.addEventListener('click', (e) => {
+          e.stopPropagation();
+          soundEngine.playClick();
+          this.updateWidgetData((d) => {
+            d.exams = (d.exams || []).filter((x) => x.id !== item.id);
+          });
+        });
+        row.appendChild(del);
+      }
+
+      list.appendChild(row);
+    }
+
+    body.append(head, list);
   }
 
   // ── 9. Mini Calendar ────────────────────────────────────────────────────

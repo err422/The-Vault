@@ -2035,12 +2035,26 @@ export const AppManifest = {
                 </div>
                 ${renderSwitch('vset-auto-fs', Boolean(s.autoFullscreenOnClick), 'Auto Fullscreen on Click')}
               </div>
+              <div class="vset-row">
+                <div class="vset-row-info">
+                  <div class="vset-row-title">Hold Esc to Exit Fullscreen</div>
+                  <div class="vset-row-desc">Require holding Escape (~1.2s) to leave fullscreen so quick Esc taps can pause apps or dismiss menus without dropping fullscreen.</div>
+                </div>
+                ${renderSwitch('vset-hold-esc-fs', s.holdEscToExitFullscreen !== false, 'Hold Esc to Exit Fullscreen')}
+              </div>
             </div>
           </div>
 
-          <div class="vset-group" data-search="serious mode quotes quips jokes humor teacher demo clean professional">
-            <div class="vset-group-label">Personality &amp; Presentation</div>
+          <div class="vset-group" data-search="serious mode study mode focus hide ugs activity hub quotes quips jokes humor teacher demo clean professional">
+            <div class="vset-group-label">Personality &amp; Study Focus</div>
             <div class="vset-panel">
+              <div class="vset-row">
+                <div class="vset-row-info">
+                  <div class="vset-row-title">Study Mode</div>
+                  <div class="vset-row-desc">One-click distraction blocker that hides Activity Hub and UGS Hub across your Desktop, Dock, and Launcher without removing your pins.</div>
+                </div>
+                ${renderSwitch('vset-study-mode', Boolean(s.studyMode), 'Study Mode')}
+              </div>
               <div class="vset-row">
                 <div class="vset-row-info">
                   <div class="vset-row-title">Serious Mode</div>
@@ -2911,6 +2925,8 @@ export const AppManifest = {
       bindToggle('vset-reduced-motion', 'reducedMotion');
       bindToggle('vset-window-snap', 'windowSnapping');
       bindToggle('vset-auto-fs', 'autoFullscreenOnClick');
+      bindToggle('vset-hold-esc-fs', 'holdEscToExitFullscreen');
+      bindToggle('vset-study-mode', 'studyMode');
       bindToggle('vset-serious-mode', 'seriousMode');
       bindToggle('vset-skip-boot', 'skipBootAnimation');
       bindToggle('vset-restore-wins', 'restoreOpenWindows');

@@ -413,12 +413,16 @@ export function isPinned(appId) {
   return _pinned.has(appId);
 }
 
+const STUDY_HIDDEN_APP_IDS = new Set(['games', 'ugs-hub']);
+
 function _render() {
   if (!_pinnedContainer || !_runningContainer) return;
   _pinnedContainer.textContent = '';
   _runningContainer.textContent = '';
+  const studyMode = Boolean(settingsManager.get('studyMode'));
 
   for (const id of _pinned) {
+    if (studyMode && STUDY_HIDDEN_APP_IDS.has(id)) continue;
     if (!AppRegistry.getApp(id)) continue;
     _pinnedContainer.appendChild(_createDockIcon(id, true));
   }
@@ -537,7 +541,7 @@ export function init() {
       _syncPinnedFromSettings();
       _render();
     }
-    if (key === 'dockIconSize' || key === null) {
+    if (key === 'dockIconSize' || key === 'studyMode' || key === null) {
       _render();
     }
   }));

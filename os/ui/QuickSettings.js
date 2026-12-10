@@ -176,6 +176,55 @@ class QuickSettings {
         border: 2px solid rgba(255, 255, 255, 0.45);
         box-shadow: 0 0 10px var(--vault-accent-glow, rgba(139,92,246,0.4));
       }
+      .vault-qs-study-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        width: 100%;
+        padding: 10px 12px;
+        border-radius: 10px;
+        background: var(--vault-surface-raised, rgba(255, 255, 255, 0.04));
+        border: 1px solid var(--vault-border-subtle, rgba(255, 255, 255, 0.08));
+        color: var(--vault-text-primary, #f8fafc);
+        cursor: pointer;
+        text-align: left;
+        transition: background 140ms ease, border-color 140ms ease;
+      }
+      .vault-qs-study-bar:hover {
+        background: var(--vault-surface-hover, rgba(255, 255, 255, 0.08));
+      }
+      .vault-qs-study-bar.active {
+        background: rgba(16, 185, 129, 0.16);
+        border-color: rgba(16, 185, 129, 0.48);
+      }
+      .vault-qs-study-left {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+      }
+      .vault-qs-study-title {
+        font-size: 12px;
+        font-weight: 600;
+        display: block;
+      }
+      .vault-qs-study-sub {
+        font-size: 10px;
+        color: var(--vault-text-muted, #94a3b8);
+        display: block;
+      }
+      .vault-qs-study-state {
+        font-size: 10.5px;
+        font-weight: 700;
+        padding: 3px 8px;
+        border-radius: 6px;
+        background: rgba(255, 255, 255, 0.07);
+        color: var(--vault-text-secondary, #cbd5e1);
+      }
+      .vault-qs-study-bar.active .vault-qs-study-state {
+        background: rgba(16, 185, 129, 0.28);
+        color: #a7f3d0;
+      }
       .vault-qs-sliders {
         display: flex;
         flex-direction: column;
@@ -268,6 +317,7 @@ class QuickSettings {
     const isFs = Boolean(document.fullscreenElement);
     const isSoundOn = s.soundEnabled !== false;
     const isDnd = Boolean(s.dndEnabled);
+    const isStudy = Boolean(s.studyMode);
     const brightness = Number(s.brightness ?? 100);
     const nightLight = Number(s.nightLight ?? 0);
     const isOnline = navigator.onLine;
@@ -315,6 +365,17 @@ class QuickSettings {
           <span class="vault-qs-btn__sub">${isDnd ? 'DND On' : 'Alerts On'}</span>
         </button>
       </div>
+
+      <button type="button" class="vault-qs-study-bar ${isStudy ? 'active' : ''}" id="qs-study-btn" title="Hide Activity Hub & UGS Hub across Desktop, Dock & Launcher">
+        <span class="vault-qs-study-left">
+          ${getUiIconSvg('graduation-cap', { size: 17 })}
+          <span>
+            <span class="vault-qs-study-title">Study Mode</span>
+            <span class="vault-qs-study-sub">${isStudy ? 'Activity Hub & UGS Hub hidden' : 'Hide Activity Hub & UGS Hub'}</span>
+          </span>
+        </span>
+        <span class="vault-qs-study-state">${isStudy ? 'ON' : 'OFF'}</span>
+      </button>
 
       <div class="vault-qs-sliders">
         <div class="vault-qs-slider-row">
@@ -394,6 +455,13 @@ class QuickSettings {
     _popover.querySelector('#qs-dnd-btn')?.addEventListener('click', () => {
       const next = !isDnd;
       settingsManager.set('dndEnabled', next);
+      soundEngine.playToggle(next);
+    });
+
+    // Study Mode
+    _popover.querySelector('#qs-study-btn')?.addEventListener('click', () => {
+      const next = !isStudy;
+      settingsManager.set('studyMode', next);
       soundEngine.playToggle(next);
     });
 

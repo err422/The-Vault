@@ -493,7 +493,16 @@ export const DEFAULT_WIDGET_DATA = {
     focusMin: 25,
     breakMin: 5,
     completedCount: 0
-  }
+  },
+  exams: [
+    {
+      id: 'ex-sample-1',
+      title: 'Unit Exam Review',
+      course: 'AP Studies',
+      dueIso: new Date(Date.now() + 5 * 86400000).toISOString(),
+      color: '#8b5cf6'
+    }
+  ]
 };
 
 export const PRESET_SNAPSHOT_KEYS = [
@@ -758,12 +767,14 @@ export const DEFAULT_SETTINGS = {
   reducedMotion: false,
   windowSnapping: true,
   autoFullscreenOnClick: true,
+  holdEscToExitFullscreen: true,
   skipBootAnimation: false,
   startupApps: [],
   restoreOpenWindows: false,
   potatoMode: false,
   potatoSnapshot: null,
   seriousMode: false,
+  studyMode: false,
 
   // Workspace & Focus
   tabAppearancePreset: 'none',
@@ -910,6 +921,7 @@ class SettingsManager {
 
     this._initialized = true;
     this._installQuickSwitchListener();
+    this._installFullscreenEscLock();
     this.applyAll();
   }
 
@@ -979,7 +991,7 @@ class SettingsManager {
     // Normalize desktop widgets array
     const validWidgetTypes = new Set([
       'clock', 'now-playing', 'friends', 'stats', 'pomodoro',
-      'todo', 'mantra', 'countdown', 'calendar', 'system'
+      'todo', 'mantra', 'countdown', 'exam-countdown', 'calendar', 'system'
     ]);
     if (!Array.isArray(out.desktopWidgets)) {
       out.desktopWidgets = DEFAULT_DESKTOP_WIDGETS.map((w) => ({ ...w, config: { ...(w.config || {}) } }));
@@ -1048,7 +1060,19 @@ class SettingsManager {
       breakMin: Math.max(1, Math.min(30, Math.round(Number(rawData.pomodoro?.breakMin ?? 5) || 5))),
       completedCount: Math.max(0, Math.round(Number(rawData.pomodoro?.completedCount ?? 0) || 0))
     };
-    out.desktopWidgetData = { todos, countdown, mantra, pomodoro };
+    const exams = Array.isArray(rawData.exams)
+      ? rawData.exams
+          .filter((ex) => ex && typeof ex.title === 'string' && ex.title.trim())
+          .slice(0, 20)
+          .map((ex, i) => ({
+            id: typeof ex.id === 'string' && ex.id ? ex.id.slice(0, 48) : `ex-${i}`,
+            title: ex.title.trim().slice(0, 64),
+            course: String(ex.course || 'General').trim().slice(0, 32),
+            dueIso: typeof ex.dueIso === 'string' ? ex.dueIso.slice(0, 40) : '',
+            color: sanitizeHexColor(ex.color, '#8b5cf6')
+          }))
+      : DEFAULT_WIDGET_DATA.exams.map((ex) => ({ ...ex }));
+    out.desktopWidgetData = { todos, countdown, mantra, pomodoro, exams };
 
     if (!Array.isArray(out.workspacePresets)) {
       out.workspacePresets = [];
@@ -1093,6 +1117,8 @@ class SettingsManager {
     if (!['accent', 'album', 'mono', 'prism'].includes(out.bgVisualizerColorMode)) out.bgVisualizerColorMode = 'accent';
     out.bgVisualizerReactShaders = out.bgVisualizerReactShaders !== false;
     out.seriousMode = Boolean(out.seriousMode);
+    out.studyMode = Boolean(out.studyMode);
+    out.holdEscToExitFullscreen = out.holdEscToExitFullscreen !== false;
     if (!FONT_PRESETS.some((f) => f.id === out.fontFamily)) out.fontFamily = 'obsidian';
     if (!Array.isArray(out.startupApps)) out.startupApps = [];
     out.quickSwitchUrl = sanitizeHttpUrl(out.quickSwitchUrl, 'https://classroom.google.com');
@@ -1265,6 +1291,8 @@ class SettingsManager {
     else if (key === 'bgVisualizerColorMode') nextValue = ['accent', 'album', 'mono', 'prism'].includes(value) ? value : 'accent';
     else if (key === 'bgVisualizerReactShaders') nextValue = Boolean(value);
     else if (key === 'seriousMode') nextValue = Boolean(value);
+    else if (key === 'studyMode') nextValue = Boolean(value);
+    else if (key === 'holdEscToExitFullscreen') nextValue = Boolean(value);
     else if (key === 'customAccentHex') nextValue = sanitizeHexColor(value, this._settings.customAccentHex);
     else if (key === 'quickSwitchUrl') nextValue = sanitizeHttpUrl(value, 'https://classroom.google.com');
     else if (key === 'glassBlur') nextValue = Math.max(0, Math.min(28, Number(value) || 0));
@@ -1508,6 +1536,151 @@ class SettingsManager {
     }
   }
 
+  _installFullscreenEscLock() {
+    if (this._fullscreenEscLockInstalled) return;
+    this._fullscreenEscLockInstalled = true;
+
+    const HOLD_MS = 1200;
+    let escDownAt = 0;
+    let holdRaf = 0;
+    let pillEl = null;
+
+    const ensurePill = () => {
+      if (pillEl && document.body.contains(pillEl)) return pillEl;
+      if (!document.getElementById('vault-fs-esc-styles')) {
+        const st = document.createElement('style');
+        st.id = 'vault-fs-esc-styles';
+        st.textContent = `
+          .vault-fs-esc-pill {
+            position: fixed;
+            top: 44px;
+            left: 50%;
+            transform: translateX(-50%) translateY(-8px);
+            z-index: 2147483600;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            min-width: 210px;
+            padding: 9px 14px;
+            border-radius: 12px;
+            background: rgba(12, 12, 20, 0.92);
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            color: #f8fafc;
+            font-family: var(--vault-font-sans, system-ui, sans-serif);
+            font-size: 12px;
+            font-weight: 600;
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+            backdrop-filter: blur(16px);
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 120ms ease, transform 120ms ease;
+          }
+          .vault-fs-esc-pill.visible {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
+          }
+          .vault-fs-esc-pill__track {
+            height: 4px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.16);
+            overflow: hidden;
+          }
+          .vault-fs-esc-pill__fill {
+            height: 100%;
+            width: 0%;
+            border-radius: 999px;
+            background: var(--vault-accent-primary, #8b5cf6);
+          }
+        `;
+        document.head.appendChild(st);
+      }
+      pillEl = document.createElement('div');
+      pillEl.className = 'vault-fs-esc-pill';
+      pillEl.innerHTML = `
+        <span>Hold Esc to exit fullscreen</span>
+        <div class="vault-fs-esc-pill__track"><div class="vault-fs-esc-pill__fill"></div></div>
+      `;
+      document.body.appendChild(pillEl);
+      return pillEl;
+    };
+
+    const cancelHold = () => {
+      escDownAt = 0;
+      if (holdRaf) {
+        cancelAnimationFrame(holdRaf);
+        holdRaf = 0;
+      }
+      if (pillEl) {
+        pillEl.classList.remove('visible');
+        const fill = pillEl.querySelector('.vault-fs-esc-pill__fill');
+        if (fill) fill.style.width = '0%';
+      }
+    };
+
+    const isFullscreen = () => Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+
+    const onFsChange = () => {
+      cancelHold();
+      this._syncFullscreenKeyboardLock();
+    };
+    document.addEventListener('fullscreenchange', onFsChange);
+    document.addEventListener('webkitfullscreenchange', onFsChange);
+
+    window.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape') return;
+      if (!this._settings.holdEscToExitFullscreen) return;
+      if (!isFullscreen()) return;
+      if (e.shiftKey || e.ctrlKey || e.altKey || e.metaKey) return;
+      if (e.repeat) return;
+
+      escDownAt = performance.now();
+      const pill = ensurePill();
+      const fill = pill.querySelector('.vault-fs-esc-pill__fill');
+
+      const tick = (now) => {
+        if (!escDownAt || !isFullscreen()) {
+          cancelHold();
+          return;
+        }
+        const elapsed = now - escDownAt;
+        // Wait 180ms before showing the pill so normal quick Esc pauses never flash the HUD
+        if (elapsed >= 180) {
+          pill.classList.add('visible');
+          const pct = Math.min(100, Math.round(((elapsed - 180) / (HOLD_MS - 180)) * 100));
+          if (fill) fill.style.width = `${pct}%`;
+        }
+        if (elapsed >= HOLD_MS) {
+          cancelHold();
+          try {
+            if (document.exitFullscreen) document.exitFullscreen().catch(() => {});
+            else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+          } catch {}
+          return;
+        }
+        holdRaf = requestAnimationFrame(tick);
+      };
+      holdRaf = requestAnimationFrame(tick);
+    }, true);
+
+    window.addEventListener('keyup', (e) => {
+      if (e.key === 'Escape') cancelHold();
+    }, true);
+    window.addEventListener('blur', cancelHold);
+  }
+
+  _syncFullscreenKeyboardLock() {
+    const isFs = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+    const kb = typeof navigator !== 'undefined' ? navigator.keyboard : null;
+    if (!kb) return;
+    if (isFs && this._settings.holdEscToExitFullscreen !== false) {
+      if (typeof kb.lock === 'function') {
+        kb.lock(['Escape']).catch(() => {});
+      }
+    } else if (typeof kb.unlock === 'function') {
+      try { kb.unlock(); } catch {}
+    }
+  }
+
   _installQuickSwitchListener() {
     if (this._quickSwitchHandlerInstalled) return;
     this._quickSwitchHandlerInstalled = true;
@@ -1692,6 +1865,14 @@ class SettingsManager {
       case 'tabAppearanceTitle':
       case 'tabAppearanceIcon':
         this._applyTabAppearance();
+        break;
+
+      case 'holdEscToExitFullscreen':
+        this._syncFullscreenKeyboardLock();
+        break;
+
+      case 'studyMode':
+        doc.setAttribute('data-study-mode', value ? 'true' : 'false');
         break;
 
       default:

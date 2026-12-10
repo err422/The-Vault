@@ -24,6 +24,11 @@ import FocusPomodoroApp from '../apps/FocusPomodoroApp.js';
 import PixelCanvasApp from '../apps/PixelCanvasApp.js';
 import SynthSoundboardApp from '../apps/SynthSoundboardApp.js';
 import QuickTasksApp from '../apps/QuickTasksApp.js';
+import VaultCardsApp from '../apps/VaultCardsApp.js';
+import GradeLabApp from '../apps/GradeLabApp.js';
+import ScienceLabApp from '../apps/ScienceLabApp.js';
+import EssayForgeApp from '../apps/EssayForgeApp.js';
+import BitLabApp from '../apps/BitLabApp.js';
 import { createStandaloneWebAppManifest } from '../apps/WebAppHost.js';
 
 export const PROTECTED_APP_IDS = new Set(['app-store', 'settings']);
@@ -33,7 +38,12 @@ const MINI_APP_MANIFESTS = new Map([
   [FocusPomodoroApp.id, FocusPomodoroApp],
   [PixelCanvasApp.id, PixelCanvasApp],
   [SynthSoundboardApp.id, SynthSoundboardApp],
-  [QuickTasksApp.id, QuickTasksApp]
+  [QuickTasksApp.id, QuickTasksApp],
+  [VaultCardsApp.id, VaultCardsApp],
+  [GradeLabApp.id, GradeLabApp],
+  [ScienceLabApp.id, ScienceLabApp],
+  [EssayForgeApp.id, EssayForgeApp],
+  [BitLabApp.id, BitLabApp]
 ]);
 
 const CURATED_WEB_APP_DEFS = [
@@ -373,6 +383,119 @@ const CATALOG_METADATA = {
     ]
   },
 
+  // ── 5 VaultOS Education Suite Installable Native Apps ─────────────────
+  'vault-cards': {
+    id: 'vault-cards',
+    name: 'VaultCards',
+    section: 'mini-app',
+    category: 'Education',
+    tagline: 'Flashcards & spaced-repetition studio with Quiz, Match, Written & Quizlet import.',
+    description: 'Master AP terms, SAT vocabulary, and custom study decks completely offline. Flip cards with Leitner spaced repetition, drill with Multiple Choice, timed Match grids, and Written Recall, paste-import from Quizlet or CSV, share decks via 24-hour codes, and export to Google Docs or print-ready PDF worksheets.',
+    developer: 'Vault Education',
+    version: '1.0',
+    size: '168 KB',
+    rating: 4.9,
+    ratingCount: 5180,
+    accent: '#8b5cf6',
+    highlights: [
+      'Flip SRS mastery, Multiple Choice Quiz, timed Match Grid & Written Recall modes',
+      'Preloaded AP World History, SAT Vocab & Periodic Elements starter decks + Quizlet/CSV paste import',
+      '24-hour deck share codes, Copy for Google Docs, Print Study Sheet & Light Paper toggle'
+    ],
+    reviews: [
+      { author: 'apush_survivor', rating: 5, date: '1d ago', title: 'Pasted my Quizlet set in 2 seconds', body: 'Match mode + Paper Mode saved my eyes during a 1 AM study grind.' },
+      { author: 'sat_vocab_grind', rating: 5, date: '3d ago', title: 'Offline and zero paywalls', body: 'No annoying study limits or popups. Just clean spaced repetition.' }
+    ]
+  },
+  'grade-lab': {
+    id: 'grade-lab',
+    name: 'GradeLab',
+    section: 'mini-app',
+    category: 'Education',
+    tagline: 'Weighted & unweighted GPA tracker plus "What do I need on the final?" solver.',
+    description: 'Track courses across multiple semesters with Regular (4.0), Honors (+0.5), and AP/IB (+1.0) GPA scales. Switch to the Final Exam Calculator to slide current grade, target grade, and exam weight with an instant What-If score projection table, Docs copy, and printable PDF report.',
+    developer: 'Vault Education',
+    version: '1.0',
+    size: '124 KB',
+    rating: 4.9,
+    ratingCount: 4410,
+    accent: '#10b981',
+    highlights: [
+      'Multi-semester Weighted & Unweighted GPA calculator (Regular, Honors, AP/IB)',
+      'Interactive Final Exam Needed calculator with sliders, presets & What-If score table',
+      'Cloud-synced with Firebase accounts, Copy for Docs, Print PDF & Light Paper toggle'
+    ],
+    reviews: [
+      { author: 'finals_calculator', rating: 5, date: '2d ago', title: 'Answered the most stressful question fast', body: 'Found out I only need an 84% on my AP Bio final to keep an A. Instant relief.' }
+    ]
+  },
+  'science-lab': {
+    id: 'science-lab',
+    name: 'ScienceLab',
+    section: 'mini-app',
+    category: 'Education',
+    tagline: '118-element Periodic Table, Molar Mass, Equation Balancer, Physics & Biology lab.',
+    description: 'An all-in-one offline STEM workbench: explore all 118 elements with electron configurations and a nested-formula Molar Mass parser, balance chemical equations with stoichiometry tables, solve Physics kinematics & Ohm’s/series-parallel circuits, and inspect interactive SVG Cell/Mitosis diagrams plus Monohybrid & Dihybrid Punnett Squares.',
+    developer: 'Vault Education',
+    version: '1.0',
+    size: '236 KB',
+    rating: 5.0,
+    ratingCount: 6290,
+    accent: '#06b6d4',
+    highlights: [
+      'Complete 118-element Periodic Table with category filters & nested Molar Mass calculator',
+      'Exact Chemical Equation Balancer + Stoichiometry mole/gram ratio helper',
+      'Physics Kinematics & Circuit Solver + interactive Biology SVG diagrams & Punnett Squares'
+    ],
+    reviews: [
+      { author: 'stoich_enjoyer', rating: 5, date: '1d ago', title: 'Balanced Fe2O3 + CO instantly', body: 'Having molar mass, kinematics, and Punnett squares in one offline window is huge.' }
+    ]
+  },
+  'essay-forge': {
+    id: 'essay-forge',
+    name: 'EssayForge',
+    section: 'mini-app',
+    category: 'Education',
+    tagline: 'Essay Outliner with readability stats plus MLA 9, APA 7 & Chicago 17 citations.',
+    description: 'Draft structured essays with thesis, body paragraphs, and conclusion sections alongside live word-goal tracking and Flesch-Kincaid Grade Level readability stats. Build properly formatted MLA 9, APA 7, and Chicago 17 citations, generate an alphabetized bibliography, and copy rich formatted text straight into Google Docs or Word.',
+    developer: 'Vault Education',
+    version: '1.0',
+    size: '154 KB',
+    rating: 4.8,
+    ratingCount: 3920,
+    accent: '#f59e0b',
+    highlights: [
+      'Structured Essay Outliner with live word goal bar, reading time & Flesch-Kincaid stats',
+      'MLA 9, APA 7, and Chicago 17 citation builder for websites, books, journals & videos',
+      'Copy formatted bibliography with italics & hanging indents for Google Docs/Word + Print PDF'
+    ],
+    reviews: [
+      { author: 'ap_lang_writer', rating: 5, date: '2d ago', title: 'Hanging indents paste right into Docs', body: 'No more fighting sketchy citation websites full of popups before midnight.' }
+    ]
+  },
+  'bit-lab': {
+    id: 'bit-lab',
+    name: 'BitLab',
+    section: 'mini-app',
+    category: 'Education',
+    tagline: 'Binary, Hex, ASCII converter & interactive Logic Gate / Half-Adder workbench.',
+    description: 'Built for AP Computer Science Principles & CS students: toggle interactive 8-bit register switches to watch Binary, Unsigned Decimal, Two’s Complement, Hex, and Octal update live; encode/decode text with a searchable ASCII table; and wire interactive AND/OR/XOR/NAND/NOR/NOT gates & a Half-Adder with live Truth Tables.',
+    developer: 'Vault Education',
+    version: '1.0',
+    size: '138 KB',
+    rating: 4.9,
+    ratingCount: 3150,
+    accent: '#3b82f6',
+    highlights: [
+      'Interactive 8-bit switches with live Binary, Decimal, Hex, Octal & Two’s Complement',
+      'Instant Text ↔ Binary / Hex / Decimal ASCII encoder & clickable reference chart',
+      'Interactive Logic Gate & Half-Adder simulator with live Truth Table highlighting'
+    ],
+    reviews: [
+      { author: 'ap_csp_coder', rating: 5, date: '4d ago', title: 'Makes two’s complement click', body: 'Flipping the MSB bit and seeing the signed value change live helped me ace my quiz.' }
+    ]
+  },
+
   // ── Built-In Core VaultOS Apps ────────────────────────────────────────
   'vault-hub': {
     id: 'vault-hub',
@@ -485,17 +608,17 @@ const CATALOG_METADATA = {
     name: 'Notes',
     section: 'builtin',
     category: 'Productivity',
-    tagline: 'Fast distraction-free Markdown & scratchpad editor.',
-    description: 'Capture lecture notes, code snippets, and project drafts saved cleanly to VaultFS.',
+    tagline: 'Live Markdown + LaTeX math study notes with templates, Docs copy & PDF export.',
+    description: 'Capture lecture notes with live Markdown & LaTeX math rendering, one-click Cornell Notes / Lab Report / Essay Outline / Formula Sheet templates, 24-hour share codes, Light Paper reading mode, Google Docs rich copy, and print-ready PDF export.',
     developer: 'VaultOS Core',
-    version: '2.5',
-    size: '240 KB',
-    rating: 4.7,
-    ratingCount: 4950,
+    version: '3.0',
+    size: '280 KB',
+    rating: 4.9,
+    ratingCount: 5420,
     accent: '#fbbf24',
-    highlights: ['Instant auto-save to VirtualFS', 'Clean dark typography for long writing sessions', 'Opens `.txt` and `.md` files from File Explorer'],
+    highlights: ['Live Write / Split / Preview Markdown editor with offline LaTeX math', 'Built-in Cornell Notes, Lab Report, Essay Outline & Formula Sheet templates', '24-hour note share codes, Copy for Google Docs, Print PDF & Paper Mode'],
     reviews: [
-      { author: 'lecture_scribe', rating: 5, date: '6d ago', title: 'Simple and snappy', body: 'Opens in half a second when the teacher says "this will be on the exam."' }
+      { author: 'lecture_scribe', rating: 5, date: '1d ago', title: 'Cornell template + LaTeX preview is awesome', body: 'Finally takes math equations cleanly and prints like a real study guide.' }
     ]
   },
   calculator: {
@@ -736,7 +859,17 @@ class AppPackageManager {
   }
 
   getMiniAppCatalog() {
-    return ['focus-pomodoro', 'pixel-canvas', 'synth-soundboard', 'quick-tasks']
+    return [
+      'vault-cards',
+      'grade-lab',
+      'science-lab',
+      'essay-forge',
+      'bit-lab',
+      'focus-pomodoro',
+      'pixel-canvas',
+      'synth-soundboard',
+      'quick-tasks'
+    ]
       .map((id) => CATALOG_METADATA[id])
       .filter(Boolean);
   }

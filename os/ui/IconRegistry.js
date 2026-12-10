@@ -757,6 +757,146 @@ const APP_ICON_SPECS = {
       <path d="M4.5 7.5L12 11.5l7.5-4M12 11.5v9" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" opacity="0.75"/>
       <polygon points="10.2,13 15,15.5 10.2,18" fill="currentColor"/>
     `
+  },
+
+  // 22. VaultCards: Layered luminous flashcards with spaced-repetition mastery arc
+  'vault-cards': {
+    accent: '#8b5cf6',
+    glow: '#38bdf8',
+    tile: () => {
+      const g = uid('vcrd');
+      return `
+        <defs>
+          <linearGradient id="${g}" x1="10" y1="12" x2="38" y2="37" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#f5f3ff"/>
+            <stop offset="55%" stop-color="#a78bfa"/>
+            <stop offset="100%" stop-color="#38bdf8"/>
+          </linearGradient>
+        </defs>
+        <rect x="13" y="10.5" width="24" height="17" rx="3.4" transform="rotate(-7 25 19)" fill="rgba(56,189,248,0.14)" stroke="#7dd3fc" stroke-width="1.4" opacity="0.72"/>
+        <rect x="10.5" y="16.5" width="27" height="19.5" rx="3.8" fill="rgba(139,92,246,0.22)" stroke="url(#${g})" stroke-width="1.85"/>
+        <line x1="15.5" y1="23.2" x2="29.5" y2="23.2" stroke="#f5f3ff" stroke-width="1.9" stroke-linecap="round"/>
+        <line x1="15.5" y1="28.2" x2="24.5" y2="28.2" stroke="#c4b5fd" stroke-width="1.7" stroke-linecap="round"/>
+        <path d="M30 29.8l2 2 4-4.2" fill="none" stroke="#34d399" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+      `;
+    },
+    glyph: () => `
+      <rect x="3.5" y="7.5" width="17" height="12.5" rx="2.2" fill="none" stroke="currentColor" stroke-width="1.7"/>
+      <path d="M6.5 7.5V5.8A1.8 1.8 0 0 1 8.3 4h9.4a1.8 1.8 0 0 1 1.8 1.8v1.7" fill="none" stroke="currentColor" stroke-width="1.5" opacity="0.75"/>
+      <line x1="7.5" y1="12.2" x2="14.5" y2="12.2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+      <line x1="7.5" y1="15.6" x2="12" y2="15.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+    `
+  },
+
+  // 23. GradeLab: Precision GPA bar chart & upward target curve
+  'grade-lab': {
+    accent: '#10b981',
+    glow: '#34d399',
+    tile: () => {
+      const g = uid('vgrd');
+      return `
+        <defs>
+          <linearGradient id="${g}" x1="10" y1="12" x2="38" y2="37" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#d1fae5"/>
+            <stop offset="55%" stop-color="#34d399"/>
+            <stop offset="100%" stop-color="#0ea5e9"/>
+          </linearGradient>
+        </defs>
+        <rect x="11" y="26.5" width="5.5" height="10" rx="1.8" fill="rgba(52,211,153,0.28)" stroke="#6ee7b7" stroke-width="1.5"/>
+        <rect x="20.2" y="21.5" width="5.5" height="15" rx="1.8" fill="rgba(52,211,153,0.34)" stroke="#34d399" stroke-width="1.5"/>
+        <rect x="29.5" y="15.5" width="5.5" height="21" rx="1.8" fill="rgba(14,165,233,0.32)" stroke="url(#${g})" stroke-width="1.7"/>
+        <path d="M12.5 21.5L22.5 16l11.5-5.5" fill="none" stroke="#ecfdf5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="34" cy="10.5" r="2.2" fill="#34d399" stroke="#ecfdf5" stroke-width="1.2"/>
+      `;
+    },
+    glyph: () => `
+      <rect x="4" y="13.5" width="3.8" height="6.5" rx="1" fill="none" stroke="currentColor" stroke-width="1.65"/>
+      <rect x="10.1" y="10" width="3.8" height="10" rx="1" fill="none" stroke="currentColor" stroke-width="1.65"/>
+      <rect x="16.2" y="6.5" width="3.8" height="13.5" rx="1" fill="none" stroke="currentColor" stroke-width="1.65"/>
+      <path d="M4.5 9.5L11.5 6.5l8-3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+    `
+  },
+
+  // 24. ScienceLab: Glowing Erlenmeyer flask & orbital atom ring
+  'science-lab': {
+    accent: '#06b6d4',
+    glow: '#a855f7',
+    tile: () => {
+      const g = uid('vsci');
+      return `
+        <defs>
+          <linearGradient id="${g}" x1="12" y1="10" x2="36" y2="38" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#cffafe"/>
+            <stop offset="55%" stop-color="#22d3ee"/>
+            <stop offset="100%" stop-color="#c084fc"/>
+          </linearGradient>
+        </defs>
+        <path d="M19.5 10.5h9M21 10.5v7.5l-8 14.5a3.2 3.2 0 0 0 2.8 4.8h16.4a3.2 3.2 0 0 0 2.8-4.8L27 18v-7.5" fill="rgba(6,182,212,0.14)" stroke="url(#${g})" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M15.8 29h16.4l2.4 4.2a2.2 2.2 0 0 1-1.9 3.3H15.3a2.2 2.2 0 0 1-1.9-3.3L15.8 29z" fill="rgba(34,211,238,0.34)"/>
+        <circle cx="21.5" cy="31.5" r="1.4" fill="#ecfeff"/>
+        <circle cx="26.5" cy="27.2" r="1.2" fill="#e9d5ff"/>
+        <circle cx="24" cy="22.8" r="1.1" fill="#67e8f9"/>
+      `;
+    },
+    glyph: () => `
+      <path d="M9.5 3.5h5M10.5 3.5v4.8L5.6 17a2.2 2.2 0 0 0 1.9 3.3h9a2.2 2.2 0 0 0 1.9-3.3l-4.9-8.7V3.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+      <line x1="7.8" y1="14.5" x2="16.2" y2="14.5" stroke="currentColor" stroke-width="1.5" opacity="0.75"/>
+    `
+  },
+
+  // 25. EssayForge: Crisp fountain nib & citation manuscript page
+  'essay-forge': {
+    accent: '#f59e0b',
+    glow: '#fb7185',
+    tile: () => {
+      const g = uid('vesy');
+      return `
+        <defs>
+          <linearGradient id="${g}" x1="11" y1="10" x2="37" y2="38" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#fef3c7"/>
+            <stop offset="55%" stop-color="#fbbf24"/>
+            <stop offset="100%" stop-color="#fb7185"/>
+          </linearGradient>
+        </defs>
+        <rect x="11" y="10.5" width="21" height="27" rx="3.2" fill="rgba(245,158,11,0.14)" stroke="url(#${g})" stroke-width="1.75"/>
+        <line x1="15.5" y1="17" x2="27.5" y2="17" stroke="#fef3c7" stroke-width="1.8" stroke-linecap="round"/>
+        <line x1="15.5" y1="22" x2="26" y2="22" stroke="#fde68a" stroke-width="1.6" stroke-linecap="round"/>
+        <line x1="15.5" y1="27" x2="23" y2="27" stroke="#fcd34d" stroke-width="1.6" stroke-linecap="round"/>
+        <path d="M35.5 14.5l3 3-11 11-4.5 1.5 1.5-4.5 11-11z" fill="rgba(251,113,133,0.3)" stroke="#fda4af" stroke-width="1.65" stroke-linejoin="round"/>
+      `;
+    },
+    glyph: () => `
+      <path d="M5 4h10.5l4 4v12a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 20V5.5A1.5 1.5 0 0 1 5 4z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
+      <line x1="7" y1="11" x2="15" y2="11" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+      <line x1="7" y1="14.8" x2="13.5" y2="14.8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+    `
+  },
+
+  // 26. BitLab: Binary microchip & logic gate traces
+  'bit-lab': {
+    accent: '#3b82f6',
+    glow: '#22d3ee',
+    tile: () => {
+      const g = uid('vbit');
+      return `
+        <defs>
+          <linearGradient id="${g}" x1="10" y1="10" x2="38" y2="38" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#dbeafe"/>
+            <stop offset="55%" stop-color="#60a5fa"/>
+            <stop offset="100%" stop-color="#22d3ee"/>
+          </linearGradient>
+        </defs>
+        <rect x="14" y="14" width="20" height="20" rx="3.8" fill="rgba(59,130,246,0.2)" stroke="url(#${g})" stroke-width="1.85"/>
+        <path d="M19 10v4M24 10v4M29 10v4M19 34v4M24 34v4M29 34v4M10 19h4M10 24h4M10 29h4M34 19h4M34 24h4M34 29h4" stroke="#93c5fd" stroke-width="1.6" stroke-linecap="round"/>
+        <text x="18.2" y="23.2" fill="#eff6ff" font-family="monospace" font-size="6.8" font-weight="700">10</text>
+        <text x="18.2" y="30.2" fill="#67e8f9" font-family="monospace" font-size="6.8" font-weight="700">01</text>
+      `;
+    },
+    glyph: () => `
+      <rect x="6.5" y="6.5" width="11" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="1.75"/>
+      <path d="M9.5 3.5v3M14.5 3.5v3M9.5 17.5v3M14.5 17.5v3M3.5 9.5h3M3.5 14.5h3M17.5 9.5h3M17.5 14.5h3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+      <circle cx="12" cy="12" r="1.6" fill="currentColor"/>
+    `
   }
 };
 
@@ -914,7 +1054,8 @@ const UI_ICON_PATHS = {
   'waveform': `<line x1="4" y1="10" x2="4" y2="14"/><line x1="8" y1="6" x2="8" y2="18"/><line x1="12" y1="3" x2="12" y2="21"/><line x1="16" y1="7" x2="16" y2="17"/><line x1="20" y1="10" x2="20" y2="14"/>`,
   'cloud-rain': `<path d="M16 13v8"/><path d="M8 13v8"/><path d="M12 15v8"/><path d="M20 16.58A5 5 0 0 0 18 7h-1.26A8 8 0 1 0 4 15.25"/>`,
   'minimize-2': `<polyline points="4 14 10 14 10 20"/><polyline points="20 10 14 10 14 4"/><line x1="14" y1="10" x2="21" y2="3"/><line x1="3" y1="21" x2="10" y2="14"/>`,
-  'maximize-2': `<polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/>`
+  'maximize-2': `<polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/>`,
+  'graduation-cap': `<path d="M22 10L12 5 2 10l10 5 10-5z"/><path d="M6 12v5c0 1.8 2.7 3 6 3s6-1.2 6-3v-5"/><path d="M22 10v6"/>`
 };
 
 // ── 16 Custom Geometric Vector Avatars ───────────────────────────────

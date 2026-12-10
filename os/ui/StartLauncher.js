@@ -22,7 +22,10 @@
 
 import Store from '../core/Store.js';
 import AppRegistry from '../core/AppRegistry.js';
+import settingsManager from '../core/SettingsManager.js';
 import { renderIconInto, createUiIconEl } from './IconRegistry.js';
+
+const STUDY_HIDDEN_APP_IDS = new Set(['games', 'ugs-hub']);
 
 let _overlay = null;
 let _panel = null;
@@ -322,7 +325,8 @@ function _createAppRow(app, highlightFirst) {
 
 function _renderApps(filter = '') {
   if (!_pinnedGrid || !_allAppsList) return;
-  const all = AppRegistry.getAllApps();
+  const studyMode = Boolean(settingsManager.get('studyMode'));
+  const all = AppRegistry.getAllApps().filter((a) => !(studyMode && STUDY_HIDDEN_APP_IDS.has(a.id)));
   const q = filter.trim().toLowerCase();
   const filtered = q
     ? all.filter(a =>
@@ -337,6 +341,7 @@ function _renderApps(filter = '') {
   _pinnedGrid.textContent = '';
   if (!q) {
     for (const id of PINNED_IDS) {
+      if (studyMode && STUDY_HIDDEN_APP_IDS.has(id)) continue;
       const app = AppRegistry.getApp(id);
       if (app) _pinnedGrid.appendChild(_createAppTile(app));
     }
@@ -526,6 +531,11 @@ export function init() {
   _unsubs.push(Store.on('packages:changed', onPackagesUpdated));
   _unsubs.push(Store.on('app:registered', onPackagesUpdated));
   _unsubs.push(Store.on('app:unregistered', onPackagesUpdated));
+  _unsubs.push(Store.on('settings:changed', ({ key }) => {
+    if ((key === 'studyMode' || key === null) && _open) {
+      _renderApps(_searchInput?.value || '');
+    }
+  }));
 }
 
 export function destroy() {

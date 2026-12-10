@@ -78,13 +78,17 @@ function _loadCustomShortcuts() {
 let customShortcuts = _loadCustomShortcuts();
 const DEFAULT_ICONS_BY_ID = new Map(DEFAULT_ICONS.map((item) => [item.appId, item]));
 const DEFAULT_DESKTOP_APP_IDS = DEFAULT_ICONS.map((item) => item.appId);
+const STUDY_HIDDEN_APP_IDS = new Set(['games', 'ugs-hub']);
+
 function _getVisibleDesktopIcons() {
   const configured = settingsManager.get('desktopApps');
   const ids = Array.isArray(configured) ? configured : DEFAULT_DESKTOP_APP_IDS;
+  const studyMode = Boolean(settingsManager.get('studyMode'));
   const seen = new Set();
   const visible = [];
   for (const appId of ids) {
     if (!appId || seen.has(appId)) continue;
+    if (studyMode && STUDY_HIDDEN_APP_IDS.has(appId)) continue;
     seen.add(appId);
     const manifest = AppRegistry.getApp(appId);
     if (!manifest) continue; // Uninstalled apps are hidden immediately
@@ -1071,6 +1075,7 @@ export function init(mountTarget) {
       key === 'dockAutoHide' ||
       key === 'topBarDensity' ||
       key === 'topBarStyle' ||
+      key === 'studyMode' ||
       key === null
     ) {
       desktopWidgets.syncToGrid({ emit: false });

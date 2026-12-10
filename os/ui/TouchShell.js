@@ -262,7 +262,9 @@ class TouchShell {
   }
 
   _getHomeApps() {
-    const all = appRegistry.getAllApps?.() || [];
+    const studyMode = Boolean(settingsManager.get('studyMode'));
+    const hidden = studyMode ? new Set(['games', 'ugs-hub']) : null;
+    const all = (appRegistry.getAllApps?.() || []).filter((a) => !hidden || !hidden.has(a.id));
     const byId = new Map(all.map((a) => [a.id, a]));
     const ordered = [];
     for (const id of HOME_APP_ORDER) {
@@ -304,7 +306,13 @@ class TouchShell {
   _renderDock() {
     if (!this._dockEl) return;
     const mode = deviceModeManager.getMode();
-    const allApps = new Map((appRegistry.getAllApps?.() || []).map((a) => [a.id, a]));
+    const studyMode = Boolean(settingsManager.get('studyMode'));
+    const hidden = studyMode ? new Set(['games', 'ugs-hub']) : null;
+    const allApps = new Map(
+      (appRegistry.getAllApps?.() || [])
+        .filter((a) => !hidden || !hidden.has(a.id))
+        .map((a) => [a.id, a])
+    );
     const openWins = windowManager.getAllWindows();
     const openByAppId = new Set(openWins.map((w) => w.appId));
 
@@ -1398,10 +1406,14 @@ class TouchShell {
       if (this._switcherOpen) this._renderSwitcher();
     });
 
-    store.on('settings:changed', () => {
+    store.on('settings:changed', ({ key } = {}) => {
       this._updateStatusClock();
       this._updateStatusIcons();
       this._widgetDeck?.updateClock();
+      if (key === 'studyMode' || key === null) {
+        this._renderAppGrid();
+        this._renderDock();
+      }
       if (this._controlCenterOpen) this._renderControlCenter();
       if (this._notifShadeOpen) this._renderNotificationShade();
     });

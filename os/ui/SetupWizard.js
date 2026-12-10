@@ -30,6 +30,7 @@ import settingsManager, {
 } from '../core/SettingsManager.js';
 import soundEngine from '../core/SoundEngine.js';
 import store from '../core/Store.js';
+import appPackageManager from '../core/AppPackageManager.js';
 import {
   AVATAR_CATALOG,
   AVATAR_FRAMES,
@@ -108,6 +109,7 @@ class SetupWizard {
       desktopApps: Array.isArray(cloudPrefs.desktopApps)
         ? [...cloudPrefs.desktopApps]
         : (Array.isArray(s.desktopApps) ? [...s.desktopApps] : DESKTOP_APP_CHOICES.map(a => a.id)),
+      workspaceLayout: 'balanced',
       dockAutoHide: cloudPrefs.dockAutoHide !== undefined ? Boolean(cloudPrefs.dockAutoHide) : s.dockAutoHide !== false,
       startupApps: Array.isArray(cloudPrefs.startupApps)
         ? [...cloudPrefs.startupApps]
@@ -361,7 +363,19 @@ class SetupWizard {
 
         bodyEl.innerHTML = `
           <h1 class="vsw-title" id="vsw-step-title">Set up your workspace.</h1>
-          <p class="vsw-sub">Choose desktop shortcuts, how the bottom dock behaves, and what opens automatically when VaultOS boots.</p>
+          <p class="vsw-sub">Pick a Balanced or Student starter layout, choose desktop shortcuts, and configure how your dock behaves.</p>
+
+          <label class="vsw-field-label">Desktop Layout Preset</label>
+          <div class="vsw-choice-row" style="margin-bottom:14px;">
+            <button type="button" class="vsw-choice-btn ${state.workspaceLayout === 'balanced' ? 'active' : ''}" data-layout="balanced">
+              <strong>Balanced Desktop</strong>
+              <span>Standard VaultOS apps — install study tools anytime from App Store</span>
+            </button>
+            <button type="button" class="vsw-choice-btn ${state.workspaceLayout === 'student' ? 'active' : ''}" data-layout="student">
+              <strong>Student Study Layout</strong>
+              <span>Installs VaultCards, GradeLab, ScienceLab &amp; EssayForge + Exam Countdown widget</span>
+            </button>
+          </div>
 
           <label class="vsw-field-label">Desktop Icons</label>
           <div class="vsw-app-grid">
@@ -403,6 +417,14 @@ class SetupWizard {
             </label>
           </div>
         `;
+
+        bodyEl.querySelectorAll('[data-layout]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.workspaceLayout = btn.dataset.layout === 'student' ? 'student' : 'balanced';
+            soundEngine.playClick();
+            renderStep();
+          });
+        });
 
         bodyEl.querySelectorAll('.vsw-desk-chk').forEach(chk => {
           chk.addEventListener('change', () => {
@@ -542,7 +564,7 @@ class SetupWizard {
               </div>
               <div class="vsw-summary-item">
                 <span>Workspace &amp; Dock</span>
-                <strong>${state.desktopApps.length} Desktop Apps · ${state.dockAutoHide ? 'Auto-Hide Dock' : 'Pinned Dock'}</strong>
+                <strong>${state.workspaceLayout === 'student' ? 'Student Study Pack' : 'Balanced'} · ${state.dockAutoHide ? 'Auto-Hide Dock' : 'Pinned Dock'}</strong>
               </div>
               <div class="vsw-summary-item">
                 <span>Startup &amp; Boot</span>
@@ -569,7 +591,15 @@ class SetupWizard {
       const finalDisplayName = state.displayName.trim().slice(0, 24) || (isGuest ? 'Guest' : 'User');
 
       if (!skipped) {
-        settingsManager.setMany({
+        const finalDesktopApps = [...state.desktopApps];
+        const studentStudyApps = ['vault-cards', 'grade-lab', 'science-lab', 'essay-forge'];
+        if (state.workspaceLayout === 'student') {
+          for (const studyId of studentStudyApps) {
+            if (!finalDesktopApps.includes(studyId)) finalDesktopApps.push(studyId);
+          }
+        }
+
+        const nextPatch = {
           theme: state.theme,
           accent: state.accent,
           customAccentHex: state.customAccentHex,
@@ -577,19 +607,40 @@ class SetupWizard {
           customWallpaperUrl: state.customWallpaperUrl,
           starsEnabled: state.starsEnabled,
           starsMatchAccent: state.starsMatchAccent,
-          desktopApps: state.desktopApps,
+          desktopApps: finalDesktopApps,
           dockAutoHide: state.dockAutoHide,
           startupApps: state.startupApps,
           skipBootAnimation: state.skipBootAnimation,
           tabAppearancePreset: state.tabAppearancePreset,
           soundEnabled: state.soundEnabled,
           autoFullscreenOnClick: state.autoFullscreenOnClick
-        });
+        };
+
+        if (state.workspaceLayout === 'student') {
+          const currentWidgets = Array.isArray(settingsManager.get('desktopWidgets'))
+            ? [...settingsManager.get('desktopWidgets')]
+            : [];
+          if (!currentWidgets.some((w) => w.type === 'exam-countdown')) {
+            currentWidgets.push({ id: 'w-exam-countdown-1', type: 'exam-countdown', size: 'md', col: -4, row: 4, x: -400, y: 444, config: {} });
+          }
+          if (!currentWidgets.some((w) => w.type === 'pomodoro')) {
+            currentWidgets.push({ id: 'w-pomo-student-1', type: 'pomodoro', size: 'sm', col: -4, row: 0, x: -400, y: 52, config: {} });
+          }
+          nextPatch.desktopWidgets = currentWidgets;
+        }
+
+        settingsManager.setMany(nextPatch);
+
+        if (state.workspaceLayout === 'student') {
+          for (const studyId of studentStudyApps) {
+            appPackageManager.installApp(studyId, { addToDesktop: true });
+          }
+        }
 
         store.setState('session.displayName', finalDisplayName);
         store.setState('session.avatar', state.avatar);
         store.setState('session.avatarFrame', state.avatarFrame);
-        window.dispatchEvent(new CustomEvent('vaultos:desktop-apps-changed', { detail: { desktopApps: state.desktopApps } }));
+        window.dispatchEvent(new CustomEvent('vaultos:desktop-apps-changed', { detail: { desktopApps: finalDesktopApps } }));
       }
 
       if (!isGuest && user?.uid && window.database) {

@@ -34,6 +34,9 @@
         "bellSchedule": {
           ".write": "auth != null && $uid === auth.uid"
         },
+        "studyData": {
+          ".write": "auth != null && $uid === auth.uid"
+        },
         "gameFavorites": {
           ".write": "auth != null && $uid === auth.uid",
           "$idx": {
@@ -172,6 +175,14 @@
       ".read": "auth != null",
       "$date": {
         ".write": "auth != null && !data.exists()"
+      }
+    },
+    "studyShares": {
+      ".indexOn": ["expiresAt"],
+      "$code": {
+        ".read": true,
+        ".write": "auth != null && ((!data.exists() && newData.child('authorUid').val() === auth.uid) || (data.exists() && !newData.exists() && (data.child('authorUid').val() === auth.uid || data.child('expiresAt').val() < now)))",
+        ".validate": "!newData.exists() || (newData.hasChildren(['code', 'type', 'title', 'authorName', 'authorUid', 'payload', 'createdAt', 'expiresAt']) && newData.child('code').val() === $code && $code.matches(/^[A-Z0-9]{4,8}$/) && (newData.child('type').val() === 'deck' || newData.child('type').val() === 'note') && newData.child('title').isString() && newData.child('title').val().length >= 1 && newData.child('title').val().length <= 100 && newData.child('authorName').isString() && newData.child('authorName').val().length <= 40 && newData.child('authorUid').val() === auth.uid && newData.child('payload').isString() && newData.child('payload').val().length <= 50000 && newData.child('createdAt').isNumber() && newData.child('expiresAt').isNumber() && newData.child('expiresAt').val() <= now + 86700000)"
       }
     },
     "siteStats": {

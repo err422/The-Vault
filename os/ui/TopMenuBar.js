@@ -167,6 +167,29 @@ function _injectStyles() {
       color: var(--vault-accent-primary, #8b5cf6);
       background: var(--vault-surface-hover, rgba(255, 255, 255, 0.09));
     }
+    .vault-topbar__study-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      height: 22px;
+      padding: 0 8px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--vault-text-secondary, rgba(244, 244, 247, 0.78));
+      transition: background 150ms, color 150ms, border-color 150ms;
+      border: 1px solid transparent;
+    }
+    .vault-topbar__study-btn:hover {
+      color: var(--vault-text-primary, #ffffff);
+      background: var(--vault-surface-hover, rgba(255, 255, 255, 0.09));
+    }
+    .vault-topbar__study-btn.is-active {
+      color: #6ee7b7;
+      background: rgba(16, 185, 129, 0.16);
+      border-color: rgba(16, 185, 129, 0.42);
+    }
   `;
   document.head.appendChild(s);
 }
@@ -359,6 +382,34 @@ export function init() {
     missionBtn.classList.toggle('is-active', Boolean(open));
   }));
 
+  const studyBtn = document.createElement('span');
+  studyBtn.className = 'vault-topbar__study-btn';
+  studyBtn.setAttribute('role', 'button');
+  studyBtn.setAttribute('tabindex', '0');
+  const syncStudyBtn = () => {
+    const active = Boolean(settingsManager.get('studyMode'));
+    studyBtn.classList.toggle('is-active', active);
+    studyBtn.replaceChildren(
+      createUiIconEl('graduation-cap', { size: 13 }),
+      document.createTextNode(active ? 'Study On' : 'Study')
+    );
+    studyBtn.title = active
+      ? 'Study Mode active — Activity Hub & UGS Hub hidden (click to exit)'
+      : 'Enable Study Mode — hide Activity Hub & UGS Hub';
+    studyBtn.setAttribute('aria-pressed', active ? 'true' : 'false');
+  };
+  const toggleStudyMode = () => {
+    const next = !Boolean(settingsManager.get('studyMode'));
+    settingsManager.set('studyMode', next);
+    soundEngine.playToggle(next);
+  };
+  studyBtn.addEventListener('click', toggleStudyMode);
+  studyBtn.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleStudyMode(); }
+  });
+  syncStudyBtn();
+
+  right.appendChild(studyBtn);
   right.appendChild(missionBtn);
   right.appendChild(_bellEl);
   right.appendChild(controlCenter);
@@ -384,6 +435,9 @@ export function init() {
     }
     if (key === 'dndEnabled' || key === null) {
       _updateBellDnd();
+    }
+    if (key === 'studyMode' || key === null) {
+      syncStudyBtn();
     }
   }));
 

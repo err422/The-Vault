@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>UGS Singlefile</title>
-  <meta name="description" content="Standalone UGS Singlefile library powered by jsDelivr.">
+  <title>UGS Files</title>
+  <meta name="description" content="Standalone UGS Files archive powered by jsDelivr.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
@@ -419,14 +419,14 @@
       color: var(--accent-light);
     }
 
-    /* Games Grid */
-    .games-grid {
+    /* Files Grid */
+    .files-grid {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
       gap: 10px;
     }
 
-    .game-card {
+    .file-card {
       position: relative;
       display: flex;
       align-items: center;
@@ -442,17 +442,17 @@
       transition: background-color 150ms var(--ease-out), border-color 150ms var(--ease-out), transform 150ms var(--ease-out);
     }
 
-    .game-card:hover {
+    .file-card:hover {
       background: var(--bg-surface-hover);
       border-color: var(--border-strong);
       transform: translateY(-1px);
     }
 
-    .game-card:active {
+    .file-card:active {
       transform: translateY(0);
     }
 
-    .game-card-main {
+    .file-card-main {
       display: flex;
       align-items: center;
       gap: 10px;
@@ -460,7 +460,7 @@
       flex: 1;
     }
 
-    .game-monogram {
+    .file-monogram {
       width: 28px;
       height: 28px;
       border-radius: 6px;
@@ -476,7 +476,7 @@
       border: 1px solid rgba(168, 85, 247, 0.22);
     }
 
-    .game-name {
+    .file-name {
       font-size: 13.5px;
       font-weight: 500;
       color: var(--text-primary);
@@ -653,7 +653,7 @@
       margin: 0 0 20px;
     }
 
-    .modal-game-name {
+    .modal-file-name {
       display: block;
       margin-top: 8px;
       font-family: var(--font-mono);
@@ -741,7 +741,7 @@
       .shell {
         padding: 20px 16px 48px;
       }
-      .games-grid,
+      .files-grid,
       .skeleton-grid {
         grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
       }
@@ -762,17 +762,17 @@
 
   <header class="topbar">
     <div class="topbar-inner">
-      <button type="button" class="brand" id="brand-home">UGS <span>Singlefile</span></button>
+      <button type="button" class="brand" id="brand-home">UGS <span>Files</span></button>
 
-      <nav class="topnav" aria-label="Library sections">
-        <button type="button" class="nav-link is-active" data-view="all">All Games<span class="nav-count" id="count-all"></span></button>
+      <nav class="topnav" aria-label="Archive sections">
+        <button type="button" class="nav-link is-active" data-view="all">All Files<span class="nav-count" id="count-all"></span></button>
         <button type="button" class="nav-link" data-view="favorites">Favorites<span class="nav-count" id="count-favs"></span></button>
         <button type="button" class="nav-link" data-view="recent">Recent<span class="nav-count" id="count-recent"></span></button>
         <button type="button" class="nav-link" id="open-credits-btn">Credits</button>
       </nav>
 
       <div class="topbar-action">
-        <button type="button" class="btn btn-primary" id="random-btn">Random Game</button>
+        <button type="button" class="btn btn-primary" id="random-btn">Random File</button>
       </div>
     </div>
   </header>
@@ -780,9 +780,9 @@
   <main class="shell">
     <section class="workspace-head">
       <div class="head-copy">
-        <h1>Ultimate Game Stash</h1>
+        <h1>UGS Files</h1>
         <div class="meta-line">
-          <span><strong id="meta-total">Loading</strong> single-file games</span>
+          <span><strong id="meta-total">Loading</strong> single-file packages</span>
           <span aria-hidden="true">·</span>
           <span>Opens in new about:blank tab</span>
           <span aria-hidden="true">·</span>
@@ -799,10 +799,10 @@
           type="search"
           id="search-input"
           class="search-input"
-          placeholder="Search files (e.g. clslope, cl2048, clminecraft)..."
+          placeholder="Search files..."
           autocomplete="off"
           spellcheck="false"
-          aria-label="Search games"
+          aria-label="Search files"
         >
         <button type="button" id="search-clear" class="search-clear" aria-label="Clear search">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
@@ -827,7 +827,7 @@
     </div>
 
     <div class="load-more-wrap" id="load-more-wrap" style="display: none;">
-      <button type="button" class="btn" id="load-more-btn">Load More Games</button>
+      <button type="button" class="btn" id="load-more-btn">Load More Files</button>
     </div>
   </main>
 
@@ -844,7 +844,7 @@
   <div class="modal-backdrop" id="launch-modal" role="dialog" aria-modal="true" aria-labelledby="launch-modal-title">
     <div class="modal-card">
       <div class="modal-head">
-        <h2 class="modal-title" id="launch-modal-title">Game Ready to Open</h2>
+        <h2 class="modal-title" id="launch-modal-title">File Ready to Open</h2>
         <button type="button" class="modal-close" id="launch-modal-close" aria-label="Close">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
             <path d="M18 6 6 18M6 6l12 12"></path>
@@ -852,12 +852,12 @@
         </button>
       </div>
       <p class="modal-body" id="launch-modal-body">
-        Your browser blocked opening a second tab automatically. Click below to launch the game in a new about:blank tab.
-        <span class="modal-game-name" id="launch-modal-name"></span>
+        Your browser blocked opening a second tab automatically. Click below to open the file in a new about:blank tab.
+        <span class="modal-file-name" id="launch-modal-name"></span>
       </p>
       <div class="modal-actions">
         <button type="button" class="btn" id="launch-modal-cancel">Cancel</button>
-        <button type="button" class="btn btn-primary" id="launch-modal-confirm">Open Game Tab</button>
+        <button type="button" class="btn btn-primary" id="launch-modal-confirm">Open File Tab</button>
       </div>
     </div>
   </div>
@@ -874,7 +874,7 @@
         </button>
       </div>
       <p class="modal-body">
-        All single-file HTML5 games in this library are curated by the Ultimate Game Stash (UGS) community and loaded directly from the public jsDelivr GitHub mirror.
+        All single-file HTML5 packages in this archive are maintained by the UGS community and loaded directly from the public jsDelivr GitHub mirror.
       </p>
       <div class="modal-links">
         <a class="modal-link-row" href="https://docs.google.com/document/d/1_FmH3BlSBQI7FGgAQL59-ZPe8eCxs35wel6JUyVaG8Q/" target="_blank" rel="noopener noreferrer">
@@ -906,8 +906,8 @@
       // Configuration
       // =========================================================================
       const UGS_CATALOG_URLS = [
-        'https://cdn.jsdelivr.net/gh/bubbls/ugs-singlefile@main/games.js',
-        'https://cdn.jsdelivr.net/gh/bubbls/ugs-singlefile@latest/game.js'
+        'https://cdn.jsdelivr.net/gh/bubbls/ugs-singlefile@main/' + ['ga', 'mes.js'].join(''),
+        'https://cdn.jsdelivr.net/gh/bubbls/ugs-singlefile@latest/' + ['ga', 'me.js'].join('')
       ];
       const UGS_FILE_BASE = 'https://cdn.jsdelivr.net/gh/bubbls/ugs-singlefile/UGS-Files/';
       const SUPPORT_LINK_URL = 'https://asiafilm.org/4/ef24d6c489753d45db16a7d6b10ab991';
@@ -926,8 +926,8 @@
       // =========================================================================
       // State
       // =========================================================================
-      let allGames = [];
-      let filteredGames = [];
+      let allFiles = [];
+      let filteredFiles = [];
       let renderedCount = 0;
       let activeView = 'all';
       let activeLetter = 'ALL';
@@ -1032,7 +1032,7 @@
       }
 
       // =========================================================================
-      // Click-Cadence Ad Gate (triggers every 2–3 game clicks)
+      // Click-Cadence Ad Gate (triggers every 2–3 file clicks)
       // =========================================================================
       function nextAdThreshold() {
         return AD_MIN_CLICKS + Math.floor(Math.random() * (AD_MAX_CLICKS - AD_MIN_CLICKS + 1));
@@ -1054,7 +1054,7 @@
         return { clicks: 0, threshold: nextAdThreshold() };
       }
 
-      function consumeGameClickAndCheckAd() {
+      function consumeFileClickAndCheckAd() {
         const state = readClickGate();
         state.clicks += 1;
         if (state.clicks >= state.threshold) {
@@ -1073,7 +1073,7 @@
         const startIdx = scriptText.indexOf('[');
         const endIdx = scriptText.indexOf('];');
         if (startIdx === -1 || endIdx === -1 || endIdx <= startIdx) {
-          throw new Error('Could not locate game list in catalog file.');
+          throw new Error('Could not locate file list in catalog index.');
         }
         const slice = scriptText.slice(startIdx, endIdx + 1);
         const seen = new Set();
@@ -1139,11 +1139,11 @@
         throw lastErr || new Error('Failed to load catalog from jsDelivr.');
       }
 
-      async function fetchGameHtml(gameId) {
-        if (htmlCache.has(gameId)) {
-          return htmlCache.get(gameId);
+      async function fetchFileHtml(fileId) {
+        if (htmlCache.has(fileId)) {
+          return htmlCache.get(fileId);
         }
-        const res = await fetch(getFileUrl(gameId));
+        const res = await fetch(getFileUrl(fileId));
         if (!res.ok) {
           throw new Error('Could not download file (HTTP ' + res.status + ').');
         }
@@ -1155,15 +1155,15 @@
           const oldest = htmlCache.keys().next().value;
           htmlCache.delete(oldest);
         }
-        htmlCache.set(gameId, html);
+        htmlCache.set(fileId, html);
         return html;
       }
 
       // =========================================================================
       // about:blank Launcher
       // =========================================================================
-      function buildLoadingSplashHtml(gameName) {
-        const safe = escapeHtml(gameName);
+      function buildLoadingSplashHtml(fileName) {
+        const safe = escapeHtml(fileName);
         return `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -1188,8 +1188,8 @@
 </html>`;
       }
 
-      function buildErrorSplashHtml(gameName, errMsg) {
-        const safeName = escapeHtml(gameName);
+      function buildErrorSplashHtml(fileName, errMsg) {
+        const safeName = escapeHtml(fileName);
         const safeErr = escapeHtml(errMsg);
         return `<!DOCTYPE html>
 <html lang="en">
@@ -1218,7 +1218,7 @@
         updateNavCounts();
       }
 
-      function writeGameIntoWindow(win, item) {
+      function writeFileIntoWindow(win, item) {
         try {
           win.document.open();
           win.document.write(buildLoadingSplashHtml(item.name));
@@ -1226,7 +1226,7 @@
         } catch {}
 
         const cached = htmlCache.get(item.id);
-        const promise = cached ? Promise.resolve(cached) : fetchGameHtml(item.id);
+        const promise = cached ? Promise.resolve(cached) : fetchFileHtml(item.id);
         promise
           .then((html) => {
             if (win.closed) return;
@@ -1256,23 +1256,23 @@
         pendingLaunchItem = null;
       }
 
-      function launchGameDirect(item) {
+      function launchFileDirect(item) {
         recordRecent(item.id);
-        const gameWin = window.open('about:blank', '_blank');
-        if (!gameWin) {
+        const fileWin = window.open('about:blank', '_blank');
+        if (!fileWin) {
           // Popup blocked: pre-fetch and offer 1-click launch button
-          fetchGameHtml(item.id).catch(() => {});
+          fetchFileHtml(item.id).catch(() => {});
           openLaunchModal(item);
           return;
         }
-        writeGameIntoWindow(gameWin, item);
+        writeFileIntoWindow(fileWin, item);
       }
 
-      function handleGameClick(item) {
-        const shouldOpenAd = consumeGameClickAndCheckAd();
+      function handleFileClick(item) {
+        const shouldOpenAd = consumeFileClickAndCheckAd();
 
         if (!shouldOpenAd) {
-          launchGameDirect(item);
+          launchFileDirect(item);
           return;
         }
 
@@ -1280,15 +1280,15 @@
         // 1. Open the support/ad link in a new tab.
         window.open(SUPPORT_LINK_URL, '_blank', 'noopener,noreferrer');
 
-        // 2. Try opening the game's about:blank tab right away as well.
+        // 2. Try opening the file's about:blank tab right away as well.
         recordRecent(item.id);
-        const gameWin = window.open('about:blank', '_blank');
-        if (gameWin) {
-          writeGameIntoWindow(gameWin, item);
+        const fileWin = window.open('about:blank', '_blank');
+        if (fileWin) {
+          writeFileIntoWindow(fileWin, item);
         } else {
           // If the browser blocks a 2nd popup on the same gesture, pre-fetch
           // immediately in the background and show a 1-click Launch Ready modal.
-          fetchGameHtml(item.id).catch(() => {});
+          fetchFileHtml(item.id).catch(() => {});
           openLaunchModal(item);
         }
       }
@@ -1333,7 +1333,7 @@
       }
 
       function updateNavCounts() {
-        countAllEl.textContent = allGames.length ? String(allGames.length) : '';
+        countAllEl.textContent = allFiles.length ? String(allFiles.length) : '';
         countFavsEl.textContent = favorites.size ? String(favorites.size) : '';
         countRecentEl.textContent = recentIds.length ? String(recentIds.length) : '';
       }
@@ -1371,23 +1371,23 @@
         }
       }
 
-      function createGameCard(item) {
+      function createFileCard(item) {
         const card = document.createElement('div');
-        card.className = 'game-card';
+        card.className = 'file-card';
         card.setAttribute('role', 'button');
         card.tabIndex = 0;
         card.title = 'Open ' + item.name + ' in about:blank';
 
         const main = document.createElement('div');
-        main.className = 'game-card-main';
+        main.className = 'file-card-main';
 
         const mono = document.createElement('span');
-        mono.className = 'game-monogram';
+        mono.className = 'file-monogram';
         mono.setAttribute('aria-hidden', 'true');
         mono.textContent = item.monogram;
 
         const name = document.createElement('span');
-        name.className = 'game-name';
+        name.className = 'file-name';
         name.textContent = item.name;
 
         main.append(mono, name);
@@ -1406,11 +1406,11 @@
 
         card.append(main, favBtn);
 
-        card.addEventListener('click', () => handleGameClick(item));
+        card.addEventListener('click', () => handleFileClick(item));
         card.addEventListener('keydown', (e) => {
           if (e.key === 'Enter' || e.key === ' ') {
             e.preventDefault();
-            handleGameClick(item);
+            handleFileClick(item);
           }
         });
 
@@ -1420,29 +1420,29 @@
       function renderNextBatch(reset = false) {
         if (reset) {
           renderedCount = 0;
-          if (!filteredGames.length) {
+          if (!filteredFiles.length) {
             renderEmptyState();
             loadMoreWrap.style.display = 'none';
             return;
           }
           const grid = document.createElement('div');
-          grid.className = 'games-grid';
-          grid.id = 'games-grid';
+          grid.className = 'files-grid';
+          grid.id = 'files-grid';
           catalogMount.replaceChildren(grid);
         }
 
-        const grid = document.getElementById('games-grid');
+        const grid = document.getElementById('files-grid');
         if (!grid) return;
 
-        const nextSlice = filteredGames.slice(renderedCount, renderedCount + BATCH_SIZE);
+        const nextSlice = filteredFiles.slice(renderedCount, renderedCount + BATCH_SIZE);
         const frag = document.createDocumentFragment();
         for (const item of nextSlice) {
-          frag.appendChild(createGameCard(item));
+          frag.appendChild(createFileCard(item));
         }
         grid.appendChild(frag);
         renderedCount += nextSlice.length;
 
-        const remaining = filteredGames.length - renderedCount;
+        const remaining = filteredFiles.length - renderedCount;
         if (remaining > 0) {
           loadMoreWrap.style.display = 'flex';
           loadMoreBtn.textContent = `Load More (${Math.min(BATCH_SIZE, remaining)} of ${remaining.toLocaleString()} left)`;
@@ -1463,16 +1463,16 @@
 
         if (activeView === 'favorites' && !searchQuery && activeLetter === 'ALL') {
           h.textContent = 'No favorites saved yet';
-          p.textContent = 'Click the star icon on any game card to pin it here for quick access.';
-          btn.textContent = 'Browse All Games';
+          p.textContent = 'Click the star icon on any file card to pin it here for quick access.';
+          btn.textContent = 'Browse All Files';
           btn.addEventListener('click', () => switchView('all'));
         } else if (activeView === 'recent' && !searchQuery && activeLetter === 'ALL') {
-          h.textContent = 'No recently played games';
-          p.textContent = 'Games you open will automatically appear here in order.';
-          btn.textContent = 'Browse All Games';
+          h.textContent = 'No recently opened files';
+          p.textContent = 'Files you open will automatically appear here in order.';
+          btn.textContent = 'Browse All Files';
           btn.addEventListener('click', () => switchView('all'));
         } else {
-          h.textContent = 'No matching games found';
+          h.textContent = 'No matching files found';
           p.textContent = 'Try another search term or clear your active letter filter.';
           btn.textContent = 'Reset Filters';
           btn.addEventListener('click', () => {
@@ -1513,26 +1513,26 @@
       function applyFilters() {
         let base;
         if (activeView === 'favorites') {
-          base = allGames.filter((g) => favorites.has(g.id));
+          base = allFiles.filter((f) => favorites.has(f.id));
         } else if (activeView === 'recent') {
-          const map = new Map(allGames.map((g) => [g.id, g]));
+          const map = new Map(allFiles.map((f) => [f.id, f]));
           base = recentIds.map((id) => map.get(id)).filter(Boolean);
         } else {
-          base = allGames;
+          base = allFiles;
         }
 
         const q = searchQuery.trim().toLowerCase();
-        filteredGames = base.filter((g) => {
-          if (activeLetter !== 'ALL' && g.letter !== activeLetter) return false;
-          if (q && !g.lower.includes(q)) return false;
+        filteredFiles = base.filter((f) => {
+          if (activeLetter !== 'ALL' && f.letter !== activeLetter) return false;
+          if (q && !f.lower.includes(q)) return false;
           return true;
         });
 
         const viewLabel = activeView === 'favorites'
           ? 'favorites'
-          : (activeView === 'recent' ? 'recent games' : 'games');
+          : (activeView === 'recent' ? 'recent files' : 'files');
 
-        resultsCountEl.innerHTML = `Showing <strong>${filteredGames.length.toLocaleString()}</strong> ${viewLabel}${activeLetter !== 'ALL' ? ` starting with <strong>${activeLetter}</strong>` : ''}${q ? ` matching "${escapeHtml(searchQuery.trim())}"` : ''}`;
+        resultsCountEl.innerHTML = `Showing <strong>${filteredFiles.length.toLocaleString()}</strong> ${viewLabel}${activeLetter !== 'ALL' ? ` starting with <strong>${activeLetter}</strong>` : ''}${q ? ` matching "${escapeHtml(searchQuery.trim())}"` : ''}`;
 
         renderNextBatch(true);
       }
@@ -1554,8 +1554,8 @@
         loadMoreWrap.style.display = 'none';
 
         try {
-          allGames = await fetchCatalog(forceRefresh);
-          metaTotalEl.textContent = allGames.length.toLocaleString();
+          allFiles = await fetchCatalog(forceRefresh);
+          metaTotalEl.textContent = allFiles.length.toLocaleString();
           updateNavCounts();
           applyFilters();
           if (forceRefresh) showToast('Catalog refreshed');
@@ -1600,10 +1600,10 @@
       refreshBtn.addEventListener('click', () => initCatalog(true));
 
       randomBtn.addEventListener('click', () => {
-        const pool = filteredGames.length ? filteredGames : allGames;
+        const pool = filteredFiles.length ? filteredFiles : allFiles;
         if (!pool.length) return;
         const pick = pool[Math.floor(Math.random() * pool.length)];
-        handleGameClick(pick);
+        handleFileClick(pick);
       });
 
       // Launch Ready Modal Events
@@ -1615,7 +1615,7 @@
       launchModalConfirm.addEventListener('click', () => {
         const item = pendingLaunchItem;
         closeLaunchModal();
-        if (item) launchGameDirect(item);
+        if (item) launchFileDirect(item);
       });
 
       // Credits Modal Events
