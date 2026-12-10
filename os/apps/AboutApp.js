@@ -19,12 +19,13 @@ export const AppManifest = {
 
   mount(containerEl, context) {
     const entries = [
+      { label: 'IMPROVED', text: 'Upgraded Web Frame Bridge: Compatibility View in Vault Browser and standalone Web Apps now connects through a faster cryptographic session handshake for reliable loading across any VaultOS domain.' },
       { label: 'NEW', text: 'VaultOS Education Suite (100% offline, zero AI): Install VaultCards (flashcards, spaced repetition, Quiz/Match/Written modes & Quizlet/CSV import), GradeLab (weighted/unweighted GPA & Final Exam solver), ScienceLab (118-element Periodic Table, Molar Mass, Equation Balancer, Physics & Biology lab), EssayForge (outliner, readability & MLA/APA/Chicago citations), and BitLab (binary/hex/ASCII & logic gates) from the Vault App Store.' },
       { label: 'IMPROVED', text: 'Vault Notes 3.0: Live Write/Split/Preview Markdown editor with offline LaTeX math rendering, Cornell Notes / Lab Report / Essay / Formula templates, Light Paper reading toggle, Copy for Google Docs, Print PDF export, and 24-hour expiring share codes.' },
       { label: 'NEW', text: 'One-Click Study Mode & Student Layout: Toggle Study Mode from the top bar, Control Center, or Settings to hide Activity Hub and UGS Hub without losing your pins, or choose the Student layout in the Setup Wizard.' },
       { label: 'NEW', text: 'Exam & Assignment Countdown Widget: Track upcoming tests and due dates right on your desktop alongside the Pomodoro and quick-glance widgets.' },
       { label: 'NEW', text: 'Hold Esc to Exit Fullscreen: Hold Esc for ~1.2s to leave fullscreen so quick Esc taps keep working inside apps and menus (toggleable anytime in Settings).' },
-      { label: 'NEW', text: 'UGS Hub & Standalone UGS Files: Browse nearly 3,000 single-file HTML5 applets with A–Z search, favorites, recent history, and instant about:blank pop-out.' },
+      { label: 'NEW', text: 'UGS Hub & Standalone UGS Files: Browse nearly 3,000 single-file HTML5 applets with A–Z search, favorites, recent history, and one-click new-tab launch.' },
       { label: 'IMPROVED', text: 'Vault App Store 3.0 & Vault Music 3.0: Redesigned storefront with Vault Originals (Focus Pomodoro, Pixel Canvas, Synth & Soundboard, Quick Tasks) and Custom Web Apps, plus upgraded Vault Music with Live Radio failover, 5-band EQ, 4-layer ambient soundscapes, and Zen Mode.' }
     ];
 
