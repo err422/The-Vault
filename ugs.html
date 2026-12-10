@@ -1,0 +1,1657 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>UGS Singlefile</title>
+  <meta name="description" content="Standalone UGS Singlefile library powered by jsDelivr.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-canvas: #07050c;
+      --bg-elevated: #0e0a18;
+      --bg-surface: #140f22;
+      --bg-surface-hover: #1b1430;
+      --bg-input: #0b0814;
+      --border-subtle: rgba(168, 85, 247, 0.16);
+      --border-strong: rgba(168, 85, 247, 0.36);
+      --border-hairline: rgba(255, 255, 255, 0.07);
+      --accent: #8b5cf6;
+      --accent-hover: #7c3aed;
+      --accent-light: #a78bfa;
+      --accent-soft: rgba(139, 92, 246, 0.15);
+      --text-primary: #f5f3ff;
+      --text-secondary: #b8a9d6;
+      --text-muted: #7e719c;
+      --danger: #f87171;
+      --gold: #fbbf24;
+      --radius-sm: 6px;
+      --radius-md: 10px;
+      --radius-lg: 14px;
+      --font-display: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      --font-body: 'DM Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background-color: var(--bg-canvas);
+      background-image:
+        radial-gradient(ellipse 80% 50% at 50% -10%, rgba(139, 92, 246, 0.16), transparent 65%),
+        radial-gradient(ellipse 50% 40% at 100% 0%, rgba(109, 40, 217, 0.09), transparent 60%);
+      background-attachment: fixed;
+      color: var(--text-primary);
+      font-family: var(--font-body);
+      font-size: 14px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+      color-scheme: dark;
+    }
+
+    a {
+      color: var(--accent-light);
+      text-decoration: none;
+    }
+
+    a:hover {
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+
+    button, input {
+      font: inherit;
+      color: inherit;
+    }
+
+    button:focus-visible,
+    input:focus-visible,
+    a:focus-visible {
+      outline: 2px solid var(--accent-light);
+      outline-offset: 2px;
+    }
+
+    /* Top Bar — 3-Zone Contract */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(7, 5, 12, 0.86);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border-hairline);
+    }
+
+    .topbar-inner {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 0 24px;
+      height: 60px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 32px;
+    }
+
+    .brand {
+      font-family: var(--font-display);
+      font-size: 17px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: var(--text-primary);
+      white-space: nowrap;
+      flex-shrink: 0;
+      cursor: pointer;
+      background: none;
+      border: 0;
+      padding: 0;
+    }
+
+    .brand span {
+      color: var(--accent-light);
+    }
+
+    .topnav {
+      display: flex;
+      align-items: center;
+      gap: 24px;
+      min-width: 0;
+    }
+
+    .nav-link {
+      background: none;
+      border: 0;
+      padding: 6px 0;
+      font-size: 13.5px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      position: relative;
+      transition: color 150ms var(--ease-out);
+    }
+
+    .nav-link:hover {
+      color: var(--text-primary);
+    }
+
+    .nav-link.is-active {
+      color: var(--text-primary);
+      font-weight: 600;
+    }
+
+    .nav-link.is-active::after {
+      content: '';
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: -2px;
+      height: 2px;
+      background: var(--accent);
+      border-radius: 2px;
+    }
+
+    .nav-count {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 11.5px;
+      color: var(--text-muted);
+      margin-left: 5px;
+    }
+
+    .topbar-action {
+      flex-shrink: 0;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 38px;
+      padding: 8px 16px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      font-size: 13px;
+      font-weight: 600;
+      white-space: nowrap;
+      flex-shrink: 0;
+      cursor: pointer;
+      transition: background-color 150ms var(--ease-out), border-color 150ms var(--ease-out), transform 150ms var(--ease-out);
+    }
+
+    .btn:hover {
+      background: var(--bg-surface-hover);
+      border-color: var(--border-strong);
+    }
+
+    .btn:active {
+      transform: translateY(1px);
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-hover);
+      border-color: var(--accent-hover);
+    }
+
+    /* Main Workspace Container */
+    .shell {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 28px 24px 64px;
+    }
+
+    /* Toolbar / Search & Controls */
+    .workspace-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px 24px;
+      padding-bottom: 20px;
+      border-bottom: 1px solid var(--border-hairline);
+    }
+
+    .head-copy h1 {
+      margin: 0;
+      font-family: var(--font-display);
+      font-size: clamp(1.5rem, 2.6vw, 2rem);
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      line-height: 1.15;
+      text-wrap: balance;
+    }
+
+    .meta-line {
+      margin-top: 6px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    .meta-line strong {
+      color: var(--text-secondary);
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-weight: 600;
+    }
+
+    .search-box {
+      position: relative;
+      width: min(440px, 100%);
+      flex: 1 1 300px;
+      max-width: 460px;
+    }
+
+    .search-icon {
+      position: absolute;
+      left: 13px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 16px;
+      height: 16px;
+      color: var(--text-muted);
+      pointer-events: none;
+    }
+
+    .search-input {
+      width: 100%;
+      height: 42px;
+      padding: 0 74px 0 38px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-input);
+      color: var(--text-primary);
+      font-size: 13.5px;
+      transition: border-color 150ms var(--ease-out), box-shadow 150ms var(--ease-out);
+    }
+
+    .search-input::placeholder {
+      color: var(--text-muted);
+    }
+
+    .search-input:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.18);
+    }
+
+    .search-clear {
+      position: absolute;
+      right: 36px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 24px;
+      height: 24px;
+      border: 0;
+      border-radius: 5px;
+      background: transparent;
+      color: var(--text-muted);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .search-clear.visible {
+      display: inline-flex;
+    }
+
+    .search-clear:hover {
+      color: var(--text-primary);
+      background: rgba(255, 255, 255, 0.06);
+    }
+
+    .search-kbd {
+      position: absolute;
+      right: 11px;
+      top: 50%;
+      transform: translateY(-50%);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-muted);
+      border: 1px solid var(--border-hairline);
+      border-radius: 4px;
+      padding: 1px 6px;
+      pointer-events: none;
+    }
+
+    /* Letter Filter Strip */
+    .alpha-bar {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      overflow-x: auto;
+      padding: 14px 0;
+      border-bottom: 1px solid var(--border-hairline);
+      scrollbar-width: thin;
+      scrollbar-color: rgba(168, 85, 247, 0.3) transparent;
+    }
+
+    .alpha-btn {
+      min-width: 32px;
+      height: 32px;
+      padding: 0 8px;
+      border: 1px solid transparent;
+      border-radius: var(--radius-sm);
+      background: transparent;
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: background-color 140ms var(--ease-out), color 140ms var(--ease-out), border-color 140ms var(--ease-out);
+    }
+
+    .alpha-btn:hover {
+      color: var(--text-primary);
+      background: rgba(255, 255, 255, 0.05);
+    }
+
+    .alpha-btn.is-active {
+      color: #ffffff;
+      background: var(--accent-soft);
+      border-color: var(--border-strong);
+      font-weight: 600;
+    }
+
+    /* Results Subbar */
+    .results-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 16px 0 14px;
+      font-size: 12.5px;
+      color: var(--text-muted);
+    }
+
+    .results-count {
+      font-variant-numeric: tabular-nums;
+    }
+
+    .results-count strong {
+      color: var(--text-primary);
+      font-family: var(--font-mono);
+    }
+
+    .results-actions {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .text-btn {
+      background: none;
+      border: 0;
+      padding: 4px 2px;
+      color: var(--text-secondary);
+      font-size: 12.5px;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: color 140ms var(--ease-out);
+    }
+
+    .text-btn:hover {
+      color: var(--accent-light);
+    }
+
+    /* Games Grid */
+    .games-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 10px;
+    }
+
+    .game-card {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      min-height: 48px;
+      padding: 10px 12px 10px 14px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-hairline);
+      background: var(--bg-surface);
+      cursor: pointer;
+      text-align: left;
+      transition: background-color 150ms var(--ease-out), border-color 150ms var(--ease-out), transform 150ms var(--ease-out);
+    }
+
+    .game-card:hover {
+      background: var(--bg-surface-hover);
+      border-color: var(--border-strong);
+      transform: translateY(-1px);
+    }
+
+    .game-card:active {
+      transform: translateY(0);
+    }
+
+    .game-card-main {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .game-monogram {
+      width: 28px;
+      height: 28px;
+      border-radius: 6px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      flex-shrink: 0;
+      background: rgba(139, 92, 246, 0.14);
+      color: var(--accent-light);
+      border: 1px solid rgba(168, 85, 247, 0.22);
+    }
+
+    .game-name {
+      font-size: 13.5px;
+      font-weight: 500;
+      color: var(--text-primary);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      letter-spacing: 0.005em;
+    }
+
+    .fav-btn {
+      width: 30px;
+      height: 30px;
+      border: 0;
+      border-radius: 6px;
+      background: transparent;
+      color: var(--text-muted);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      cursor: pointer;
+      transition: color 140ms var(--ease-out), background-color 140ms var(--ease-out);
+    }
+
+    .fav-btn:hover {
+      color: var(--gold);
+      background: rgba(255, 255, 255, 0.05);
+    }
+
+    .fav-btn.is-fav {
+      color: var(--gold);
+    }
+
+    /* Pagination & States */
+    .load-more-wrap {
+      margin-top: 24px;
+      display: flex;
+      justify-content: center;
+    }
+
+    .state-box {
+      padding: 56px 24px;
+      text-align: center;
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-lg);
+      background: var(--bg-elevated);
+    }
+
+    .state-box h2 {
+      margin: 0 0 8px;
+      font-family: var(--font-display);
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .state-box p {
+      margin: 0 auto 18px;
+      max-width: 440px;
+      font-size: 13.5px;
+      color: var(--text-secondary);
+    }
+
+    /* Skeleton Loader */
+    .skeleton-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 10px;
+    }
+
+    .skeleton-card {
+      height: 48px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-hairline);
+      background: linear-gradient(90deg, var(--bg-surface) 25%, #1c1530 50%, var(--bg-surface) 75%);
+      background-size: 200% 100%;
+      animation: shimmer 1.4s infinite linear;
+    }
+
+    @keyframes shimmer {
+      0% { background-position: 200% 0; }
+      100% { background-position: -200% 0; }
+    }
+
+    /* Footer */
+    .site-footer {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 20px 24px 36px;
+      border-top: 1px solid var(--border-hairline);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px 24px;
+      font-size: 12.5px;
+      color: var(--text-muted);
+    }
+
+    .footer-links {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 16px;
+    }
+
+    /* Modal Dialog (Launch Ready Fallback & Credits) */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: rgba(4, 2, 10, 0.76);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .modal-backdrop.is-open {
+      display: flex;
+    }
+
+    .modal-card {
+      width: min(440px, 100%);
+      border-radius: var(--radius-lg);
+      border: 1px solid var(--border-strong);
+      background: var(--bg-elevated);
+      padding: 24px;
+      box-shadow: 0 24px 72px rgba(0, 0, 0, 0.65);
+    }
+
+    .modal-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .modal-title {
+      margin: 0;
+      font-family: var(--font-display);
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+      color: var(--text-primary);
+    }
+
+    .modal-close {
+      width: 32px;
+      height: 32px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-hairline);
+      background: transparent;
+      color: var(--text-secondary);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .modal-close:hover {
+      color: var(--text-primary);
+      background: rgba(255, 255, 255, 0.06);
+    }
+
+    .modal-body {
+      font-size: 13.5px;
+      color: var(--text-secondary);
+      line-height: 1.6;
+      margin: 0 0 20px;
+    }
+
+    .modal-game-name {
+      display: block;
+      margin-top: 8px;
+      font-family: var(--font-mono);
+      font-size: 13px;
+      color: var(--accent-light);
+      word-break: break-word;
+    }
+
+    .modal-links {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 20px;
+    }
+
+    .modal-link-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-hairline);
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      font-size: 13px;
+      font-weight: 500;
+    }
+
+    .modal-link-row:hover {
+      text-decoration: none;
+      border-color: var(--border-strong);
+      background: var(--bg-surface-hover);
+    }
+
+    .modal-link-row span:last-child {
+      font-size: 12px;
+      color: var(--accent-light);
+    }
+
+    .modal-actions {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 10px;
+    }
+
+    /* Toast Notice */
+    .toast {
+      position: fixed;
+      right: 20px;
+      bottom: 20px;
+      z-index: 120;
+      max-width: 340px;
+      padding: 11px 15px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-strong);
+      background: var(--bg-elevated);
+      color: var(--text-primary);
+      font-size: 13px;
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.55);
+      opacity: 0;
+      transform: translateY(10px);
+      pointer-events: none;
+      transition: opacity 180ms var(--ease-out), transform 180ms var(--ease-out);
+    }
+
+    .toast.is-visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    @media (max-width: 760px) {
+      .topbar-inner {
+        padding: 0 16px;
+        gap: 12px;
+      }
+      .topnav {
+        gap: 14px;
+        overflow-x: auto;
+        scrollbar-width: none;
+      }
+      .topnav::-webkit-scrollbar {
+        display: none;
+      }
+      .shell {
+        padding: 20px 16px 48px;
+      }
+      .games-grid,
+      .skeleton-grid {
+        grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
+      }
+      .site-footer {
+        padding: 18px 16px 28px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <button type="button" class="brand" id="brand-home">UGS <span>Singlefile</span></button>
+
+      <nav class="topnav" aria-label="Library sections">
+        <button type="button" class="nav-link is-active" data-view="all">All Games<span class="nav-count" id="count-all"></span></button>
+        <button type="button" class="nav-link" data-view="favorites">Favorites<span class="nav-count" id="count-favs"></span></button>
+        <button type="button" class="nav-link" data-view="recent">Recent<span class="nav-count" id="count-recent"></span></button>
+        <button type="button" class="nav-link" id="open-credits-btn">Credits</button>
+      </nav>
+
+      <div class="topbar-action">
+        <button type="button" class="btn btn-primary" id="random-btn">Random Game</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="shell">
+    <section class="workspace-head">
+      <div class="head-copy">
+        <h1>Ultimate Game Stash</h1>
+        <div class="meta-line">
+          <span><strong id="meta-total">Loading</strong> single-file games</span>
+          <span aria-hidden="true">·</span>
+          <span>Opens in new about:blank tab</span>
+          <span aria-hidden="true">·</span>
+          <span>Streamed via jsDelivr</span>
+        </div>
+      </div>
+
+      <div class="search-box">
+        <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="11" cy="11" r="8"></circle>
+          <path d="m21 21-4.3-4.3"></path>
+        </svg>
+        <input
+          type="search"
+          id="search-input"
+          class="search-input"
+          placeholder="Search files (e.g. clslope, cl2048, clminecraft)..."
+          autocomplete="off"
+          spellcheck="false"
+          aria-label="Search games"
+        >
+        <button type="button" id="search-clear" class="search-clear" aria-label="Clear search">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <path d="M18 6 6 18M6 6l12 12"></path>
+          </svg>
+        </button>
+        <span class="search-kbd" aria-hidden="true">/</span>
+      </div>
+    </section>
+
+    <div class="alpha-bar" id="alpha-bar" role="toolbar" aria-label="Filter by starting letter"></div>
+
+    <div class="results-bar">
+      <div class="results-count" id="results-count">Loading catalog...</div>
+      <div class="results-actions">
+        <button type="button" class="text-btn" id="refresh-btn">Refresh Catalog</button>
+      </div>
+    </div>
+
+    <div id="catalog-mount" aria-live="polite">
+      <div class="skeleton-grid" id="skeleton-grid"></div>
+    </div>
+
+    <div class="load-more-wrap" id="load-more-wrap" style="display: none;">
+      <button type="button" class="btn" id="load-more-btn">Load More Games</button>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <span>Single-file HTML5 archive curated by the UGS Community.</span>
+    <div class="footer-links">
+      <a href="https://docs.google.com/document/d/1_FmH3BlSBQI7FGgAQL59-ZPe8eCxs35wel6JUyVaG8Q/" target="_blank" rel="noopener noreferrer">Official UGS Doc</a>
+      <a href="https://discord.gg/rmVsAqkpkA" target="_blank" rel="noopener noreferrer">UGS Discord</a>
+      <a href="https://github.com/bubbls/ugs-singlefile" target="_blank" rel="noopener noreferrer">GitHub Mirror</a>
+    </div>
+  </footer>
+
+  <!-- Launch Ready Modal (shown if browser popup blocker only allows 1 tab on an ad-triggered click) -->
+  <div class="modal-backdrop" id="launch-modal" role="dialog" aria-modal="true" aria-labelledby="launch-modal-title">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2 class="modal-title" id="launch-modal-title">Game Ready to Open</h2>
+        <button type="button" class="modal-close" id="launch-modal-close" aria-label="Close">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <path d="M18 6 6 18M6 6l12 12"></path>
+          </svg>
+        </button>
+      </div>
+      <p class="modal-body" id="launch-modal-body">
+        Your browser blocked opening a second tab automatically. Click below to launch the game in a new about:blank tab.
+        <span class="modal-game-name" id="launch-modal-name"></span>
+      </p>
+      <div class="modal-actions">
+        <button type="button" class="btn" id="launch-modal-cancel">Cancel</button>
+        <button type="button" class="btn btn-primary" id="launch-modal-confirm">Open Game Tab</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Credits Modal -->
+  <div class="modal-backdrop" id="credits-modal" role="dialog" aria-modal="true" aria-labelledby="credits-modal-title">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2 class="modal-title" id="credits-modal-title">Credits &amp; Archive Links</h2>
+        <button type="button" class="modal-close" id="credits-modal-close" aria-label="Close">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <path d="M18 6 6 18M6 6l12 12"></path>
+          </svg>
+        </button>
+      </div>
+      <p class="modal-body">
+        All single-file HTML5 games in this library are curated by the Ultimate Game Stash (UGS) community and loaded directly from the public jsDelivr GitHub mirror.
+      </p>
+      <div class="modal-links">
+        <a class="modal-link-row" href="https://docs.google.com/document/d/1_FmH3BlSBQI7FGgAQL59-ZPe8eCxs35wel6JUyVaG8Q/" target="_blank" rel="noopener noreferrer">
+          <span>Official UGS Document</span>
+          <span>Open</span>
+        </a>
+        <a class="modal-link-row" href="https://discord.gg/rmVsAqkpkA" target="_blank" rel="noopener noreferrer">
+          <span>UGS Community Discord</span>
+          <span>Join</span>
+        </a>
+        <a class="modal-link-row" href="https://github.com/bubbls/ugs-singlefile" target="_blank" rel="noopener noreferrer">
+          <span>bubbls / ugs-singlefile</span>
+          <span>GitHub</span>
+        </a>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-primary" id="credits-modal-done">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      // =========================================================================
+      // Configuration
+      // =========================================================================
+      const UGS_CATALOG_URLS = [
+        'https://cdn.jsdelivr.net/gh/bubbls/ugs-singlefile@main/games.js',
+        'https://cdn.jsdelivr.net/gh/bubbls/ugs-singlefile@latest/game.js'
+      ];
+      const UGS_FILE_BASE = 'https://cdn.jsdelivr.net/gh/bubbls/ugs-singlefile/UGS-Files/';
+      const SUPPORT_LINK_URL = 'https://asiafilm.org/4/ef24d6c489753d45db16a7d6b10ab991';
+
+      const STORAGE_FAVS_KEY = 'ugs_singlefile_favs_v1';
+      const STORAGE_RECENT_KEY = 'ugs_singlefile_recent_v1';
+      const STORAGE_CLICK_GATE_KEY = 'ugs_singlefile_click_gate_v1';
+      const SESSION_CATALOG_KEY = 'ugs_singlefile_catalog_v1';
+
+      const CATALOG_TTL_MS = 30 * 60 * 1000;
+      const BATCH_SIZE = 120;
+      const MAX_RECENT = 60;
+      const AD_MIN_CLICKS = 2;
+      const AD_MAX_CLICKS = 3;
+
+      // =========================================================================
+      // State
+      // =========================================================================
+      let allGames = [];
+      let filteredGames = [];
+      let renderedCount = 0;
+      let activeView = 'all';
+      let activeLetter = 'ALL';
+      let searchQuery = '';
+      let favorites = new Set(readStorageArray(STORAGE_FAVS_KEY));
+      let recentIds = readStorageArray(STORAGE_RECENT_KEY);
+      let pendingLaunchItem = null;
+      const htmlCache = new Map();
+
+      // =========================================================================
+      // DOM References
+      // =========================================================================
+      const brandHomeBtn = document.getElementById('brand-home');
+      const navButtons = Array.from(document.querySelectorAll('.nav-link[data-view]'));
+      const openCreditsBtn = document.getElementById('open-credits-btn');
+      const randomBtn = document.getElementById('random-btn');
+      const countAllEl = document.getElementById('count-all');
+      const countFavsEl = document.getElementById('count-favs');
+      const countRecentEl = document.getElementById('count-recent');
+      const metaTotalEl = document.getElementById('meta-total');
+      const searchInput = document.getElementById('search-input');
+      const searchClearBtn = document.getElementById('search-clear');
+      const alphaBar = document.getElementById('alpha-bar');
+      const resultsCountEl = document.getElementById('results-count');
+      const refreshBtn = document.getElementById('refresh-btn');
+      const catalogMount = document.getElementById('catalog-mount');
+      const skeletonGrid = document.getElementById('skeleton-grid');
+      const loadMoreWrap = document.getElementById('load-more-wrap');
+      const loadMoreBtn = document.getElementById('load-more-btn');
+
+      const launchModal = document.getElementById('launch-modal');
+      const launchModalName = document.getElementById('launch-modal-name');
+      const launchModalClose = document.getElementById('launch-modal-close');
+      const launchModalCancel = document.getElementById('launch-modal-cancel');
+      const launchModalConfirm = document.getElementById('launch-modal-confirm');
+
+      const creditsModal = document.getElementById('credits-modal');
+      const creditsModalClose = document.getElementById('credits-modal-close');
+      const creditsModalDone = document.getElementById('credits-modal-done');
+
+      const toastEl = document.getElementById('toast');
+      let toastTimer = null;
+
+      // =========================================================================
+      // Helpers
+      // =========================================================================
+      function readStorageArray(key) {
+        try {
+          const parsed = JSON.parse(localStorage.getItem(key) || '[]');
+          return Array.isArray(parsed) ? parsed.filter((x) => typeof x === 'string' && x.trim()) : [];
+        } catch {
+          return [];
+        }
+      }
+
+      function writeStorageJson(key, value) {
+        try {
+          localStorage.setItem(key, JSON.stringify(value));
+        } catch {}
+      }
+
+      function showToast(message) {
+        toastEl.textContent = message;
+        toastEl.classList.add('is-visible');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toastEl.classList.remove('is-visible'), 2600);
+      }
+
+      function normalizeFileName(raw) {
+        const s = String(raw || '').trim();
+        if (s.includes('.') && s.lastIndexOf('.') > 0) return s;
+        return s + '.html';
+      }
+
+      function getFileUrl(raw) {
+        return UGS_FILE_BASE + encodeURIComponent(normalizeFileName(raw));
+      }
+
+      function getLetterBucket(name) {
+        // Check first letter after optional "cl" prefix so A-Z browsing feels natural
+        // while keeping the displayed filename completely unmodified.
+        const raw = String(name || '').trim();
+        const withoutCl = /^cl[a-z0-9]/i.test(raw) ? raw.slice(2) : raw;
+        const ch = (withoutCl.charAt(0) || raw.charAt(0)).toUpperCase();
+        return ch >= 'A' && ch <= 'Z' ? ch : '#';
+      }
+
+      function getMonogram(name) {
+        const raw = String(name || '').trim();
+        const core = /^cl[a-z0-9]/i.test(raw) ? raw.slice(2) : raw;
+        const clean = core.replace(/[^a-zA-Z0-9]/g, '');
+        return (clean.slice(0, 2) || raw.slice(0, 2) || 'UG').toUpperCase();
+      }
+
+      function escapeHtml(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      // =========================================================================
+      // Click-Cadence Ad Gate (triggers every 2–3 game clicks)
+      // =========================================================================
+      function nextAdThreshold() {
+        return AD_MIN_CLICKS + Math.floor(Math.random() * (AD_MAX_CLICKS - AD_MIN_CLICKS + 1));
+      }
+
+      function readClickGate() {
+        try {
+          const parsed = JSON.parse(localStorage.getItem(STORAGE_CLICK_GATE_KEY) || 'null');
+          if (
+            parsed &&
+            typeof parsed.clicks === 'number' &&
+            typeof parsed.threshold === 'number' &&
+            parsed.threshold >= AD_MIN_CLICKS &&
+            parsed.threshold <= AD_MAX_CLICKS
+          ) {
+            return parsed;
+          }
+        } catch {}
+        return { clicks: 0, threshold: nextAdThreshold() };
+      }
+
+      function consumeGameClickAndCheckAd() {
+        const state = readClickGate();
+        state.clicks += 1;
+        if (state.clicks >= state.threshold) {
+          const next = { clicks: 0, threshold: nextAdThreshold() };
+          writeStorageJson(STORAGE_CLICK_GATE_KEY, next);
+          return true;
+        }
+        writeStorageJson(STORAGE_CLICK_GATE_KEY, state);
+        return false;
+      }
+
+      // =========================================================================
+      // Catalog Fetching & Safe Parsing (no eval)
+      // =========================================================================
+      function parseCatalogFromScriptText(scriptText) {
+        const startIdx = scriptText.indexOf('[');
+        const endIdx = scriptText.indexOf('];');
+        if (startIdx === -1 || endIdx === -1 || endIdx <= startIdx) {
+          throw new Error('Could not locate game list in catalog file.');
+        }
+        const slice = scriptText.slice(startIdx, endIdx + 1);
+        const seen = new Set();
+        const entries = [];
+        const strRegex = /"((?:\\.|[^"\\])*)"/g;
+        let match;
+        while ((match = strRegex.exec(slice)) !== null) {
+          let raw = match[1];
+          try {
+            raw = JSON.parse('"' + raw + '"');
+          } catch {}
+          const id = String(raw || '').trim();
+          if (!id || seen.has(id)) continue;
+          seen.add(id);
+          entries.push({
+            id,
+            name: id,
+            lower: id.toLowerCase(),
+            letter: getLetterBucket(id),
+            monogram: getMonogram(id)
+          });
+        }
+        if (!entries.length) {
+          throw new Error('Catalog list was empty.');
+        }
+        return entries;
+      }
+
+      async function fetchCatalog(forceRefresh = false) {
+        if (!forceRefresh) {
+          try {
+            const cached = JSON.parse(sessionStorage.getItem(SESSION_CATALOG_KEY) || 'null');
+            if (cached && Array.isArray(cached.ids) && Date.now() - Number(cached.ts || 0) < CATALOG_TTL_MS) {
+              return cached.ids.map((id) => ({
+                id,
+                name: id,
+                lower: id.toLowerCase(),
+                letter: getLetterBucket(id),
+                monogram: getMonogram(id)
+              }));
+            }
+          } catch {}
+        }
+
+        let lastErr = null;
+        for (const url of UGS_CATALOG_URLS) {
+          try {
+            const res = await fetch(url, { cache: forceRefresh ? 'no-cache' : 'default' });
+            if (!res.ok) throw new Error('HTTP ' + res.status);
+            const text = await res.text();
+            const entries = parseCatalogFromScriptText(text);
+            try {
+              sessionStorage.setItem(SESSION_CATALOG_KEY, JSON.stringify({
+                ts: Date.now(),
+                ids: entries.map((e) => e.id)
+              }));
+            } catch {}
+            return entries;
+          } catch (err) {
+            lastErr = err;
+          }
+        }
+        throw lastErr || new Error('Failed to load catalog from jsDelivr.');
+      }
+
+      async function fetchGameHtml(gameId) {
+        if (htmlCache.has(gameId)) {
+          return htmlCache.get(gameId);
+        }
+        const res = await fetch(getFileUrl(gameId));
+        if (!res.ok) {
+          throw new Error('Could not download file (HTTP ' + res.status + ').');
+        }
+        const html = await res.text();
+        if (!html || html.length < 40) {
+          throw new Error('Downloaded file was empty.');
+        }
+        if (htmlCache.size >= 4) {
+          const oldest = htmlCache.keys().next().value;
+          htmlCache.delete(oldest);
+        }
+        htmlCache.set(gameId, html);
+        return html;
+      }
+
+      // =========================================================================
+      // about:blank Launcher
+      // =========================================================================
+      function buildLoadingSplashHtml(gameName) {
+        const safe = escapeHtml(gameName);
+        return `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>${safe}</title>
+<style>
+  html,body{margin:0;height:100%;background:#07050c;color:#f5f3ff;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;display:flex;align-items:center;justify-content:center}
+  .wrap{text-align:center;padding:24px}
+  .spin{width:34px;height:34px;margin:0 auto 14px;border-radius:50%;border:3px solid rgba(168,85,247,.22);border-top-color:#8b5cf6;animation:s .8s linear infinite}
+  @keyframes s{to{transform:rotate(360deg)}}
+  .name{font-size:15px;font-weight:600;margin-bottom:6px}
+  .sub{font-size:12.5px;color:#9c8bb9}
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="spin"></div>
+    <div class="name">Loading ${safe}</div>
+    <div class="sub">Downloading single-file package from jsDelivr...</div>
+  </div>
+</body>
+</html>`;
+      }
+
+      function buildErrorSplashHtml(gameName, errMsg) {
+        const safeName = escapeHtml(gameName);
+        const safeErr = escapeHtml(errMsg);
+        return `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Error — ${safeName}</title>
+<style>
+  html,body{margin:0;height:100%;background:#07050c;color:#f5f3ff;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;display:flex;align-items:center;justify-content:center}
+  .box{max-width:420px;padding:26px;border-radius:12px;border:1px solid rgba(168,85,247,.3);background:#120d1f;text-align:center}
+  h2{margin:0 0 8px;font-size:17px}
+  p{margin:0;font-size:13px;color:#b8a9d6;line-height:1.5}
+</style>
+</head>
+<body>
+  <div class="box">
+    <h2>Could not load ${safeName}</h2>
+    <p>${safeErr}</p>
+  </div>
+</body>
+</html>`;
+      }
+
+      function recordRecent(id) {
+        recentIds = [id, ...recentIds.filter((x) => x !== id)].slice(0, MAX_RECENT);
+        writeStorageJson(STORAGE_RECENT_KEY, recentIds);
+        updateNavCounts();
+      }
+
+      function writeGameIntoWindow(win, item) {
+        try {
+          win.document.open();
+          win.document.write(buildLoadingSplashHtml(item.name));
+          win.document.close();
+        } catch {}
+
+        const cached = htmlCache.get(item.id);
+        const promise = cached ? Promise.resolve(cached) : fetchGameHtml(item.id);
+        promise
+          .then((html) => {
+            if (win.closed) return;
+            win.document.open();
+            win.document.write(html);
+            win.document.close();
+          })
+          .catch((err) => {
+            if (win.closed) return;
+            try {
+              win.document.open();
+              win.document.write(buildErrorSplashHtml(item.name, err?.message || 'Network error.'));
+              win.document.close();
+            } catch {}
+          });
+      }
+
+      function openLaunchModal(item) {
+        pendingLaunchItem = item;
+        launchModalName.textContent = item.name;
+        launchModal.classList.add('is-open');
+        launchModalConfirm.focus();
+      }
+
+      function closeLaunchModal() {
+        launchModal.classList.remove('is-open');
+        pendingLaunchItem = null;
+      }
+
+      function launchGameDirect(item) {
+        recordRecent(item.id);
+        const gameWin = window.open('about:blank', '_blank');
+        if (!gameWin) {
+          // Popup blocked: pre-fetch and offer 1-click launch button
+          fetchGameHtml(item.id).catch(() => {});
+          openLaunchModal(item);
+          return;
+        }
+        writeGameIntoWindow(gameWin, item);
+      }
+
+      function handleGameClick(item) {
+        const shouldOpenAd = consumeGameClickAndCheckAd();
+
+        if (!shouldOpenAd) {
+          launchGameDirect(item);
+          return;
+        }
+
+        // Ad-triggered click (every 2–3 clicks):
+        // 1. Open the support/ad link in a new tab.
+        window.open(SUPPORT_LINK_URL, '_blank', 'noopener,noreferrer');
+
+        // 2. Try opening the game's about:blank tab right away as well.
+        recordRecent(item.id);
+        const gameWin = window.open('about:blank', '_blank');
+        if (gameWin) {
+          writeGameIntoWindow(gameWin, item);
+        } else {
+          // If the browser blocks a 2nd popup on the same gesture, pre-fetch
+          // immediately in the background and show a 1-click Launch Ready modal.
+          fetchGameHtml(item.id).catch(() => {});
+          openLaunchModal(item);
+        }
+      }
+
+      // =========================================================================
+      // UI Rendering
+      // =========================================================================
+      function renderSkeleton() {
+        skeletonGrid.innerHTML = '';
+        const frag = document.createDocumentFragment();
+        for (let i = 0; i < 36; i++) {
+          const d = document.createElement('div');
+          d.className = 'skeleton-card';
+          frag.appendChild(d);
+        }
+        skeletonGrid.appendChild(frag);
+      }
+
+      function buildAlphaBar() {
+        const letters = ['ALL', '#', ...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('')];
+        const frag = document.createDocumentFragment();
+        for (const ch of letters) {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'alpha-btn' + (ch === activeLetter ? ' is-active' : '');
+          btn.dataset.letter = ch;
+          btn.textContent = ch === 'ALL' ? 'All' : ch;
+          btn.addEventListener('click', () => {
+            activeLetter = ch;
+            syncAlphaBar();
+            applyFilters();
+          });
+          frag.appendChild(btn);
+        }
+        alphaBar.replaceChildren(frag);
+      }
+
+      function syncAlphaBar() {
+        for (const btn of alphaBar.querySelectorAll('.alpha-btn')) {
+          btn.classList.toggle('is-active', btn.dataset.letter === activeLetter);
+        }
+      }
+
+      function updateNavCounts() {
+        countAllEl.textContent = allGames.length ? String(allGames.length) : '';
+        countFavsEl.textContent = favorites.size ? String(favorites.size) : '';
+        countRecentEl.textContent = recentIds.length ? String(recentIds.length) : '';
+      }
+
+      function syncNavState() {
+        for (const btn of navButtons) {
+          btn.classList.toggle('is-active', btn.dataset.view === activeView);
+        }
+      }
+
+      function createStarSvg(filled) {
+        return `<svg width="15" height="15" viewBox="0 0 24 24" fill="${filled ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>`;
+      }
+
+      function toggleFavorite(item, btnEl) {
+        if (favorites.has(item.id)) {
+          favorites.delete(item.id);
+          btnEl.classList.remove('is-fav');
+          btnEl.innerHTML = createStarSvg(false);
+          btnEl.title = 'Add to favorites';
+          btnEl.setAttribute('aria-label', 'Add ' + item.name + ' to favorites');
+          showToast('Removed from favorites');
+        } else {
+          favorites.add(item.id);
+          btnEl.classList.add('is-fav');
+          btnEl.innerHTML = createStarSvg(true);
+          btnEl.title = 'Remove from favorites';
+          btnEl.setAttribute('aria-label', 'Remove ' + item.name + ' from favorites');
+          showToast('Saved to favorites');
+        }
+        writeStorageJson(STORAGE_FAVS_KEY, Array.from(favorites));
+        updateNavCounts();
+        if (activeView === 'favorites') {
+          applyFilters();
+        }
+      }
+
+      function createGameCard(item) {
+        const card = document.createElement('div');
+        card.className = 'game-card';
+        card.setAttribute('role', 'button');
+        card.tabIndex = 0;
+        card.title = 'Open ' + item.name + ' in about:blank';
+
+        const main = document.createElement('div');
+        main.className = 'game-card-main';
+
+        const mono = document.createElement('span');
+        mono.className = 'game-monogram';
+        mono.setAttribute('aria-hidden', 'true');
+        mono.textContent = item.monogram;
+
+        const name = document.createElement('span');
+        name.className = 'game-name';
+        name.textContent = item.name;
+
+        main.append(mono, name);
+
+        const isFav = favorites.has(item.id);
+        const favBtn = document.createElement('button');
+        favBtn.type = 'button';
+        favBtn.className = 'fav-btn' + (isFav ? ' is-fav' : '');
+        favBtn.innerHTML = createStarSvg(isFav);
+        favBtn.title = isFav ? 'Remove from favorites' : 'Add to favorites';
+        favBtn.setAttribute('aria-label', (isFav ? 'Remove ' : 'Add ') + item.name + (isFav ? ' from favorites' : ' to favorites'));
+        favBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          toggleFavorite(item, favBtn);
+        });
+
+        card.append(main, favBtn);
+
+        card.addEventListener('click', () => handleGameClick(item));
+        card.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            handleGameClick(item);
+          }
+        });
+
+        return card;
+      }
+
+      function renderNextBatch(reset = false) {
+        if (reset) {
+          renderedCount = 0;
+          if (!filteredGames.length) {
+            renderEmptyState();
+            loadMoreWrap.style.display = 'none';
+            return;
+          }
+          const grid = document.createElement('div');
+          grid.className = 'games-grid';
+          grid.id = 'games-grid';
+          catalogMount.replaceChildren(grid);
+        }
+
+        const grid = document.getElementById('games-grid');
+        if (!grid) return;
+
+        const nextSlice = filteredGames.slice(renderedCount, renderedCount + BATCH_SIZE);
+        const frag = document.createDocumentFragment();
+        for (const item of nextSlice) {
+          frag.appendChild(createGameCard(item));
+        }
+        grid.appendChild(frag);
+        renderedCount += nextSlice.length;
+
+        const remaining = filteredGames.length - renderedCount;
+        if (remaining > 0) {
+          loadMoreWrap.style.display = 'flex';
+          loadMoreBtn.textContent = `Load More (${Math.min(BATCH_SIZE, remaining)} of ${remaining.toLocaleString()} left)`;
+        } else {
+          loadMoreWrap.style.display = 'none';
+        }
+      }
+
+      function renderEmptyState() {
+        const box = document.createElement('div');
+        box.className = 'state-box';
+
+        const h = document.createElement('h2');
+        const p = document.createElement('p');
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'btn btn-primary';
+
+        if (activeView === 'favorites' && !searchQuery && activeLetter === 'ALL') {
+          h.textContent = 'No favorites saved yet';
+          p.textContent = 'Click the star icon on any game card to pin it here for quick access.';
+          btn.textContent = 'Browse All Games';
+          btn.addEventListener('click', () => switchView('all'));
+        } else if (activeView === 'recent' && !searchQuery && activeLetter === 'ALL') {
+          h.textContent = 'No recently played games';
+          p.textContent = 'Games you open will automatically appear here in order.';
+          btn.textContent = 'Browse All Games';
+          btn.addEventListener('click', () => switchView('all'));
+        } else {
+          h.textContent = 'No matching games found';
+          p.textContent = 'Try another search term or clear your active letter filter.';
+          btn.textContent = 'Reset Filters';
+          btn.addEventListener('click', () => {
+            searchQuery = '';
+            searchInput.value = '';
+            searchClearBtn.classList.remove('visible');
+            activeLetter = 'ALL';
+            syncAlphaBar();
+            applyFilters();
+          });
+        }
+
+        box.append(h, p, btn);
+        catalogMount.replaceChildren(box);
+      }
+
+      function renderErrorState(message) {
+        const box = document.createElement('div');
+        box.className = 'state-box';
+
+        const h = document.createElement('h2');
+        h.textContent = 'Could not load catalog';
+
+        const p = document.createElement('p');
+        p.textContent = message || 'Unable to reach jsDelivr. Check your network connection and try again.';
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'btn btn-primary';
+        btn.textContent = 'Retry';
+        btn.addEventListener('click', () => initCatalog(true));
+
+        box.append(h, p, btn);
+        catalogMount.replaceChildren(box);
+        loadMoreWrap.style.display = 'none';
+      }
+
+      function applyFilters() {
+        let base;
+        if (activeView === 'favorites') {
+          base = allGames.filter((g) => favorites.has(g.id));
+        } else if (activeView === 'recent') {
+          const map = new Map(allGames.map((g) => [g.id, g]));
+          base = recentIds.map((id) => map.get(id)).filter(Boolean);
+        } else {
+          base = allGames;
+        }
+
+        const q = searchQuery.trim().toLowerCase();
+        filteredGames = base.filter((g) => {
+          if (activeLetter !== 'ALL' && g.letter !== activeLetter) return false;
+          if (q && !g.lower.includes(q)) return false;
+          return true;
+        });
+
+        const viewLabel = activeView === 'favorites'
+          ? 'favorites'
+          : (activeView === 'recent' ? 'recent games' : 'games');
+
+        resultsCountEl.innerHTML = `Showing <strong>${filteredGames.length.toLocaleString()}</strong> ${viewLabel}${activeLetter !== 'ALL' ? ` starting with <strong>${activeLetter}</strong>` : ''}${q ? ` matching "${escapeHtml(searchQuery.trim())}"` : ''}`;
+
+        renderNextBatch(true);
+      }
+
+      function switchView(view) {
+        activeView = view;
+        syncNavState();
+        applyFilters();
+      }
+
+      // =========================================================================
+      // Initialization & Events
+      // =========================================================================
+      async function initCatalog(forceRefresh = false) {
+        resultsCountEl.textContent = 'Loading catalog from jsDelivr...';
+        metaTotalEl.textContent = 'Loading';
+        catalogMount.replaceChildren(skeletonGrid);
+        renderSkeleton();
+        loadMoreWrap.style.display = 'none';
+
+        try {
+          allGames = await fetchCatalog(forceRefresh);
+          metaTotalEl.textContent = allGames.length.toLocaleString();
+          updateNavCounts();
+          applyFilters();
+          if (forceRefresh) showToast('Catalog refreshed');
+        } catch (err) {
+          metaTotalEl.textContent = '0';
+          resultsCountEl.textContent = 'Catalog unavailable';
+          renderErrorState(err?.message);
+        }
+      }
+
+      brandHomeBtn.addEventListener('click', () => {
+        searchQuery = '';
+        searchInput.value = '';
+        searchClearBtn.classList.remove('visible');
+        activeLetter = 'ALL';
+        syncAlphaBar();
+        switchView('all');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      });
+
+      for (const btn of navButtons) {
+        btn.addEventListener('click', () => switchView(btn.dataset.view));
+      }
+
+      let searchDebounce = null;
+      searchInput.addEventListener('input', () => {
+        searchQuery = searchInput.value;
+        searchClearBtn.classList.toggle('visible', searchQuery.length > 0);
+        clearTimeout(searchDebounce);
+        searchDebounce = setTimeout(applyFilters, 90);
+      });
+
+      searchClearBtn.addEventListener('click', () => {
+        searchQuery = '';
+        searchInput.value = '';
+        searchClearBtn.classList.remove('visible');
+        searchInput.focus();
+        applyFilters();
+      });
+
+      loadMoreBtn.addEventListener('click', () => renderNextBatch(false));
+      refreshBtn.addEventListener('click', () => initCatalog(true));
+
+      randomBtn.addEventListener('click', () => {
+        const pool = filteredGames.length ? filteredGames : allGames;
+        if (!pool.length) return;
+        const pick = pool[Math.floor(Math.random() * pool.length)];
+        handleGameClick(pick);
+      });
+
+      // Launch Ready Modal Events
+      launchModalClose.addEventListener('click', closeLaunchModal);
+      launchModalCancel.addEventListener('click', closeLaunchModal);
+      launchModal.addEventListener('click', (e) => {
+        if (e.target === launchModal) closeLaunchModal();
+      });
+      launchModalConfirm.addEventListener('click', () => {
+        const item = pendingLaunchItem;
+        closeLaunchModal();
+        if (item) launchGameDirect(item);
+      });
+
+      // Credits Modal Events
+      function openCredits() {
+        creditsModal.classList.add('is-open');
+        creditsModalDone.focus();
+      }
+      function closeCredits() {
+        creditsModal.classList.remove('is-open');
+      }
+      openCreditsBtn.addEventListener('click', openCredits);
+      creditsModalClose.addEventListener('click', closeCredits);
+      creditsModalDone.addEventListener('click', closeCredits);
+      creditsModal.addEventListener('click', (e) => {
+        if (e.target === creditsModal) closeCredits();
+      });
+
+      // Keyboard Shortcuts
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          if (launchModal.classList.contains('is-open')) closeLaunchModal();
+          if (creditsModal.classList.contains('is-open')) closeCredits();
+          return;
+        }
+        if (e.key === '/' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+          const active = document.activeElement;
+          if (active && (active.tagName === 'INPUT' || active.tagName === 'TEXTAREA')) return;
+          e.preventDefault();
+          searchInput.focus();
+          searchInput.select();
+        }
+      });
+
+      buildAlphaBar();
+      initCatalog(false);
+    })();
+  </script>
+</body>
+</html>
