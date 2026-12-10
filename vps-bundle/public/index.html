@@ -1,0 +1,618 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Commonplace — Academic Study Notes</title>
+  <meta name="description" content="Curated academic study notes covering study methods, mathematics, chemistry, and analytical writing.">
+  <style>
+    :root {
+      --bg-canvas: #f9fafb;
+      --bg-sheet: #ffffff;
+      --bg-subtle: #f3f4f6;
+      --border: #e5e7eb;
+      --border-strong: #d1d5db;
+      --ink: #111827;
+      --prose: #374151;
+      --muted: #6b7280;
+      --accent: #1e3a8a;
+      --accent-hover: #1d4ed8;
+      --font-serif: Georgia, "Iowan Old Style", "Palatino Linotype", "Book Antiqua", serif;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      --ease: cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background: var(--bg-canvas);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      font-size: 15px;
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a {
+      color: var(--accent);
+      text-decoration: none;
+    }
+
+    a:hover {
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+
+    button, input {
+      font: inherit;
+      color: inherit;
+    }
+
+    button:focus-visible,
+    input:focus-visible,
+    a:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    /* Top Bar — Strict 3-Zone Editorial Contract */
+    .site-header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .header-inner {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 0 24px;
+      height: 64px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 32px;
+    }
+
+    .wordmark {
+      background: none;
+      border: 0;
+      padding: 0;
+      font-family: var(--font-serif);
+      font-size: 21px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+      white-space: nowrap;
+      flex-shrink: 0;
+      cursor: pointer;
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 24px;
+      min-width: 0;
+    }
+
+    .nav-item {
+      background: none;
+      border: 0;
+      padding: 6px 0;
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--muted);
+      white-space: nowrap;
+      flex-shrink: 0;
+      cursor: pointer;
+      border-bottom: 2px solid transparent;
+      transition: color 160ms var(--ease), border-color 160ms var(--ease);
+    }
+
+    .nav-item:hover {
+      color: var(--ink);
+    }
+
+    .nav-item.is-active {
+      color: var(--accent);
+      border-bottom-color: var(--accent);
+    }
+
+    .header-cta {
+      min-height: 38px;
+      padding: 8px 16px;
+      border: 1px solid var(--border-strong);
+      border-radius: 6px;
+      background: var(--bg-sheet);
+      color: var(--ink);
+      font-size: 13.5px;
+      font-weight: 500;
+      white-space: nowrap;
+      flex-shrink: 0;
+      cursor: pointer;
+      transition: border-color 150ms var(--ease), color 150ms var(--ease);
+    }
+
+    .header-cta:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    /* Page Shell */
+    .page-shell {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 40px 24px 72px;
+    }
+
+    /* Search & Filter Toolbar */
+    .utility-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px 24px;
+      padding-bottom: 24px;
+      margin-bottom: 36px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .utility-meta {
+      font-size: 13px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .search-wrap {
+      position: relative;
+      width: min(360px, 100%);
+    }
+
+    .search-input {
+      width: 100%;
+      height: 40px;
+      padding: 0 36px 0 14px;
+      border: 1px solid var(--border-strong);
+      border-radius: 6px;
+      background: var(--bg-sheet);
+      color: var(--ink);
+      font-size: 14px;
+      transition: border-color 150ms var(--ease);
+    }
+
+    .search-input::placeholder {
+      color: var(--muted);
+    }
+
+    .search-input:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    .search-clear {
+      position: absolute;
+      right: 6px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 28px;
+      height: 28px;
+      border: 0;
+      border-radius: 4px;
+      background: transparent;
+      color: var(--muted);
+      cursor: pointer;
+      display: none;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .search-clear.is-visible {
+      display: inline-flex;
+    }
+
+    .search-clear:hover {
+      color: var(--ink);
+      background: var(--bg-subtle);
+    }
+
+    /* Tier 1: Lead Essay */
+    .lead-article {
+      background: var(--bg-sheet);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 36px 40px;
+      margin-bottom: 32px;
+      cursor: pointer;
+      transition: border-color 180ms var(--ease), transform 180ms var(--ease);
+    }
+
+    .lead-article:hover {
+      border-color: var(--border-strong);
+      transform: translateY(-1px);
+    }
+
+    .meta-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      font-size: 12.5px;
+      color: var(--muted);
+      margin-bottom: 12px;
+    }
+
+    .meta-subject {
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    .lead-title {
+      margin: 0 0 14px;
+      font-family: var(--font-serif);
+      font-size: clamp(1.75rem, 3.2vw, 2.5rem);
+      font-weight: 700;
+      line-height: 1.18;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+      text-wrap: balance;
+      max-width: 26ch;
+    }
+
+    .lead-summary {
+      margin: 0 0 20px;
+      font-family: var(--font-serif);
+      font-size: 17px;
+      line-height: 1.7;
+      color: var(--prose);
+      max-width: 66ch;
+    }
+
+    .read-link {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--accent);
+    }
+
+    /* Tier 2: Secondary Features Grid */
+    .secondary-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 24px;
+      margin-bottom: 44px;
+    }
+
+    .secondary-card {
+      background: var(--bg-sheet);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 26px 28px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      cursor: pointer;
+      transition: border-color 180ms var(--ease), transform 180ms var(--ease);
+    }
+
+    .secondary-card:hover {
+      border-color: var(--border-strong);
+      transform: translateY(-1px);
+    }
+
+    .secondary-title {
+      margin: 0 0 10px;
+      font-family: var(--font-serif);
+      font-size: 21px;
+      font-weight: 700;
+      line-height: 1.28;
+      color: var(--ink);
+      text-wrap: balance;
+    }
+
+    .secondary-summary {
+      margin: 0 0 18px;
+      font-size: 14.5px;
+      line-height: 1.65;
+      color: var(--prose);
+    }
+
+    /* Tier 3: Archive List */
+    .section-heading {
+      margin: 0 0 16px;
+      font-family: var(--font-serif);
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--ink);
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .archive-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+
+    .archive-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 24px;
+      padding: 18px 0;
+      border-bottom: 1px solid var(--border);
+      cursor: pointer;
+      transition: opacity 150ms var(--ease);
+    }
+
+    .archive-row:hover .archive-row-title {
+      color: var(--accent);
+    }
+
+    .archive-row-main {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .archive-row-title {
+      margin: 0 0 4px;
+      font-family: var(--font-serif);
+      font-size: 18px;
+      font-weight: 600;
+      color: var(--ink);
+      transition: color 150ms var(--ease);
+    }
+
+    .archive-row-excerpt {
+      margin: 0;
+      font-size: 14px;
+      color: var(--prose);
+    }
+
+    .archive-row-meta {
+      font-size: 12.5px;
+      color: var(--muted);
+      white-space: nowrap;
+      flex-shrink: 0;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Full Essay Reading View */
+    .article-view {
+      max-width: 740px;
+      margin: 0 auto;
+    }
+
+    .back-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: none;
+      border: 0;
+      padding: 6px 0;
+      margin-bottom: 24px;
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--accent);
+      cursor: pointer;
+    }
+
+    .back-btn:hover {
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+
+    .article-sheet {
+      background: var(--bg-sheet);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 44px 48px;
+    }
+
+    .article-sheet h1 {
+      margin: 0 0 16px;
+      font-family: var(--font-serif);
+      font-size: clamp(1.85rem, 3.2vw, 2.45rem);
+      line-height: 1.2;
+      letter-spacing: -0.02em;
+      text-wrap: balance;
+      color: var(--ink);
+    }
+
+    .article-deck {
+      margin: 0 0 28px;
+      padding-bottom: 24px;
+      border-bottom: 1px solid var(--border);
+      font-family: var(--font-serif);
+      font-size: 18px;
+      line-height: 1.65;
+      color: var(--muted);
+    }
+
+    .article-body h2 {
+      margin: 30px 0 10px;
+      font-family: var(--font-serif);
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .article-body p {
+      margin: 0 0 18px;
+      font-family: var(--font-serif);
+      font-size: 16.5px;
+      line-height: 1.8;
+      color: var(--prose);
+    }
+
+    .takeaways-box {
+      margin-top: 32px;
+      padding-top: 24px;
+      border-top: 1px solid var(--border);
+    }
+
+    .takeaways-box h3 {
+      margin: 0 0 12px;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .takeaways-box ul {
+      margin: 0;
+      padding-left: 20px;
+      color: var(--prose);
+      font-size: 14.5px;
+      line-height: 1.7;
+    }
+
+    .takeaways-box li {
+      margin-bottom: 6px;
+    }
+
+    .empty-state {
+      background: var(--bg-sheet);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 48px 24px;
+      text-align: center;
+      color: var(--muted);
+    }
+
+    .empty-state h2 {
+      margin: 0 0 8px;
+      font-family: var(--font-serif);
+      font-size: 20px;
+      color: var(--ink);
+    }
+
+    .empty-state p {
+      margin: 0 0 18px;
+      font-size: 14px;
+    }
+
+    .site-footer {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 24px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px 24px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    @media (max-width: 780px) {
+      .header-inner {
+        padding: 0 16px;
+        gap: 16px;
+      }
+
+      .nav-links {
+        gap: 14px;
+        overflow-x: auto;
+        scrollbar-width: none;
+      }
+
+      .nav-links::-webkit-scrollbar {
+        display: none;
+      }
+
+      .page-shell {
+        padding: 28px 16px 56px;
+      }
+
+      .lead-article {
+        padding: 24px 20px;
+      }
+
+      .secondary-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .article-sheet {
+        padding: 26px 20px;
+      }
+
+      .archive-row {
+        flex-direction: column;
+        gap: 6px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="commonplace-root">
+    <header class="site-header">
+      <div class="header-inner">
+        <button type="button" class="wordmark" id="brand-btn">Commonplace</button>
+
+        <nav class="nav-links" aria-label="Study subjects">
+          <button type="button" class="nav-item is-active" data-subject="All">All Notes</button>
+          <button type="button" class="nav-item" data-subject="Study Methods">Study Methods</button>
+          <button type="button" class="nav-item" data-subject="Mathematics">Mathematics</button>
+          <button type="button" class="nav-item" data-subject="Science">Science</button>
+          <button type="button" class="nav-item" data-subject="Writing">Writing</button>
+        </nav>
+
+        <button type="button" class="header-cta" id="focus-search-btn">Search Notes</button>
+      </div>
+    </header>
+
+    <main class="page-shell">
+      <div class="utility-bar" id="utility-bar">
+        <div class="utility-meta" id="results-meta">6 study notes · Updated Autumn 2026</div>
+        <div class="search-wrap">
+          <input
+            type="search"
+            id="note-search"
+            class="search-input"
+            placeholder="Filter by topic or keyword..."
+            autocomplete="off"
+            aria-label="Filter study notes"
+          >
+          <button type="button" id="search-clear" class="search-clear" aria-label="Clear search">&times;</button>
+        </div>
+      </div>
+
+      <div id="content-mount" aria-live="polite">
+        <article class="lead-article">
+          <div class="meta-row">
+            <span class="meta-subject">Study Methods</span>
+            <span aria-hidden="true">·</span>
+            <span>November 14, 2026</span>
+            <span aria-hidden="true">·</span>
+            <span>6 min read</span>
+          </div>
+          <h1 class="lead-title">Spaced Repetition and Active Recall for Long-Term Retention</h1>
+          <p class="lead-summary">Why re-reading highlighted chapters creates the illusion of fluency, and how scheduling short retrieval sessions across expanding intervals cuts total study time before finals.</p>
+          <span class="read-link">Read note</span>
+        </article>
+      </div>
+    </main>
+
+    <footer class="site-footer">
+      <span>Commonplace · Independent Academic Study Journal</span>
+      <span>Static archive · Printable reading layout</span>
+    </footer>
+  </div>
+
+  <script defer src="/assets/notes-ui.js"></script>
+</body>
+</html>

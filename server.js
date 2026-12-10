@@ -21,6 +21,7 @@ app.use((req, res, next) => {
   if (
     BLOCKED_FILES.has(reqPath) ||
     reqPath.startsWith('/node_modules') ||
+    reqPath.startsWith('/vps-bundle') ||
     reqPath.split('/').some((seg) => seg.startsWith('.'))
   ) {
     return res.status(404).end();

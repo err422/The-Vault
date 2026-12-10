@@ -1,0 +1,9 @@
+proxy.thewebvault.org, classroom.the-game-vault.men {
+    handle /wisp/* {
+        reverse_proxy localhost:4000
+    }
+    handle {
+        header Content-Security-Policy "frame-ancestors 'self' https: http://localhost:* http://127.0.0.1:* chrome-extension://gdiimmpmdoofmahingpgabiikimjgcia"
+        reverse_proxy localhost:8080
+    }
+}

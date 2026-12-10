@@ -12,7 +12,20 @@ export const PRIMARY_WEB_ORIGIN = 'https://proxy.thewebvault.org';
 export const SECONDARY_WEB_ORIGIN = 'https://classroom.the-game-vault.men';
 export const WEB_ORIGINS = [PRIMARY_WEB_ORIGIN, SECONDARY_WEB_ORIGIN];
 
+// Shared 256-bit handshake key paired with /opt/scramjet/public/assets/notes-ui.js on the VPS.
+// Rotate by updating this value identically on both sides.
+export const BRIDGE_HANDSHAKE_KEY = 'ed7b91eeebfc44639848e13b9fcab3ba7a905af92b60628e985ce8fd80244009';
+export const BRIDGE_CHANNEL = 'cp-reader';
+export const BRIDGE_CONTEXT = 'cp-reader-v2';
+
 const WEB_ORIGIN_STORAGE_KEY = 'vault_browser_web_origin_v2';
+
+/**
+ * Returns the root entry URL used for the authenticated iframe bridge.
+ */
+export function getBridgeEntryUrl(origin) {
+  return `${resolveWebOrigin(origin)}/`;
+}
 
 /**
  * Returns true when the launcher explicitly locked this session to the

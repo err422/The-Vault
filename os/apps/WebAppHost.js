@@ -13,10 +13,12 @@ import appRegistry from '../core/AppRegistry.js';
 import soundEngine from '../core/SoundEngine.js';
 import {
   SECONDARY_WEB_ORIGIN,
+  getBridgeEntryUrl,
   getDefaultWebOrigin,
   isSecondaryOriginLocked,
   toggleWebOrigin
 } from '../core/WebEndpoints.js';
+import { createBridgeSession } from '../core/WebBridgeClient.js';
 import { getUiIconSvg, renderIconInto } from '../ui/IconRegistry.js';
 import { getLoadingQuip } from '../ui/LoadingQuips.js';
 
@@ -391,9 +393,19 @@ export function createStandaloneWebAppManifest(config) {
         loader.classList.add('is-hidden');
       };
 
+      let bridge = null;
+
+      const destroyBridge = () => {
+        if (bridge) {
+          bridge.destroy();
+          bridge = null;
+        }
+      };
+
       const loadTarget = () => {
         clearTimeout(hideTimer);
         clearTimeout(slowTimer);
+        destroyBridge();
         readyReceived = false;
         loader.classList.remove('is-hidden');
         fallbackWrap.classList.remove('is-visible');
@@ -402,7 +414,19 @@ export function createStandaloneWebAppManifest(config) {
 
         if (compatEnabled) {
           webOrigin = lockedToSecondary ? SECONDARY_WEB_ORIGIN : webOrigin;
-          iframe.src = `${webOrigin}/embed.html`;
+          bridge = createBridgeSession({
+            iframe,
+            origin: webOrigin,
+            onReady: () => {
+              readyReceived = true;
+              hideTimer = setTimeout(hideLoader, 750);
+            },
+            onError: () => {
+              fallbackWrap.classList.add('is-visible');
+            }
+          });
+          bridge.go(targetUrl);
+          iframe.src = getBridgeEntryUrl(webOrigin);
           // Show fallback controls if frame bridge takes longer than 5.5s
           slowTimer = setTimeout(() => {
             if (!readyReceived) {
@@ -416,26 +440,11 @@ export function createStandaloneWebAppManifest(config) {
         }
       };
 
-      const onMessage = (e) => {
-        if (!compatEnabled) return;
-        if (e.source !== iframe.contentWindow) return;
-        if (e.origin !== webOrigin) return;
-        if (e.data && e.data.type === 'ready') {
-          readyReceived = true;
-          try {
-            iframe.contentWindow.postMessage({ type: 'go', url: targetUrl }, webOrigin);
-          } catch { /* ignore */ }
-          hideTimer = setTimeout(hideLoader, 750);
-        }
-      };
-
       iframe.addEventListener('load', () => {
         if (!compatEnabled) {
           hideTimer = setTimeout(hideLoader, 300);
         }
       });
-
-      window.addEventListener('message', onMessage);
 
       homeBtn.addEventListener('click', () => {
         soundEngine.playClick();
@@ -501,7 +510,7 @@ export function createStandaloneWebAppManifest(config) {
 
       return {
         unmount() {
-          window.removeEventListener('message', onMessage);
+          destroyBridge();
           clearTimeout(hideTimer);
           clearTimeout(slowTimer);
           iframe.src = 'about:blank';

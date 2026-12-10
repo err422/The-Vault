@@ -22,7 +22,7 @@ import Store from '../core/Store.js';
 import settingsManager from '../core/SettingsManager.js';
 import soundEngine from '../core/SoundEngine.js';
 import {
-  getAllowedWebOrigins,
+  getBridgeEntryUrl,
   getDefaultWebOrigin,
   getWebOriginLabel,
   isSecondaryOriginLocked,
@@ -30,6 +30,7 @@ import {
   saveDefaultWebOrigin,
   toggleWebOrigin
 } from '../core/WebEndpoints.js';
+import { createBridgeSession } from '../core/WebBridgeClient.js';
 import { mountBellExtension } from '../ui/BellExtension.js';
 import activityTracker from '../services/ActivityTracker.js';
 import { getAppIconSvg, getUiIconSvg, createUiIconEl } from '../ui/IconRegistry.js';
@@ -1776,12 +1777,60 @@ export const AppManifest = {
       }
     };
 
-    const sendToFrame = (tab, message) => {
-      try {
-        tab.frameEl?.contentWindow?.postMessage(message, resolveWebOrigin(tab.webOrigin));
-      } catch (err) {
-        console.warn('[BrowserApp] postMessage failed:', err);
+    const destroyTabBridge = (tab) => {
+      if (tab?.bridge) {
+        tab.bridge.destroy();
+        tab.bridge = null;
       }
+    };
+
+    const ensureTabBridge = (tab) => {
+      const origin = resolveWebOrigin(tab.webOrigin);
+      if (tab.bridge && tab.bridge.origin === origin) return tab.bridge;
+      destroyTabBridge(tab);
+      tab.bridge = createBridgeSession({
+        iframe: tab.frameEl,
+        origin,
+        onReady: () => {
+          if (!containerEl.isConnected) return;
+          if (tab.timer) {
+            clearTimeout(tab.timer);
+            tab.timer = null;
+          }
+          tab.ready = true;
+          statusBanner.style.display = 'none';
+          finishLoading();
+        },
+        onUrlChange: ({ url: nextUrl, title: nextTitle }) => {
+          if (!containerEl.isConnected || !nextUrl) return;
+          if (nextUrl !== tab.url) {
+            tab.url = nextUrl;
+            tab.history = tab.history.slice(0, tab.histIdx + 1);
+            tab.history.push(nextUrl);
+            tab.histIdx = tab.history.length - 1;
+          }
+          tab.title = typeof nextTitle === 'string' && nextTitle.trim()
+            ? nextTitle.trim().slice(0, 120)
+            : hostOf(nextUrl);
+
+          recordRecentSite(nextUrl, tab.title);
+          finishLoading();
+          renderTabs();
+          if (tab.id === activeTabId) {
+            renderViewport();
+          }
+        },
+        onError: (message) => {
+          if (!containerEl.isConnected) return;
+          finishLoading();
+          if (tab === getActiveTab()) {
+            statusBannerText.textContent = `Could not load page: ${message || 'Connection interrupted'}`;
+            statusToggleBtn.textContent = 'Try Direct View';
+            statusBanner.style.display = 'flex';
+          }
+        }
+      });
+      return tab.bridge;
     };
 
     /**
@@ -1813,17 +1862,23 @@ export const AppManifest = {
           }
         }, 8500);
 
-        if (tab.frameMode !== 'compat') {
+        const needsFreshFrame =
+          tab.frameMode !== 'compat' ||
+          !tab.bridge ||
+          tab.bridge.origin !== tab.webOrigin;
+
+        if (needsFreshFrame) {
           tab.frameMode = 'compat';
           tab.ready = false;
           tab.queued = url;
-          tab.frameEl.src = `${tab.webOrigin}/embed.html`;
-        } else if (tab.ready) {
-          sendToFrame(tab, { type: 'go', url });
+          const bridge = ensureTabBridge(tab);
+          bridge.go(url);
+          tab.frameEl.src = getBridgeEntryUrl(tab.webOrigin);
         } else {
-          tab.queued = url;
+          tab.bridge.go(url);
         }
       } else {
+        destroyTabBridge(tab);
         statusBanner.style.display = 'none';
         tab.frameMode = 'direct';
         tab.ready = false;
@@ -1831,62 +1886,6 @@ export const AppManifest = {
         tab.frameEl.src = url;
       }
     };
-
-    // ---- PostMessage Listener (Embedded Frame Communication) -----------------
-    const onMessage = (e) => {
-      if (!containerEl.isConnected) {
-        window.removeEventListener('message', onMessage);
-        return;
-      }
-
-      if (!getAllowedWebOrigins().includes(e.origin)) return;
-      const tab = tabs.find(t => t.frameEl && t.frameEl.contentWindow === e.source);
-      if (!tab || !tab.useCompatRenderer || e.origin !== resolveWebOrigin(tab.webOrigin)) return;
-
-      const data = e.data;
-      if (!data || typeof data !== 'object') return;
-
-      if (data.type === 'ready') {
-        if (tab.timer) {
-          clearTimeout(tab.timer);
-          tab.timer = null;
-        }
-        tab.ready = true;
-        statusBanner.style.display = 'none';
-        finishLoading();
-
-        if (tab.queued) {
-          sendToFrame(tab, { type: 'go', url: tab.queued });
-          tab.queued = null;
-        }
-      } else if (data.type === 'urlchange' && typeof data.url === 'string') {
-        if (data.url !== tab.url) {
-          tab.url = data.url;
-          tab.history = tab.history.slice(0, tab.histIdx + 1);
-          tab.history.push(data.url);
-          tab.histIdx = tab.history.length - 1;
-        }
-        tab.title = typeof data.title === 'string' && data.title.trim()
-          ? data.title.trim().slice(0, 120)
-          : hostOf(data.url);
-
-        recordRecentSite(data.url, tab.title);
-        finishLoading();
-        renderTabs();
-        if (tab.id === activeTabId) {
-          renderViewport();
-        }
-      } else if (data.type === 'error') {
-        finishLoading();
-        if (tab === getActiveTab()) {
-          statusBannerText.textContent = `Could not load page: ${data.message || 'Connection interrupted'}`;
-          statusToggleBtn.textContent = 'Try Direct View';
-          statusBanner.style.display = 'flex';
-        }
-      }
-    };
-
-    window.addEventListener('message', onMessage);
 
     // ---- UI Rendering --------------------------------------------------------
     const renderViewMenuState = (active) => {
@@ -2043,6 +2042,7 @@ export const AppManifest = {
       if (!tab) return;
 
       if (tab.timer) clearTimeout(tab.timer);
+      destroyTabBridge(tab);
       tab.frameEl?.remove();
 
       if (tabs.length === 1) {
@@ -2131,9 +2131,9 @@ export const AppManifest = {
     reloadBtn.addEventListener('click', () => {
       const active = getActiveTab();
       if (!isHomeUrl(active.url)) {
-        if (active.useCompatRenderer && active.ready) {
+        if (active.useCompatRenderer && active.ready && active.bridge) {
           startLoading();
-          sendToFrame(active, { type: 'go', url: active.url });
+          active.bridge.go(active.url);
         } else {
           loadInTab(active, active.url);
         }
@@ -2437,10 +2437,13 @@ export const AppManifest = {
       clearTimeout(quipFadeTimer);
       clearTimeout(progressTimer);
       clearTimeout(quipHideTimer);
+      tabs.forEach((t) => {
+        if (t.timer) clearTimeout(t.timer);
+        destroyTabBridge(t);
+      });
       window.removeEventListener('authProfileReady', onAuthProfileReady);
       document.removeEventListener('click', closeEngineMenu);
       document.removeEventListener('click', onDocClickCloseMore);
-      window.removeEventListener('message', onMessage);
       if (typeof unsubSettings === 'function') unsubSettings();
       if (typeof unsubMenuAction === 'function') unsubMenuAction();
     };
