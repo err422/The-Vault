@@ -48,9 +48,9 @@ export const SERIOUS_DECKS = {
     'Press Alt+L anytime to lock your desktop.'
   ],
   boot: [
-    'VaultOS 2.5 runtime ready. Type help in Terminal for system commands.',
+    'VaultOS 2.6 runtime ready. Type help in Terminal for system commands.',
     'System initialized. All core services operational.',
-    'Welcome to VaultOS 2.5. Have a productive session.'
+    'Welcome to VaultOS 2.6. Have a productive session.'
   ],
   desktop: [
     'Focus on what matters today.',

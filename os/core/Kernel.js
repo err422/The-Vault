@@ -241,7 +241,7 @@ export async function boot() {
     _postUnlockStarted = true;
 
     notificationManager.notify({
-      title: safeMode ? 'VaultOS Safe Mode Active' : 'VaultOS 2.5',
+      title: safeMode ? 'VaultOS Safe Mode Active' : 'VaultOS 2.6',
       message: safeMode
         ? 'Running with reduced motion and fallback graphics. Reload to return to normal mode.'
         : 'System loaded successfully. Press Super or the Vault icon to launch apps.',
@@ -255,7 +255,7 @@ export async function boot() {
 
     // Show What's New once per release. Do not mark it seen until its UI
     // has actually mounted; launch() returning an ID only means a window was created.
-    const whatsNewKey = 'vaultos_whats_new_seen_2_3';
+    const whatsNewKey = 'vaultos_whats_new_seen_2_6';
     try {
       if (localStorage.getItem(whatsNewKey) !== 'true') {
         const openWhatsNew = (attempt = 0) => {

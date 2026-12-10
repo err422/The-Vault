@@ -12,13 +12,23 @@ export const AppManifest = {
   name: "About & Legal",
   icon: 'about',
   category: 'System',
-  version: '2.5.0',
+  version: '2.6.0',
   singleton: true,
-  defaultSize: { width: 580, height: 500 },
+  defaultSize: { width: 600, height: 540 },
   minSize: { width: 380, height: 340 },
 
   mount(containerEl, context) {
     const entries = [
+      { label: 'NEW', text: 'VaultOS Education Suite (100% offline, zero AI): Install VaultCards (flashcards, spaced repetition, Quiz/Match/Written modes & Quizlet/CSV import), GradeLab (weighted/unweighted GPA & Final Exam solver), ScienceLab (118-element Periodic Table, Molar Mass, Equation Balancer, Physics & Biology lab), EssayForge (outliner, readability & MLA/APA/Chicago citations), and BitLab (binary/hex/ASCII & logic gates) from the Vault App Store.' },
+      { label: 'IMPROVED', text: 'Vault Notes 3.0: Live Write/Split/Preview Markdown editor with offline LaTeX math rendering, Cornell Notes / Lab Report / Essay / Formula templates, Light Paper reading toggle, Copy for Google Docs, Print PDF export, and 24-hour expiring share codes.' },
+      { label: 'NEW', text: 'One-Click Study Mode & Student Layout: Toggle Study Mode from the top bar, Control Center, or Settings to hide Activity Hub and UGS Hub without losing your pins, or choose the Student layout in the Setup Wizard.' },
+      { label: 'NEW', text: 'Exam & Assignment Countdown Widget: Track upcoming tests and due dates right on your desktop alongside the Pomodoro and quick-glance widgets.' },
+      { label: 'NEW', text: 'Hold Esc to Exit Fullscreen: Hold Esc for ~1.2s to leave fullscreen so quick Esc taps keep working inside apps and menus (toggleable anytime in Settings).' },
+      { label: 'NEW', text: 'UGS Hub & Standalone UGS Files: Browse nearly 3,000 single-file HTML5 applets with A–Z search, favorites, recent history, and instant about:blank pop-out.' },
+      { label: 'IMPROVED', text: 'Vault App Store 3.0 & Vault Music 3.0: Redesigned storefront with Vault Originals (Focus Pomodoro, Pixel Canvas, Synth & Soundboard, Quick Tasks) and Custom Web Apps, plus upgraded Vault Music with Live Radio failover, 5-band EQ, 4-layer ambient soundscapes, and Zen Mode.' }
+    ];
+
+    const earlierEntries = [
       { label: 'NEW', text: 'Dedicated Terms of Service & Privacy Policy page (terms.html) and in-OS Legal tab detailing data storage, analytics, and user privacy controls.' },
       { label: 'NEW', text: 'Late-90s dial-up era CRT boot screen with Award BIOS POST, ticking memory counter, CMOS Hardware Diagnostics, LILO menu, and SysVinit console.' },
       { label: 'NEW', text: 'Profiles & Friends app with mutual requests, Live Activity presence, privacy toggles, session tracking, badges, and weekly leaderboards.' },
@@ -44,7 +54,7 @@ export const AppManifest = {
             <div style="display:flex;align-items:center;justify-content:center;">${getAppIconSvg('about', { size: 36, variant: 'tile' })}</div>
             <div>
               <h2 id="about-window-heading" style="margin:0;color:#fff;font-size:18px;letter-spacing:-.02em;">What's New</h2>
-              <span style="display:block;margin-top:3px;font-size:11px;color:#9c8bb9;">VaultOS 2.5 · December 2026</span>
+              <span style="display:block;margin-top:3px;font-size:11px;color:#9c8bb9;">VaultOS 2.6 · December 2026</span>
             </div>
           </div>
           <div role="tablist" aria-label="About sections" style="display:flex;gap:4px;padding:3px;border-radius:8px;background:rgba(255,255,255,.04);border:1px solid rgba(168,85,247,.2);">
@@ -56,12 +66,14 @@ export const AppManifest = {
         <main style="flex:1;overflow:auto;padding:16px 20px;">
           <div id="about-panel-whatsnew">
             <ul id="whats-new-entry-list" style="list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:10px;"></ul>
+            <div style="margin:18px 0 10px;padding-top:14px;border-top:1px solid rgba(168,85,247,.16);font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#9c8bb9;">Earlier in VaultOS 2.5</div>
+            <ul id="whats-new-earlier-list" style="list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:9px;opacity:.86;"></ul>
           </div>
 
           <div id="about-panel-legal" style="display:none;font-size:13px;line-height:1.6;color:#d5cde2;">
             <div style="padding:12px 14px;border-radius:10px;background:rgba(139,92,246,.08);border:1px solid rgba(168,85,247,.22);margin-bottom:14px;">
-              <div style="font-weight:700;color:#fff;margin-bottom:4px;">Privacy &amp; Data Summary (Effective Dec 4, 2026)</div>
-              <div>Guest sessions stay strictly in your browser (localStorage &amp; IndexedDB). Optional accounts sync only your username, email, profile, friends, activity/presence (controlled by your privacy toggles), preferences, and bell schedules via Google Firebase.</div>
+              <div style="font-weight:700;color:#fff;margin-bottom:4px;">Privacy &amp; Data Summary (Updated Dec 2026)</div>
+              <div>Guest sessions stay strictly in your browser (localStorage &amp; IndexedDB). Optional accounts sync only your username, email, profile, friends, activity/presence (controlled by your privacy toggles), preferences, study decks/notes/grades, and bell schedules via Google Firebase. Shared study codes expire automatically after 24 hours.</div>
             </div>
 
             <div style="display:flex;flex-direction:column;gap:12px;">
@@ -100,19 +112,24 @@ export const AppManifest = {
       </div>
     `;
 
-    const list = containerEl.querySelector('#whats-new-entry-list');
-    for (const entry of entries) {
-      const item = document.createElement('li');
-      item.style.cssText = 'display:flex;align-items:flex-start;gap:10px;font-size:13px;line-height:1.5;color:#d5cde2;';
-      const badge = document.createElement('span');
-      badge.textContent = entry.label;
-      badge.style.cssText = 'display:inline-block;flex-shrink:0;margin-top:1px;padding:2px 7px;border:1px solid;border-radius:4px;font-size:9px;font-weight:750;letter-spacing:.06em;';
-      badge.style.cssText += badgeColors[entry.label] || 'background:#2a2a2a;color:#aaa;border-color:#444';
-      const text = document.createElement('span');
-      text.textContent = entry.text;
-      item.append(badge, text);
-      list.appendChild(item);
-    }
+    const appendEntries = (targetEl, items) => {
+      if (!targetEl) return;
+      for (const entry of items) {
+        const item = document.createElement('li');
+        item.style.cssText = 'display:flex;align-items:flex-start;gap:10px;font-size:13px;line-height:1.5;color:#d5cde2;';
+        const badge = document.createElement('span');
+        badge.textContent = entry.label;
+        badge.style.cssText = 'display:inline-block;flex-shrink:0;margin-top:2px;padding:2px 7px;border:1px solid;border-radius:4px;font-size:9px;font-weight:750;letter-spacing:.06em;';
+        badge.style.cssText += badgeColors[entry.label] || 'background:#2a2a2a;color:#aaa;border-color:#444';
+        const text = document.createElement('span');
+        text.textContent = entry.text;
+        item.append(badge, text);
+        targetEl.appendChild(item);
+      }
+    };
+
+    appendEntries(containerEl.querySelector('#whats-new-entry-list'), entries);
+    appendEntries(containerEl.querySelector('#whats-new-earlier-list'), earlierEntries);
 
     const headingEl = containerEl.querySelector('#about-window-heading');
     const tabWhatsNew = containerEl.querySelector('#about-tab-whatsnew');
