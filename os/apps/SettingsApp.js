@@ -49,10 +49,10 @@ import store from '../core/Store.js';
 import appRegistry from '../core/AppRegistry.js';
 import windowManager from '../core/WindowManager.js';
 import notificationManager from '../core/NotificationManager.js';
+import { VAULTOS_VERSION, VAULTOS_VERSION_LABEL, VAULTOS_RELEASE_DATE } from '../core/Version.js';
 import firebaseSync from '../services/FirebaseSync.js';
-import OnboardingTour from '../ui/OnboardingTour.js';
+import onboardingEngine from '../ui/OnboardingEngine.js';
 import { showBrowserGuide } from '../ui/BrowserGuide.js';
-import SetupWizard from '../ui/SetupWizard.js';
 import liveWallpaperEngine from '../ui/LiveWallpaperEngine.js';
 import { BG_VISUALIZER_STYLES, BG_VISUALIZER_COLOR_MODES } from '../ui/BackgroundVisualizerEngine.js';
 import musicEngine from '../core/MusicEngine.js';
@@ -1038,7 +1038,7 @@ export const AppManifest = {
   name: 'Settings',
   icon: 'settings',
   category: 'System',
-  version: '3.0.0',
+  version: VAULTOS_VERSION,
   singleton: true,
   defaultSize: { width: 840, height: 600 },
   minSize: { width: 520, height: 400 },
@@ -2100,9 +2100,15 @@ export const AppManifest = {
             </div>
           </div>
 
-          <div class="vset-group" data-search="storage quota tour guide walkthrough browser">
-            <div class="vset-group-label">Storage &amp; Guided Tours</div>
+          <div class="vset-group" data-search="storage quota tour guide walkthrough browser onboarding version build reset">
+            <div class="vset-group-label">Build, Storage &amp; Onboarding</div>
             <div class="vset-panel">
+              <div class="vset-row">
+                <div class="vset-row-info">
+                  <div class="vset-row-title">${escapeHtml(VAULTOS_VERSION_LABEL)}</div>
+                  <div class="vset-row-desc" style="font-variant-numeric:tabular-nums;">Release ${escapeHtml(VAULTOS_RELEASE_DATE)} · Active cloud profile: ${deviceModeManager.getDeviceBucket() === 'mobile' ? (deviceModeManager.isTablet() ? 'iPadOS / Mobile' : 'Mobile') : 'Desktop'}</div>
+                </div>
+              </div>
               <div class="vset-row">
                 <div class="vset-row-info">
                   <div class="vset-row-title">Virtual Storage Usage</div>
@@ -2111,12 +2117,13 @@ export const AppManifest = {
               </div>
               <div class="vset-row">
                 <div class="vset-row-info">
-                  <div class="vset-row-title">Interactive Spotlight Tours</div>
-                  <div class="vset-row-desc">Replay the live spotlight walkthrough for VaultOS or the Vault Browser toolbar.</div>
+                  <div class="vset-row-title">VaultOS Onboarding &amp; Tours</div>
+                  <div class="vset-row-desc">Replay setup and tour for this device, open the Browser guide, or reset all onboarding flags in Firebase.</div>
                 </div>
-                <div style="display:flex;gap:8px;">
-                  <button type="button" id="vset-replay-os-tour" class="vset-btn vset-btn--primary">OS Tour</button>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;">
+                  <button type="button" id="vset-replay-os-tour" class="vset-btn vset-btn--primary">Replay Onboarding</button>
                   <button type="button" id="vset-replay-browser-tour" class="vset-btn">Browser Tour</button>
+                  <button type="button" id="vset-reset-all-onboarding" class="vset-btn vset-btn--danger">Reset All</button>
                 </div>
               </div>
             </div>
@@ -2245,10 +2252,13 @@ export const AppManifest = {
             </div>
             <div class="vset-row">
               <div class="vset-row-info">
-                <div class="vset-row-title">Run Setup Wizard Again</div>
-                <div class="vset-row-desc">Re-open the VaultOS setup cards to reconfigure identity, look, workspace, and preferences.</div>
+                <div class="vset-row-title">Device Onboarding</div>
+                <div class="vset-row-desc">Replay setup &amp; live tour for this device (${deviceModeManager.getDeviceBucket() === 'mobile' ? (deviceModeManager.isTablet() ? 'iPadOS' : 'Mobile') : 'Desktop'}), or reset all synced onboarding flags.</div>
               </div>
-              <button type="button" id="vset-rerun-setup" class="vset-btn vset-btn--primary">Launch Setup</button>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;">
+                <button type="button" id="vset-rerun-setup" class="vset-btn vset-btn--primary">Replay Onboarding</button>
+                <button type="button" id="vset-reset-all-onboarding-acc" class="vset-btn vset-btn--danger">Reset All</button>
+              </div>
             </div>
           </div>
         </div>
@@ -2942,8 +2952,28 @@ export const AppManifest = {
 
       mainEl.querySelector('#vset-replay-os-tour')?.addEventListener('click', () => {
         soundEngine.playClick();
-        OnboardingTour.init(true);
+        onboardingEngine.replayCurrentDevice();
       });
+
+      const handleResetAllOnboarding = () => {
+        soundEngine.playClick();
+        showConfirmModal({
+          title: 'Reset All Onboarding Flags?',
+          body: 'This resets Desktop, Mobile/iPadOS, and Browser Guide onboarding flags in Firebase and on this browser so you can experience them fresh.',
+          confirmLabel: 'Reset All',
+          danger: true,
+          onConfirm: async () => {
+            await firebaseSync.resetAllOnboarding();
+            notificationManager.notify({
+              title: 'Onboarding Reset',
+              message: 'Desktop, Mobile, and Browser onboarding flags cleared across your account.',
+              type: 'success'
+            });
+          }
+        });
+      };
+
+      mainEl.querySelector('#vset-reset-all-onboarding')?.addEventListener('click', handleResetAllOnboarding);
 
       mainEl.querySelector('#vset-replay-browser-tour')?.addEventListener('click', () => {
         soundEngine.playClick();
@@ -3080,18 +3110,10 @@ export const AppManifest = {
 
       mainEl.querySelector('#vset-rerun-setup')?.addEventListener('click', async () => {
         soundEngine.playClick();
-        const user = window.AuthCore?.currentUser || window.auth?.currentUser || null;
-        if (user?.uid && window.database) {
-          try {
-            const snap = await window.database.ref(`users/${user.uid}/webos`).once('value');
-            await SetupWizard.show(user, { ...(snap.val() || {}), setupCompleted: false }, { force: true });
-          } catch {
-            await SetupWizard.show(user, { setupCompleted: false }, { force: true });
-          }
-        } else {
-          await SetupWizard.show(null, { isGuest: true }, { force: true });
-        }
+        await onboardingEngine.replayCurrentDevice();
       });
+
+      mainEl.querySelector('#vset-reset-all-onboarding-acc')?.addEventListener('click', handleResetAllOnboarding);
 
       mainEl.querySelector('#vset-export-btn')?.addEventListener('click', () => {
         soundEngine.playClick();

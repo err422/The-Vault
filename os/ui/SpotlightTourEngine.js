@@ -1,15 +1,11 @@
 /**
  * ============================================================================
- *  2AM DEV JOURNAL — SpotlightTourEngine.js
- *  What this does: Reusable interactive spotlight tour overlay that punches a
- *  clean SVG mask hole right over real live DOM elements, wraps them in an
- *  accent glow ring, and floats a smartly-positioned obsidian callout card
- *  nearby (never clipping off the edge of your viewport).
- *
- *  PLAIN-ENGLISH RECAP:
- *  Why an SVG <mask> instead of giant CSS box-shadow hacks?
- *  Because SVG masks support smooth rounded rectangles, crisp resizing, zero
- *  overflow scrollbars, and work cleanly across Dark, Light, and AMOLED themes.
+ *  SpotlightTourEngine.js — Desktop Spotlight & Mobile Gesture Coach Engine
+ * ============================================================================
+ *  Reusable SVG-masked spotlight overlay that punches a smooth rounded cutout
+ *  over live VaultOS elements, wraps them in an accent ring, and positions a
+ *  frosted obsidian callout card (or thumb-zone bottom sheet on phones/tablets)
+ *  with optional animated touch gesture coach visuals.
  * ============================================================================
  * @module os/ui/SpotlightTourEngine
  */
@@ -31,7 +27,7 @@ function injectStyles() {
       pointer-events: auto;
       font-family: var(--vault-font-sans, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif);
       opacity: 0;
-      transition: opacity 180ms ease;
+      transition: opacity 180ms cubic-bezier(0.16, 1, 0.3, 1);
     }
     .vst-root.visible {
       opacity: 1;
@@ -47,8 +43,8 @@ function injectStyles() {
       position: fixed;
       border-radius: 12px;
       border: 2px solid var(--vault-accent-primary, #8b5cf6);
-      box-shadow: 0 0 0 4px var(--vault-accent-soft, rgba(139, 92, 246, 0.25)),
-                  0 0 28px var(--vault-accent-glow, rgba(139, 92, 246, 0.45));
+      box-shadow: 0 0 0 4px var(--vault-accent-soft, rgba(139, 92, 246, 0.24)),
+                  0 0 28px var(--vault-accent-glow, rgba(139, 92, 246, 0.42));
       pointer-events: none;
       transition: top 180ms cubic-bezier(0.16, 1, 0.3, 1),
                   left 180ms cubic-bezier(0.16, 1, 0.3, 1),
@@ -58,18 +54,22 @@ function injectStyles() {
     }
     .vst-card {
       position: fixed;
-      width: min(372px, calc(100vw - 24px));
+      width: min(384px, calc(100vw - 24px));
       background: var(--vault-popover-bg, rgba(14, 14, 22, 0.96));
       backdrop-filter: blur(var(--vault-glass-blur-heavy, 22px)) saturate(1.4);
       -webkit-backdrop-filter: blur(var(--vault-glass-blur-heavy, 22px)) saturate(1.4);
       border: 1px solid var(--vault-border-default, rgba(255, 255, 255, 0.14));
-      border-radius: 15px;
-      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.68), 0 0 0 1px var(--vault-border-subtle, rgba(255,255,255,0.04)) inset;
+      border-radius: 16px;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.68), 0 0 0 1px var(--vault-border-subtle, rgba(255, 255, 255, 0.04)) inset;
       color: var(--vault-text-primary, #f4f4f5);
       overflow: hidden;
       transition: top 180ms cubic-bezier(0.16, 1, 0.3, 1),
                   left 180ms cubic-bezier(0.16, 1, 0.3, 1),
                   transform 180ms cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .vst-root--mobile .vst-card {
+      width: min(440px, calc(100vw - 24px));
+      border-radius: 20px;
     }
     .vst-card-head {
       display: flex;
@@ -82,24 +82,33 @@ function injectStyles() {
     .vst-meta {
       display: flex;
       align-items: center;
-      gap: 8px;
-      font-size: 11px;
-      font-weight: 700;
-      letter-spacing: 0.05em;
-      text-transform: uppercase;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 600;
       color: var(--vault-accent-light, #c4b5fd);
       font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
     .vst-skip {
       border: none;
       background: transparent;
       color: var(--vault-text-muted, #a1a1aa);
-      font-size: 12px;
+      font-size: 12.5px;
       font-weight: 600;
       font-family: inherit;
-      padding: 4px 8px;
-      border-radius: 6px;
+      padding: 6px 10px;
+      min-height: 32px;
+      border-radius: 8px;
       cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: background 140ms ease, color 140ms ease;
+    }
+    .vst-root--mobile .vst-skip {
+      min-height: 44px;
+      padding: 0 12px;
     }
     .vst-skip:hover {
       background: var(--vault-surface-hover, rgba(255, 255, 255, 0.08));
@@ -115,9 +124,9 @@ function injectStyles() {
       margin-bottom: 9px;
     }
     .vst-icon-box {
-      width: 34px;
-      height: 34px;
-      border-radius: 9px;
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
       background: var(--vault-accent-soft, rgba(139, 92, 246, 0.16));
       border: 1px solid var(--vault-accent-border, rgba(139, 92, 246, 0.35));
       display: inline-flex;
@@ -131,21 +140,97 @@ function injectStyles() {
       font-size: 16px;
       font-weight: 700;
       letter-spacing: -0.02em;
+      text-wrap: balance;
       color: var(--vault-text-primary, #ffffff);
     }
     .vst-desc {
       margin: 0;
-      font-size: 13px;
+      font-size: 13.5px;
       line-height: 1.55;
       color: var(--vault-text-secondary, #c4c4d0);
     }
+
+    /* Animated Touch Gesture Coach Visual */
+    .vst-gesture-box {
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: 11px;
+      background: rgba(255, 255, 255, 0.035);
+      border: 1px solid var(--vault-border-subtle, rgba(255, 255, 255, 0.08));
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .vst-gesture-stage {
+      position: relative;
+      width: 44px;
+      height: 44px;
+      border-radius: 10px;
+      background: rgba(139, 92, 246, 0.12);
+      border: 1px solid rgba(139, 92, 246, 0.28);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      overflow: hidden;
+    }
+    .vst-gesture-puck {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: var(--vault-accent-light, #c4b5fd);
+      box-shadow: 0 0 12px var(--vault-accent-primary, #8b5cf6);
+    }
+    .vst-gesture-stage--down .vst-gesture-puck {
+      animation: vst-anim-down 1.4s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+    }
+    .vst-gesture-stage--up .vst-gesture-puck {
+      animation: vst-anim-up 1.4s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+    }
+    .vst-gesture-stage--hold .vst-gesture-puck {
+      animation: vst-anim-hold 1.6s ease-in-out infinite;
+    }
+    .vst-gesture-stage--split {
+      gap: 4px;
+    }
+    .vst-gesture-split-pane {
+      width: 14px;
+      height: 24px;
+      border-radius: 4px;
+      border: 1.5px solid var(--vault-accent-light, #c4b5fd);
+      background: rgba(139, 92, 246, 0.22);
+    }
+    .vst-gesture-copy {
+      font-size: 12px;
+      line-height: 1.4;
+      color: var(--vault-text-primary, #f4f4f5);
+      font-weight: 500;
+    }
+    @keyframes vst-anim-down {
+      0% { transform: translateY(-10px); opacity: 0.35; }
+      45% { opacity: 1; }
+      100% { transform: translateY(11px); opacity: 0.2; }
+    }
+    @keyframes vst-anim-up {
+      0% { transform: translateY(11px); opacity: 0.35; }
+      45% { opacity: 1; }
+      100% { transform: translateY(-10px); opacity: 0.2; }
+    }
+    @keyframes vst-anim-hold {
+      0%, 100% { transform: scale(0.9); box-shadow: 0 0 0 0 rgba(139, 92, 246, 0.55); }
+      50% { transform: scale(1.18); box-shadow: 0 0 0 10px rgba(139, 92, 246, 0); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .vst-gesture-puck { animation: none !important; }
+    }
+
     .vst-quip {
-      margin-top: 10px;
-      padding: 8px 10px;
-      border-radius: 8px;
+      margin-top: 11px;
+      padding: 9px 11px;
+      border-radius: 9px;
       background: var(--vault-surface-raised, rgba(255, 255, 255, 0.04));
       border: 1px solid var(--vault-border-subtle, rgba(255, 255, 255, 0.07));
-      font-size: 11.5px;
+      font-size: 12px;
       line-height: 1.45;
       color: var(--vault-accent-light, #c4b5fd);
     }
@@ -167,7 +252,7 @@ function injectStyles() {
       width: 6px;
       height: 6px;
       border-radius: 999px;
-      background: var(--vault-border-strong, rgba(255, 255, 255, 0.2));
+      background: var(--vault-border-strong, rgba(255, 255, 255, 0.22));
       transition: width 150ms ease, background 150ms ease;
     }
     .vst-dot.active {
@@ -177,20 +262,33 @@ function injectStyles() {
     .vst-actions {
       display: flex;
       align-items: center;
-      gap: 7px;
+      gap: 8px;
     }
     .vst-btn {
-      padding: 7px 13px;
-      border-radius: 8px;
+      padding: 8px 14px;
+      min-height: 36px;
+      border-radius: 9px;
       border: 1px solid var(--vault-border-default, rgba(255, 255, 255, 0.14));
       background: var(--vault-surface-raised, rgba(255, 255, 255, 0.05));
       color: var(--vault-text-primary, #f4f4f5);
-      font-size: 12px;
+      font-size: 12.5px;
       font-weight: 600;
       font-family: inherit;
       cursor: pointer;
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 140ms ease, filter 140ms ease, transform 120ms ease;
+    }
+    .vst-root--mobile .vst-btn {
+      min-height: 44px;
+      padding: 0 18px;
+      font-size: 13.5px;
+      border-radius: 11px;
     }
     .vst-btn:hover { background: var(--vault-surface-hover, rgba(255, 255, 255, 0.1)); }
+    .vst-btn:active { transform: scale(0.98); }
     .vst-btn--primary {
       background: var(--vault-accent-primary, #8b5cf6);
       border-color: var(--vault-accent-primary, #8b5cf6);
@@ -203,19 +301,63 @@ function injectStyles() {
 
 let _activeCleanup = null;
 
+export function cancelActiveSpotlightTour() {
+  if (typeof _activeCleanup === 'function') {
+    _activeCleanup();
+  }
+}
+
+function renderGestureCoach(containerEl, gesture, gestureHint) {
+  if (!gesture) {
+    containerEl.style.display = 'none';
+    containerEl.innerHTML = '';
+    return;
+  }
+  containerEl.style.display = 'flex';
+  const stageClass =
+    gesture === 'swipe-down' ? 'vst-gesture-stage--down' :
+    gesture === 'swipe-up' ? 'vst-gesture-stage--up' :
+    gesture === 'long-press' ? 'vst-gesture-stage--hold' :
+    gesture === 'split-view' ? 'vst-gesture-stage--split' :
+    'vst-gesture-stage--down';
+
+  const visualHtml = gesture === 'split-view'
+    ? `<span class="vst-gesture-split-pane"></span><span class="vst-gesture-split-pane"></span>`
+    : `<span class="vst-gesture-puck"></span>`;
+
+  containerEl.innerHTML = `
+    <div class="vst-gesture-stage ${stageClass}" aria-hidden="true">${visualHtml}</div>
+    <div class="vst-gesture-copy">${gestureHint || ''}</div>
+  `;
+}
+
 /**
- * Launch an interactive spotlight tour over live UI elements.
+ * Launch an interactive spotlight / gesture coach tour over live UI elements.
  *
  * @param {Object} options
- * @param {string} options.id - Unique DOM ID for this tour overlay.
- * @param {string} options.tourLabel - Header label (e.g. 'VaultOS Tour').
- * @param {Array<Object>} options.steps - Ordered step descriptors.
- * @param {Function} [options.onFinish] - Called when finished or skipped.
+ * @param {string} [options.id]
+ * @param {string} [options.tourLabel]
+ * @param {Array<Object>} options.steps
+ * @param {boolean} [options.mobileSheet]
+ * @param {string} [options.skipLabel]
+ * @param {string} [options.finishLabel]
+ * @param {Function} [options.onComplete]
+ * @param {Function} [options.onSkip]
+ * @param {Function} [options.onFinish] - Legacy fallback invoked on either complete or skip if specific handlers aren't supplied.
  */
-export function runSpotlightTour({ id = 'vault-spotlight-tour', tourLabel = 'VaultOS Tour', steps = [], onFinish }) {
+export function runSpotlightTour({
+  id = 'vault-spotlight-tour',
+  tourLabel = 'VaultOS Tour',
+  steps = [],
+  mobileSheet = false,
+  skipLabel = 'Skip',
+  finishLabel = 'Done',
+  onComplete,
+  onSkip,
+  onFinish
+}) {
   if (!Array.isArray(steps) || steps.length === 0) return;
 
-  // Tear down any previous active spotlight tour cleanly
   if (typeof _activeCleanup === 'function') {
     _activeCleanup();
   }
@@ -228,7 +370,7 @@ export function runSpotlightTour({ id = 'vault-spotlight-tour', tourLabel = 'Vau
   const maskId = `vst-mask-${Date.now()}`;
   const root = document.createElement('div');
   root.id = id;
-  root.className = 'vst-root';
+  root.className = `vst-root${mobileSheet ? ' vst-root--mobile' : ''}`;
 
   root.innerHTML = `
     <svg class="vst-backdrop-svg" aria-hidden="true">
@@ -244,7 +386,7 @@ export function runSpotlightTour({ id = 'vault-spotlight-tour', tourLabel = 'Vau
     <section class="vst-card" role="dialog" aria-modal="true" aria-labelledby="${id}-title">
       <header class="vst-card-head">
         <span class="vst-meta" id="${id}-meta"></span>
-        <button type="button" class="vst-skip" id="${id}-skip">Skip</button>
+        <button type="button" class="vst-skip" id="${id}-skip">${skipLabel}</button>
       </header>
       <div class="vst-card-body">
         <div class="vst-title-row">
@@ -252,6 +394,7 @@ export function runSpotlightTour({ id = 'vault-spotlight-tour', tourLabel = 'Vau
           <h2 class="vst-title" id="${id}-title"></h2>
         </div>
         <p class="vst-desc" id="${id}-desc"></p>
+        <div class="vst-gesture-box" id="${id}-gesture" style="display:none;"></div>
         <div class="vst-quip" id="${id}-quip" style="display:none;"></div>
       </div>
       <footer class="vst-card-foot">
@@ -274,6 +417,7 @@ export function runSpotlightTour({ id = 'vault-spotlight-tour', tourLabel = 'Vau
   const iconEl = root.querySelector(`#${id}-icon`);
   const titleEl = root.querySelector(`#${id}-title`);
   const descEl = root.querySelector(`#${id}-desc`);
+  const gestureEl = root.querySelector(`#${id}-gesture`);
   const quipEl = root.querySelector(`#${id}-quip`);
   const dotsEl = root.querySelector(`#${id}-dots`);
   const backBtn = root.querySelector(`#${id}-back`);
@@ -301,17 +445,19 @@ export function runSpotlightTour({ id = 'vault-spotlight-tour', tourLabel = 'Vau
     const pad = step.padding ?? 8;
 
     const cardRect = card.getBoundingClientRect();
-    const cw = cardRect.width || 360;
-    const ch = cardRect.height || 220;
+    const cw = cardRect.width || (mobileSheet ? Math.min(440, vw - 24) : 368);
+    const ch = cardRect.height || 240;
     const margin = 14;
 
     if (!rect) {
-      // Graceful centered fallback if target element isn't visible right now
       cutout.setAttribute('width', '0');
       cutout.setAttribute('height', '0');
       ring.style.opacity = '0';
       card.style.left = `${Math.max(margin, Math.round((vw - cw) / 2))}px`;
-      card.style.top = `${Math.max(margin, Math.round((vh - ch) / 2))}px`;
+      const fallbackTop = mobileSheet
+        ? Math.max(margin, vh - ch - 24)
+        : Math.max(margin, Math.round((vh - ch) / 2));
+      card.style.top = `${Math.round(fallbackTop)}px`;
       return;
     }
 
@@ -331,7 +477,22 @@ export function runSpotlightTour({ id = 'vault-spotlight-tour', tourLabel = 'Vau
     ring.style.width = `${w}px`;
     ring.style.height = `${h}px`;
 
-    // Smart callout placement: try bottom, top, right, left, then clamped center
+    // On mobile/touch, keep card centered horizontally and placed opposite the target
+    if (mobileSheet) {
+      const left = Math.max(12, Math.round((vw - cw) / 2));
+      const targetMidY = y + h / 2;
+      let top;
+      if (targetMidY > vh * 0.55) {
+        top = Math.max(margin + 12, Math.min(y - ch - margin, vh - ch - margin));
+      } else {
+        top = Math.min(vh - ch - 20, Math.max(y + h + margin, margin + 12));
+      }
+      top = Math.max(14, Math.min(vh - ch - 18, top));
+      card.style.left = `${left}px`;
+      card.style.top = `${Math.round(top)}px`;
+      return;
+    }
+
     let left = x + w / 2 - cw / 2;
     let top = y + h + margin;
 
@@ -379,6 +540,7 @@ export function runSpotlightTour({ id = 'vault-spotlight-tour', tourLabel = 'Vau
     renderIconInto(iconEl, step.icon || 'sparkles', { size: 20, variant: 'glyph' });
     titleEl.textContent = step.title || '';
     descEl.textContent = step.description || '';
+    renderGestureCoach(gestureEl, step.gesture, step.gestureHint);
 
     if (step.quip) {
       quipEl.style.display = 'block';
@@ -396,9 +558,8 @@ export function runSpotlightTour({ id = 'vault-spotlight-tour', tourLabel = 'Vau
     });
 
     backBtn.style.display = index === 0 ? 'none' : 'inline-flex';
-    nextBtn.textContent = index === steps.length - 1 ? 'Done' : 'Next';
+    nextBtn.textContent = index === steps.length - 1 ? finishLabel : 'Next';
 
-    // Wait a tick for beforeStep animations (like dock reveal) before measuring target bounds
     requestAnimationFrame(() => {
       positionSpotlight();
       if (step.delayMeasureMs) {
@@ -407,7 +568,7 @@ export function runSpotlightTour({ id = 'vault-spotlight-tour', tourLabel = 'Vau
     });
   };
 
-  const cleanup = (notifyFinish = true) => {
+  const cleanup = (outcome = null) => {
     if (closed) return;
     closed = true;
     if (typeof lastStepCleanup === 'function') {
@@ -419,8 +580,13 @@ export function runSpotlightTour({ id = 'vault-spotlight-tour', tourLabel = 'Vau
     root.classList.remove('visible');
     setTimeout(() => root.remove(), 180);
     if (_activeCleanup === cleanup) _activeCleanup = null;
-    if (notifyFinish && typeof onFinish === 'function') {
-      onFinish();
+
+    if (outcome === 'complete') {
+      if (typeof onComplete === 'function') onComplete();
+      else if (typeof onFinish === 'function') onFinish();
+    } else if (outcome === 'skip') {
+      if (typeof onSkip === 'function') onSkip();
+      else if (typeof onFinish === 'function') onFinish();
     }
   };
 
@@ -429,7 +595,7 @@ export function runSpotlightTour({ id = 'vault-spotlight-tour', tourLabel = 'Vau
     if (e.key === 'Escape') {
       e.preventDefault();
       soundEngine.playClick();
-      cleanup(true);
+      cleanup('skip');
     } else if (e.key === 'ArrowRight' || e.key === 'Enter') {
       e.preventDefault();
       nextBtn.click();
@@ -438,6 +604,26 @@ export function runSpotlightTour({ id = 'vault-spotlight-tour', tourLabel = 'Vau
       backBtn.click();
     }
   };
+
+  // Horizontal swipe on mobile tour card to navigate steps naturally
+  if (mobileSheet) {
+    let sx = 0;
+    let sy = 0;
+    card.addEventListener('touchstart', (e) => {
+      if (e.touches.length !== 1) return;
+      sx = e.touches[0].clientX;
+      sy = e.touches[0].clientY;
+    }, { passive: true });
+    card.addEventListener('touchend', (e) => {
+      if (!e.changedTouches?.length) return;
+      const dx = e.changedTouches[0].clientX - sx;
+      const dy = e.changedTouches[0].clientY - sy;
+      if (Math.abs(dx) > 54 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+        if (dx < 0) nextBtn.click();
+        else if (index > 0) backBtn.click();
+      }
+    }, { passive: true });
+  }
 
   backBtn.addEventListener('click', () => {
     if (index > 0) {
@@ -454,20 +640,19 @@ export function runSpotlightTour({ id = 'vault-spotlight-tour', tourLabel = 'Vau
       renderStep();
     } else {
       soundEngine.playUnlock();
-      cleanup(true);
+      cleanup('complete');
     }
   });
 
   skipBtn.addEventListener('click', () => {
     soundEngine.playClick();
-    cleanup(true);
+    cleanup('skip');
   });
 
-  // Clicking dimmed backdrop advances or skips gracefully only via Skip/Escape so users don't lose progress accidentally
   window.addEventListener('keydown', onKeyDown, true);
   window.addEventListener('resize', positionSpotlight);
 
-  _activeCleanup = () => cleanup(false);
+  _activeCleanup = () => cleanup(null);
 
   renderStep();
   requestAnimationFrame(() => {
@@ -476,4 +661,4 @@ export function runSpotlightTour({ id = 'vault-spotlight-tour', tourLabel = 'Vau
   nextBtn.focus();
 }
 
-export default { runSpotlightTour };
+export default { runSpotlightTour, cancelActiveSpotlightTour };

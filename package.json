@@ -6,6 +6,7 @@
     "dev": "node server.js",
     "start": "node server.js",
     "build": "node -e \"console.log('Static site build complete')\"",
+    "vercel-build": "node scripts/vercel-build.js",
     "lint": "node -e \"const fs=require('fs'); JSON.parse(fs.readFileSync('database.rules.json','utf8')); console.log('Lint OK')\""
   },
   "dependencies": {

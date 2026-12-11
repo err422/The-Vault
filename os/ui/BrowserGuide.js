@@ -1,26 +1,31 @@
 /**
  * ============================================================================
- *  BrowserGuide.js — Vault Browser Interactive Spotlight Tour
+ *  BrowserGuide.js — Firebase-Synced Vault Browser Spotlight Tour
  * ============================================================================
  *  Anchors spotlight callouts directly to Vault Browser toolbar elements
  *  (Tabs, Address Bar, Pin to Desktop, Bell Schedule, and Browser Menu).
  *
- *  Auto-starts once on first Browser launch (`vault_browser_guide_seen_v3`)
- *  with an easy Skip button, and replays anytime from the Browser menu or
- *  Settings -> System & Startup.
+ *  Syncs completion to Firebase (`users/{uid}/webos/onboarding/browserGuide`)
+ *  for signed-in accounts so it shows once ever across all devices and URLs,
+ *  with localStorage fallback for guest sessions.
  * ============================================================================
  * @module os/ui/BrowserGuide
  */
 
+import deviceModeManager from '../core/DeviceModeManager.js';
+import firebaseSync from '../services/FirebaseSync.js';
 import { runSpotlightTour } from './SpotlightTourEngine.js';
 
 export const BROWSER_GUIDE_STORAGE_KEY = 'vault_browser_guide_seen_v3';
 
-export function showBrowserGuide(force = true, scopeEl = null) {
+export async function showBrowserGuide(force = true, scopeEl = null) {
   if (!force) {
-    try {
-      if (localStorage.getItem(BROWSER_GUIDE_STORAGE_KEY) === 'true') return;
-    } catch {}
+    // Wait for cloud onboarding state if signed in so we never pop prematurely
+    if (window.AuthCore?.currentUser?.uid) {
+      await firebaseSync.waitForCloudPreferences(3500);
+    }
+    if (firebaseSync.isBrowserGuideCompleted()) return;
+    if (scopeEl && !scopeEl.isConnected) return;
   }
 
   const getRoot = () => {
@@ -73,13 +78,18 @@ export function showBrowserGuide(force = true, scopeEl = null) {
     }
   ];
 
+  const markDone = () => {
+    firebaseSync.markBrowserGuideCompleted();
+  };
+
   runSpotlightTour({
     id: 'vault-browser-spotlight',
     tourLabel: 'Vault Browser Tour',
     steps,
-    onFinish: () => {
-      try { localStorage.setItem(BROWSER_GUIDE_STORAGE_KEY, 'true'); } catch {}
-    }
+    mobileSheet: deviceModeManager.isTouchShell(),
+    finishLabel: 'Got It',
+    onComplete: markDone,
+    onSkip: markDone
   });
 }
 

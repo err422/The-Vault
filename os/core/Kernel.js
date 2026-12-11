@@ -18,6 +18,7 @@ import virtualFS from './VirtualFS.js';
 import settingsManager from './SettingsManager.js';
 import deviceModeManager from './DeviceModeManager.js';
 import notificationManager from './NotificationManager.js';
+import { VAULTOS_VERSION, VAULTOS_VERSION_LABEL } from './Version.js';
 import firebaseSync from '../services/FirebaseSync.js';
 import socialService from '../services/SocialService.js';
 import activityTracker from '../services/ActivityTracker.js';
@@ -28,8 +29,7 @@ import TopMenuBar from '../ui/TopMenuBar.js';
 import TaskbarDock from '../ui/TaskbarDock.js';
 import StartLauncher from '../ui/StartLauncher.js';
 import QuickSettings from '../ui/QuickSettings.js';
-import OnboardingTour from '../ui/OnboardingTour.js';
-import SetupWizard from '../ui/SetupWizard.js';
+import onboardingEngine from '../ui/OnboardingEngine.js';
 import TouchShell from '../ui/TouchShell.js';
 
 // Import core applications
@@ -241,10 +241,10 @@ export async function boot() {
     _postUnlockStarted = true;
 
     notificationManager.notify({
-      title: safeMode ? 'VaultOS Safe Mode Active' : 'VaultOS 2.6',
+      title: safeMode ? 'VaultOS Safe Mode Active' : VAULTOS_VERSION_LABEL,
       message: safeMode
         ? 'Running with reduced motion and fallback graphics. Reload to return to normal mode.'
-        : 'System loaded successfully. Press Super or the Vault icon to launch apps.',
+        : 'System loaded successfully. Press Alt+Space or the Vault icon to launch apps.',
       type: safeMode ? 'info' : 'success',
       duration: 3600
     });
@@ -253,13 +253,20 @@ export async function boot() {
       return;
     }
 
-    // Show What's New once per release. Do not mark it seen until its UI
-    // has actually mounted; launch() returning an ID only means a window was created.
-    const whatsNewKey = 'vaultos_whats_new_seen_2_6';
+    // Show What's New once per release (skip if active onboarding overlay is up so they never collide)
+    const whatsNewKey = `vaultos_whats_new_seen_${VAULTOS_VERSION.replace(/\./g, '_')}`;
     try {
       if (localStorage.getItem(whatsNewKey) !== 'true') {
         const openWhatsNew = (attempt = 0) => {
           if (localStorage.getItem(whatsNewKey) === 'true') return;
+          if (
+            document.getElementById('vault-first-run-setup') ||
+            document.getElementById('vault-mobile-onboarding') ||
+            document.getElementById('vault-onboarding-spotlight') ||
+            document.getElementById('vault-onboarding-finish')
+          ) {
+            return;
+          }
 
           try {
             const instanceId = appRegistry.launch('about');
@@ -372,53 +379,24 @@ function _launchStartupSession() {
 async function _checkFirstRunSetup(eventUser = null, { forceGuestCheck = false } = {}) {
   if (!_shellBootComplete || _safeMode || _setupCheckRunning) return;
 
-  // Never pop the Setup Wizard or Spotlight Tour behind the fullscreen Sign-In/Lock screen!
   const authOverlay = document.getElementById('auth-required-overlay');
   if (authOverlay && authOverlay.style.display !== 'none') {
     return;
   }
 
   const user = eventUser || window.AuthCore?.currentUser || null;
-
-  // Guest flow: optional quick Setup Wizard with an obvious Skip button (once per browser)
-  if (!user?.uid) {
-    const guestSeen = localStorage.getItem('vault_guest_setup_seen_v1') === 'true';
-    if (!guestSeen && (forceGuestCheck || window.AuthCore?.currentGuest === true)) {
-      _setupCheckRunning = true;
-      try {
-        localStorage.setItem('vault_guest_setup_seen_v1', 'true');
-        window.addEventListener('webos:setup-complete', () => OnboardingTour.init(), { once: true });
-        SetupWizard.show(null, { isGuest: true });
-      } catch (err) {
-        console.warn('[Kernel] Guest setup could not start:', err);
-        OnboardingTour.init();
-      } finally {
-        _setupCheckRunning = false;
-      }
-      return;
-    }
-    OnboardingTour.init();
-    return;
-  }
-
-  if (_setupCheckedUsers.has(user.uid)) {
+  if (user?.uid && _setupCheckedUsers.has(user.uid)) {
     return;
   }
 
   _setupCheckRunning = true;
   try {
-    const cloudPrefs = await firebaseSync.waitForCloudPreferences();
-    if (cloudPrefs.setupCompleted === true) {
+    if (user?.uid) {
       _setupCheckedUsers.add(user.uid);
-      OnboardingTour.init();
-      return;
     }
-    _setupCheckedUsers.add(user.uid);
-    window.addEventListener('webos:setup-complete', () => OnboardingTour.init(), { once: true });
-    SetupWizard.show(user, cloudPrefs);
+    await onboardingEngine.checkAndRun({ user, forceGuestCheck });
   } catch (err) {
-    console.warn('[Kernel] First-run setup could not start:', err);
-    OnboardingTour.init();
+    console.warn('[Kernel] Onboarding check could not start:', err);
   } finally {
     _setupCheckRunning = false;
   }

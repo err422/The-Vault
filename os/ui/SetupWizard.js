@@ -1,21 +1,17 @@
 /**
  * ============================================================================
- *  2AM DEV JOURNAL — SetupWizard.js (Cinematic Obsidian Setup Cards)
- *  What this does: Floating obsidian setup wizard suspended over the LIVE
- *  VaultOS desktop so every theme, accent, wallpaper, and starfield tweak
- *  updates the real desktop behind the card instantaneously!
+ *  SetupWizard.js — Frosted Obsidian Desktop Setup Cards (VaultOS 3.8.0)
+ * ============================================================================
+ *  Floats over the LIVE VaultOS desktop so every Theme, Accent, Wallpaper,
+ *  and Starfield tweak updates the real desktop instantaneously behind the card.
  *
- *  5 STEPS:
- *    1. Identity         — Display name + full 16-avatar geometric SVG picker
- *    2. Look             — 3 Themes, Accent + Custom Hex, Wallpaper, Starfield
- *    3. Workspace        — Desktop Apps, Dock Auto-Hide vs Always Visible,
- *                          Startup Apps, Skip Boot Animation
- *    4. Privacy & Comfort— Quick Tab Appearance preset, UI Sounds, Auto-Fullscreen
- *    5. Summary Card     — Clean scannable recap of everything before entering
+ *  4 FOCUSED DESKTOP STEPS (Identity auto-skipped if already set on Mobile):
+ *    1. Identity          — Display name + 16-avatar geometric SVG & frame picker
+ *    2. Look              — Dark/Light/AMOLED, Accent + Custom Hex, Wallpaper, Stars
+ *    3. Workspace         — Balanced vs Student Study, Dock Auto-Hide, Startup Apps, Boot
+ *    4. Privacy & Comfort — Tab Disguise & Quick Switch, UI Sounds, Hold-Esc Fullscreen
  *
- *  GUEST SUPPORT:
- *  Works cleanly for both signed-in accounts (cloud sync to users/{uid}/webos)
- *  and Guest users (prominent Skip Setup button, saved locally).
+ *  Hands off seamlessly to OnboardingEngine's Desktop Live Spotlight Tour + Finish Card.
  * ============================================================================
  * @module os/ui/SetupWizard
  */
@@ -25,34 +21,22 @@ import settingsManager, {
   ACCENTS,
   WALLPAPERS,
   TAB_APPEARANCE_PRESETS,
-  sanitizeWallpaperUrl,
   sanitizeHexColor
 } from '../core/SettingsManager.js';
 import soundEngine from '../core/SoundEngine.js';
 import store from '../core/Store.js';
 import appPackageManager from '../core/AppPackageManager.js';
+import { VAULTOS_VERSION_LABEL } from '../core/Version.js';
 import {
   AVATAR_CATALOG,
   AVATAR_FRAMES,
   normalizeAvatarId,
   normalizeAvatarFrame,
   getAvatarSvg,
-  getAppIconSvg,
   getUiIconSvg
 } from './IconRegistry.js';
 
 const STYLE_ID = 'vault-first-run-setup-styles';
-
-const DESKTOP_APP_CHOICES = [
-  { id: 'file-explorer', label: 'File Explorer' },
-  { id: 'browser', label: 'Vault Browser' },
-  { id: 'games', label: 'Activity Hub' },
-  { id: 'terminal', label: 'Terminal' },
-  { id: 'notes', label: 'Notes' },
-  { id: 'settings', label: 'Settings' },
-  { id: 'vault-hub', label: 'Vault Hub' },
-  { id: 'profile', label: 'Profile' }
-];
 
 const STARTUP_APP_CHOICES = [
   { id: 'vault-hub', label: 'Vault Hub' },
@@ -62,7 +46,7 @@ const STARTUP_APP_CHOICES = [
   { id: 'terminal', label: 'Terminal' }
 ];
 
-const STEP_LABELS = ['Identity', 'Look', 'Workspace', 'Privacy', 'Summary'];
+const STUDENT_STUDY_APPS = ['vault-cards', 'grade-lab', 'science-lab', 'essay-forge', 'bit-lab'];
 
 function escapeHtml(str) {
   return String(str ?? '')
@@ -73,632 +57,6 @@ function escapeHtml(str) {
 }
 
 class SetupWizard {
-  constructor() {
-    this._shownFor = new Set();
-  }
-
-  async show(user, cloudPrefs = {}, { force = false } = {}) {
-    const isGuest = !user?.uid || cloudPrefs?.isGuest === true;
-    const key = isGuest ? '__guest__' : user.uid;
-
-    if (!force && this._shownFor.has(key)) return;
-    if (!force && !isGuest && cloudPrefs.setupCompleted === true) return;
-    this._shownFor.add(key);
-
-    document.getElementById('vault-first-run-setup')?.remove();
-    this._injectStyles();
-
-    const s = settingsManager.getAll();
-    const state = {
-      displayName: String(
-        cloudPrefs.displayName ||
-        store.getState('session.displayName') ||
-        store.getState('session.username') ||
-        user?.displayName ||
-        (isGuest ? 'Guest' : (user?.email?.split('@')[0] || 'User'))
-      ).trim().slice(0, 24),
-      avatar: normalizeAvatarId(cloudPrefs.avatar || store.getState('session.avatar') || 'av_cipher'),
-      avatarFrame: normalizeAvatarFrame(cloudPrefs.avatarFrame || store.getState('session.avatarFrame') || 'none'),
-      theme: cloudPrefs.theme || s.theme || 'dark',
-      accent: cloudPrefs.accent || s.accent || 'violet',
-      customAccentHex: cloudPrefs.customAccentHex || s.customAccentHex || '#8b5cf6',
-      wallpaper: cloudPrefs.wallpaper || s.wallpaper || 'vault-default',
-      customWallpaperUrl: cloudPrefs.customWallpaperUrl || s.customWallpaperUrl || '',
-      starsEnabled: cloudPrefs.starsEnabled !== undefined ? Boolean(cloudPrefs.starsEnabled) : s.starsEnabled !== false,
-      starsMatchAccent: cloudPrefs.starsMatchAccent !== undefined ? Boolean(cloudPrefs.starsMatchAccent) : Boolean(s.starsMatchAccent),
-      desktopApps: Array.isArray(cloudPrefs.desktopApps)
-        ? [...cloudPrefs.desktopApps]
-        : (Array.isArray(s.desktopApps) ? [...s.desktopApps] : DESKTOP_APP_CHOICES.map(a => a.id)),
-      workspaceLayout: 'balanced',
-      dockAutoHide: cloudPrefs.dockAutoHide !== undefined ? Boolean(cloudPrefs.dockAutoHide) : s.dockAutoHide !== false,
-      startupApps: Array.isArray(cloudPrefs.startupApps)
-        ? [...cloudPrefs.startupApps]
-        : (Array.isArray(s.startupApps) ? [...s.startupApps] : []),
-      skipBootAnimation: cloudPrefs.skipBootAnimation !== undefined ? Boolean(cloudPrefs.skipBootAnimation) : Boolean(s.skipBootAnimation),
-      tabAppearancePreset: cloudPrefs.tabAppearancePreset || s.tabAppearancePreset || 'none',
-      soundEnabled: cloudPrefs.soundEnabled !== undefined ? Boolean(cloudPrefs.soundEnabled) : s.soundEnabled !== false,
-      autoFullscreenOnClick: s.autoFullscreenOnClick === true
-    };
-
-    let step = 0;
-
-    const overlay = document.createElement('div');
-    overlay.id = 'vault-first-run-setup';
-    overlay.innerHTML = `
-      <section class="vsw-card" role="dialog" aria-modal="true" aria-labelledby="vsw-step-title">
-        <header class="vsw-topbar">
-          <div>
-            <div class="vsw-kicker">VAULTOS SETUP · ${isGuest ? 'GUEST QUICK START' : 'PERSONALIZE YOUR DESKTOP'}</div>
-            <div class="vsw-steps-bar" id="vsw-steps-bar">
-              ${STEP_LABELS.map((lbl, idx) => `
-                <button type="button" class="vsw-step-dot" data-jump-step="${idx}">
-                  <span class="vsw-step-pip"></span>
-                  <span class="vsw-step-lbl">${lbl}</span>
-                </button>
-              `).join('')}
-            </div>
-          </div>
-          <button type="button" class="vsw-skip-btn" id="vsw-skip-btn">
-            ${isGuest ? 'Skip Setup' : 'Skip for now'}
-          </button>
-        </header>
-
-        <div class="vsw-body" id="vsw-body"></div>
-
-        <div class="vsw-error" id="vsw-error" role="alert"></div>
-
-        <footer class="vsw-footer">
-          <button type="button" class="vsw-btn" id="vsw-back-btn">Back</button>
-          <div class="vsw-live-hint">Live desktop preview active behind card</div>
-          <button type="button" class="vsw-btn vsw-btn--primary" id="vsw-next-btn">Continue</button>
-        </footer>
-      </section>
-    `;
-    document.body.appendChild(overlay);
-
-    const bodyEl = overlay.querySelector('#vsw-body');
-    const errorEl = overlay.querySelector('#vsw-error');
-    const backBtn = overlay.querySelector('#vsw-back-btn');
-    const nextBtn = overlay.querySelector('#vsw-next-btn');
-    const skipBtn = overlay.querySelector('#vsw-skip-btn');
-
-    const renderStep = () => {
-      errorEl.textContent = '';
-
-      overlay.querySelectorAll('.vsw-step-dot').forEach((el, idx) => {
-        el.classList.toggle('active', idx === step);
-        el.classList.toggle('done', idx < step);
-      });
-
-      backBtn.style.visibility = step === 0 ? 'hidden' : 'visible';
-      nextBtn.textContent = step === 4 ? 'Enter VaultOS' : 'Continue';
-
-      if (step === 0) {
-        bodyEl.innerHTML = `
-          <h1 class="vsw-title" id="vsw-step-title">First things first: who are you?</h1>
-          <p class="vsw-sub">Pick a display name, avatar, and optional frame. You can also build a custom emblem or paste an image URL anytime in Profile.</p>
-
-          <div class="vsw-identity-preview">
-            <div class="vsw-avatar-big" id="vsw-avatar-big">${getAvatarSvg(state.avatar, { size: 54, frame: state.avatarFrame })}</div>
-            <div style="flex:1;min-width:0;">
-              <label class="vsw-field-label" for="vsw-display-name">Display Name</label>
-              <input type="text" id="vsw-display-name" class="vsw-input" maxlength="24" placeholder="What should VaultOS call you?" value="${escapeHtml(state.displayName)}">
-            </div>
-          </div>
-
-          <label class="vsw-field-label" style="margin-top:14px;">Choose an Avatar</label>
-          <div class="vsw-avatar-grid">
-            ${AVATAR_CATALOG.map(av => `
-              <button type="button" class="vsw-avatar-btn ${state.avatar === av.id ? 'active' : ''}" data-avatar="${av.id}" title="${av.name}" aria-label="${av.name}">
-                ${getAvatarSvg(av.id, { size: 34 })}
-              </button>
-            `).join('')}
-          </div>
-
-          <label class="vsw-field-label" style="margin-top:12px;">Avatar Frame</label>
-          <div class="vsw-frame-row">
-            ${AVATAR_FRAMES.map(fr => `
-              <button type="button" class="vsw-frame-pill ${state.avatarFrame === fr.id ? 'active' : ''}" data-frame="${fr.id}">
-                ${fr.name}
-              </button>
-            `).join('')}
-          </div>
-        `;
-
-        const nameInput = bodyEl.querySelector('#vsw-display-name');
-        nameInput?.addEventListener('input', (e) => {
-          state.displayName = e.target.value.slice(0, 24);
-        });
-
-        const refreshBig = () => {
-          const big = bodyEl.querySelector('#vsw-avatar-big');
-          if (big) big.innerHTML = getAvatarSvg(state.avatar, { size: 54, frame: state.avatarFrame });
-        };
-
-        bodyEl.querySelectorAll('[data-avatar]').forEach(btn => {
-          btn.addEventListener('click', () => {
-            state.avatar = btn.dataset.avatar;
-            soundEngine.playClick();
-            bodyEl.querySelectorAll('[data-avatar]').forEach(b => b.classList.toggle('active', b === btn));
-            refreshBig();
-          });
-        });
-
-        bodyEl.querySelectorAll('[data-frame]').forEach(btn => {
-          btn.addEventListener('click', () => {
-            state.avatarFrame = normalizeAvatarFrame(btn.dataset.frame);
-            soundEngine.playClick();
-            bodyEl.querySelectorAll('[data-frame]').forEach(b => b.classList.toggle('active', b === btn));
-            refreshBig();
-          });
-        });
-      } else if (step === 1) {
-        const activeHex = state.accent === 'custom'
-          ? state.customAccentHex
-          : (ACCENTS.find(a => a.id === state.accent)?.primary || '#8b5cf6');
-
-        bodyEl.innerHTML = `
-          <h1 class="vsw-title" id="vsw-step-title">Dial in your look.</h1>
-          <p class="vsw-sub">Watch the real desktop behind this card update live as you pick your theme, accent, wallpaper, and stars.</p>
-
-          <label class="vsw-field-label">OS Theme</label>
-          <div class="vsw-theme-row">
-            ${THEMES.map(t => `
-              <button type="button" class="vsw-theme-card ${state.theme === t.id ? 'active' : ''}" data-theme="${t.id}">
-                <div class="vsw-theme-bar" style="background:${t.previewBg};color:${t.id === 'light' ? '#7c3aed' : '#c4b5fd'};">
-                  ${getUiIconSvg(t.id === 'light' ? 'sun' : 'moon', { size: 15 })}
-                </div>
-                <div class="vsw-theme-name">${t.name}</div>
-              </button>
-            `).join('')}
-          </div>
-
-          <label class="vsw-field-label">Accent Color</label>
-          <div class="vsw-swatch-row">
-            ${ACCENTS.map(a => `
-              <button type="button" class="vsw-swatch ${state.accent === a.id ? 'active' : ''}" data-accent="${a.id}" title="${a.name}" aria-label="${a.name}" style="background:${a.primary};"></button>
-            `).join('')}
-            <label class="vsw-custom-color" title="Pick any custom hex color">
-              <input type="color" id="vsw-custom-hex" value="${activeHex}">
-              <span>Custom</span>
-            </label>
-          </div>
-
-          <label class="vsw-field-label">Wallpaper</label>
-          <div class="vsw-wp-grid">
-            ${WALLPAPERS.map(wp => {
-              const bgStyle = wp.kind === 'artwork'
-                ? (wp.fallbackBg || '#0b0c12')
-                : (wp.kind === 'live' ? (wp.previewBg || wp.value) : wp.value);
-              return `
-                <button type="button" class="vsw-wp-btn ${state.wallpaper === wp.id && !state.customWallpaperUrl ? 'active' : ''}" data-wp="${wp.id}" style="background:${bgStyle};">
-                  ${wp.kind === 'artwork' ? `<img src="${wp.value}" alt="" loading="lazy" referrerpolicy="no-referrer" class="vsw-wp-img" onerror="this.style.display='none'">` : ''}
-                  <span>${wp.name}</span>
-                </button>
-              `;
-            }).join('')}
-          </div>
-          <input type="url" id="vsw-custom-wp" class="vsw-input" style="margin-top:8px;" placeholder="Or paste a custom https:// wallpaper URL (optional)" value="${escapeHtml(state.customWallpaperUrl)}">
-
-          <div class="vsw-toggle-row" style="margin-top:12px;">
-            <label class="vsw-check-pill ${state.starsEnabled ? 'active' : ''}">
-              <input type="checkbox" id="vsw-stars-on" ${state.starsEnabled ? 'checked' : ''}>
-              <span>Show Starfield</span>
-            </label>
-            <label class="vsw-check-pill ${state.starsMatchAccent ? 'active' : ''}">
-              <input type="checkbox" id="vsw-stars-accent" ${state.starsMatchAccent ? 'checked' : ''}>
-              <span>Tint Stars with Accent</span>
-            </label>
-          </div>
-        `;
-
-        bodyEl.querySelectorAll('[data-theme]').forEach(btn => {
-          btn.addEventListener('click', () => {
-            state.theme = btn.dataset.theme;
-            settingsManager.set('theme', state.theme);
-            soundEngine.playToggle(true);
-            renderStep();
-          });
-        });
-
-        bodyEl.querySelectorAll('[data-accent]').forEach(btn => {
-          btn.addEventListener('click', () => {
-            state.accent = btn.dataset.accent;
-            settingsManager.set('accent', state.accent);
-            soundEngine.playClick();
-            renderStep();
-          });
-        });
-
-        bodyEl.querySelector('#vsw-custom-hex')?.addEventListener('input', (e) => {
-          const hex = sanitizeHexColor(e.target.value);
-          state.accent = 'custom';
-          state.customAccentHex = hex;
-          settingsManager.setMany({ accent: 'custom', customAccentHex: hex });
-        });
-
-        bodyEl.querySelectorAll('[data-wp]').forEach(btn => {
-          btn.addEventListener('click', () => {
-            state.wallpaper = btn.dataset.wp;
-            state.customWallpaperUrl = '';
-            settingsManager.setMany({ wallpaper: state.wallpaper, customWallpaperUrl: '' });
-            soundEngine.playClick();
-            renderStep();
-          });
-        });
-
-        bodyEl.querySelector('#vsw-custom-wp')?.addEventListener('change', (e) => {
-          const raw = e.target.value.trim();
-          if (!raw) {
-            state.customWallpaperUrl = '';
-            settingsManager.set('customWallpaperUrl', '');
-            return;
-          }
-          const safe = sanitizeWallpaperUrl(raw);
-          if (!safe) {
-            errorEl.textContent = 'Wallpaper URL must be a valid http:// or https:// image link.';
-            return;
-          }
-          errorEl.textContent = '';
-          state.customWallpaperUrl = safe;
-          settingsManager.set('customWallpaperUrl', safe);
-        });
-
-        bodyEl.querySelector('#vsw-stars-on')?.addEventListener('change', (e) => {
-          state.starsEnabled = e.target.checked;
-          settingsManager.set('starsEnabled', state.starsEnabled);
-          e.target.closest('.vsw-check-pill')?.classList.toggle('active', state.starsEnabled);
-          soundEngine.playToggle(state.starsEnabled);
-        });
-
-        bodyEl.querySelector('#vsw-stars-accent')?.addEventListener('change', (e) => {
-          state.starsMatchAccent = e.target.checked;
-          settingsManager.set('starsMatchAccent', state.starsMatchAccent);
-          e.target.closest('.vsw-check-pill')?.classList.toggle('active', state.starsMatchAccent);
-          soundEngine.playToggle(state.starsMatchAccent);
-        });
-      } else if (step === 2) {
-        const deskSet = new Set(state.desktopApps);
-        const startSet = new Set(state.startupApps);
-
-        bodyEl.innerHTML = `
-          <h1 class="vsw-title" id="vsw-step-title">Set up your workspace.</h1>
-          <p class="vsw-sub">Pick a Balanced or Student starter layout, choose desktop shortcuts, and configure how your dock behaves.</p>
-
-          <label class="vsw-field-label">Desktop Layout Preset</label>
-          <div class="vsw-choice-row" style="margin-bottom:14px;">
-            <button type="button" class="vsw-choice-btn ${state.workspaceLayout === 'balanced' ? 'active' : ''}" data-layout="balanced">
-              <strong>Balanced Desktop</strong>
-              <span>Standard VaultOS apps — install study tools anytime from App Store</span>
-            </button>
-            <button type="button" class="vsw-choice-btn ${state.workspaceLayout === 'student' ? 'active' : ''}" data-layout="student">
-              <strong>Student Study Layout</strong>
-              <span>Installs VaultCards, GradeLab, ScienceLab &amp; EssayForge + Exam Countdown widget</span>
-            </button>
-          </div>
-
-          <label class="vsw-field-label">Desktop Icons</label>
-          <div class="vsw-app-grid">
-            ${DESKTOP_APP_CHOICES.map(app => `
-              <label class="vsw-app-chip ${deskSet.has(app.id) ? 'active' : ''}">
-                <input type="checkbox" class="vsw-desk-chk" value="${app.id}" ${deskSet.has(app.id) ? 'checked' : ''}>
-                ${getAppIconSvg(app.id, { size: 22 })}
-                <span>${app.label}</span>
-              </label>
-            `).join('')}
-          </div>
-
-          <label class="vsw-field-label" style="margin-top:14px;">Dock Behavior</label>
-          <div class="vsw-choice-row">
-            <button type="button" class="vsw-choice-btn ${state.dockAutoHide ? 'active' : ''}" data-dock-auto="true">
-              <strong>Auto-Hide Dock</strong>
-              <span>Hides for max screen space; hover bottom edge to peek</span>
-            </button>
-            <button type="button" class="vsw-choice-btn ${!state.dockAutoHide ? 'active' : ''}" data-dock-auto="false">
-              <strong>Always Visible</strong>
-              <span>Keeps your floating dock pinned at the bottom</span>
-            </button>
-          </div>
-
-          <label class="vsw-field-label" style="margin-top:14px;">Auto-Open on Startup (optional)</label>
-          <div class="vsw-toggle-row">
-            ${STARTUP_APP_CHOICES.map(app => `
-              <label class="vsw-check-pill ${startSet.has(app.id) ? 'active' : ''}">
-                <input type="checkbox" class="vsw-start-chk" value="${app.id}" ${startSet.has(app.id) ? 'checked' : ''}>
-                <span>${app.label}</span>
-              </label>
-            `).join('')}
-          </div>
-
-          <div class="vsw-toggle-row" style="margin-top:10px;">
-            <label class="vsw-check-pill ${state.skipBootAnimation ? 'active' : ''}">
-              <input type="checkbox" id="vsw-skip-boot" ${state.skipBootAnimation ? 'checked' : ''}>
-              <span>Skip 1999 BIOS boot animation on return visits</span>
-            </label>
-          </div>
-        `;
-
-        bodyEl.querySelectorAll('[data-layout]').forEach(btn => {
-          btn.addEventListener('click', () => {
-            state.workspaceLayout = btn.dataset.layout === 'student' ? 'student' : 'balanced';
-            soundEngine.playClick();
-            renderStep();
-          });
-        });
-
-        bodyEl.querySelectorAll('.vsw-desk-chk').forEach(chk => {
-          chk.addEventListener('change', () => {
-            state.desktopApps = Array.from(bodyEl.querySelectorAll('.vsw-desk-chk:checked')).map(c => c.value);
-            chk.closest('.vsw-app-chip')?.classList.toggle('active', chk.checked);
-            settingsManager.set('desktopApps', state.desktopApps);
-            window.dispatchEvent(new CustomEvent('vaultos:desktop-apps-changed', { detail: { desktopApps: state.desktopApps } }));
-            soundEngine.playToggle(chk.checked);
-          });
-        });
-
-        bodyEl.querySelectorAll('[data-dock-auto]').forEach(btn => {
-          btn.addEventListener('click', () => {
-            state.dockAutoHide = btn.dataset.dockAuto === 'true';
-            settingsManager.set('dockAutoHide', state.dockAutoHide);
-            soundEngine.playToggle(state.dockAutoHide);
-            renderStep();
-          });
-        });
-
-        bodyEl.querySelectorAll('.vsw-start-chk').forEach(chk => {
-          chk.addEventListener('change', () => {
-            state.startupApps = Array.from(bodyEl.querySelectorAll('.vsw-start-chk:checked')).map(c => c.value);
-            chk.closest('.vsw-check-pill')?.classList.toggle('active', chk.checked);
-            soundEngine.playToggle(chk.checked);
-          });
-        });
-
-        bodyEl.querySelector('#vsw-skip-boot')?.addEventListener('change', (e) => {
-          state.skipBootAnimation = e.target.checked;
-          e.target.closest('.vsw-check-pill')?.classList.toggle('active', state.skipBootAnimation);
-          soundEngine.playToggle(state.skipBootAnimation);
-        });
-      } else if (step === 3) {
-        const quickTabPresets = TAB_APPEARANCE_PRESETS.filter(p => p.id !== 'custom');
-        bodyEl.innerHTML = `
-          <h1 class="vsw-title" id="vsw-step-title">Workspace &amp; comfort.</h1>
-          <p class="vsw-sub">Optional tab appearance, subtle synthesized UI audio, and fullscreen preference for this device.</p>
-
-          <label class="vsw-field-label">Tab Appearance Preset</label>
-          <div class="vsw-toggle-row">
-            ${quickTabPresets.map(c => `
-              <button type="button" class="vsw-check-pill ${state.tabAppearancePreset === c.id ? 'active' : ''}" data-tab-preset="${c.id}">
-                <span>${c.name}</span>
-              </button>
-            `).join('')}
-          </div>
-
-          <label class="vsw-field-label" style="margin-top:16px;">Synthesized UI Sound Effects</label>
-          <div class="vsw-choice-row">
-            <button type="button" class="vsw-choice-btn ${state.soundEnabled ? 'active' : ''}" data-sound="true">
-              <strong>Subtle UI Clicks On</strong>
-              <span>Soft Web Audio chimes on toggles, windows, and unlock</span>
-            </button>
-            <button type="button" class="vsw-choice-btn ${!state.soundEnabled ? 'active' : ''}" data-sound="false">
-              <strong>Silent Mode</strong>
-              <span>Zero UI audio — completely quiet</span>
-            </button>
-          </div>
-
-          <label class="vsw-field-label" style="margin-top:16px;">Screen Mode (This Device)</label>
-          <div class="vsw-choice-row">
-            <button type="button" class="vsw-choice-btn ${!state.autoFullscreenOnClick ? 'active' : ''}" data-fs="false">
-              <strong>Standard Window</strong>
-              <span>Stay in normal browser tab unless you toggle Fullscreen</span>
-            </button>
-            <button type="button" class="vsw-choice-btn ${state.autoFullscreenOnClick ? 'active' : ''}" data-fs="true">
-              <strong>Auto-Fullscreen on Click</strong>
-              <span>Automatically expand to fullscreen on click</span>
-            </button>
-          </div>
-        `;
-
-        bodyEl.querySelectorAll('[data-tab-preset]').forEach(btn => {
-          btn.addEventListener('click', () => {
-            state.tabAppearancePreset = btn.dataset.tabPreset;
-            settingsManager.set('tabAppearancePreset', state.tabAppearancePreset);
-            soundEngine.playClick();
-            renderStep();
-          });
-        });
-
-        bodyEl.querySelectorAll('[data-sound]').forEach(btn => {
-          btn.addEventListener('click', () => {
-            state.soundEnabled = btn.dataset.sound === 'true';
-            settingsManager.set('soundEnabled', state.soundEnabled);
-            if (state.soundEnabled) soundEngine.playUnlock();
-            renderStep();
-          });
-        });
-
-        bodyEl.querySelectorAll('[data-fs]').forEach(btn => {
-          btn.addEventListener('click', () => {
-            state.autoFullscreenOnClick = btn.dataset.fs === 'true';
-            soundEngine.playClick();
-            renderStep();
-          });
-        });
-      } else {
-        // Step 4: Summary Card
-        const themeName = THEMES.find(t => t.id === state.theme)?.name || state.theme;
-        const accentHex = state.accent === 'custom'
-          ? state.customAccentHex
-          : (ACCENTS.find(a => a.id === state.accent)?.primary || '#8b5cf6');
-        const accentName = state.accent === 'custom'
-          ? state.customAccentHex.toUpperCase()
-          : (ACCENTS.find(a => a.id === state.accent)?.name || state.accent);
-        const wpName = state.customWallpaperUrl
-          ? 'Custom Image URL'
-          : (WALLPAPERS.find(w => w.id === state.wallpaper)?.name || state.wallpaper);
-        const tabPresetName = TAB_APPEARANCE_PRESETS.find(c => c.id === state.tabAppearancePreset)?.name || 'Default';
-
-        bodyEl.innerHTML = `
-          <h1 class="vsw-title" id="vsw-step-title">Ready to launch, ${escapeHtml(state.displayName || 'friend')}.</h1>
-          <p class="vsw-sub">Here is your VaultOS loadout. Click any step above to tweak, or hit Enter VaultOS to dive in.</p>
-
-          <div class="vsw-summary-card">
-            <div class="vsw-summary-head">
-              <div style="width:48px;height:48px;border-radius:12px;overflow:hidden;flex-shrink:0;">${getAvatarSvg(state.avatar, { size: 48 })}</div>
-              <div>
-                <div style="font-size:15px;font-weight:700;color:var(--vault-text-primary);">${escapeHtml(state.displayName || 'Vault User')}</div>
-                <div style="font-size:12px;color:var(--vault-text-secondary);">${isGuest ? 'Local Guest Profile' : 'Cloud-Synced Vault Account'}</div>
-              </div>
-            </div>
-
-            <div class="vsw-summary-grid">
-              <div class="vsw-summary-item">
-                <span>Theme &amp; Accent</span>
-                <strong style="display:inline-flex;align-items:center;gap:6px;">
-                  <span style="width:10px;height:10px;border-radius:50%;background:${accentHex};display:inline-block;"></span>
-                  ${escapeHtml(themeName)} · ${escapeHtml(accentName)}
-                </strong>
-              </div>
-              <div class="vsw-summary-item">
-                <span>Wallpaper &amp; Stars</span>
-                <strong>${escapeHtml(wpName)} · ${state.starsEnabled ? (state.starsMatchAccent ? 'Accent Stars' : 'Stars On') : 'Stars Off'}</strong>
-              </div>
-              <div class="vsw-summary-item">
-                <span>Workspace &amp; Dock</span>
-                <strong>${state.workspaceLayout === 'student' ? 'Student Study Pack' : 'Balanced'} · ${state.dockAutoHide ? 'Auto-Hide Dock' : 'Pinned Dock'}</strong>
-              </div>
-              <div class="vsw-summary-item">
-                <span>Startup &amp; Boot</span>
-                <strong>${state.startupApps.length ? `${state.startupApps.length} Auto-Open` : 'Clean Desktop'} · ${state.skipBootAnimation ? 'Fast Boot' : 'Retro BIOS'}</strong>
-              </div>
-              <div class="vsw-summary-item">
-                <span>Tab Appearance</span>
-                <strong>${escapeHtml(tabPresetName)}</strong>
-              </div>
-              <div class="vsw-summary-item">
-                <span>Audio &amp; Screen</span>
-                <strong>${state.soundEnabled ? 'UI Sounds On' : 'Silent'} · ${state.autoFullscreenOnClick ? 'Auto-Fullscreen' : 'Windowed'}</strong>
-              </div>
-            </div>
-          </div>
-        `;
-      }
-    };
-
-    const finishSetup = async ({ skipped = false } = {}) => {
-      nextBtn.disabled = true;
-      nextBtn.textContent = skipped ? 'Skipping...' : 'Saving...';
-
-      const finalDisplayName = state.displayName.trim().slice(0, 24) || (isGuest ? 'Guest' : 'User');
-
-      if (!skipped) {
-        const finalDesktopApps = [...state.desktopApps];
-        const studentStudyApps = ['vault-cards', 'grade-lab', 'science-lab', 'essay-forge'];
-        if (state.workspaceLayout === 'student') {
-          for (const studyId of studentStudyApps) {
-            if (!finalDesktopApps.includes(studyId)) finalDesktopApps.push(studyId);
-          }
-        }
-
-        const nextPatch = {
-          theme: state.theme,
-          accent: state.accent,
-          customAccentHex: state.customAccentHex,
-          wallpaper: state.customWallpaperUrl ? 'vault-default' : state.wallpaper,
-          customWallpaperUrl: state.customWallpaperUrl,
-          starsEnabled: state.starsEnabled,
-          starsMatchAccent: state.starsMatchAccent,
-          desktopApps: finalDesktopApps,
-          dockAutoHide: state.dockAutoHide,
-          startupApps: state.startupApps,
-          skipBootAnimation: state.skipBootAnimation,
-          tabAppearancePreset: state.tabAppearancePreset,
-          soundEnabled: state.soundEnabled,
-          autoFullscreenOnClick: state.autoFullscreenOnClick
-        };
-
-        if (state.workspaceLayout === 'student') {
-          const currentWidgets = Array.isArray(settingsManager.get('desktopWidgets'))
-            ? [...settingsManager.get('desktopWidgets')]
-            : [];
-          if (!currentWidgets.some((w) => w.type === 'exam-countdown')) {
-            currentWidgets.push({ id: 'w-exam-countdown-1', type: 'exam-countdown', size: 'md', col: -4, row: 4, x: -400, y: 444, config: {} });
-          }
-          if (!currentWidgets.some((w) => w.type === 'pomodoro')) {
-            currentWidgets.push({ id: 'w-pomo-student-1', type: 'pomodoro', size: 'sm', col: -4, row: 0, x: -400, y: 52, config: {} });
-          }
-          nextPatch.desktopWidgets = currentWidgets;
-        }
-
-        settingsManager.setMany(nextPatch);
-
-        if (state.workspaceLayout === 'student') {
-          for (const studyId of studentStudyApps) {
-            appPackageManager.installApp(studyId, { addToDesktop: true });
-          }
-        }
-
-        store.setState('session.displayName', finalDisplayName);
-        store.setState('session.avatar', state.avatar);
-        store.setState('session.avatarFrame', state.avatarFrame);
-        window.dispatchEvent(new CustomEvent('vaultos:desktop-apps-changed', { detail: { desktopApps: finalDesktopApps } }));
-      }
-
-      if (!isGuest && user?.uid && window.database) {
-        try {
-          await window.database.ref(`users/${user.uid}/webos`).update({
-            setupCompleted: true,
-            setupVersion: 2,
-            displayName: finalDisplayName,
-            avatar: state.avatar,
-            avatarFrame: state.avatarFrame,
-            updatedAt: Date.now()
-          });
-        } catch (err) {
-          console.warn('[SetupWizard] Cloud save failed; local preferences preserved:', err);
-        }
-      } else if (isGuest) {
-        try { localStorage.setItem('vault_guest_setup_seen_v1', 'true'); } catch {}
-      }
-
-      soundEngine.playUnlock();
-      overlay.remove();
-      window.dispatchEvent(new CustomEvent('webos:setup-complete', { detail: { skipped, ...state } }));
-    };
-
-    overlay.querySelectorAll('[data-jump-step]').forEach(btn => {
-      btn.addEventListener('click', () => {
-        step = Number(btn.dataset.jumpStep);
-        soundEngine.playClick();
-        renderStep();
-      });
-    });
-
-    backBtn.addEventListener('click', () => {
-      if (step > 0) {
-        step -= 1;
-        soundEngine.playClick();
-        renderStep();
-      }
-    });
-
-    nextBtn.addEventListener('click', () => {
-      if (step < 4) {
-        step += 1;
-        soundEngine.playClick();
-        renderStep();
-      } else {
-        finishSetup({ skipped: false });
-      }
-    });
-
-    skipBtn.addEventListener('click', () => {
-      soundEngine.playClick();
-      finishSetup({ skipped: true });
-    });
-
-    renderStep();
-  }
-
   _injectStyles() {
     if (document.getElementById(STYLE_ID)) return;
     const style = document.createElement('style');
@@ -707,31 +65,30 @@ class SetupWizard {
       #vault-first-run-setup {
         position: fixed;
         inset: 0;
-        z-index: 100000;
+        z-index: 999990;
         display: flex;
         align-items: center;
         justify-content: center;
         padding: 20px;
-        /* Translucent backdrop so the user sees the LIVE desktop react behind the card! */
         background: rgba(6, 6, 12, 0.44);
         backdrop-filter: blur(4px);
         -webkit-backdrop-filter: blur(4px);
-        font-family: var(--vault-font-sans);
-        color: var(--vault-text-primary);
+        font-family: var(--vault-font-sans, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif);
+        color: var(--vault-text-primary, #f4f4f7);
       }
       #vault-first-run-setup * { box-sizing: border-box; }
 
       .vsw-card {
-        width: min(660px, 100%);
+        width: min(680px, 100%);
         max-height: min(88vh, 720px);
         display: flex;
         flex-direction: column;
         border-radius: 18px;
-        border: 1px solid var(--vault-border-default);
-        background: var(--vault-popover-bg);
+        border: 1px solid var(--vault-border-default, rgba(255, 255, 255, 0.14));
+        background: var(--vault-popover-bg, rgba(14, 14, 22, 0.94));
         backdrop-filter: blur(var(--vault-glass-blur-heavy, 24px)) saturate(1.4);
         -webkit-backdrop-filter: blur(var(--vault-glass-blur-heavy, 24px)) saturate(1.4);
-        box-shadow: 0 32px 90px rgba(0, 0, 0, 0.68), 0 0 0 1px var(--vault-border-subtle) inset;
+        box-shadow: 0 32px 90px rgba(0, 0, 0, 0.68), 0 0 0 1px var(--vault-border-subtle, rgba(255, 255, 255, 0.05)) inset;
         overflow: hidden;
         animation: vsw-in 180ms cubic-bezier(0.16, 1, 0.3, 1);
       }
@@ -744,21 +101,21 @@ class SetupWizard {
         display: flex;
         align-items: flex-start;
         justify-content: space-between;
-        gap: 12px;
+        gap: 14px;
         padding: 18px 24px 14px;
-        border-bottom: 1px solid var(--vault-border-subtle);
+        border-bottom: 1px solid var(--vault-border-subtle, rgba(255, 255, 255, 0.08));
       }
       .vsw-kicker {
-        font-size: 10.5px;
-        font-weight: 700;
-        letter-spacing: 0.12em;
-        color: var(--vault-accent-light);
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--vault-accent-light, #c4b5fd);
         margin-bottom: 10px;
+        font-variant-numeric: tabular-nums;
       }
       .vsw-steps-bar {
         display: flex;
         align-items: center;
-        gap: 14px;
+        gap: 16px;
         flex-wrap: wrap;
       }
       .vsw-step-dot {
@@ -767,386 +124,279 @@ class SetupWizard {
         gap: 6px;
         border: none;
         background: transparent;
-        padding: 0;
+        padding: 2px 0;
         cursor: pointer;
-        color: var(--vault-text-muted);
-        font-size: 11.5px;
+        color: var(--vault-text-muted, #8e8ea6);
+        font-size: 12px;
         font-weight: 600;
         font-family: inherit;
+        white-space: nowrap;
       }
       .vsw-step-pip {
         width: 8px;
         height: 8px;
         border-radius: 50%;
-        background: var(--vault-border-strong);
-        transition: background 150ms ease, transform 150ms ease;
+        background: rgba(255, 255, 255, 0.2);
+        transition: background 140ms ease, transform 140ms ease;
+      }
+      .vsw-step-dot.active { color: #ffffff; }
+      .vsw-step-dot.active .vsw-step-pip {
+        background: var(--vault-accent-primary, #8b5cf6);
+        transform: scale(1.2);
       }
       .vsw-step-dot.done .vsw-step-pip {
-        background: var(--vault-accent-primary);
-      }
-      .vsw-step-dot.active {
-        color: var(--vault-text-primary);
-      }
-      .vsw-step-dot.active .vsw-step-pip {
-        background: var(--vault-accent-primary);
-        transform: scale(1.25);
-        box-shadow: 0 0 0 3px var(--vault-accent-soft);
+        background: #4ade80;
       }
 
       .vsw-skip-btn {
-        border: 1px solid var(--vault-border-subtle);
-        background: transparent;
-        color: var(--vault-text-secondary);
+        padding: 7px 12px;
+        border-radius: 8px;
+        border: 1px solid var(--vault-border-subtle, rgba(255, 255, 255, 0.1));
+        background: rgba(255, 255, 255, 0.04);
+        color: var(--vault-text-secondary, #b8b8cc);
         font-size: 12px;
         font-weight: 600;
         font-family: inherit;
-        padding: 6px 11px;
-        border-radius: 8px;
         cursor: pointer;
+        white-space: nowrap;
         flex-shrink: 0;
+        transition: background 140ms ease, color 140ms ease;
       }
       .vsw-skip-btn:hover {
-        background: var(--vault-surface-hover);
-        color: var(--vault-text-primary);
+        background: rgba(255, 255, 255, 0.1);
+        color: #ffffff;
+      }
+
+      .vsw-reminder-strip {
+        padding: 9px 24px;
+        background: rgba(139, 92, 246, 0.14);
+        border-bottom: 1px solid rgba(139, 92, 246, 0.28);
+        font-size: 12px;
+        color: #ddd6fe;
       }
 
       .vsw-body {
         flex: 1;
         overflow-y: auto;
-        padding: 20px 24px 16px;
+        padding: 20px 24px;
       }
-      .vsw-title {
-        margin: 0 0 4px;
-        font-size: 22px;
+      .vsw-step-title {
+        margin: 0 0 6px;
+        font-size: 20px;
         font-weight: 700;
-        letter-spacing: -0.025em;
-        color: var(--vault-text-primary);
+        letter-spacing: -0.02em;
+        text-wrap: balance;
+        color: #ffffff;
       }
-      .vsw-sub {
-        margin: 0 0 18px;
+      .vsw-step-sub {
+        margin: 0 0 16px;
         font-size: 13px;
-        color: var(--vault-text-secondary);
-        line-height: 1.45;
+        line-height: 1.5;
+        color: var(--vault-text-secondary, #b8b8cc);
       }
-      .vsw-field-label {
+      .vsw-quip {
+        margin-top: 16px;
+        padding: 9px 12px;
+        border-radius: 10px;
+        background: rgba(255, 255, 255, 0.04);
+        border: 1px solid var(--vault-border-subtle, rgba(255, 255, 255, 0.08));
+        font-size: 12px;
+        line-height: 1.45;
+        color: var(--vault-accent-light, #c4b5fd);
+      }
+
+      .vsw-field { margin-bottom: 16px; }
+      .vsw-field:last-child { margin-bottom: 0; }
+      .vsw-label {
         display: block;
-        font-size: 11.5px;
-        font-weight: 700;
-        text-transform: uppercase;
-        letter-spacing: 0.05em;
-        color: var(--vault-text-muted);
-        margin: 12px 0 7px;
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--vault-text-secondary, #c4c4d8);
+        margin-bottom: 8px;
       }
       .vsw-input {
         width: 100%;
-        padding: 10px 12px;
-        border-radius: 9px;
-        border: 1px solid var(--vault-border-default);
-        background: var(--vault-bg-secondary);
-        color: var(--vault-text-primary);
-        font-size: 13px;
+        height: 40px;
+        padding: 0 13px;
+        border-radius: 10px;
+        border: 1px solid var(--vault-border-default, rgba(255, 255, 255, 0.14));
+        background: rgba(255, 255, 255, 0.05);
+        color: #ffffff;
+        font-size: 13.5px;
         font-family: inherit;
         outline: none;
       }
-      .vsw-input:focus { border-color: var(--vault-accent-primary); }
+      .vsw-input:focus {
+        border-color: var(--vault-accent-primary, #8b5cf6);
+        box-shadow: 0 0 0 3px var(--vault-accent-soft, rgba(139, 92, 246, 0.2));
+      }
 
-      .vsw-identity-preview {
-        display: flex;
-        align-items: flex-end;
-        gap: 14px;
-      }
-      .vsw-avatar-big {
-        width: 54px;
-        height: 54px;
-        border-radius: 13px;
-        overflow: visible;
-        flex-shrink: 0;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-      }
       .vsw-avatar-grid {
         display: grid;
         grid-template-columns: repeat(8, minmax(0, 1fr));
-        gap: 7px;
-        max-height: 158px;
-        overflow-y: auto;
-        padding-right: 2px;
+        gap: 8px;
       }
-      .vsw-avatar-btn {
+      .vsw-avatar-opt {
         aspect-ratio: 1;
+        border-radius: 11px;
+        border: 1px solid var(--vault-border-subtle, rgba(255, 255, 255, 0.09));
+        background: rgba(255, 255, 255, 0.035);
         display: flex;
         align-items: center;
         justify-content: center;
-        padding: 4px;
-        border-radius: 10px;
-        border: 1.5px solid var(--vault-border-subtle);
-        background: var(--vault-surface-raised);
         cursor: pointer;
-        transition: border-color 140ms ease, transform 140ms ease;
+        padding: 4px;
+        transition: border-color 140ms ease, background 140ms ease, transform 120ms ease;
       }
-      .vsw-avatar-btn:hover { transform: translateY(-1px); border-color: var(--vault-border-strong); }
-      .vsw-avatar-btn.active {
-        border-color: var(--vault-accent-primary);
-        background: var(--vault-accent-soft);
+      .vsw-avatar-opt:hover { background: rgba(255, 255, 255, 0.08); }
+      .vsw-avatar-opt.active {
+        border-color: var(--vault-accent-primary, #8b5cf6);
+        background: var(--vault-accent-soft, rgba(139, 92, 246, 0.22));
       }
+
       .vsw-frame-row {
         display: flex;
         flex-wrap: wrap;
-        gap: 6px;
+        gap: 8px;
       }
-      .vsw-frame-pill {
-        padding: 5px 10px;
-        border-radius: 7px;
-        border: 1px solid var(--vault-border-subtle);
-        background: var(--vault-surface-raised);
-        color: var(--vault-text-secondary);
-        font-size: 11.5px;
+      .vsw-chip-btn {
+        padding: 7px 12px;
+        border-radius: 8px;
+        border: 1px solid var(--vault-border-subtle, rgba(255, 255, 255, 0.1));
+        background: rgba(255, 255, 255, 0.04);
+        color: var(--vault-text-secondary, #c8c8dc);
+        font-size: 12px;
         font-weight: 600;
         font-family: inherit;
         cursor: pointer;
+        white-space: nowrap;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
         transition: border-color 140ms ease, background 140ms ease, color 140ms ease;
       }
-      .vsw-frame-pill:hover {
-        border-color: var(--vault-border-strong);
-        color: var(--vault-text-primary);
-      }
-      .vsw-frame-pill.active {
-        border-color: var(--vault-accent-primary);
-        background: var(--vault-accent-soft);
-        color: var(--vault-text-primary);
-      }
-
-      .vsw-theme-row {
-        display: grid;
-        grid-template-columns: repeat(3, 1fr);
-        gap: 9px;
-      }
-      .vsw-theme-card {
-        padding: 10px;
-        border-radius: 10px;
-        border: 1.5px solid var(--vault-border-subtle);
-        background: var(--vault-surface-raised);
-        color: var(--vault-text-primary);
-        text-align: left;
-        cursor: pointer;
-        font-family: inherit;
-      }
-      .vsw-theme-card.active {
-        border-color: var(--vault-accent-primary);
-        box-shadow: 0 0 0 1px var(--vault-accent-primary);
-      }
-      .vsw-theme-bar {
-        height: 28px;
-        border-radius: 6px;
-        margin-bottom: 7px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        border: 1px solid rgba(128,128,128,0.22);
-      }
-      .vsw-theme-name { font-size: 12px; font-weight: 600; }
-
-      .vsw-swatch-row {
-        display: flex;
-        align-items: center;
-        gap: 9px;
-        flex-wrap: wrap;
+      .vsw-chip-btn:hover { background: rgba(255, 255, 255, 0.08); color: #ffffff; }
+      .vsw-chip-btn.active {
+        border-color: var(--vault-accent-primary, #8b5cf6);
+        background: var(--vault-accent-soft, rgba(139, 92, 246, 0.22));
+        color: #ffffff;
       }
       .vsw-swatch {
-        width: 28px;
-        height: 28px;
+        width: 12px;
+        height: 12px;
         border-radius: 50%;
-        border: 2px solid transparent;
-        cursor: pointer;
-      }
-      .vsw-swatch.active {
-        outline: 2px solid var(--vault-text-primary);
-        outline-offset: 2px;
-      }
-      .vsw-custom-color {
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
-        padding: 4px 9px;
-        border-radius: 8px;
-        border: 1px solid var(--vault-border-default);
-        background: var(--vault-surface-raised);
-        font-size: 12px;
-        font-weight: 600;
-        cursor: pointer;
-      }
-      .vsw-custom-color input {
-        width: 20px;
-        height: 20px;
-        border: none;
-        padding: 0;
-        background: transparent;
-        cursor: pointer;
+        flex-shrink: 0;
       }
 
-      .vsw-wp-grid {
+      .vsw-wall-grid {
         display: grid;
-        grid-template-columns: repeat(3, 1fr);
-        gap: 8px;
-        max-height: 204px;
-        overflow-y: auto;
-        padding-right: 2px;
-      }
-      .vsw-wp-btn {
-        position: relative;
-        overflow: hidden;
-        height: 58px;
-        border-radius: 9px;
-        border: 1.5px solid var(--vault-border-subtle);
-        padding: 6px;
-        display: flex;
-        align-items: flex-end;
-        cursor: pointer;
-        font-family: inherit;
-        background-size: cover;
-        background-position: center;
-      }
-      .vsw-wp-img {
-        position: absolute;
-        inset: 0;
-        width: 100%;
-        height: 100%;
-        object-fit: cover;
-        pointer-events: none;
-      }
-      .vsw-wp-btn.active {
-        border-color: var(--vault-accent-primary);
-        box-shadow: 0 0 0 1px var(--vault-accent-primary);
-      }
-      .vsw-wp-btn span {
-        position: relative;
-        z-index: 1;
-        font-size: 10.5px;
-        font-weight: 600;
-        color: #fff;
-        background: rgba(0, 0, 0, 0.65);
-        padding: 2px 6px;
-        border-radius: 4px;
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        max-width: 100%;
-      }
-
-      .vsw-app-grid {
-        display: grid;
-        grid-template-columns: repeat(4, minmax(0, 1fr));
-        gap: 8px;
-      }
-      .vsw-app-chip {
-        display: flex;
-        align-items: center;
-        gap: 7px;
-        padding: 8px 9px;
-        border-radius: 9px;
-        border: 1px solid var(--vault-border-subtle);
-        background: var(--vault-surface-raised);
-        font-size: 11.5px;
-        font-weight: 600;
-        cursor: pointer;
-        overflow: hidden;
-      }
-      .vsw-app-chip span {
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-      }
-      .vsw-app-chip input { accent-color: var(--vault-accent-primary); flex-shrink: 0; }
-      .vsw-app-chip.active {
-        border-color: var(--vault-accent-border);
-        background: var(--vault-accent-soft);
-      }
-
-      .vsw-choice-row {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
         gap: 9px;
       }
-      .vsw-choice-btn {
-        display: flex;
-        flex-direction: column;
-        gap: 3px;
-        padding: 11px 13px;
-        border-radius: 10px;
-        border: 1px solid var(--vault-border-subtle);
-        background: var(--vault-surface-raised);
-        color: var(--vault-text-primary);
+      .vsw-wall-btn {
         text-align: left;
-        cursor: pointer;
+        padding: 10px 11px;
+        border-radius: 10px;
+        border: 1px solid var(--vault-border-subtle, rgba(255, 255, 255, 0.1));
+        background: rgba(255, 255, 255, 0.035);
+        color: #ffffff;
         font-family: inherit;
+        cursor: pointer;
+        transition: border-color 140ms ease, background 140ms ease;
       }
-      .vsw-choice-btn strong { font-size: 12.5px; }
-      .vsw-choice-btn span { font-size: 11px; color: var(--vault-text-secondary); line-height: 1.35; }
-      .vsw-choice-btn.active {
-        border-color: var(--vault-accent-primary);
-        background: var(--vault-accent-soft);
+      .vsw-wall-btn:hover { background: rgba(255, 255, 255, 0.07); }
+      .vsw-wall-btn.active {
+        border-color: var(--vault-accent-primary, #8b5cf6);
+        background: var(--vault-accent-soft, rgba(139, 92, 246, 0.2));
       }
+      .vsw-wall-name { font-size: 12.5px; font-weight: 600; display: block; }
+      .vsw-wall-sub { font-size: 11px; color: var(--vault-text-muted, #9494ad); display: block; margin-top: 2px; }
 
-      .vsw-toggle-row {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 8px;
+      .vsw-preset-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
       }
-      .vsw-check-pill {
+      .vsw-preset-card {
+        text-align: left;
+        padding: 13px 14px;
+        border-radius: 12px;
+        border: 1px solid var(--vault-border-subtle, rgba(255, 255, 255, 0.1));
+        background: rgba(255, 255, 255, 0.035);
+        color: #ffffff;
+        font-family: inherit;
+        cursor: pointer;
+        display: flex;
+        gap: 11px;
+        align-items: flex-start;
+        transition: border-color 140ms ease, background 140ms ease;
+      }
+      .vsw-preset-card.active {
+        border-color: var(--vault-accent-primary, #8b5cf6);
+        background: var(--vault-accent-soft, rgba(139, 92, 246, 0.18));
+      }
+      .vsw-preset-ico {
+        width: 34px;
+        height: 34px;
+        border-radius: 9px;
+        background: rgba(255, 255, 255, 0.06);
+        color: var(--vault-accent-light, #c4b5fd);
         display: inline-flex;
         align-items: center;
-        gap: 7px;
-        padding: 7px 11px;
-        border-radius: 8px;
-        border: 1px solid var(--vault-border-subtle);
-        background: var(--vault-surface-raised);
-        color: var(--vault-text-primary);
-        font-size: 12px;
-        font-weight: 500;
-        font-family: inherit;
-        cursor: pointer;
+        justify-content: center;
+        flex-shrink: 0;
       }
-      .vsw-check-pill input { accent-color: var(--vault-accent-primary); }
-      .vsw-check-pill.active {
-        border-color: var(--vault-accent-border);
-        background: var(--vault-accent-soft);
-        font-weight: 600;
-      }
+      .vsw-preset-title { font-size: 13.5px; font-weight: 700; margin-bottom: 3px; }
+      .vsw-preset-desc { font-size: 12px; line-height: 1.42; color: var(--vault-text-secondary, #b2b2c6); }
 
-      .vsw-summary-card {
-        border-radius: 12px;
-        border: 1px solid var(--vault-border-default);
-        background: var(--vault-surface-raised);
-        overflow: hidden;
-      }
-      .vsw-summary-head {
-        display: flex;
-        align-items: center;
-        gap: 13px;
-        padding: 14px 16px;
-        border-bottom: 1px solid var(--vault-border-subtle);
-      }
-      .vsw-summary-grid {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-      }
-      .vsw-summary-item {
-        padding: 11px 16px;
-        border-bottom: 1px solid var(--vault-border-subtle);
-        border-right: 1px solid var(--vault-border-subtle);
+      .vsw-toggle-list {
         display: flex;
         flex-direction: column;
-        gap: 3px;
+        gap: 8px;
       }
-      .vsw-summary-item:nth-child(2n) { border-right: none; }
-      .vsw-summary-item:nth-last-child(-n+2) { border-bottom: none; }
-      .vsw-summary-item span { font-size: 11px; color: var(--vault-text-muted); font-weight: 600; }
-      .vsw-summary-item strong { font-size: 12.5px; color: var(--vault-text-primary); font-weight: 600; }
+      .vsw-toggle-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 14px;
+        padding: 11px 13px;
+        border-radius: 10px;
+        border: 1px solid var(--vault-border-subtle, rgba(255, 255, 255, 0.08));
+        background: rgba(255, 255, 255, 0.03);
+      }
+      .vsw-toggle-title { font-size: 13px; font-weight: 600; color: #ffffff; }
+      .vsw-toggle-desc { font-size: 11.5px; color: var(--vault-text-muted, #9a9ab2); margin-top: 2px; }
+      .vsw-switch {
+        position: relative;
+        width: 42px;
+        height: 24px;
+        flex-shrink: 0;
+      }
+      .vsw-switch input { opacity: 0; width: 0; height: 0; }
+      .vsw-slider {
+        position: absolute;
+        inset: 0;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.16);
+        cursor: pointer;
+        transition: background 150ms ease;
+      }
+      .vsw-slider::before {
+        content: '';
+        position: absolute;
+        left: 3px;
+        top: 3px;
+        width: 18px;
+        height: 18px;
+        border-radius: 50%;
+        background: #ffffff;
+        transition: transform 150ms cubic-bezier(0.16, 1, 0.3, 1);
+      }
+      .vsw-switch input:checked + .vsw-slider { background: var(--vault-accent-primary, #8b5cf6); }
+      .vsw-switch input:checked + .vsw-slider::before { transform: translateX(18px); }
 
       .vsw-error {
-        padding: 0 24px;
-        min-height: 18px;
+        padding: 0 24px 8px;
         font-size: 12px;
         color: #f87171;
       }
@@ -1156,41 +406,528 @@ class SetupWizard {
         align-items: center;
         justify-content: space-between;
         gap: 12px;
-        padding: 14px 24px 18px;
-        border-top: 1px solid var(--vault-border-subtle);
+        padding: 14px 24px;
+        border-top: 1px solid var(--vault-border-subtle, rgba(255, 255, 255, 0.08));
+        background: rgba(255, 255, 255, 0.02);
       }
       .vsw-live-hint {
-        font-size: 11px;
-        color: var(--vault-text-muted);
+        font-size: 12px;
+        color: var(--vault-text-muted, #8e8ea6);
       }
       .vsw-btn {
         padding: 9px 18px;
         border-radius: 9px;
-        border: 1px solid var(--vault-border-default);
-        background: var(--vault-surface-raised);
-        color: var(--vault-text-primary);
+        border: 1px solid var(--vault-border-default, rgba(255, 255, 255, 0.14));
+        background: rgba(255, 255, 255, 0.05);
+        color: #ffffff;
         font-size: 13px;
         font-weight: 600;
         font-family: inherit;
         cursor: pointer;
+        white-space: nowrap;
+        transition: background 140ms ease, filter 140ms ease;
       }
-      .vsw-btn:hover { background: var(--vault-surface-hover); }
+      .vsw-btn:hover { background: rgba(255, 255, 255, 0.11); }
       .vsw-btn--primary {
-        background: var(--vault-accent-primary);
-        border-color: var(--vault-accent-primary);
-        color: #ffffff;
+        background: var(--vault-accent-primary, #8b5cf6);
+        border-color: var(--vault-accent-primary, #8b5cf6);
       }
-      .vsw-btn--primary:hover { filter: brightness(1.08); background: var(--vault-accent-primary); }
-      .vsw-btn:disabled { opacity: 0.6; cursor: wait; }
+      .vsw-btn--primary:hover { filter: brightness(1.08); background: var(--vault-accent-primary, #8b5cf6); }
 
       @media (max-width: 600px) {
-        .vsw-avatar-grid { grid-template-columns: repeat(4, 1fr); }
-        .vsw-app-grid { grid-template-columns: repeat(2, 1fr); }
-        .vsw-theme-row, .vsw-choice-row, .vsw-summary-grid { grid-template-columns: 1fr; }
+        .vsw-avatar-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+        .vsw-wall-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .vsw-preset-grid { grid-template-columns: 1fr; }
         .vsw-live-hint { display: none; }
       }
     `;
     document.head.appendChild(style);
+  }
+
+  async show(user, cloudPrefs = {}, {
+    skipIdentity = false,
+    isReminder = false,
+    onComplete,
+    onSkip
+  } = {}) {
+    document.getElementById('vault-first-run-setup')?.remove();
+    this._injectStyles();
+
+    const s = settingsManager.getAll();
+    const state = {
+      displayName: String(
+        cloudPrefs.displayName ||
+        store.getState('session.displayName') ||
+        store.getState('session.username') ||
+        user?.displayName ||
+        user?.email?.split('@')[0] ||
+        'Vault User'
+      ).trim().slice(0, 24),
+      avatar: normalizeAvatarId(cloudPrefs.avatar || store.getState('session.avatar') || 'av_cipher'),
+      avatarFrame: normalizeAvatarFrame(cloudPrefs.avatarFrame || store.getState('session.avatarFrame') || 'none'),
+      theme: s.theme || 'dark',
+      accent: s.accent || 'violet',
+      customAccentHex: s.customAccentHex || '#8b5cf6',
+      wallpaper: s.wallpaper || 'vault-default',
+      starsEnabled: s.starsEnabled !== false,
+      workspaceLayout: s.studyMode ? 'student' : 'balanced',
+      dockAutoHide: s.dockAutoHide !== false,
+      startupApps: Array.isArray(s.startupApps) ? [...s.startupApps] : [],
+      skipBootAnimation: Boolean(s.skipBootAnimation),
+      tabAppearancePreset: s.tabAppearancePreset || 'none',
+      soundEnabled: s.soundEnabled !== false,
+      holdEscToExitFullscreen: s.holdEscToExitFullscreen !== false
+    };
+
+    const steps = [];
+    if (!skipIdentity) {
+      steps.push({ id: 'identity', label: 'Identity' });
+    }
+    steps.push(
+      { id: 'look', label: 'Look' },
+      { id: 'workspace', label: 'Workspace' },
+      { id: 'privacy', label: 'Privacy' }
+    );
+
+    let stepIdx = 0;
+
+    const overlay = document.createElement('div');
+    overlay.id = 'vault-first-run-setup';
+    overlay.innerHTML = `
+      <section class="vsw-card" role="dialog" aria-modal="true" aria-labelledby="vsw-step-title">
+        <header class="vsw-topbar">
+          <div>
+            <div class="vsw-kicker" id="vsw-kicker"></div>
+            <div class="vsw-steps-bar" id="vsw-steps-bar">
+              ${steps.map((st, idx) => `
+                <button type="button" class="vsw-step-dot" data-jump-step="${idx}">
+                  <span class="vsw-step-pip"></span>
+                  <span>${st.label}</span>
+                </button>
+              `).join('')}
+            </div>
+          </div>
+          <button type="button" class="vsw-skip-btn" id="vsw-skip-btn">${isReminder ? 'Skip Forever' : 'Skip for now'}</button>
+        </header>
+        ${isReminder ? `<div class="vsw-reminder-strip">Quick one-time reminder — finish setting up your desktop or click Skip Forever so we never bring it up again.</div>` : ''}
+        <div class="vsw-body" id="vsw-body"></div>
+        <div class="vsw-error" id="vsw-error" role="alert"></div>
+        <footer class="vsw-footer">
+          <button type="button" class="vsw-btn" id="vsw-back-btn">Back</button>
+          <div class="vsw-live-hint">Live desktop preview active behind card</div>
+          <button type="button" class="vsw-btn vsw-btn--primary" id="vsw-next-btn">Continue</button>
+        </footer>
+      </section>
+    `;
+    document.body.appendChild(overlay);
+
+    const kickerEl = overlay.querySelector('#vsw-kicker');
+    const bodyEl = overlay.querySelector('#vsw-body');
+    const errorEl = overlay.querySelector('#vsw-error');
+    const backBtn = overlay.querySelector('#vsw-back-btn');
+    const nextBtn = overlay.querySelector('#vsw-next-btn');
+    const skipBtn = overlay.querySelector('#vsw-skip-btn');
+
+    const renderStep = () => {
+      const current = steps[stepIdx];
+      kickerEl.textContent = `${VAULTOS_VERSION_LABEL} · Desktop Setup · Step ${stepIdx + 1} of ${steps.length}`;
+      errorEl.textContent = '';
+
+      overlay.querySelectorAll('[data-jump-step]').forEach((btn) => {
+        const idx = Number(btn.dataset.jumpStep);
+        btn.classList.toggle('active', idx === stepIdx);
+        btn.classList.toggle('done', idx < stepIdx);
+      });
+
+      backBtn.style.visibility = stepIdx === 0 ? 'hidden' : 'visible';
+      nextBtn.textContent = stepIdx === steps.length - 1 ? 'Start Desktop Tour' : 'Continue';
+
+      if (current.id === 'identity') {
+        bodyEl.innerHTML = `
+          <h2 class="vsw-step-title" id="vsw-step-title">Make this desktop yours</h2>
+          <p class="vsw-step-sub">Choose your display name, vector avatar, and frame. Your identity syncs automatically across every device.</p>
+
+          <div class="vsw-field">
+            <label class="vsw-label" for="vsw-name-input">Display Name</label>
+            <input id="vsw-name-input" class="vsw-input" type="text" maxlength="24" autocomplete="off" value="${escapeHtml(state.displayName)}" placeholder="Enter display name">
+          </div>
+
+          <div class="vsw-field">
+            <span class="vsw-label">Avatar</span>
+            <div class="vsw-avatar-grid">
+              ${AVATAR_CATALOG.map((av) => `
+                <button type="button" class="vsw-avatar-opt${state.avatar === av.id ? ' active' : ''}" data-avatar="${av.id}" title="${escapeHtml(av.label)}" aria-label="${escapeHtml(av.label)}">
+                  ${getAvatarSvg(av.id, { size: 40, frame: state.avatarFrame })}
+                </button>
+              `).join('')}
+            </div>
+          </div>
+
+          <div class="vsw-field">
+            <span class="vsw-label">Avatar Frame</span>
+            <div class="vsw-frame-row">
+              ${AVATAR_FRAMES.map((fr) => `
+                <button type="button" class="vsw-chip-btn${state.avatarFrame === fr.id ? ' active' : ''}" data-frame="${fr.id}">${escapeHtml(fr.label)}</button>
+              `).join('')}
+            </div>
+          </div>
+
+          <div class="vsw-quip">Pick something cool. You will be staring at it every time you lock your screen.</div>
+        `;
+        bodyEl.querySelector('#vsw-name-input')?.addEventListener('input', (e) => {
+          state.displayName = e.target.value.slice(0, 24);
+          errorEl.textContent = '';
+        });
+        bodyEl.querySelectorAll('[data-avatar]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.avatar = btn.dataset.avatar;
+            soundEngine.playClick();
+            renderStep();
+          });
+        });
+        bodyEl.querySelectorAll('[data-frame]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.avatarFrame = btn.dataset.frame;
+            soundEngine.playClick();
+            renderStep();
+          });
+        });
+        return;
+      }
+
+      if (current.id === 'look') {
+        const featuredWallpapers = WALLPAPERS.slice(0, 6);
+        bodyEl.innerHTML = `
+          <h2 class="vsw-step-title" id="vsw-step-title">Theme, accent &amp; live atmosphere</h2>
+          <p class="vsw-step-sub">Everything updates live behind this card—and saves strictly to your Desktop cloud profile so your phone layout stays separate.</p>
+
+          <div class="vsw-field">
+            <span class="vsw-label">Theme</span>
+            <div class="vsw-frame-row">
+              ${THEMES.map((t) => `
+                <button type="button" class="vsw-chip-btn${state.theme === t.id ? ' active' : ''}" data-theme="${t.id}">${escapeHtml(t.label)}</button>
+              `).join('')}
+            </div>
+          </div>
+
+          <div class="vsw-field">
+            <span class="vsw-label">Accent Color</span>
+            <div class="vsw-frame-row">
+              ${ACCENTS.map((a) => `
+                <button type="button" class="vsw-chip-btn${state.accent === a.id ? ' active' : ''}" data-accent="${a.id}">
+                  <span class="vsw-swatch" style="background:${a.primary};"></span>
+                  <span>${escapeHtml(a.label)}</span>
+                </button>
+              `).join('')}
+              <label class="vsw-chip-btn${state.accent === 'custom' ? ' active' : ''}" style="cursor:pointer;">
+                <input type="color" id="vsw-custom-accent" value="${escapeHtml(state.customAccentHex)}" style="width:16px;height:16px;border:none;background:none;padding:0;cursor:pointer;">
+                <span>Custom</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="vsw-field">
+            <span class="vsw-label">Wallpaper &amp; Live Shaders</span>
+            <div class="vsw-wall-grid">
+              ${featuredWallpapers.map((w) => `
+                <button type="button" class="vsw-wall-btn${state.wallpaper === w.id ? ' active' : ''}" data-wallpaper="${w.id}">
+                  <span class="vsw-wall-name">${escapeHtml(w.label)}</span>
+                  <span class="vsw-wall-sub">${escapeHtml(w.subtitle || 'Live desktop backdrop')}</span>
+                </button>
+              `).join('')}
+            </div>
+          </div>
+
+          <div class="vsw-toggle-row">
+            <div>
+              <div class="vsw-toggle-title">Ambient Starfield Overlay</div>
+              <div class="vsw-toggle-desc">Subtle drifting stars across your desktop canvas.</div>
+            </div>
+            <label class="vsw-switch">
+              <input type="checkbox" id="vsw-stars-chk" ${state.starsEnabled ? 'checked' : ''}>
+              <span class="vsw-slider"></span>
+            </label>
+          </div>
+
+          <div class="vsw-quip">Yes, those shaders run in real time. No, your school Chromebook fan is probably fine.</div>
+        `;
+        bodyEl.querySelectorAll('[data-theme]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.theme = btn.dataset.theme;
+            settingsManager.set('theme', state.theme);
+            soundEngine.playClick();
+            renderStep();
+          });
+        });
+        bodyEl.querySelectorAll('[data-accent]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.accent = btn.dataset.accent;
+            settingsManager.set('accent', state.accent);
+            soundEngine.playClick();
+            renderStep();
+          });
+        });
+        bodyEl.querySelector('#vsw-custom-accent')?.addEventListener('input', (e) => {
+          const hex = sanitizeHexColor(e.target.value, '#8b5cf6');
+          state.accent = 'custom';
+          state.customAccentHex = hex;
+          settingsManager.setMany({ accent: 'custom', customAccentHex: hex });
+        });
+        bodyEl.querySelectorAll('[data-wallpaper]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.wallpaper = btn.dataset.wallpaper;
+            settingsManager.set('wallpaper', state.wallpaper);
+            soundEngine.playClick();
+            renderStep();
+          });
+        });
+        bodyEl.querySelector('#vsw-stars-chk')?.addEventListener('change', (e) => {
+          state.starsEnabled = e.target.checked;
+          settingsManager.set('starsEnabled', state.starsEnabled);
+          soundEngine.playToggle(state.starsEnabled);
+        });
+        return;
+      }
+
+      if (current.id === 'workspace') {
+        bodyEl.innerHTML = `
+          <h2 class="vsw-step-title" id="vsw-step-title">Workspace, dock &amp; startup</h2>
+          <p class="vsw-step-sub">Choose your default desktop focus and how VaultOS behaves when you boot in.</p>
+
+          <div class="vsw-field">
+            <span class="vsw-label">Workspace Preset</span>
+            <div class="vsw-preset-grid">
+              <button type="button" class="vsw-preset-card${state.workspaceLayout === 'balanced' ? ' active' : ''}" data-layout="balanced">
+                <span class="vsw-preset-ico">${getUiIconSvg('monitor', { size: 18 })}</span>
+                <div>
+                  <div class="vsw-preset-title">Balanced Desktop</div>
+                  <div class="vsw-preset-desc">Full VaultOS workspace with Browser, Music, Activity Hub, UGS Hub, and Notes.</div>
+                </div>
+              </button>
+              <button type="button" class="vsw-preset-card${state.workspaceLayout === 'student' ? ' active' : ''}" data-layout="student">
+                <span class="vsw-preset-ico">${getUiIconSvg('graduation-cap', { size: 18 })}</span>
+                <div>
+                  <div class="vsw-preset-title">Student Study</div>
+                  <div class="vsw-preset-desc">Installs the offline Education Suite and turns on one-click Study Mode right away.</div>
+                </div>
+              </button>
+            </div>
+          </div>
+
+          <div class="vsw-field">
+            <span class="vsw-label">Auto-Launch Startup Apps (Desktop Only)</span>
+            <div class="vsw-frame-row">
+              ${STARTUP_APP_CHOICES.map((app) => {
+                const active = state.startupApps.includes(app.id);
+                return `<button type="button" class="vsw-chip-btn${active ? ' active' : ''}" data-startup="${app.id}">${escapeHtml(app.label)}</button>`;
+              }).join('')}
+            </div>
+          </div>
+
+          <div class="vsw-toggle-list">
+            <div class="vsw-toggle-row">
+              <div>
+                <div class="vsw-toggle-title">Auto-Hide Floating Dock</div>
+                <div class="vsw-toggle-desc">Maximize screen space; hover the bottom edge whenever you need the dock.</div>
+              </div>
+              <label class="vsw-switch">
+                <input type="checkbox" id="vsw-dock-chk" ${state.dockAutoHide ? 'checked' : ''}>
+                <span class="vsw-slider"></span>
+              </label>
+            </div>
+            <div class="vsw-toggle-row">
+              <div>
+                <div class="vsw-toggle-title">Skip Retro BIOS Boot Screen</div>
+                <div class="vsw-toggle-desc">Jump straight into VaultOS without the 90s CRT startup sequence.</div>
+              </div>
+              <label class="vsw-switch">
+                <input type="checkbox" id="vsw-boot-chk" ${state.skipBootAnimation ? 'checked' : ''}>
+                <span class="vsw-slider"></span>
+              </label>
+            </div>
+          </div>
+
+          <div class="vsw-quip">Startup apps only launch on PC so your phone does not wake up with four windows fighting for oxygen.</div>
+        `;
+        bodyEl.querySelectorAll('[data-layout]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.workspaceLayout = btn.dataset.layout;
+            soundEngine.playClick();
+            renderStep();
+          });
+        });
+        bodyEl.querySelectorAll('[data-startup]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const id = btn.dataset.startup;
+            if (state.startupApps.includes(id)) {
+              state.startupApps = state.startupApps.filter((x) => x !== id);
+            } else {
+              state.startupApps = [...state.startupApps, id];
+            }
+            soundEngine.playClick();
+            renderStep();
+          });
+        });
+        bodyEl.querySelector('#vsw-dock-chk')?.addEventListener('change', (e) => {
+          state.dockAutoHide = e.target.checked;
+          settingsManager.set('dockAutoHide', state.dockAutoHide);
+          soundEngine.playToggle(state.dockAutoHide);
+        });
+        bodyEl.querySelector('#vsw-boot-chk')?.addEventListener('change', (e) => {
+          state.skipBootAnimation = e.target.checked;
+          soundEngine.playToggle(state.skipBootAnimation);
+        });
+        return;
+      }
+
+      if (current.id === 'privacy') {
+        const quickPresets = TAB_APPEARANCE_PRESETS.filter((p) => p.id !== 'custom').slice(0, 6);
+        bodyEl.innerHTML = `
+          <h2 class="vsw-step-title" id="vsw-step-title">Privacy, sound &amp; fullscreen controls</h2>
+          <p class="vsw-step-sub">Set a discreet browser tab label, tune UI audio, and keep quick Esc taps from accidentally exiting fullscreen.</p>
+
+          <div class="vsw-field">
+            <span class="vsw-label">Tab Appearance Preset (Quick Switch configurable anytime in Settings)</span>
+            <div class="vsw-frame-row">
+              ${quickPresets.map((p) => `
+                <button type="button" class="vsw-chip-btn${state.tabAppearancePreset === p.id ? ' active' : ''}" data-tab-preset="${p.id}">${escapeHtml(p.label)}</button>
+              `).join('')}
+            </div>
+          </div>
+
+          <div class="vsw-toggle-list">
+            <div class="vsw-toggle-row">
+              <div>
+                <div class="vsw-toggle-title">Hold Esc to Exit Fullscreen</div>
+                <div class="vsw-toggle-desc">Hold Esc for ~1.2s to leave fullscreen so quick Esc taps keep working inside apps and menus.</div>
+              </div>
+              <label class="vsw-switch">
+                <input type="checkbox" id="vsw-holdesc-chk" ${state.holdEscToExitFullscreen ? 'checked' : ''}>
+                <span class="vsw-slider"></span>
+              </label>
+            </div>
+            <div class="vsw-toggle-row">
+              <div>
+                <div class="vsw-toggle-title">UI Sound Effects</div>
+                <div class="vsw-toggle-desc">Subtle clicks, window snaps, and unlock chimes.</div>
+              </div>
+              <label class="vsw-switch">
+                <input type="checkbox" id="vsw-sound-chk" ${state.soundEnabled ? 'checked' : ''}>
+                <span class="vsw-slider"></span>
+              </label>
+            </div>
+          </div>
+
+          <div class="vsw-quip">Hold Esc saves you from rage-exiting fullscreen every time you close a pause menu.</div>
+        `;
+        bodyEl.querySelectorAll('[data-tab-preset]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.tabAppearancePreset = btn.dataset.tabPreset;
+            settingsManager.set('tabAppearancePreset', state.tabAppearancePreset);
+            soundEngine.playClick();
+            renderStep();
+          });
+        });
+        bodyEl.querySelector('#vsw-holdesc-chk')?.addEventListener('change', (e) => {
+          state.holdEscToExitFullscreen = e.target.checked;
+          settingsManager.set('holdEscToExitFullscreen', state.holdEscToExitFullscreen);
+          soundEngine.playToggle(state.holdEscToExitFullscreen);
+        });
+        bodyEl.querySelector('#vsw-sound-chk')?.addEventListener('change', (e) => {
+          state.soundEnabled = e.target.checked;
+          settingsManager.set('soundEnabled', state.soundEnabled);
+          soundEngine.playToggle(state.soundEnabled);
+        });
+      }
+    };
+
+    const commitAndHandOff = () => {
+      const cleanName = state.displayName.trim();
+      if (!skipIdentity && !cleanName) {
+        stepIdx = 0;
+        renderStep();
+        errorEl.textContent = 'Please enter a display name (at least 1 character).';
+        return;
+      }
+
+      settingsManager.setMany({
+        theme: state.theme,
+        accent: state.accent,
+        customAccentHex: state.customAccentHex,
+        wallpaper: state.wallpaper,
+        starsEnabled: state.starsEnabled,
+        studyMode: state.workspaceLayout === 'student',
+        dockAutoHide: state.dockAutoHide,
+        startupApps: state.startupApps,
+        skipBootAnimation: state.skipBootAnimation,
+        tabAppearancePreset: state.tabAppearancePreset,
+        soundEnabled: state.soundEnabled,
+        holdEscToExitFullscreen: state.holdEscToExitFullscreen
+      });
+
+      if (state.workspaceLayout === 'student') {
+        for (const studyId of STUDENT_STUDY_APPS) {
+          appPackageManager.installApp(studyId, { addToDesktop: true });
+        }
+      }
+
+      if (!skipIdentity) {
+        store.setState('session.displayName', cleanName);
+        store.setState('session.avatar', state.avatar);
+        store.setState('session.avatarFrame', state.avatarFrame);
+      }
+
+      overlay.remove();
+      if (typeof onComplete === 'function') {
+        onComplete({
+          displayName: cleanName || state.displayName,
+          avatar: state.avatar,
+          avatarFrame: state.avatarFrame,
+          theme: state.theme,
+          accent: state.accent,
+          workspaceLayout: state.workspaceLayout,
+          identityUpdated: !skipIdentity
+        });
+      }
+    };
+
+    overlay.querySelectorAll('[data-jump-step]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        stepIdx = Number(btn.dataset.jumpStep);
+        soundEngine.playClick();
+        renderStep();
+      });
+    });
+
+    backBtn.addEventListener('click', () => {
+      if (stepIdx > 0) {
+        stepIdx -= 1;
+        soundEngine.playClick();
+        renderStep();
+      }
+    });
+
+    nextBtn.addEventListener('click', () => {
+      if (steps[stepIdx]?.id === 'identity' && !state.displayName.trim()) {
+        errorEl.textContent = 'Please enter a display name (at least 1 character).';
+        return;
+      }
+      soundEngine.playClick();
+      if (stepIdx < steps.length - 1) {
+        stepIdx += 1;
+        renderStep();
+      } else {
+        commitAndHandOff();
+      }
+    });
+
+    skipBtn.addEventListener('click', () => {
+      soundEngine.playClick();
+      overlay.remove();
+      if (typeof onSkip === 'function') onSkip();
+    });
+
+    renderStep();
   }
 }
 

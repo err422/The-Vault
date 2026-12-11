@@ -10,7 +10,8 @@ const BLOCKED_FILES = new Set([
   '/package.json',
   '/package-lock.json',
   '/database.rules.json',
-  '/_headers'
+  '/_headers',
+  '/vercel.json'
 ]);
 
 app.disable('x-powered-by');
@@ -22,6 +23,8 @@ app.use((req, res, next) => {
     BLOCKED_FILES.has(reqPath) ||
     reqPath.startsWith('/node_modules') ||
     reqPath.startsWith('/vps-bundle') ||
+    reqPath.startsWith('/scripts') ||
+    reqPath.startsWith('/dist') ||
     reqPath.split('/').some((seg) => seg.startsWith('.'))
   ) {
     return res.status(404).end();

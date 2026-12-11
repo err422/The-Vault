@@ -2543,17 +2543,11 @@ export const AppManifest = {
     if (!isHomeUrl(initialUrl)) loadInTab(getActiveTab(), initialUrl);
     renderViewport();
 
-    // Show interactive spotlight tour once on first launch (skip in Incognito)
+    // Show interactive spotlight tour once per account (Firebase-synced; skip in Incognito)
     if (!isIncognito) {
-      let hasSeenBrowserGuide = false;
-      try {
-        hasSeenBrowserGuide = localStorage.getItem('vault_browser_guide_seen_v3') === 'true';
-      } catch {}
-      if (!hasSeenBrowserGuide) {
-        window.setTimeout(() => {
-          if (containerEl.isConnected) showBrowserGuide(false, containerEl);
-        }, 380);
-      }
+      window.setTimeout(() => {
+        if (containerEl.isConnected) showBrowserGuide(false, containerEl);
+      }, 420);
     }
   },
 

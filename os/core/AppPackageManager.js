@@ -18,6 +18,7 @@ import appRegistry from './AppRegistry.js';
 import windowManager from './WindowManager.js';
 import settingsManager from './SettingsManager.js';
 import notificationManager from './NotificationManager.js';
+import { VAULTOS_VERSION, VAULTOS_VERSION_LABEL } from './Version.js';
 import { registerDynamicAppIcon, unregisterDynamicAppIcon } from '../ui/IconRegistry.js';
 
 import FocusPomodoroApp from '../apps/FocusPomodoroApp.js';
@@ -699,14 +700,14 @@ const CATALOG_METADATA = {
     section: 'builtin',
     category: 'System',
     tagline: 'System release notes, version history, and OS credits.',
-    description: 'Read what is new in VaultOS 2.6, explore changelog highlights, and inspect your desktop build details.',
+    description: `Read what is new in ${VAULTOS_VERSION_LABEL}, explore changelog highlights, and inspect your desktop build details.`,
     developer: 'VaultOS Core',
-    version: '2.6',
+    version: VAULTOS_VERSION,
     size: '160 KB',
     rating: 4.8,
     ratingCount: 1940,
     accent: '#a78bfa',
-    highlights: ['Full VaultOS 2.6 changelog', 'Build & environment summary', 'Quick release highlights'],
+    highlights: [`Full ${VAULTOS_VERSION_LABEL} changelog`, 'Build & environment summary', 'Quick release highlights'],
     reviews: [
       { author: 'changelog_reader', rating: 5, date: '1w ago', title: 'The 2AM dev energy is unmatched', body: 'Actually fun to read release notes for once.' }
     ]

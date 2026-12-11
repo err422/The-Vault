@@ -20,6 +20,7 @@
  */
 
 import { getLoadingQuip } from './LoadingQuips.js';
+import { VAULTOS_VERSION } from '../core/Version.js';
 
 const LILO_ENTRIES = [
   {
@@ -725,7 +726,7 @@ export class BootScreen {
       `hda: VAULT-VFS VIRTUAL IDE DISK, ${escapeHtml(hw.storageText)}`,
       `PPP: version 2.3.7 (demand dialling) · ttyS2 at 0x03e8 (irq = 4) is a 16550A`,
       `<span class="vb-purple-bright">INIT: version 2.78 booting${safeMode ? ' into runlevel 1 (Safe Mode)' : ' into runlevel 5 (XFree86 Multiuser)'}</span>`,
-      `<span class="vb-white">Welcome to <span class="vb-purple-bright">VaultOS Linux 2.5</span> (Dial-Up Release)</span>`
+      `<span class="vb-white">Welcome to <span class="vb-purple-bright">VaultOS Linux ${VAULTOS_VERSION}</span> (Dial-Up Release)</span>`
     ];
 
     for (const html of kernelLines) {
@@ -748,7 +749,7 @@ export class BootScreen {
     const safeUser = escapeHtml(username || 'guest');
     const bootMotd = escapeHtml(getLoadingQuip('boot'));
     const lines = [
-      `<div class="vb-white">VaultOS Linux release 2.5 (Kernel 2.2.19-vault on an i686)</div>`,
+      `<div class="vb-white">VaultOS Linux release ${VAULTOS_VERSION} (Kernel 2.2.19-vault on an i686)</div>`,
       `<div>vaultos login: <span class="vb-purple-bright">${safeUser}</span> <span class="vb-dim">(automatic login on tty1)</span></div>`,
       `<div class="vb-dim">${bootMotd}</div>`,
       `<div>[${safeUser}@vaultos ~]$ <span class="vb-white">${safeMode ? 'startx -- :0 -depth 8 -safemode' : 'startx -- :0 -bpp 24'}</span><span class="vb-cursor-block" aria-hidden="true"></span></div>`

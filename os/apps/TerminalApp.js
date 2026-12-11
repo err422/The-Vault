@@ -15,13 +15,14 @@ import store from '../core/Store.js';
 import appRegistry from '../core/AppRegistry.js';
 import { getChaosChance, setChaosChance, triggerChaos } from '../core/VaultChaos.js';
 import { triggerFullScreenPanic } from '../ui/VaultPanicScreen.js';
+import { VAULTOS_VERSION, VAULTOS_VERSION_LABEL } from '../core/Version.js';
 
 export const AppManifest = {
   id: 'terminal',
   name: 'Vault Terminal',
   icon: 'terminal',
   category: 'System',
-  version: '2.0.0',
+  version: VAULTOS_VERSION,
   singleton: false,
   defaultSize: { width: 680, height: 420 },
   minSize: { width: 380, height: 240 },
@@ -43,7 +44,7 @@ export const AppManifest = {
     containerEl.innerHTML = `
       <div class="terminal-root" style="display:flex; flex-direction:column; height:100%; background:#09090f; color:#d4d4e0; font-family:var(--vault-font-mono, 'Menlo', 'Monaco', 'Courier New', monospace); font-size:12.5px; padding:12px; overflow-y:auto; line-height:1.45;">
         <div id="term-output" style="display:flex; flex-direction:column; gap:4px; margin-bottom:8px;">
-          <div style="color:#8b5cf6; font-weight:bold;">Welcome to The Web Vault OS Terminal [Version 2.0.0]</div>
+          <div style="color:#8b5cf6; font-weight:bold;">Welcome to The Web Vault OS Terminal [Version ${VAULTOS_VERSION}]</div>
           <div style="color:#7c6f9f;">Type <span style="color:#a855f7;">help</span> for a list of commands. Press <span style="color:#a855f7;">Tab</span> for path completion.</div>
           <div style="margin-bottom:6px;"></div>
         </div>
@@ -361,7 +362,7 @@ export const AppManifest = {
             <pre style="margin:0; font-family:inherit; color:#c4b5fd;">
    <span style="color:#8b5cf6;">  ██████╗ ███████╗   </span>  <strong style="color:#fff;">${escapeHtml(user)}@thewebvault.org</strong>
    <span style="color:#8b5cf6;"> ██╔═══██╗██╔════╝   </span>  ---------------------------
-   <span style="color:#a855f7;"> ██║   ██║███████╗   </span>  <span style="color:#8b5cf6;">OS:</span> The Web Vault WebOS 2.0
+   <span style="color:#a855f7;"> ██║   ██║███████╗   </span>  <span style="color:#8b5cf6;">OS:</span> The Web Vault ${VAULTOS_VERSION_LABEL}
    <span style="color:#a855f7;"> ██║   ██║╚════██║   </span>  <span style="color:#8b5cf6;">Kernel:</span> VirtualFS / ES6 Reactive
    <span style="color:#c084fc;"> ╚██████╔╝███████║   </span>  <span style="color:#8b5cf6;">Shell:</span> Vault Glass (Purple &amp; Black)
    <span style="color:#c084fc;">  ╚═════╝ ╚══════╝   </span>  <span style="color:#8b5cf6;">Uptime:</span> ${Math.round(performance.now() / 1000)}s

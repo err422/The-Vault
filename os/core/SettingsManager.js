@@ -2054,6 +2054,10 @@ class SettingsManager {
       localStorage.removeItem('vaultos_dock_pinned_v1');
       localStorage.removeItem('vaultos_onboarded_v4');
       localStorage.removeItem('vault_browser_guide_seen_v3');
+      localStorage.removeItem('vaultos_onboarding_cache_v2');
+      localStorage.removeItem('vaultos_device_profiles_v1');
+      localStorage.removeItem('vaultos_guest_tour_seen_v2_desktop');
+      localStorage.removeItem('vaultos_guest_tour_seen_v2_mobile');
 
       if (window.indexedDB) {
         indexedDB.deleteDatabase('vault_os_vfs_v1');

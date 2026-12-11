@@ -6,19 +6,23 @@
  */
 
 import { getAppIconSvg, getUiIconSvg } from '../ui/IconRegistry.js';
+import { VAULTOS_VERSION, VAULTOS_VERSION_LABEL, VAULTOS_RELEASE_DATE } from '../core/Version.js';
 
 export const AppManifest = {
   id: 'about',
   name: "About & Legal",
   icon: 'about',
   category: 'System',
-  version: '2.6.0',
+  version: VAULTOS_VERSION,
   singleton: true,
   defaultSize: { width: 600, height: 540 },
   minSize: { width: 380, height: 340 },
 
   mount(containerEl, context) {
     const entries = [
+      { label: 'NEW', text: 'VaultOS 3.8.0 Unified Onboarding (Desktop & Mobile/iPadOS): Brand-new Firebase-synced onboarding with frosted obsidian setup cards + live spotlight tour on PC, and iOS-style swipeable cards + touch gesture coach marks on phones and iPads.' },
+      { label: 'NEW', text: 'Per-Device Cloud Profiles: Desktop and Mobile now sync theme, accent, wallpaper/shaders, performance mode, startup apps, and home/dock layouts independently in Firebase so customizing your PC never breaks your phone (and vice versa).' },
+      { label: 'IMPROVED', text: 'Cloud-Synced Browser Tour & Semantic Versioning: Vault Browser’s toolbar guide now syncs to Firebase once per account, and all VaultOS build badges now follow unified 3-digit semantic versioning (3.8.0).' },
       { label: 'NEW', text: 'Official Web Vault Discord Server: Join our community for update announcements, new mirror links, app & game requests, study deck sharing, and bug reports.' },
       { label: 'IMPROVED', text: 'Upgraded Web Frame Bridge: Compatibility View in Vault Browser and standalone Web Apps now connects through a faster cryptographic session handshake for reliable loading across any VaultOS domain.' },
       { label: 'NEW', text: 'VaultOS Education Suite (100% offline, zero AI): Install VaultCards (flashcards, spaced repetition, Quiz/Match/Written modes & Quizlet/CSV import), GradeLab (weighted/unweighted GPA & Final Exam solver), ScienceLab (118-element Periodic Table, Molar Mass, Equation Balancer, Physics & Biology lab), EssayForge (outliner, readability & MLA/APA/Chicago citations), and BitLab (binary/hex/ASCII & logic gates) from the Vault App Store.' },
@@ -56,7 +60,7 @@ export const AppManifest = {
             <div style="display:flex;align-items:center;justify-content:center;">${getAppIconSvg('about', { size: 36, variant: 'tile' })}</div>
             <div>
               <h2 id="about-window-heading" style="margin:0;color:#fff;font-size:18px;letter-spacing:-.02em;">What's New</h2>
-              <span style="display:block;margin-top:3px;font-size:11px;color:#9c8bb9;">VaultOS 2.6 · December 2026</span>
+              <span style="display:block;margin-top:3px;font-size:11px;color:#9c8bb9;font-variant-numeric:tabular-nums;">${VAULTOS_VERSION_LABEL} · ${VAULTOS_RELEASE_DATE}</span>
             </div>
           </div>
           <div role="tablist" aria-label="About sections" style="display:flex;gap:4px;padding:3px;border-radius:8px;background:rgba(255,255,255,.04);border:1px solid rgba(168,85,247,.2);">

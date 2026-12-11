@@ -15,6 +15,8 @@
  * ============================================================================
  */
 
+import { VAULTOS_VERSION_LABEL } from '../core/Version.js';
+
 const SETTINGS_STORAGE_KEY = 'vault_os_settings_v1';
 
 export function isSeriousMode() {
@@ -48,9 +50,9 @@ export const SERIOUS_DECKS = {
     'Press Alt+L anytime to lock your desktop.'
   ],
   boot: [
-    'VaultOS 2.6 runtime ready. Type help in Terminal for system commands.',
+    `${VAULTOS_VERSION_LABEL} runtime ready. Type help in Terminal for system commands.`,
     'System initialized. All core services operational.',
-    'Welcome to VaultOS 2.6. Have a productive session.'
+    `Welcome to ${VAULTOS_VERSION_LABEL}. Have a productive session.`
   ],
   desktop: [
     'Focus on what matters today.',

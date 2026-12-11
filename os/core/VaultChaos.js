@@ -134,7 +134,7 @@ export function triggerChaos() {
 if (typeof window !== 'undefined' && !window.__vaultChaosKeyListener) {
   window.__vaultChaosKeyListener = true;
   window.addEventListener('keydown', (event) => {
-    if (event.ctrlKey || event.metaKey || event.altKey || event.key.length !== 1) return;
+    if (event.ctrlKey || event.metaKey || event.altKey || typeof event.key !== 'string' || event.key.length !== 1) return;
     const now = Date.now();
     if (now - keyBufferAt > 1800) keyBuffer = '';
     keyBufferAt = now;

@@ -188,6 +188,10 @@ class DeviceModeManager {
     return m === 'phone' || m === 'tablet';
   }
 
+  getDeviceBucket() {
+    return this.isTouchShell() ? 'mobile' : 'desktop';
+  }
+
   setModePreference(pref) {
     const clean = this._normalizePref(pref);
     settingsManager.set('shellMode', clean);
