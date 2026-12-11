@@ -114,4 +114,5 @@ The-Vault/
 ## Author
 
 **err422** — [github.com/err422](https://github.com/err422)  
+**Discord** — [Join The Web Vault Discord](https://discord.gg/Gd3UAGHhn)  
 **Contact** — [Ashur.nichols@gmail.com](mailto:Ashur.nichols@gmail.com)

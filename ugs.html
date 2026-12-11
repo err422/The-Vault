@@ -288,9 +288,6 @@
     (function () {
       var CDN_BASE = 'https://cdn.jsdelivr.net/gh/bubbls/ugs-singlefile';
       var SUPPORT_URL = 'https://asiafilm.org/4/ef24d6c489753d45db16a7d6b10ab991';
-      var GATE_KEY = 'ugs_files_click_gate_v1';
-      var MIN_CLICKS = 2;
-      var MAX_CLICKS = 3;
 
       function loadScript(src) {
         var s = document.createElement('script');
@@ -302,38 +299,10 @@
         loadScript(CDN_BASE + '@latest/' + ['ga', 'me.js'].join(''));
       });
 
-      function nextThreshold() {
-        return MIN_CLICKS + Math.floor(Math.random() * (MAX_CLICKS - MIN_CLICKS + 1));
-      }
-
-      function readGate() {
-        try {
-          var saved = JSON.parse(localStorage.getItem(GATE_KEY) || 'null');
-          if (saved && typeof saved.clicks === 'number' && typeof saved.threshold === 'number') {
-            return saved;
-          }
-        } catch (e) {}
-        return { clicks: 0, threshold: nextThreshold() };
-      }
-
-      function saveGate(state) {
-        try {
-          localStorage.setItem(GATE_KEY, JSON.stringify(state));
-        } catch (e) {}
-      }
-
       document.getElementById('sections-container').addEventListener('click', function (e) {
         var target = e.target;
         if (!target || target.tagName !== 'INPUT' || target.type !== 'button') return;
-
-        var state = readGate();
-        state.clicks += 1;
-        if (state.clicks >= state.threshold) {
-          saveGate({ clicks: 0, threshold: nextThreshold() });
-          window.open(SUPPORT_URL, '_blank', 'noopener,noreferrer');
-        } else {
-          saveGate(state);
-        }
+        window.open(SUPPORT_URL, '_blank', 'noopener,noreferrer');
       });
 
       loadScript(CDN_BASE + '@main/' + ['ga', 'mes.js'].join(''));

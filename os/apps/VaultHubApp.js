@@ -163,6 +163,94 @@ function injectHubStyles() {
       background: #8b5cf6;
     }
 
+    /* Official Discord Community Banner */
+    .vhub-discord-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 18px;
+      background: linear-gradient(90deg, rgba(88, 101, 242, 0.16), rgba(139, 92, 246, 0.12));
+      border-bottom: 1px solid rgba(88, 101, 242, 0.28);
+      flex-wrap: wrap;
+    }
+    .vhub-discord-bar[hidden] {
+      display: none;
+    }
+    .vhub-discord-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+    .vhub-discord-ico {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      background: rgba(88, 101, 242, 0.24);
+      border: 1px solid rgba(129, 140, 248, 0.4);
+      color: #c7d2fe;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .vhub-discord-text {
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+      min-width: 0;
+    }
+    .vhub-discord-title {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: #f4f4f7;
+    }
+    .vhub-discord-sub {
+      font-size: 11.5px;
+      color: #a7adc9;
+    }
+    .vhub-discord-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .vhub-discord-join {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 7px;
+      background: #5865F2;
+      color: #ffffff;
+      font-size: 11.5px;
+      font-weight: 600;
+      text-decoration: none;
+      transition: background 140ms ease, transform 140ms ease;
+    }
+    .vhub-discord-join:hover {
+      background: #4752c4;
+      transform: translateY(-1px);
+    }
+    .vhub-discord-close {
+      width: 26px;
+      height: 26px;
+      border-radius: 6px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      background: transparent;
+      color: #9e9eb2;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background 140ms ease, color 140ms ease;
+    }
+    .vhub-discord-close:hover {
+      background: rgba(255, 255, 255, 0.08);
+      color: #ffffff;
+    }
+
     /* Card Grid */
     .vhub-grid {
       flex: 1;
@@ -353,6 +441,25 @@ export const AppManifest = {
           <button class="cat-pill" data-cat="education">Education</button>
         </div>
 
+        <div id="hub-discord-bar" class="vhub-discord-bar">
+          <div class="vhub-discord-left">
+            <span class="vhub-discord-ico">${getUiIconSvg('discord', { size: 16 })}</span>
+            <div class="vhub-discord-text">
+              <span class="vhub-discord-title">Join The Web Vault Discord</span>
+              <span class="vhub-discord-sub">Get updates, request apps, share study decks &amp; hang out with the community.</span>
+            </div>
+          </div>
+          <div class="vhub-discord-actions">
+            <a class="vhub-discord-join" href="https://discord.gg/Gd3UAGHhn" target="_blank" rel="noopener noreferrer">
+              ${getUiIconSvg('discord', { size: 13 })}
+              <span>Join Server</span>
+            </a>
+            <button type="button" id="hub-discord-dismiss" class="vhub-discord-close" aria-label="Dismiss Discord banner" title="Dismiss">
+              ${getUiIconSvg('close', { size: 13 })}
+            </button>
+          </div>
+        </div>
+
         <div id="hub-grid" class="vhub-grid">
           <div class="vhub-loader">
             <div class="vhub-spinner"></div>
@@ -367,6 +474,17 @@ export const AppManifest = {
     const searchInput = containerEl.querySelector('#hub-search-input');
     const allTabBtn = containerEl.querySelector('.hub-tab-btn[data-tab="all"]');
     const quipEl = containerEl.querySelector('#hub-loader-quip');
+    const discordBar = containerEl.querySelector('#hub-discord-bar');
+    const discordDismiss = containerEl.querySelector('#hub-discord-dismiss');
+    try {
+      if (sessionStorage.getItem('vault_hub_discord_dismissed') === '1' && discordBar) {
+        discordBar.hidden = true;
+      }
+    } catch {}
+    discordDismiss?.addEventListener('click', () => {
+      if (discordBar) discordBar.hidden = true;
+      try { sessionStorage.setItem('vault_hub_discord_dismissed', '1'); } catch {}
+    });
     const stopQuips = startQuipCycle(quipEl, 'hub', 2000);
 
     const onKeydown = (e) => {

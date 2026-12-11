@@ -23,7 +23,7 @@
 import Store from '../core/Store.js';
 import AppRegistry from '../core/AppRegistry.js';
 import settingsManager from '../core/SettingsManager.js';
-import { renderIconInto, createUiIconEl } from './IconRegistry.js';
+import { renderIconInto, createUiIconEl, getUiIconSvg } from './IconRegistry.js';
 
 const STUDY_HIDDEN_APP_IDS = new Set(['games', 'ugs-hub']);
 
@@ -247,11 +247,15 @@ function _injectStyles() {
       gap: 6px;
     }
     .vault-launcher__footer-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
       padding: 6px 12px;
       border-radius: 7px;
       font-size: 12px;
       font-weight: 500;
       cursor: pointer;
+      text-decoration: none;
       border: 1px solid rgba(255, 255, 255, 0.08);
       background: rgba(255, 255, 255, 0.04);
       color: #c8c8d8;
@@ -262,6 +266,16 @@ function _injectStyles() {
     .vault-launcher__footer-btn:hover {
       background: rgba(139, 92, 246, 0.18);
       border-color: rgba(139, 92, 246, 0.38);
+      color: #ffffff;
+    }
+    .vault-launcher__footer-btn--discord {
+      border-color: rgba(88, 101, 242, 0.36);
+      background: rgba(88, 101, 242, 0.14);
+      color: #c7d2fe;
+    }
+    .vault-launcher__footer-btn--discord:hover {
+      background: rgba(88, 101, 242, 0.30);
+      border-color: rgba(129, 140, 248, 0.58);
       color: #ffffff;
     }
   `;
@@ -486,7 +500,15 @@ export function init() {
     close();
   });
 
-  leftBtns.append(btnSignIn, btnAbout, btnSettings);
+  const linkDiscord = document.createElement('a');
+  linkDiscord.className = 'vault-launcher__footer-btn vault-launcher__footer-btn--discord';
+  linkDiscord.href = 'https://discord.gg/Gd3UAGHhn';
+  linkDiscord.target = '_blank';
+  linkDiscord.rel = 'noopener noreferrer';
+  linkDiscord.innerHTML = `${getUiIconSvg('discord', { size: 13 })}<span>Discord</span>`;
+  linkDiscord.addEventListener('click', () => close());
+
+  leftBtns.append(btnSignIn, btnAbout, btnSettings, linkDiscord);
 
   const chordHint = document.createElement('span');
   chordHint.className = 'vault-launcher__kbd';

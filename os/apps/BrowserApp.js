@@ -422,6 +422,53 @@ function injectBrowserChromeStyles() {
       50% { opacity: 1; transform: scale(1.1); }
     }
 
+    /* Full-Viewport Loading Screen while Compatibility Bridge initializes */
+    .vbr-bridge-loader {
+      position: absolute;
+      inset: 0;
+      z-index: 14;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      padding: 24px;
+      text-align: center;
+      background:
+        radial-gradient(ellipse 60% 42% at 50% 35%, rgba(var(--vault-accent-rgb, 139, 92, 246), 0.14), transparent 72%),
+        var(--vault-bg-primary, #09090f);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 180ms cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .vbr-bridge-loader.is-visible {
+      opacity: 1;
+      pointer-events: auto;
+    }
+    .vbr-bridge-ring {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      border: 2.5px solid rgba(var(--vault-accent-rgb, 139, 92, 246), 0.22);
+      border-top-color: var(--vault-accent-primary, #8b5cf6);
+      animation: vbr-spin 0.8s linear infinite;
+    }
+    @keyframes vbr-spin {
+      to { transform: rotate(360deg); }
+    }
+    .vbr-bridge-title {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--vault-text-primary, #f4f4f7);
+      letter-spacing: -0.01em;
+    }
+    .vbr-bridge-sub {
+      max-width: 380px;
+      font-size: 12px;
+      color: var(--vault-text-muted, #84849a);
+      line-height: 1.45;
+    }
+
     /* ── Minimalist New Tab Hero ── */
     .vbr-home {
       position: absolute;
@@ -1188,6 +1235,13 @@ export const AppManifest = {
             <span id="browser-quip-text">Loading web page...</span>
           </div>
 
+          <!-- Compatibility Bridge Loading Screen (prevents cover flash during handshake) -->
+          <div id="browser-bridge-loader" class="vbr-bridge-loader" aria-live="polite">
+            <div class="vbr-bridge-ring" aria-hidden="true"></div>
+            <div id="browser-bridge-title" class="vbr-bridge-title">Loading page...</div>
+            <div id="browser-bridge-sub" class="vbr-bridge-sub">Connecting to page...</div>
+          </div>
+
           <!-- New Tab Hero (Standard or Private Incognito) -->
           <div id="browser-home" class="vbr-home">
             <div class="vbr-home-inner">
@@ -1359,6 +1413,9 @@ export const AppManifest = {
     const statusBanner = containerEl.querySelector('#browser-status-banner');
     const statusBannerText = containerEl.querySelector('#status-banner-text');
     const statusToggleBtn = containerEl.querySelector('#status-btn-toggle');
+    const bridgeLoaderEl = containerEl.querySelector('#browser-bridge-loader');
+    const bridgeLoaderTitleEl = containerEl.querySelector('#browser-bridge-title');
+    const bridgeLoaderSubEl = containerEl.querySelector('#browser-bridge-sub');
 
     // New Tab Hero elements
     const homeClockEl = containerEl.querySelector('#vbr-clock');
@@ -1778,6 +1835,10 @@ export const AppManifest = {
     };
 
     const destroyTabBridge = (tab) => {
+      if (tab?.readyTimer) {
+        clearTimeout(tab.readyTimer);
+        tab.readyTimer = null;
+      }
       if (tab?.bridge) {
         tab.bridge.destroy();
         tab.bridge = null;
@@ -1797,12 +1858,26 @@ export const AppManifest = {
             clearTimeout(tab.timer);
             tab.timer = null;
           }
-          tab.ready = true;
-          statusBanner.style.display = 'none';
-          finishLoading();
+          if (tab.readyTimer) clearTimeout(tab.readyTimer);
+          // Brief settle window so the target frame paints before fading out the loader.
+          tab.readyTimer = setTimeout(() => {
+            tab.readyTimer = null;
+            if (!containerEl.isConnected) return;
+            tab.ready = true;
+            statusBanner.style.display = 'none';
+            finishLoading();
+            if (tab.id === activeTabId) {
+              renderViewport();
+            }
+          }, 260);
         },
         onUrlChange: ({ url: nextUrl, title: nextTitle }) => {
           if (!containerEl.isConnected || !nextUrl) return;
+          if (tab.readyTimer) {
+            clearTimeout(tab.readyTimer);
+            tab.readyTimer = null;
+          }
+          tab.ready = true;
           if (nextUrl !== tab.url) {
             tab.url = nextUrl;
             tab.history = tab.history.slice(0, tab.histIdx + 1);
@@ -1871,6 +1946,7 @@ export const AppManifest = {
           tab.frameMode = 'compat';
           tab.ready = false;
           tab.queued = url;
+          tab.loaderQuip = getLoadingQuip(isIncognito ? 'incognito' : 'browser');
           const bridge = ensureTabBridge(tab);
           bridge.go(url);
           tab.frameEl.src = getBridgeEntryUrl(tab.webOrigin);
@@ -1972,6 +2048,19 @@ export const AppManifest = {
         if (tab.frameEl) {
           tab.frameEl.style.display = (tab === active && !home) ? 'block' : 'none';
         }
+      }
+
+      if (bridgeLoaderEl) {
+        const showBridgeLoader = !home && active.useCompatRenderer && !active.ready;
+        if (showBridgeLoader) {
+          if (bridgeLoaderTitleEl) {
+            bridgeLoaderTitleEl.textContent = `Loading ${hostOf(active.url)}...`;
+          }
+          if (bridgeLoaderSubEl) {
+            bridgeLoaderSubEl.textContent = active.loaderQuip || 'Connecting to page...';
+          }
+        }
+        bridgeLoaderEl.classList.toggle('is-visible', showBridgeLoader);
       }
 
       if (home || isIncognito) {

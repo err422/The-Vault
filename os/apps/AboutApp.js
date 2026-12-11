@@ -5,7 +5,7 @@
  * @module os/apps/AboutApp
  */
 
-import { getAppIconSvg } from '../ui/IconRegistry.js';
+import { getAppIconSvg, getUiIconSvg } from '../ui/IconRegistry.js';
 
 export const AppManifest = {
   id: 'about',
@@ -19,6 +19,7 @@ export const AppManifest = {
 
   mount(containerEl, context) {
     const entries = [
+      { label: 'NEW', text: 'Official Web Vault Discord Server: Join our community for update announcements, new mirror links, app & game requests, study deck sharing, and bug reports.' },
       { label: 'IMPROVED', text: 'Upgraded Web Frame Bridge: Compatibility View in Vault Browser and standalone Web Apps now connects through a faster cryptographic session handshake for reliable loading across any VaultOS domain.' },
       { label: 'NEW', text: 'VaultOS Education Suite (100% offline, zero AI): Install VaultCards (flashcards, spaced repetition, Quiz/Match/Written modes & Quizlet/CSV import), GradeLab (weighted/unweighted GPA & Final Exam solver), ScienceLab (118-element Periodic Table, Molar Mass, Equation Balancer, Physics & Biology lab), EssayForge (outliner, readability & MLA/APA/Chicago citations), and BitLab (binary/hex/ASCII & logic gates) from the Vault App Store.' },
       { label: 'IMPROVED', text: 'Vault Notes 3.0: Live Write/Split/Preview Markdown editor with offline LaTeX math rendering, Cornell Notes / Lab Report / Essay / Formula templates, Light Paper reading toggle, Copy for Google Docs, Print PDF export, and 24-hour expiring share codes.' },
@@ -66,6 +67,16 @@ export const AppManifest = {
 
         <main style="flex:1;overflow:auto;padding:16px 20px;">
           <div id="about-panel-whatsnew">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px 14px;margin-bottom:14px;border-radius:10px;background:linear-gradient(135deg,rgba(88,101,242,.18),rgba(139,92,246,.12));border:1px solid rgba(129,140,248,.34);">
+              <div style="display:flex;align-items:center;gap:11px;min-width:0;">
+                <div style="width:34px;height:34px;border-radius:9px;background:rgba(88,101,242,.28);border:1px solid rgba(129,140,248,.45);color:#e0e7ff;display:flex;align-items:center;justify-content:center;flex-shrink:0;">${getUiIconSvg('discord', { size: 18 })}</div>
+                <div>
+                  <div style="font-size:13px;font-weight:700;color:#ffffff;">Join the Official Web Vault Discord</div>
+                  <div style="font-size:11.5px;color:#c7c2e2;margin-top:1px;">Updates, app requests, support, and community chat.</div>
+                </div>
+              </div>
+              <a href="https://discord.gg/Gd3UAGHhn" target="_blank" rel="noopener noreferrer" style="display:inline-flex;align-items:center;gap:6px;padding:7px 14px;border-radius:8px;background:#5865F2;color:#ffffff;font-size:12px;font-weight:650;text-decoration:none;white-space:nowrap;">${getUiIconSvg('discord', { size: 14 })}<span>Join Server</span></a>
+            </div>
             <ul id="whats-new-entry-list" style="list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:10px;"></ul>
             <div style="margin:18px 0 10px;padding-top:14px;border-top:1px solid rgba(168,85,247,.16);font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#9c8bb9;">Earlier in VaultOS 2.5</div>
             <ul id="whats-new-earlier-list" style="list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:9px;opacity:.86;"></ul>
@@ -106,8 +117,11 @@ export const AppManifest = {
           </div>
         </main>
 
-        <footer style="padding:12px 20px;border-top:1px solid rgba(168,85,247,.14);display:flex;align-items:center;justify-content:space-between;gap:12px;">
-          <a href="terms.html" target="_blank" rel="noopener noreferrer" style="font-size:12px;color:#c4b5fd;text-decoration:underline;text-underline-offset:3px;">Open full Terms &amp; Privacy page</a>
+        <footer style="padding:12px 20px;border-top:1px solid rgba(168,85,247,.14);display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+          <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;">
+            <a href="terms.html" target="_blank" rel="noopener noreferrer" style="font-size:12px;color:#c4b5fd;text-decoration:underline;text-underline-offset:3px;">Open full Terms &amp; Privacy page</a>
+            <a href="https://discord.gg/Gd3UAGHhn" target="_blank" rel="noopener noreferrer" style="display:inline-flex;align-items:center;gap:5px;font-size:12px;color:#a5b4fc;text-decoration:none;font-weight:600;">${getUiIconSvg('discord', { size: 13 })}<span>Join Discord</span></a>
+          </div>
           <button id="whats-new-got-it" type="button" style="padding:8px 18px;background:rgba(139,92,246,.16);color:#eee7ff;border:1px solid rgba(168,85,247,.35);border-radius:8px;font-size:12px;font-weight:650;cursor:pointer;">Close</button>
         </footer>
       </div>

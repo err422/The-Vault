@@ -199,6 +199,51 @@ function _injectStyles() {
       line-height: 1.4;
       color: #67677c;
     }
+    .vas-discord-card {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 9px 10px;
+      margin-bottom: 6px;
+      border-radius: 9px;
+      background: linear-gradient(135deg, rgba(88, 101, 242, 0.16), rgba(139, 92, 246, 0.12));
+      border: 1px solid rgba(129, 140, 248, 0.30);
+      color: #eef2ff;
+      text-decoration: none;
+      transition: background 140ms ease, border-color 140ms ease, transform 140ms ease;
+    }
+    .vas-discord-card:hover {
+      background: linear-gradient(135deg, rgba(88, 101, 242, 0.28), rgba(139, 92, 246, 0.20));
+      border-color: rgba(129, 140, 248, 0.55);
+      transform: translateY(-1px);
+    }
+    .vas-discord-card-ico {
+      width: 28px;
+      height: 28px;
+      border-radius: 7px;
+      background: #5865F2;
+      color: #ffffff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .vas-discord-card-text {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+    .vas-discord-card-title {
+      font-size: 12px;
+      font-weight: 600;
+      color: #ffffff;
+      line-height: 1.25;
+    }
+    .vas-discord-card-sub {
+      font-size: 10.5px;
+      color: #b4bce0;
+      line-height: 1.3;
+    }
 
     /* ── Main Content Stage ── */
     .vas-main {
@@ -1444,6 +1489,13 @@ const AppStoreApp = {
 
       const signedIn = Boolean(window.AuthCore?.currentUser);
       footerEl.innerHTML = `
+        <a class="vas-discord-card" href="https://discord.gg/Gd3UAGHhn" target="_blank" rel="noopener noreferrer">
+          <span class="vas-discord-card-ico">${getUiIconSvg('discord', { size: 15 })}</span>
+          <span class="vas-discord-card-text">
+            <span class="vas-discord-card-title">Join our Discord</span>
+            <span class="vas-discord-card-sub">Request apps &amp; updates</span>
+          </span>
+        </a>
         <div class="vas-sync-note">
           <span class="vas-sync-dot ${signedIn ? '' : 'vas-sync-dot--local'}"></span>
           <span>${signedIn ? 'Cloud sync active' : 'Saved locally'}</span>
