@@ -68,7 +68,9 @@ const ACCOUNT_WIDE_SETTING_KEYS = [
   'musicEqBands',
   'musicAmbientLevels',
   'musicAmbientEnabled',
-  'musicVolume'
+  'musicVolume',
+  'keyboardShortcuts',
+  'showDebugAppOnDesktop'
 ];
 
 /**
@@ -88,6 +90,7 @@ export const DEVICE_ISOLATED_SETTING_KEYS = [
   'desktopWidgets',
   'phoneWidgets',
   'tabletWidgets',
+  'mobileHomePages',
   // 2. Performance mode and animations
   'potatoMode',
   'reducedMotion',

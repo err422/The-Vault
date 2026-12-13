@@ -750,8 +750,11 @@ export const DEFAULT_SETTINGS = {
   desktopWidgets: DEFAULT_DESKTOP_WIDGETS,
   phoneWidgets: DEFAULT_PHONE_WIDGETS,
   tabletWidgets: DEFAULT_TABLET_WIDGETS,
+  mobileHomePages: null, // null = auto-paginated; otherwise string[][] of appIds
   desktopWidgetData: DEFAULT_WIDGET_DATA,
   workspacePresets: [],
+  keyboardShortcuts: {}, // custom { actionId: keyCombo } overrides
+  showDebugAppOnDesktop: false,
 
   // Display, Clock & Audio
   brightness: 100, // 35..100
@@ -1034,6 +1037,36 @@ class SettingsManager {
     };
     out.phoneWidgets = normalizeTouchWidgets(out.phoneWidgets, DEFAULT_PHONE_WIDGETS, 'pw');
     out.tabletWidgets = normalizeTouchWidgets(out.tabletWidgets, DEFAULT_TABLET_WIDGETS, 'tw');
+
+    // Normalize mobileHomePages (array of appId arrays per page)
+    if (Array.isArray(out.mobileHomePages)) {
+      const seenPageApps = new Set();
+      const cleanedPages = out.mobileHomePages
+        .slice(0, 12)
+        .map((pg) => (Array.isArray(pg)
+          ? pg
+              .filter((id) => typeof id === 'string' && id.trim() && !seenPageApps.has(id) && (seenPageApps.add(id), true))
+              .slice(0, 30)
+          : []))
+        .filter((pg, idx, arr) => pg.length > 0 || idx < arr.length - 1);
+      out.mobileHomePages = cleanedPages.length > 0 ? cleanedPages : null;
+    } else {
+      out.mobileHomePages = null;
+    }
+
+    // Normalize custom keyboardShortcuts map
+    if (out.keyboardShortcuts && typeof out.keyboardShortcuts === 'object' && !Array.isArray(out.keyboardShortcuts)) {
+      const cleanShortcuts = {};
+      for (const [k, v] of Object.entries(out.keyboardShortcuts)) {
+        if (typeof k === 'string' && k.length <= 48 && typeof v === 'string' && v.trim().length <= 40) {
+          cleanShortcuts[k] = v.trim();
+        }
+      }
+      out.keyboardShortcuts = cleanShortcuts;
+    } else {
+      out.keyboardShortcuts = {};
+    }
+    out.showDebugAppOnDesktop = Boolean(out.showDebugAppOnDesktop);
 
     // Normalize desktopWidgetData
     const rawData = out.desktopWidgetData && typeof out.desktopWidgetData === 'object' ? out.desktopWidgetData : {};

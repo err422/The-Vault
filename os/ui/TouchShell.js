@@ -84,6 +84,19 @@ class TouchShell {
     this._clockTimer = null;
     this._dockPeekTimer = null;
     this._lastNotifCount = 0;
+
+    // iOS-style horizontal pager state (slide 0 = Today, 1..N = App Pages, N+1 = App Library)
+    this._pagerEl = null;
+    this._pageDotsEl = null;
+    this._todaySlideEl = null;
+    this._librarySlideEl = null;
+    this._librarySearchQuery = '';
+    this._activeSlideIndex = 1;
+    this._hasPositionedInitialSlide = false;
+    this._homeEditMode = false;
+    this._edgeLeftEl = null;
+    this._edgeRightEl = null;
+    this._scrollTrackRaf = 0;
   }
 
   init() {
@@ -209,62 +222,127 @@ class TouchShell {
   }
 
   /* ---------------------------------------------------------------- */
-  /*  2. Phone & iPadOS Home Screen (Widgets + Grid + Search + Dock)  */
+  /*  2. iOS-Style Paged Home Screen (Today | Pages 1..N | Library)   */
   /* ---------------------------------------------------------------- */
 
   _buildHomeScreen() {
     this._homeEl = el('main', 'vts-home');
     this._homeEl.setAttribute('aria-label', 'Home Screen');
 
-    const scroll = el('div', 'vts-home-scroll');
+    // Floating Edit Mode header bar (shown only while rearranging apps)
+    const editBar = el('div', 'vts-home-editbar');
+    const editTitle = el('span', 'vts-home-editbar-title', 'Drag icons to reorder or hold at edge for a new page');
+    const editActions = el('div', 'vts-home-editbar-actions');
+    const addPageBtn = el('button', 'vts-home-edit-btn', '+ Page');
+    addPageBtn.type = 'button';
+    addPageBtn.addEventListener('click', () => {
+      soundEngine.playClick();
+      const pages = this._getNormalizedHomePages();
+      if (pages.length < 10) {
+        pages.push([]);
+        this._saveHomePages(pages, { allowTrailingEmpty: true });
+        this._renderAppGrid();
+        this._scrollToSlide(pages.length, true);
+      }
+    });
+    const doneBtn = el('button', 'vts-home-edit-btn vts-home-edit-btn--done', 'Done');
+    doneBtn.type = 'button';
+    doneBtn.addEventListener('click', () => {
+      soundEngine.playClick();
+      this._setHomeEditMode(false);
+    });
+    editActions.append(addPageBtn, doneBtn);
+    editBar.append(editTitle, editActions);
 
-    const widgetsHost = el('div', 'vts-widgets-deck');
-    this._widgetDeck = new TouchWidgetDeck(widgetsHost, { scrollContainer: scroll });
+    // Horizontal snap pager: [Today View] [Page 1] ... [Page N] [App Library]
+    this._pagerEl = el('div', 'vts-home-pager');
+    this._pagerEl.addEventListener('scroll', () => {
+      if (this._scrollTrackRaf) return;
+      this._scrollTrackRaf = requestAnimationFrame(() => {
+        this._scrollTrackRaf = 0;
+        const w = this._pagerEl.clientWidth || window.innerWidth || 1;
+        const idx = Math.round(this._pagerEl.scrollLeft / w);
+        if (idx !== this._activeSlideIndex) {
+          this._activeSlideIndex = idx;
+          this._updatePageDotsActive();
+        }
+      });
+    }, { passive: true });
 
-    this._appGridEl = el('div', 'vts-app-grid');
-    scroll.append(widgetsHost, this._appGridEl);
-
-    // Search capsule right above the Dock
-    const searchRow = el('div', 'vts-search-pill-wrap');
-    const searchPill = el('button', 'vts-search-pill');
-    searchPill.type = 'button';
-    searchPill.append(createUiIconEl('search', { size: 13 }), el('span', '', 'Search'));
-    searchPill.addEventListener('click', () => this.openSpotlight());
-    searchRow.appendChild(searchPill);
-
-    // Pull-down gesture on Home Screen to open Spotlight Search
+    // Pull-down gesture on any App Page to open Spotlight Search
     let startY = 0;
+    let startX = 0;
     let tracking = false;
-    scroll.addEventListener('pointerdown', (e) => {
-      if (this._widgetDeck?.isEditMode?.()) return;
-      if (scroll.scrollTop > 4 || e.target.closest('button, input')) return;
+    this._pagerEl.addEventListener('pointerdown', (e) => {
+      if (this._homeEditMode || this._widgetDeck?.isEditMode?.()) return;
+      if (e.target.closest('button, input, .vts-today-slide, .vts-library-slide')) return;
       startY = e.clientY;
+      startX = e.clientX;
       tracking = true;
     });
-    scroll.addEventListener('pointerup', (e) => {
+    this._pagerEl.addEventListener('pointerup', (e) => {
       if (!tracking) return;
       tracking = false;
-      if (this._widgetDeck?.isEditMode?.()) return;
-      if (e.clientY - startY > 56 && scroll.scrollTop <= 4) {
+      if (this._homeEditMode || this._widgetDeck?.isEditMode?.()) return;
+      const dy = e.clientY - startY;
+      const dx = Math.abs(e.clientX - startX);
+      if (dy > 58 && dx < 44) {
         this.openSpotlight();
       }
     });
 
-    this._homeEl.append(scroll, searchRow);
+    // Edge-drag indicators for page switching / creating a new page
+    this._edgeLeftEl = el('div', 'vts-edge-zone vts-edge-zone--left', '‹');
+    this._edgeRightEl = el('div', 'vts-edge-zone vts-edge-zone--right', '+');
+
+    // Interactive Page Dots + Search Pill right above the Dock
+    const pagerControls = el('div', 'vts-pager-controls');
+    this._pageDotsEl = el('div', 'vts-page-dots');
+    this._pageDotsEl.setAttribute('role', 'tablist');
+    this._pageDotsEl.setAttribute('aria-label', 'Home screen pages');
+
+    const searchPill = el('button', 'vts-search-pill');
+    searchPill.type = 'button';
+    searchPill.append(createUiIconEl('search', { size: 13 }), el('span', '', 'Search'));
+    searchPill.addEventListener('click', () => this.openSpotlight());
+
+    pagerControls.append(this._pageDotsEl, searchPill);
+
+    this._homeEl.append(editBar, this._pagerEl, pagerControls);
 
     // Bottom Dock (Phone: 4 icons; iPadOS: Pinned + Divider + Recent/Open + Switcher)
     this._dockEl = el('nav', 'vts-dock');
     this._dockEl.setAttribute('aria-label', 'App Dock');
 
-    this._root.append(this._homeEl, this._dockEl);
+    this._root.append(this._homeEl, this._dockEl, this._edgeLeftEl, this._edgeRightEl);
     this._renderAppGrid();
     this._renderDock();
   }
 
+  _setHomeEditMode(enabled) {
+    this._homeEditMode = Boolean(enabled);
+    this._homeEl?.classList.toggle('is-editing-apps', this._homeEditMode);
+    if (!this._homeEditMode) {
+      // Prune trailing empty pages when exiting edit mode
+      const pages = this._getNormalizedHomePages();
+      while (pages.length > 1 && pages[pages.length - 1].length === 0) {
+        pages.pop();
+      }
+      this._saveHomePages(pages);
+      this._renderAppGrid();
+    }
+  }
+
   _getHomeApps() {
     const studyMode = Boolean(settingsManager.get('studyMode'));
+    const showDebug = Boolean(settingsManager.get('showDebugAppOnDesktop'));
     const hidden = studyMode ? new Set(['games', 'ugs-hub']) : null;
-    const all = (appRegistry.getAllApps?.() || []).filter((a) => !hidden || !hidden.has(a.id));
+    const all = (appRegistry.getAllApps?.() || []).filter((a) => {
+      if (a.id === 'vault-plus-admin') return false;
+      if (a.hidden && !(a.id === 'vault-debug' && showDebug)) return false;
+      if (hidden && hidden.has(a.id)) return false;
+      return true;
+    });
     const byId = new Map(all.map((a) => [a.id, a]));
     const ordered = [];
     for (const id of HOME_APP_ORDER) {
@@ -274,33 +352,469 @@ class TouchShell {
       }
     }
     for (const app of byId.values()) {
-      if (app.id !== 'vault-plus-admin') ordered.push(app);
+      ordered.push(app);
     }
     return ordered;
   }
 
-  _renderAppGrid() {
-    if (!this._appGridEl) return;
+  _getSlotsPerPage() {
+    return deviceModeManager.getMode() === 'tablet' ? 24 : 16;
+  }
+
+  _getNormalizedHomePages() {
     const mode = deviceModeManager.getMode();
     const dockIds = new Set(mode === 'phone' ? PHONE_DOCK_IDS : IPAD_DOCK_PINNED_IDS);
-    const apps = this._getHomeApps().filter((a) => !dockIds.has(a.id) || mode === 'tablet');
-    const iconSize = mode === 'phone' ? 56 : 62;
+    const availableApps = this._getHomeApps().filter((a) => !dockIds.has(a.id) || mode === 'tablet');
+    const availableIds = new Set(availableApps.map((a) => a.id));
+    const slotsPerPage = this._getSlotsPerPage();
 
-    this._appGridEl.replaceChildren();
-    for (const app of apps) {
-      const btn = el('button', 'vts-app-tile');
-      btn.type = 'button';
-      btn.dataset.appId = app.id;
-      const iconBox = el('span', 'vts-app-icon');
-      renderIconInto(iconBox, app.icon || app.id, { size: iconSize, variant: 'tile' });
-      const label = el('span', 'vts-app-label', app.name || app.id);
-      btn.append(iconBox, label);
-      btn.addEventListener('click', () => {
-        soundEngine.playClick();
-        this._launchOrFocusApp(app.id);
-      });
-      this._appGridEl.appendChild(btn);
+    const stored = settingsManager.get('mobileHomePages');
+    const pages = [];
+    const placed = new Set();
+
+    if (Array.isArray(stored) && stored.length > 0) {
+      for (const rawPage of stored) {
+        if (!Array.isArray(rawPage)) continue;
+        const clean = [];
+        for (const id of rawPage) {
+          if (availableIds.has(id) && !placed.has(id)) {
+            placed.add(id);
+            clean.push(id);
+          }
+        }
+        pages.push(clean);
+      }
     }
+
+    // Append any newly installed or unplaced apps into pages with room
+    for (const app of availableApps) {
+      if (placed.has(app.id)) continue;
+      let target = pages.find((pg) => pg.length < slotsPerPage);
+      if (!target) {
+        target = [];
+        pages.push(target);
+      }
+      target.push(app.id);
+      placed.add(app.id);
+    }
+
+    if (pages.length === 0) pages.push([]);
+    return pages;
+  }
+
+  _saveHomePages(pages, { allowTrailingEmpty = false } = {}) {
+    const next = pages.map((pg) => [...pg]);
+    if (!allowTrailingEmpty) {
+      while (next.length > 1 && next[next.length - 1].length === 0) {
+        next.pop();
+      }
+    }
+    settingsManager.set('mobileHomePages', next);
+  }
+
+  _scrollToSlide(index, smooth = true) {
+    if (!this._pagerEl) return;
+    const total = this._pagerEl.children.length;
+    const clamped = Math.max(0, Math.min(total - 1, index));
+    this._activeSlideIndex = clamped;
+    const w = this._pagerEl.clientWidth || window.innerWidth || 390;
+    this._pagerEl.scrollTo({
+      left: clamped * w,
+      behavior: smooth ? 'smooth' : 'auto'
+    });
+    this._updatePageDotsActive();
+  }
+
+  _updatePageDotsActive() {
+    if (!this._pageDotsEl) return;
+    const dots = this._pageDotsEl.querySelectorAll('.vts-page-dot');
+    dots.forEach((dot, idx) => {
+      const active = idx === this._activeSlideIndex;
+      dot.classList.toggle('active', active);
+      dot.setAttribute('aria-selected', String(active));
+    });
+  }
+
+  _buildTodaySlide() {
+    const slide = el('section', 'vts-home-slide vts-today-slide');
+    slide.setAttribute('aria-label', 'Today View Widgets');
+
+    const header = el('div', 'vts-today-header');
+    const title = el('div', 'vts-today-title', 'Today');
+    const dateStr = new Date().toLocaleDateString([], { weekday: 'long', month: 'short', day: 'numeric' });
+    const dateEl = el('div', 'vts-today-date', dateStr);
+    header.append(title, dateEl);
+
+    const widgetsHost = el('div', 'vts-widgets-deck');
+    if (this._widgetDeck) {
+      // Re-mount existing widget deck root cleanly into Today View
+      widgetsHost.appendChild(this._widgetDeck._barEl);
+      widgetsHost.appendChild(this._widgetDeck._gridEl);
+      widgetsHost.classList.add('vtw-deck-root');
+      this._widgetDeck._mount = widgetsHost;
+      this._widgetDeck._scrollContainer = slide;
+    } else {
+      this._widgetDeck = new TouchWidgetDeck(widgetsHost, { scrollContainer: slide });
+    }
+
+    slide.append(header, widgetsHost);
+    return slide;
+  }
+
+  _buildAppLibrarySlide(allApps) {
+    const slide = el('section', 'vts-home-slide vts-library-slide');
+    slide.setAttribute('aria-label', 'App Library');
+
+    const head = el('div', 'vts-library-head');
+    head.appendChild(el('div', 'vts-library-title', 'App Library'));
+
+    const searchWrap = el('div', 'vts-library-search-wrap');
+    const icon = el('span', 'vts-library-search-icon');
+    icon.appendChild(createUiIconEl('search', { size: 15 }));
+    const input = el('input', 'vts-library-search');
+    input.type = 'search';
+    input.placeholder = 'Search App Library';
+    input.value = this._librarySearchQuery;
+    searchWrap.append(icon, input);
+    head.appendChild(searchWrap);
+
+    const foldersEl = el('div', 'vts-library-folders');
+
+    const renderFolders = () => {
+      foldersEl.replaceChildren();
+      const q = this._librarySearchQuery.trim().toLowerCase();
+      const filtered = q
+        ? allApps.filter((a) => `${a.name || ''} ${a.category || ''} ${a.id || ''}`.toLowerCase().includes(q))
+        : allApps;
+
+      const groups = new Map();
+      const mapCat = (cat) => {
+        const c = String(cat || 'Utilities').toLowerCase();
+        if (c.includes('game') || c.includes('media') || c.includes('entertain') || c.includes('web')) return 'Entertainment';
+        if (c.includes('edu') || c.includes('math') || c.includes('study')) return 'Education';
+        if (c.includes('system') || c.includes('util')) return 'System';
+        return 'Workspace';
+      };
+
+      for (const app of filtered) {
+        const bucket = mapCat(app.category);
+        if (!groups.has(bucket)) groups.set(bucket, []);
+        groups.get(bucket).push(app);
+      }
+
+      if (groups.size === 0) {
+        const empty = el('div', '', `No apps match "${this._librarySearchQuery.trim()}"`);
+        empty.style.cssText = 'grid-column:1/-1;text-align:center;padding:28px 12px;color:var(--vault-text-muted);font-size:13px;';
+        foldersEl.appendChild(empty);
+        return;
+      }
+
+      for (const [folderName, list] of groups.entries()) {
+        const folder = el('div', 'vts-lib-folder');
+        const fHead = el('div', 'vts-lib-folder-head');
+        fHead.append(
+          el('span', 'vts-lib-folder-name', folderName),
+          el('span', 'vts-lib-folder-count', String(list.length))
+        );
+        const grid = el('div', 'vts-lib-folder-apps');
+        for (const app of list) {
+          const btn = el('button', 'vts-lib-app-btn');
+          btn.type = 'button';
+          const ico = el('span', 'vts-app-icon');
+          renderIconInto(ico, app.icon || app.id, { size: 42, variant: 'tile' });
+          btn.append(ico, el('span', 'vts-lib-app-label', app.name || app.id));
+          btn.addEventListener('click', () => {
+            soundEngine.playClick();
+            this._launchOrFocusApp(app.id);
+          });
+          grid.appendChild(btn);
+        }
+        folder.append(fHead, grid);
+        foldersEl.appendChild(folder);
+      }
+    };
+
+    input.addEventListener('input', () => {
+      this._librarySearchQuery = input.value;
+      renderFolders();
+    });
+
+    renderFolders();
+    slide.append(head, foldersEl);
+    return slide;
+  }
+
+  _bindTileInteractions(btn, app, pageIdx, appIdx, iconSize) {
+    let longPressTimer = 0;
+    let startX = 0;
+    let startY = 0;
+    let dragging = false;
+    let ghostEl = null;
+    let edgeHoldTimer = 0;
+    let edgeDir = 0;
+    let currentPageIdx = pageIdx;
+    let suppressClick = false;
+
+    const clearEdgeHold = () => {
+      if (edgeHoldTimer) {
+        clearTimeout(edgeHoldTimer);
+        edgeHoldTimer = 0;
+      }
+      edgeDir = 0;
+      this._edgeLeftEl?.classList.remove('active');
+      this._edgeRightEl?.classList.remove('active');
+    };
+
+    const startDrag = (e) => {
+      dragging = true;
+      suppressClick = true;
+      btn.classList.add('is-drag-source');
+      ghostEl = el('div', 'vts-app-drag-ghost');
+      const ico = el('span', 'vts-app-icon');
+      renderIconInto(ico, app.icon || app.id, { size: iconSize, variant: 'tile' });
+      ghostEl.append(ico, el('span', 'vts-app-label', app.name || app.id));
+      ghostEl.style.transform = `translate3d(${Math.round(e.clientX - iconSize / 2)}px, ${Math.round(e.clientY - iconSize / 2)}px, 0) scale(1.1)`;
+      document.body.appendChild(ghostEl);
+    };
+
+    const onPointerMove = (e) => {
+      const dx = e.clientX - startX;
+      const dy = e.clientY - startY;
+      if (!dragging) {
+        if (Math.hypot(dx, dy) > 10) {
+          clearTimeout(longPressTimer);
+          if (this._homeEditMode) {
+            startDrag(e);
+          } else {
+            cleanupListeners();
+            return;
+          }
+        } else {
+          return;
+        }
+      }
+
+      if (ghostEl) {
+        ghostEl.style.transform = `translate3d(${Math.round(e.clientX - iconSize / 2)}px, ${Math.round(e.clientY - iconSize / 2)}px, 0) scale(1.1)`;
+      }
+
+      // Highlight hovered drop target tile
+      this._pagerEl?.querySelectorAll('.vts-app-tile.is-drop-over').forEach((n) => n.classList.remove('is-drop-over'));
+      const under = document.elementFromPoint(e.clientX, e.clientY)?.closest?.('.vts-app-tile');
+      if (under && under !== btn) {
+        under.classList.add('is-drop-over');
+      }
+
+      // Edge-hold detection: left edge -> previous page; right edge -> next page or auto-create new page
+      const vw = window.innerWidth || 390;
+      const nextEdge = e.clientX < 40 ? -1 : (e.clientX > vw - 40 ? 1 : 0);
+      if (nextEdge !== edgeDir) {
+        clearEdgeHold();
+        edgeDir = nextEdge;
+        if (edgeDir === -1 && currentPageIdx > 0) {
+          this._edgeLeftEl?.classList.add('active');
+          edgeHoldTimer = setTimeout(() => {
+            currentPageIdx = Math.max(0, currentPageIdx - 1);
+            this._scrollToSlide(currentPageIdx + 1, true);
+            soundEngine.playClick();
+            clearEdgeHold();
+          }, 440);
+        } else if (edgeDir === 1) {
+          this._edgeRightEl?.classList.add('active');
+          edgeHoldTimer = setTimeout(() => {
+            const pages = this._getNormalizedHomePages();
+            if (currentPageIdx + 1 >= pages.length && pages.length < 10) {
+              pages.push([]);
+              this._saveHomePages(pages, { allowTrailingEmpty: true });
+              this._renderAppGrid({ keepSlide: false });
+            }
+            currentPageIdx = Math.min(pages.length - 1, currentPageIdx + 1);
+            this._scrollToSlide(currentPageIdx + 1, true);
+            soundEngine.playClick();
+            clearEdgeHold();
+          }, 440);
+        }
+      }
+    };
+
+    const onPointerUp = (e) => {
+      clearTimeout(longPressTimer);
+      clearEdgeHold();
+      cleanupListeners();
+
+      if (!dragging) return;
+      dragging = false;
+      btn.classList.remove('is-drag-source');
+      ghostEl?.remove();
+      ghostEl = null;
+
+      const overEl = document.elementFromPoint(e.clientX, e.clientY)?.closest?.('.vts-app-tile');
+      this._pagerEl?.querySelectorAll('.vts-app-tile.is-drop-over').forEach((n) => n.classList.remove('is-drop-over'));
+
+      const pages = this._getNormalizedHomePages();
+      // Remove from source page
+      for (const pg of pages) {
+        const idx = pg.indexOf(app.id);
+        if (idx !== -1) pg.splice(idx, 1);
+      }
+
+      if (overEl && overEl.dataset.appId && overEl.dataset.appId !== app.id) {
+        const targetId = overEl.dataset.appId;
+        let inserted = false;
+        for (const pg of pages) {
+          const tIdx = pg.indexOf(targetId);
+          if (tIdx !== -1) {
+            pg.splice(tIdx, 0, app.id);
+            inserted = true;
+            break;
+          }
+        }
+        if (!inserted) {
+          while (pages.length <= currentPageIdx) pages.push([]);
+          pages[currentPageIdx].push(app.id);
+        }
+      } else {
+        while (pages.length <= currentPageIdx) pages.push([]);
+        pages[currentPageIdx].push(app.id);
+      }
+
+      // Overflow-spill any page exceeding slot cap cleanly onto next page
+      const cap = this._getSlotsPerPage();
+      for (let i = 0; i < pages.length; i++) {
+        while (pages[i].length > cap) {
+          const spilled = pages[i].pop();
+          if (!pages[i + 1]) pages.push([]);
+          pages[i + 1].unshift(spilled);
+        }
+      }
+
+      this._saveHomePages(pages, { allowTrailingEmpty: this._homeEditMode });
+      this._renderAppGrid({ targetSlide: currentPageIdx + 1 });
+      soundEngine.playSnap?.();
+    };
+
+    const cleanupListeners = () => {
+      window.removeEventListener('pointermove', onPointerMove);
+      window.removeEventListener('pointerup', onPointerUp);
+      window.removeEventListener('pointercancel', onPointerUp);
+    };
+
+    btn.addEventListener('pointerdown', (e) => {
+      if (e.button && e.button !== 0) return;
+      startX = e.clientX;
+      startY = e.clientY;
+      currentPageIdx = pageIdx;
+      suppressClick = false;
+
+      window.addEventListener('pointermove', onPointerMove);
+      window.addEventListener('pointerup', onPointerUp);
+      window.addEventListener('pointercancel', onPointerUp);
+
+      if (!this._homeEditMode) {
+        longPressTimer = setTimeout(() => {
+          soundEngine.playClick();
+          this._setHomeEditMode(true);
+          startDrag(e);
+        }, 460);
+      }
+    });
+
+    btn.addEventListener('click', (e) => {
+      if (suppressClick || this._homeEditMode) {
+        e.preventDefault();
+        return;
+      }
+      soundEngine.playClick();
+      this._launchOrFocusApp(app.id);
+    });
+  }
+
+  _renderAppGrid({ targetSlide = null, keepSlide = true } = {}) {
+    if (!this._pagerEl) return;
+    const mode = deviceModeManager.getMode();
+    const iconSize = mode === 'phone' ? 54 : 62;
+    const allApps = this._getHomeApps();
+    const byId = new Map(allApps.map((a) => [a.id, a]));
+    const pages = this._getNormalizedHomePages();
+
+    const prevSlide = targetSlide !== null
+      ? targetSlide
+      : (this._hasPositionedInitialSlide && keepSlide ? this._activeSlideIndex : 1);
+
+    this._pagerEl.replaceChildren();
+
+    // Slide 0: Today View (far left)
+    this._todaySlideEl = this._buildTodaySlide();
+    this._pagerEl.appendChild(this._todaySlideEl);
+
+    // Slides 1..N: Zero-scroll App Pages
+    pages.forEach((appIds, pageIdx) => {
+      const slide = el('section', 'vts-home-slide vts-app-page-slide');
+      slide.dataset.pageIndex = String(pageIdx);
+      slide.setAttribute('aria-label', `Home screen page ${pageIdx + 1}`);
+      const grid = el('div', 'vts-app-grid');
+
+      appIds.forEach((id, appIdx) => {
+        const app = byId.get(id);
+        if (!app) return;
+        const btn = el('button', 'vts-app-tile');
+        btn.type = 'button';
+        btn.dataset.appId = app.id;
+        btn.dataset.pageIndex = String(pageIdx);
+        const iconBox = el('span', 'vts-app-icon');
+        renderIconInto(iconBox, app.icon || app.id, { size: iconSize, variant: 'tile' });
+        const label = el('span', 'vts-app-label', app.name || app.id);
+        btn.append(iconBox, label);
+        this._bindTileInteractions(btn, app, pageIdx, appIdx, iconSize);
+        grid.appendChild(btn);
+      });
+
+      slide.appendChild(grid);
+      this._pagerEl.appendChild(slide);
+    });
+
+    // Slide N+1: App Library (far right)
+    this._librarySlideEl = this._buildAppLibrarySlide(allApps);
+    this._pagerEl.appendChild(this._librarySlideEl);
+
+    // Build Interactive Page Dots (Today + Page 1..N + App Library)
+    if (this._pageDotsEl) {
+      this._pageDotsEl.replaceChildren();
+      const totalSlides = pages.length + 2;
+      for (let i = 0; i < totalSlides; i++) {
+        const dot = el('button', 'vts-page-dot');
+        dot.type = 'button';
+        dot.setAttribute('role', 'tab');
+        if (i === 0) {
+          dot.classList.add('is-special');
+          dot.title = 'Today Widgets';
+          dot.setAttribute('aria-label', 'Today Widgets');
+          dot.appendChild(createUiIconEl('layout', { size: 11 }));
+        } else if (i === totalSlides - 1) {
+          dot.classList.add('is-special');
+          dot.title = 'App Library';
+          dot.setAttribute('aria-label', 'App Library');
+          dot.appendChild(createUiIconEl('grid', { size: 11 }));
+        } else {
+          dot.title = `Page ${i}`;
+          dot.setAttribute('aria-label', `Home screen page ${i}`);
+        }
+        dot.addEventListener('click', () => {
+          soundEngine.playClick();
+          this._scrollToSlide(i, true);
+        });
+        this._pageDotsEl.appendChild(dot);
+      }
+    }
+
+    // Snap cleanly to Page 1 on first load (or preserved slide on re-render)
+    const clampedSlide = Math.max(0, Math.min(pages.length + 1, prevSlide));
+    this._activeSlideIndex = clampedSlide;
+    this._updatePageDotsActive();
+    requestAnimationFrame(() => {
+      this._scrollToSlide(clampedSlide, false);
+      this._hasPositionedInitialSlide = true;
+    });
   }
 
   _renderDock() {
@@ -1410,7 +1924,7 @@ class TouchShell {
       this._updateStatusClock();
       this._updateStatusIcons();
       this._widgetDeck?.updateClock();
-      if (key === 'studyMode' || key === null) {
+      if (key === 'studyMode' || key === 'mobileHomePages' || key === 'showDebugAppOnDesktop' || key === null) {
         this._renderAppGrid();
         this._renderDock();
       }

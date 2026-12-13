@@ -18,6 +18,8 @@ import virtualFS from './VirtualFS.js';
 import settingsManager from './SettingsManager.js';
 import deviceModeManager from './DeviceModeManager.js';
 import notificationManager from './NotificationManager.js';
+import shortcutManager from './ShortcutManager.js';
+import debugTelemetryHub from './DebugTelemetryHub.js';
 import { VAULTOS_VERSION, VAULTOS_VERSION_LABEL } from './Version.js';
 import firebaseSync from '../services/FirebaseSync.js';
 import socialService from '../services/SocialService.js';
@@ -49,6 +51,7 @@ import AboutApp from '../apps/AboutApp.js';
 import VaultPlusAdminApp from '../apps/VaultPlusAdminApp.js';
 import MusicApp from '../apps/MusicApp.js';
 import UgsHubApp from '../apps/UgsHubApp.js';
+import DebugApp from '../apps/DebugApp.js';
 import musicEngine from './MusicEngine.js';
 
 let _shellBootComplete = false;
@@ -147,6 +150,7 @@ export async function boot() {
 
   /* ---- Unit 2: Initialize Store defaults ---- */
   _initStoreDefaults();
+  debugTelemetryHub.init();
   store.setState('system.safeMode', safeMode);
   store.setState('system.hardware', hardware);
   bootScreenUi.logSysVinit('OK', 'Initializing kernel IPC & reactive store:');
@@ -187,6 +191,7 @@ export async function boot() {
     }
   });
   QuickSettings.init();
+  shortcutManager.init();
   bootScreenUi.logSysVinit('OK', 'Starting inetd, portmap & local notification daemon:');
   await bootScreenUi.paceUnit(60);
 
@@ -464,7 +469,8 @@ function _registerCoreApps() {
     ProfileApp,
     AboutApp,
     VaultPlusAdminApp,
-    MusicApp
+    MusicApp,
+    DebugApp
   ];
 
   appPackageManager.init(apps);

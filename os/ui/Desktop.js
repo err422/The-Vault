@@ -92,12 +92,23 @@ function _getVisibleDesktopIcons() {
     seen.add(appId);
     const manifest = AppRegistry.getApp(appId);
     if (!manifest) continue; // Uninstalled apps are hidden immediately
+    if (manifest.hidden && !(appId === 'vault-debug' && settingsManager.get('showDebugAppOnDesktop'))) continue;
     const fallback = DEFAULT_ICONS_BY_ID.get(appId);
     visible.push({
       appId,
       label: fallback?.label || manifest.name || appId,
       icon: manifest.icon || fallback?.icon || appId
     });
+  }
+  if (settingsManager.get('showDebugAppOnDesktop') && !seen.has('vault-debug')) {
+    const debugManifest = AppRegistry.getApp('vault-debug');
+    if (debugManifest) {
+      visible.push({
+        appId: 'vault-debug',
+        label: 'Debug Console',
+        icon: debugManifest.icon || 'vault-debug'
+      });
+    }
   }
   return visible;
 }
@@ -1076,6 +1087,7 @@ export function init(mountTarget) {
       key === 'topBarDensity' ||
       key === 'topBarStyle' ||
       key === 'studyMode' ||
+      key === 'showDebugAppOnDesktop' ||
       key === null
     ) {
       desktopWidgets.syncToGrid({ emit: false });

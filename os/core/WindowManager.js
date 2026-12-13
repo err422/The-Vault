@@ -29,6 +29,8 @@ import missionControl from '../ui/MissionControl.js';
 import settingsManager from './SettingsManager.js';
 import soundEngine from './SoundEngine.js';
 import deviceModeManager from './DeviceModeManager.js';
+import workspaceManager from './WorkspaceManager.js';
+import { showContextMenu } from '../ui/ContextMenu.js';
 
 /* ------------------------------------------------------------------ */
 /*  Constants                                                          */
@@ -138,6 +140,22 @@ class WindowManager {
 
       store.on('shell:modeChanged', ({ mode, prevMode }) => {
         this._handleShellModeChanged(mode, prevMode);
+      });
+
+      store.on('workspace:changed', () => {
+        if (!deviceModeManager.isTouchShell()) {
+          this.syncWorkspaceVisibility();
+          this._focusTopWindow();
+          this._syncMaximizedClass();
+        }
+      });
+
+      store.on('workspace:windowMoved', () => {
+        if (!deviceModeManager.isTouchShell()) {
+          this.syncWorkspaceVisibility();
+          this._focusTopWindow();
+          this._syncMaximizedClass();
+        }
       });
     }
   }
@@ -257,6 +275,11 @@ class WindowManager {
 
     store.on('mission-control:toggle', () => this.toggleMissionControl());
     store.on('window-switcher:open', () => this.openWindowSwitcher());
+    store.on('shell:viewportChanged', () => {
+      if (deviceModeManager.isTouchShell()) {
+        this.syncTouchLayout();
+      }
+    });
   }
 
   toggleMissionControl() {
@@ -348,6 +371,13 @@ class WindowManager {
     const defaultY = options.bounds?.y
       ?? Math.max(workArea.y, Math.round((workArea.height - defaultHeight) / 2) + cascadeOffset);
 
+    // If launching an app while viewing a dedicated Fullscreen Space on Desktop,
+    // place the new window on the user's active Desktop and switch there smoothly.
+    let targetWorkspaceId = options.workspaceId || workspaceManager.getActiveDesktopId();
+    if (!deviceModeManager.isTouchShell() && workspaceManager.isFullscreenSpace()) {
+      workspaceManager.switchWorkspace(targetWorkspaceId, { silent: true });
+    }
+
     /** @type {WindowInstance} */
     const instance = {
       instanceId,
@@ -355,6 +385,8 @@ class WindowManager {
       title: options.title ?? appId,
       subtitle: options.subtitle ?? '',
       icon: options.icon ?? 'file-explorer',
+      workspaceId: targetWorkspaceId,
+      returnDesktopId: null,
       bounds: {
         x: defaultX,
         y: defaultY,
@@ -405,6 +437,12 @@ class WindowManager {
         onRestore: () => this.restoreWindow(instanceId),
         onSnap: (id, zone) => this.snapWindow(id, zone),
         onFocus: () => this.focusWindow(instanceId),
+        onTitlebarContextMenu: (id, cx, cy) => this.showTitlebarContextMenu(id, cx, cy),
+        onExitFullscreenSpace: (id) => {
+          workspaceManager.exitFullscreenSpace(id, { activateDesktop: true });
+          this.syncWorkspaceVisibility();
+          this._syncMaximizedClass();
+        },
         getSnapPeers: (excludeId) => this.getOtherVisibleBounds(excludeId),
       });
       frame.setZIndex(instance.zIndex);
@@ -417,6 +455,10 @@ class WindowManager {
       this._frames.set(instanceId, frame);
     } catch (err) {
       console.warn('[WindowManager] Could not attach WindowFrame DOM:', err);
+    }
+
+    if (!deviceModeManager.isTouchShell()) {
+      this.syncWorkspaceVisibility();
     }
 
     soundEngine.playOpen();
@@ -472,11 +514,16 @@ class WindowManager {
     const running = (store.getState('dock.running') ?? []).filter(id => id !== instanceId);
     store.setState('dock.running', running);
 
+    // Clean up dedicated Fullscreen Space if this window owned one
+    workspaceManager.handleWindowClosed(instanceId);
+
     soundEngine.playClose();
     store.emit('window:closed', { instanceId, appId });
 
     if (deviceModeManager.isTouchShell()) {
       this._cleanupClosedFromTouchLayout(instanceId);
+    } else {
+      this.syncWorkspaceVisibility();
     }
 
     // Focus the next top window
@@ -508,9 +555,17 @@ class WindowManager {
       return;
     }
 
+    // On Desktop, if the target window lives on another virtual screen or
+    // Fullscreen Space, glide straight to that workspace first.
+    let switchedWorkspace = false;
+    if (!deviceModeManager.isTouchShell() && win.workspaceId && win.workspaceId !== workspaceManager.getActiveWorkspaceId()) {
+      workspaceManager.switchWorkspace(win.workspaceId, { silent: true });
+      switchedWorkspace = true;
+    }
+
     const wasTouchHome = deviceModeManager.isTouchShell() && this._touchHomeActive;
     const isTabletHidden = deviceModeManager.isTablet() && !this._isVisibleInTabletLayout(instanceId);
-    if (win.isFocused && !wasTouchHome && !isTabletHidden) return;
+    if (win.isFocused && !wasTouchHome && !isTabletHidden && !switchedWorkspace) return;
 
     this._unfocusAll();
     const z = this._assignZ();
@@ -570,6 +625,12 @@ class WindowManager {
       frame.updateState('minimized');
     }
 
+    // If minimizing a Fullscreen Space window, exit its space cleanly to its desktop
+    if (!deviceModeManager.isTouchShell() && workspaceManager.getSpaceForWindow(instanceId)) {
+      workspaceManager.exitFullscreenSpace(instanceId, { activateDesktop: true });
+      this.syncWorkspaceVisibility();
+    }
+
     store.emit('window:stateChanged', { instanceId, state: 'minimized' });
 
     this._focusTopWindow();
@@ -618,6 +679,13 @@ class WindowManager {
       lastFocusedAt: Date.now(),
       zIndex: z,
     });
+
+    // On Desktop, promote fullscreen windows into dedicated macOS-style Spaces
+    // so users can have multiple simultaneous fullscreen windows!
+    if (!deviceModeManager.isTouchShell()) {
+      workspaceManager.enterFullscreenSpace(instanceId, win.title || win.appId);
+      this.syncWorkspaceVisibility();
+    }
 
     document.body.classList.add('os-window-maximized');
 
@@ -704,6 +772,15 @@ class WindowManager {
         frame.updateBounds(bounds, true);
         if (targetState === 'snapped') frame.updateBounds(bounds, false);
       }
+    }
+
+    if (!deviceModeManager.isTouchShell()) {
+      if (targetState === 'maximized') {
+        workspaceManager.enterFullscreenSpace(instanceId, win.title || win.appId);
+      } else {
+        workspaceManager.exitFullscreenSpace(instanceId, { activateDesktop: true });
+      }
+      this.syncWorkspaceVisibility();
     }
 
     if (targetState === 'maximized') document.body.classList.add('os-window-maximized');
@@ -846,6 +923,7 @@ class WindowManager {
     if (!win) return;
     store.setState(`windows.${instanceId}.title`, title);
     this._frames.get(instanceId)?.updateTitle?.(title);
+    workspaceManager.syncSpaceTitle(instanceId, title);
   }
 
   /**
@@ -871,14 +949,133 @@ class WindowManager {
   }
 
   /**
+   * Move a window to a specific Desktop workspace (restores from Fullscreen Space if needed).
+   */
+  moveWindowToWorkspace(instanceId, targetDesktopId) {
+    const win = this._getWindow(instanceId);
+    if (!win) return false;
+    if (workspaceManager.getSpaceForWindow(instanceId)) {
+      workspaceManager.moveWindowToDesktop(instanceId, targetDesktopId);
+      this.restoreWindow(instanceId);
+      return true;
+    }
+    const moved = workspaceManager.moveWindowToDesktop(instanceId, targetDesktopId);
+    if (moved && !deviceModeManager.isTouchShell()) {
+      this.syncWorkspaceVisibility();
+      this._focusTopWindow();
+      this._syncMaximizedClass();
+    }
+    return moved;
+  }
+
+  /**
+   * Show desktop titlebar context menu with Snap, Fullscreen Space, and Move-to-Desktop actions.
+   */
+  showTitlebarContextMenu(instanceId, clientX, clientY) {
+    const win = this._getWindow(instanceId);
+    if (!win || deviceModeManager.isTouchShell()) return;
+    const desktops = workspaceManager.getDesktops();
+    const isMax = win.state === 'maximized';
+
+    const items = [
+      {
+        label: isMax ? 'Exit Fullscreen Space' : 'Enter Fullscreen Space',
+        icon: isMax ? 'minimize-2' : 'maximize-2',
+        action: () => (isMax ? this.restoreWindow(instanceId) : this.maximizeWindow(instanceId))
+      },
+      {
+        label: 'Minimize',
+        icon: 'minimize-2',
+        action: () => this.minimizeWindow(instanceId)
+      },
+      { type: 'separator' },
+      {
+        label: 'Snap Left Half',
+        icon: 'layout',
+        action: () => this.snapWindow(instanceId, 'left')
+      },
+      {
+        label: 'Snap Right Half',
+        icon: 'layout',
+        action: () => this.snapWindow(instanceId, 'right')
+      },
+      { type: 'separator' }
+    ];
+
+    for (const d of desktops) {
+      const isCurrent = win.workspaceId === d.id;
+      items.push({
+        label: isCurrent ? `Move to ${d.name} (Current)` : `Move to ${d.name}`,
+        icon: isCurrent ? 'check' : 'monitor',
+        disabled: isCurrent,
+        action: () => {
+          this.moveWindowToWorkspace(instanceId, d.id);
+          soundEngine.playSnap();
+        }
+      });
+    }
+
+    if (workspaceManager.canCreateDesktop()) {
+      items.push({
+        label: 'Move to New Desktop',
+        icon: 'plus',
+        action: () => {
+          const created = workspaceManager.createDesktop();
+          if (created) {
+            this.moveWindowToWorkspace(instanceId, created.id);
+            workspaceManager.switchWorkspace(created.id);
+          }
+        }
+      });
+    }
+
+    items.push(
+      { type: 'separator' },
+      {
+        label: 'Close Window',
+        icon: 'close',
+        action: () => this.closeWindow(instanceId)
+      }
+    );
+
+    showContextMenu(clientX, clientY, items);
+  }
+
+  /**
+   * Synchronize desktop window DOM visibility with the active Desktop or Fullscreen Space.
+   * Uses CSS class `.vault-win-offspace` so embedded iframes stay mounted and never reload!
+   */
+  syncWorkspaceVisibility() {
+    if (deviceModeManager.isTouchShell()) return;
+    const activeId = workspaceManager.getActiveWorkspaceId();
+    for (const [id, frame] of this._frames) {
+      const win = this._getWindow(id);
+      if (!frame?.element || !win) continue;
+      const winSpace = win.workspaceId || 'desktop-1';
+      const onActive = winSpace === activeId;
+      frame.element.classList.toggle('vault-win-offspace', !onActive);
+    }
+  }
+
+  /**
+   * Get windows belonging to a specific workspace (or active workspace by default).
+   */
+  getWindowsInWorkspace(workspaceId = workspaceManager.getActiveWorkspaceId()) {
+    return this.getAllWindows().filter((w) => (w.workspaceId || 'desktop-1') === workspaceId);
+  }
+
+  /**
    * Return bounding rectangles of all visible non-minimized sibling windows
-   * for magnetic window-to-window edge snapping.
+   * on the active workspace for magnetic window-to-window edge snapping.
    * @param {string} excludeInstanceId
    */
   getOtherVisibleBounds(excludeInstanceId) {
+    const activeId = workspaceManager.getActiveWorkspaceId();
     const peers = [];
     for (const [id, frame] of this._frames) {
       if (id === excludeInstanceId) continue;
+      const win = this._getWindow(id);
+      if (!win || (win.workspaceId || 'desktop-1') !== activeId) continue;
       if (frame.state === 'minimized' || frame.state === 'maximized') continue;
       peers.push(frame.bounds);
     }
@@ -971,10 +1168,13 @@ class WindowManager {
    * @private
    */
   _focusTopWindow() {
+    const activeWs = workspaceManager.getActiveWorkspaceId();
+    const isDesktop = !deviceModeManager.isTouchShell();
     const windows = this.getAllWindows()
-      .filter(w => w.state !== 'minimized')
+      .filter((w) => w.state !== 'minimized' && (!isDesktop || (w.workspaceId || 'desktop-1') === activeWs))
       .sort((a, b) => b.zIndex - a.zIndex);
 
+    this._unfocusAll();
     if (windows.length > 0) {
       const top = windows[0];
       store.setState(`windows.${top.instanceId}`, {
@@ -990,6 +1190,7 @@ class WindowManager {
       for (const frame of this._frames.values()) {
         frame.setFocused?.(false);
       }
+      store.emit('window:focused', { instanceId: null });
     }
   }
 
@@ -1041,8 +1242,9 @@ class WindowManager {
       document.body.classList.remove('os-window-maximized');
       return;
     }
+    const activeWs = workspaceManager.getActiveWorkspaceId();
     const windows = this.getAllWindows();
-    const hasMax = windows.some(w => w && w.state === 'maximized');
+    const hasMax = windows.some((w) => w && w.state === 'maximized' && (w.workspaceId || 'desktop-1') === activeWs);
     if (hasMax) {
       document.body.classList.add('os-window-maximized');
     } else {
@@ -1071,12 +1273,13 @@ class WindowManager {
     const statusBarEl = document.querySelector('.vts-statusbar');
     const measuredH = statusBarEl ? Math.round(statusBarEl.getBoundingClientRect().height) : 0;
     const statusH = measuredH > 0 ? measuredH : Math.max(minStatusH, safeTop);
+    const vvOffsetTop = vv ? Math.max(0, Math.round(vv.offsetTop)) : 0;
 
     return {
       x: safeLeft,
-      y: statusH,
+      y: statusH + vvOffsetTop,
       width: Math.max(280, vw - safeLeft - safeRight),
-      height: Math.max(240, vh - statusH)
+      height: Math.max(220, vh - statusH)
     };
   }
 
@@ -1242,6 +1445,7 @@ class WindowManager {
           frame.updateBounds(win.bounds, false);
         }
       }
+      this.syncWorkspaceVisibility();
       this._syncMaximizedClass();
       store.emit('touch:layoutChanged', {
         mode: 'desktop',

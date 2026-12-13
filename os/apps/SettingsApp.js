@@ -56,12 +56,14 @@ import { showBrowserGuide } from '../ui/BrowserGuide.js';
 import liveWallpaperEngine from '../ui/LiveWallpaperEngine.js';
 import { BG_VISUALIZER_STYLES, BG_VISUALIZER_COLOR_MODES } from '../ui/BackgroundVisualizerEngine.js';
 import musicEngine from '../core/MusicEngine.js';
+import shortcutManager, { normalizeKeyEventToCombo } from '../core/ShortcutManager.js';
 import { getUiIconSvg, getAvatarSvg, getAppIconSvg } from '../ui/IconRegistry.js';
 
 const NAV_SECTIONS = [
   { id: 'appearance', label: 'Appearance', icon: 'palette' },
   { id: 'desktop',    label: 'Desktop & Dock', icon: 'monitor' },
   { id: 'display',    label: 'Display & Audio', icon: 'sliders' },
+  { id: 'shortcuts',  label: 'Keyboard Shortcuts', icon: 'keyboard' },
   { id: 'system',     label: 'System & Startup', icon: 'bolt' },
   { id: 'workspace',  label: 'Workspace & Focus', icon: 'shield' },
   { id: 'account',    label: 'Account & Backup', icon: 'user' }
@@ -268,8 +270,10 @@ function injectSettingsStyles() {
     }
     .vset-row--stack {
       flex-direction: column;
+      flex-wrap: nowrap;
       align-items: stretch;
       gap: 10px;
+      min-width: 0;
     }
     .vset-row-info {
       min-width: 0;
@@ -293,6 +297,47 @@ function injectSettingsStyles() {
       font-weight: 600;
       font-variant-numeric: tabular-nums;
       color: var(--vault-accent-light);
+    }
+    .vset-kbd-controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .vset-kbd-btn {
+      min-width: 112px;
+      height: 30px;
+      padding: 0 11px;
+      border-radius: 7px;
+      border: 1px solid var(--vault-border-default);
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--vault-text-primary);
+      font-family: var(--vault-font-mono, monospace);
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: border-color 140ms ease, background 140ms ease, color 140ms ease;
+    }
+    .vset-kbd-btn:hover {
+      border-color: var(--vault-accent-border);
+      background: var(--vault-surface-hover);
+    }
+    .vset-kbd-btn.is-custom {
+      border-color: var(--vault-accent-border);
+      color: var(--vault-accent-light);
+    }
+    .vset-kbd-btn.is-recording {
+      border-color: var(--vault-accent-primary);
+      background: var(--vault-accent-soft);
+      color: #ffffff;
+    }
+    .vset-kbd-conflict {
+      margin-top: 4px;
+      font-size: 11px;
+      color: #fbbf24;
     }
 
     /* Sleek animated obsidian toggle switch */
@@ -480,6 +525,9 @@ function injectSettingsStyles() {
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: 12px;
+      width: 100%;
+      min-width: 0;
+      box-sizing: border-box;
     }
     .vset-wp-tile {
       display: flex;
@@ -492,6 +540,10 @@ function injectSettingsStyles() {
       cursor: pointer;
       text-align: left;
       font-family: inherit;
+      min-width: 0;
+      width: 100%;
+      box-sizing: border-box;
+      overflow: hidden;
       transition: border-color 140ms ease, transform 140ms ease, box-shadow 140ms ease, background 140ms ease;
     }
     .vset-wp-tile:hover {
@@ -1013,9 +1065,32 @@ function injectSettingsStyles() {
       cursor: default;
     }
 
+    .vset-nav-chevron {
+      display: none;
+      margin-left: auto;
+      opacity: 0.45;
+      font-size: 16px;
+      line-height: 1;
+    }
+    .vset-mobile-topbar {
+      display: none;
+    }
+    .vset-custom-wp-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+      width: 100%;
+      min-width: 0;
+    }
+    .vset-custom-wp-row .vset-input {
+      flex: 1 1 180px;
+      min-width: 0;
+    }
+
     @media (max-width: 640px) {
       .vset-sidebar { width: 170px; }
-      .vset-wp-gallery { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .vset-wp-gallery { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
       .vset-theme-grid,
       .vset-ambient-grid,
       .vset-preset-grid { grid-template-columns: 1fr; }
@@ -1064,6 +1139,9 @@ export const AppManifest = {
     let videoLoadError = '';
     let recordingQuickSwitch = false;
     let quickSwitchKeyHandler = null;
+    let recordingShortcutId = null;
+    let shortcutKeyHandler = null;
+    let shortcutStatusMsg = '';
     let activePeekBar = null;
     let peekKeyHandler = null;
     let quotaEstimate = 'Measuring storage...';
@@ -1093,6 +1171,7 @@ export const AppManifest = {
               <button type="button" class="vset-nav-btn ${sec.id === activeSection ? 'active' : ''}" data-sec="${sec.id}">
                 <span class="vset-nav-icon">${getUiIconSvg(sec.icon, { size: 15 })}</span>
                 <span>${sec.label}</span>
+                <span class="vset-nav-chevron" aria-hidden="true">&rsaquo;</span>
               </button>
             `).join('')}
           </nav>
@@ -1117,6 +1196,16 @@ export const AppManifest = {
       if (quickSwitchKeyHandler) {
         window.removeEventListener('keydown', quickSwitchKeyHandler, true);
         quickSwitchKeyHandler = null;
+      }
+    };
+
+    const stopRecordingShortcut = () => {
+      if (!recordingShortcutId) return;
+      recordingShortcutId = null;
+      shortcutManager.setRecording(false);
+      if (shortcutKeyHandler) {
+        window.removeEventListener('keydown', shortcutKeyHandler, true);
+        shortcutKeyHandler = null;
       }
     };
 
@@ -1370,8 +1459,8 @@ export const AppManifest = {
                   <div class="vset-row-title">Custom Image or Video URL</div>
                   <div class="vset-row-desc">Paste any direct https:// image URL or looping .mp4 / .webm video URL (append #video for extensionless video streams).</div>
                 </div>
-                <div style="display:flex;gap:8px;">
-                  <input type="url" id="vset-custom-wp-input" class="vset-input" style="flex:1;" placeholder="https://example.com/wallpaper.jpg or .mp4" value="${escapeHtml(s.customWallpaperUrl || '')}">
+                <div class="vset-custom-wp-row">
+                  <input type="url" id="vset-custom-wp-input" class="vset-input" placeholder="https://example.com/wallpaper.jpg or .mp4" value="${escapeHtml(s.customWallpaperUrl || '')}">
                   <button type="button" id="vset-custom-wp-apply" class="vset-btn vset-btn--primary">Apply</button>
                   ${s.customWallpaperUrl ? `<button type="button" id="vset-custom-wp-clear" class="vset-btn">Clear</button>` : ''}
                 </div>
@@ -2100,14 +2189,21 @@ export const AppManifest = {
             </div>
           </div>
 
-          <div class="vset-group" data-search="storage quota tour guide walkthrough browser onboarding version build reset">
+          <div class="vset-group" data-search="storage quota tour guide walkthrough browser onboarding version build reset debug console developer">
             <div class="vset-group-label">Build, Storage &amp; Onboarding</div>
             <div class="vset-panel">
-              <div class="vset-row">
+              <div class="vset-row" id="vset-version-tap-row" style="cursor:pointer;" title="VaultOS Build Info">
                 <div class="vset-row-info">
                   <div class="vset-row-title">${escapeHtml(VAULTOS_VERSION_LABEL)}</div>
                   <div class="vset-row-desc" style="font-variant-numeric:tabular-nums;">Release ${escapeHtml(VAULTOS_RELEASE_DATE)} · Active cloud profile: ${deviceModeManager.getDeviceBucket() === 'mobile' ? (deviceModeManager.isTablet() ? 'iPadOS / Mobile' : 'Mobile') : 'Desktop'}</div>
                 </div>
+              </div>
+              <div class="vset-row">
+                <div class="vset-row-info">
+                  <div class="vset-row-title">Show Debug Console Icon</div>
+                  <div class="vset-row-desc">Unhide the Vault Debug Console shortcut on your Desktop, Launcher, and Mobile Home Screen.</div>
+                </div>
+                ${renderSwitch('vset-show-debug-icon', Boolean(s.showDebugAppOnDesktop), 'Show Debug Console Icon')}
               </div>
               <div class="vset-row">
                 <div class="vset-row-info">
@@ -2213,6 +2309,63 @@ export const AppManifest = {
               </div>
             </div>
           </div>
+        `;
+      }
+
+      if (sectionId === 'shortcuts') {
+        const defs = shortcutManager.getDefinitions();
+        const categories = [];
+        const byCat = new Map();
+        for (const def of defs) {
+          if (!byCat.has(def.category)) {
+            byCat.set(def.category, []);
+            categories.push(def.category);
+          }
+          byCat.get(def.category).push(def);
+        }
+        return `
+          <div class="vset-header">
+            <h2>Keyboard Shortcuts</h2>
+            <p>Global VaultOS keybindings automatically relay out of proxied Vault Browser tabs, Web Apps, and same-origin frames. Click any binding to record a new key combo.</p>
+          </div>
+
+          <div class="vset-group" data-search="keyboard shortcuts keybinder reset defaults iframe relay">
+            <div class="vset-panel">
+              <div class="vset-row">
+                <div class="vset-row-info">
+                  <div class="vset-row-title">Cross-Iframe Shortcut Relay</div>
+                  <div class="vset-row-desc">Active for Vault Browser Compatibility tabs, standalone Web Apps, and local frames. External third-party iframes also include a slim top Focus-Escape Strip.</div>
+                  ${shortcutStatusMsg ? `<div class="vset-kbd-conflict">${escapeHtml(shortcutStatusMsg)}</div>` : ''}
+                </div>
+                <button type="button" id="vset-shortcuts-reset-all" class="vset-btn">Reset All Defaults</button>
+              </div>
+            </div>
+          </div>
+
+          ${categories.map((cat) => `
+            <div class="vset-group" data-search="keyboard shortcut ${escapeHtml(cat.toLowerCase())} ${byCat.get(cat).map(d => d.label.toLowerCase()).join(' ')}">
+              <div class="vset-group-label">${escapeHtml(cat)}</div>
+              <div class="vset-panel">
+                ${byCat.get(cat).map((def) => {
+                  const isRec = recordingShortcutId === def.id;
+                  return `
+                    <div class="vset-row">
+                      <div class="vset-row-info">
+                        <div class="vset-row-title">${escapeHtml(def.label)}</div>
+                        <div class="vset-row-desc">${escapeHtml(def.description)}</div>
+                      </div>
+                      <div class="vset-kbd-controls">
+                        <button type="button" class="vset-kbd-btn ${def.isCustom ? 'is-custom' : ''} ${isRec ? 'is-recording' : ''}" data-shortcut-bind="${escapeHtml(def.id)}" title="Click and press a key combination (Esc to cancel)">
+                          ${isRec ? 'Press keys...' : escapeHtml(formatComboLabel(def.combo))}
+                        </button>
+                        ${def.isCustom ? `<button type="button" class="vset-btn" data-shortcut-reset="${escapeHtml(def.id)}" style="padding:5px 9px;font-size:11px;">Reset</button>` : ''}
+                      </div>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+          `).join('')}
         `;
       }
 
@@ -3190,6 +3343,91 @@ export const AppManifest = {
           }
         });
       });
+
+      // Debug Console 5x version tap unlock + Desktop icon visibility toggle
+      let versionTapCount = 0;
+      let versionTapTimer = null;
+      mainEl.querySelector('#vset-version-tap-row')?.addEventListener('click', () => {
+        versionTapCount++;
+        clearTimeout(versionTapTimer);
+        if (versionTapCount >= 5) {
+          versionTapCount = 0;
+          soundEngine.playUnlock();
+          if (appRegistry.hasApp('vault-debug')) {
+            appRegistry.launch('vault-debug');
+          }
+          return;
+        }
+        versionTapTimer = setTimeout(() => { versionTapCount = 0; }, 2400);
+      });
+
+      mainEl.querySelector('#vset-show-debug-icon')?.addEventListener('change', (e) => {
+        const checked = Boolean(e.target.checked);
+        settingsManager.set('showDebugAppOnDesktop', checked);
+        soundEngine.playToggle(checked);
+      });
+
+      // Keyboard Shortcuts keybinder handlers
+      mainEl.querySelector('#vset-shortcuts-reset-all')?.addEventListener('click', () => {
+        stopRecordingShortcut();
+        shortcutStatusMsg = '';
+        shortcutManager.resetAll();
+        soundEngine.playClick();
+        render();
+      });
+
+      mainEl.querySelectorAll('[data-shortcut-reset]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          stopRecordingShortcut();
+          shortcutStatusMsg = '';
+          shortcutManager.resetCombo(btn.dataset.shortcutReset);
+          soundEngine.playClick();
+          render();
+        });
+      });
+
+      mainEl.querySelectorAll('[data-shortcut-bind]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const actionId = btn.dataset.shortcutBind;
+          if (recordingShortcutId === actionId) {
+            stopRecordingShortcut();
+            render();
+            return;
+          }
+          stopRecordingQuickSwitch();
+          stopRecordingShortcut();
+          shortcutStatusMsg = '';
+          recordingShortcutId = actionId;
+          shortcutManager.setRecording(true);
+          soundEngine.playClick();
+          render();
+
+          shortcutKeyHandler = (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            if (e.key === 'Escape' && !e.ctrlKey && !e.altKey && !e.shiftKey && !e.metaKey) {
+              stopRecordingShortcut();
+              render();
+              return;
+            }
+            const combo = normalizeKeyEventToCombo(e);
+            if (!combo) return;
+            const conflict = shortcutManager.findConflict(combo, actionId);
+            if (conflict) {
+              shortcutStatusMsg = `"${formatComboLabel(combo)}" is already bound to ${conflict.label}. Pick a different combo or reset that shortcut first.`;
+              stopRecordingShortcut();
+              render();
+              return;
+            }
+            shortcutManager.setCombo(actionId, combo);
+            shortcutStatusMsg = '';
+            soundEngine.playToggle(true);
+            stopRecordingShortcut();
+            render();
+          };
+          window.addEventListener('keydown', shortcutKeyHandler, true);
+        });
+      });
     };
 
     const render = ({ resetScroll = false } = {}) => {
@@ -3203,8 +3441,16 @@ export const AppManifest = {
       });
 
       if (!q) {
+        const activeMeta = NAV_SECTIONS.find(sec => sec.id === activeSection);
         mainEl.innerHTML = `
-          <button type="button" class="vset-mobile-back" id="vset-mobile-back">&lsaquo; Settings</button>
+          <div class="vset-mobile-topbar">
+            <button type="button" class="vset-mobile-back" id="vset-mobile-back" aria-label="Back to Settings">
+              <span aria-hidden="true">&lsaquo;</span>
+              <span>Settings</span>
+            </button>
+            <div class="vset-mobile-topbar-title">${escapeHtml(activeMeta?.label || 'Settings')}</div>
+            <div class="vset-mobile-topbar-spacer" aria-hidden="true"></div>
+          </div>
           ${buildSectionHtml(activeSection, s)}
         `;
         mainEl.querySelector('#vset-mobile-back')?.addEventListener('click', () => {
@@ -3263,6 +3509,7 @@ export const AppManifest = {
     containerEl.querySelectorAll('.vset-nav-btn').forEach(btn => {
       btn.addEventListener('click', () => {
         stopRecordingQuickSwitch();
+        stopRecordingShortcut();
         searchQuery = '';
         if (searchDebounceTimer) {
           clearTimeout(searchDebounceTimer);
@@ -3326,6 +3573,7 @@ export const AppManifest = {
 
     return () => {
       stopRecordingQuickSwitch();
+      stopRecordingShortcut();
       if (searchDebounceTimer) {
         clearTimeout(searchDebounceTimer);
         searchDebounceTimer = null;

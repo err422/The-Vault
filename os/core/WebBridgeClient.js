@@ -22,6 +22,7 @@ import {
   BRIDGE_HANDSHAKE_KEY,
   resolveWebOrigin
 } from './WebEndpoints.js';
+import store from './Store.js';
 
 const encoder = new TextEncoder();
 
@@ -207,15 +208,19 @@ function normalizeHttpUrl(raw) {
 export function createBridgeSession({
   iframe,
   origin,
+  instanceId = null,
   onReady,
   onUrlChange,
-  onError
+  onError,
+  onKeyRelay,
+  onDevToolsMessage
 }) {
   const targetOrigin = resolveWebOrigin(origin);
   let destroyed = false;
   let ready = false;
   let challengeReceived = false;
   let queuedUrl = null;
+  let queuedShortcuts = null;
   let clientNonce = randomNonceHex(16);
   let retryTimer = null;
   let retryCount = 0;
@@ -224,6 +229,13 @@ export function createBridgeSession({
   const postToFrame = (payload) => {
     if (destroyed || !iframe || !iframe.contentWindow) return;
     try {
+      store.emit('bridge:packet', {
+        dir: 'out',
+        origin: targetOrigin,
+        step: payload?.step || 'unknown',
+        summary: payload?.url || (payload?.code ? `eval(${String(payload.code).slice(0, 48)})` : ''),
+        ts: Date.now()
+      });
       iframe.contentWindow.postMessage(payload, targetOrigin);
     } catch {
       // Frame not yet navigated or detached.
@@ -276,6 +288,14 @@ export function createBridgeSession({
     const data = event.data;
     if (!data || typeof data !== 'object' || data.channel !== BRIDGE_CHANNEL) return;
 
+    store.emit('bridge:packet', {
+      dir: 'in',
+      origin: targetOrigin,
+      step: String(data.step || 'unknown'),
+      summary: data.url || data.key || data.level || data.message || '',
+      ts: Date.now()
+    });
+
     if (data.step === 'challenge') {
       if (
         typeof data.clientNonce !== 'string' ||
@@ -304,6 +324,13 @@ export function createBridgeSession({
       ready = true;
       challengeReceived = true;
       stopRetries();
+      if (Array.isArray(queuedShortcuts)) {
+        postToFrame({
+          channel: BRIDGE_CHANNEL,
+          step: 'config-shortcuts',
+          combos: queuedShortcuts
+        });
+      }
       if (queuedUrl) {
         const nextUrl = queuedUrl;
         queuedUrl = null;
@@ -329,6 +356,22 @@ export function createBridgeSession({
       return;
     }
 
+    if (data.step === 'keyrelay') {
+      const relayPayload = { ...data, instanceId };
+      if (typeof onKeyRelay === 'function') {
+        onKeyRelay(relayPayload);
+      }
+      store.emit('bridge:keyrelay', relayPayload);
+      return;
+    }
+
+    if (typeof data.step === 'string' && data.step.startsWith('devtools:')) {
+      if (typeof onDevToolsMessage === 'function') {
+        onDevToolsMessage(data);
+      }
+      return;
+    }
+
     if (data.step === 'error') {
       if (typeof onError === 'function') {
         onError(typeof data.message === 'string' ? data.message : 'Unable to load content.');
@@ -338,6 +381,18 @@ export function createBridgeSession({
 
   iframe.addEventListener('load', onIframeLoad);
   window.addEventListener('message', onMessage);
+
+  const unsubShortcuts = store.on('shortcuts:updated', ({ combos }) => {
+    if (destroyed || !Array.isArray(combos)) return;
+    queuedShortcuts = combos;
+    if (ready) {
+      postToFrame({
+        channel: BRIDGE_CHANNEL,
+        step: 'config-shortcuts',
+        combos
+      });
+    }
+  });
 
   return {
     origin: targetOrigin,
@@ -358,6 +413,26 @@ export function createBridgeSession({
       }
       return true;
     },
+    syncShortcuts(combos) {
+      if (!Array.isArray(combos) || destroyed) return;
+      queuedShortcuts = combos;
+      if (ready) {
+        postToFrame({
+          channel: BRIDGE_CHANNEL,
+          step: 'config-shortcuts',
+          combos
+        });
+      }
+    },
+    sendDevTools(step, payload = {}) {
+      if (destroyed || !ready || typeof step !== 'string') return false;
+      postToFrame({
+        channel: BRIDGE_CHANNEL,
+        step,
+        ...payload
+      });
+      return true;
+    },
     reinitiate() {
       startHandshake();
     },
@@ -365,9 +440,11 @@ export function createBridgeSession({
       if (destroyed) return;
       destroyed = true;
       stopRetries();
+      unsubShortcuts();
       iframe.removeEventListener('load', onIframeLoad);
       window.removeEventListener('message', onMessage);
       queuedUrl = null;
+      queuedShortcuts = null;
     }
   };
 }

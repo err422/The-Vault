@@ -18,6 +18,7 @@
 import AppRegistry from '../core/AppRegistry.js';
 import { getAppIconSvg, getUiIconSvg } from '../ui/IconRegistry.js';
 import { startQuipCycle } from '../ui/LoadingQuips.js';
+import { mountFocusEscapeStrip } from '../core/ShortcutManager.js';
 
 const mountedCleanup = new WeakMap();
 const STORAGE_FAVS_KEY = 'vault_games_favorites_v1';
@@ -953,6 +954,7 @@ export const AppManifest = {
     sandboxFrame.style.cssText = 'width:100%;height:100%;border:0;background:#0a0a10;display:block;flex:1';
     sandboxFrame.srcdoc = buildSandboxDocument();
     frameHost.appendChild(sandboxFrame);
+    const unmountEscapeStrip = mountFocusEscapeStrip(frameHost, { label: 'Activity Hub' });
 
     // Sanitize catalog entries before saving to localStorage or Firebase RTDB
     // so they always pass database.rules.json validation cleanly.
@@ -1298,6 +1300,7 @@ export const AppManifest = {
       document.removeEventListener('keydown', onKeydown);
       window.removeEventListener('message', onSandboxMessage);
       window.removeEventListener('authProfileReady', onAuthReady);
+      unmountEscapeStrip();
       sandboxFrame.remove();
       containerEl.replaceChildren();
       containerEl.style.cssText = '';

@@ -128,6 +128,17 @@ class DeviceModeManager {
     // Detect likely open software keyboard (visualViewport noticeably shorter than layout viewport)
     const keyboardOpen = Boolean(vv && (window.innerHeight - vv.height) > 130);
     doc.setAttribute('data-keyboard-open', keyboardOpen ? 'true' : 'false');
+
+    if (this._vvRaf) return;
+    this._vvRaf = requestAnimationFrame(() => {
+      this._vvRaf = 0;
+      store.emit('shell:viewportChanged', {
+        width: vw,
+        height: vh,
+        offsetTop,
+        keyboardOpen
+      });
+    });
   }
 
   _applyMode(nextMode, { emit = true, force = false } = {}) {

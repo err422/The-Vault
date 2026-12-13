@@ -340,8 +340,16 @@ function _createAppRow(app, highlightFirst) {
 function _renderApps(filter = '') {
   if (!_pinnedGrid || !_allAppsList) return;
   const studyMode = Boolean(settingsManager.get('studyMode'));
-  const all = AppRegistry.getAllApps().filter((a) => !(studyMode && STUDY_HIDDEN_APP_IDS.has(a.id)));
+  const showDebug = Boolean(settingsManager.get('showDebugAppOnDesktop'));
   const q = filter.trim().toLowerCase();
+  const all = AppRegistry.getAllApps().filter((a) => {
+    if (studyMode && STUDY_HIDDEN_APP_IDS.has(a.id)) return false;
+    if (a.hidden) {
+      if (a.id === 'vault-debug' && (showDebug || q.includes('debug'))) return true;
+      return false;
+    }
+    return true;
+  });
   const filtered = q
     ? all.filter(a =>
         (a.name || '').toLowerCase().includes(q) ||

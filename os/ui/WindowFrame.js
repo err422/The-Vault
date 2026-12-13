@@ -470,6 +470,13 @@ function injectStyles() {
         opacity   180ms cubic-bezier(0.16, 1, 0.3, 1),
         border-radius 180ms ease !important;
     }
+
+    /* Hidden on inactive Desktop or Fullscreen Space — stays mounted so iframes never reload */
+    .vault-window.vault-win-offspace {
+      visibility: hidden !important;
+      opacity: 0 !important;
+      pointer-events: none !important;
+    }
   `;
   document.head.appendChild(style);
 }
@@ -845,6 +852,16 @@ export default class WindowFrame {
     };
     this._titlebar.addEventListener('dblclick', this.#handlers.onDblClick);
 
+    // Right-click titlebar -> Move to Desktop / Fullscreen Space / Snap menu
+    this.#handlers.onTitlebarContextMenu = (e) => {
+      if (typeof this.#options.onTitlebarContextMenu === 'function') {
+        e.preventDefault();
+        e.stopPropagation();
+        this.#options.onTitlebarContextMenu(this.#instanceId, e.clientX, e.clientY);
+      }
+    };
+    this._titlebar.addEventListener('contextmenu', this.#handlers.onTitlebarContextMenu);
+
     // Drag on titlebar
     this.#handlers.onDragStart = (e) => this.#onDragStart(e);
     this.#handlers.onDragMove = (e) => this.#onDragMove(e);
@@ -1172,12 +1189,17 @@ export default class WindowFrame {
       width: prevBounds.width,
       height: prevBounds.height
     };
+    const wasMaximized = this.#state === 'maximized';
     this.#state = 'normal';
     this.#snapZone = null;
     this.#restoreBounds = null;
     this.#el.classList.remove('state-maximized', 'state-snapped');
     document.body.classList.remove('os-window-maximized');
     this.#applyBounds();
+
+    if (wasMaximized && typeof this.#options.onExitFullscreenSpace === 'function') {
+      this.#options.onExitFullscreenSpace(this.#instanceId);
+    }
 
     this.#drag.offsetX = pointerX - this.#bounds.x;
     this.#drag.offsetY = pointerY - this.#bounds.y;

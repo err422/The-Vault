@@ -520,6 +520,23 @@ const APP_ICON_SPECS = {
     `
   },
 
+  // 14b. Vault Debug Console: Precision obsidian telemetry radar & terminal chevron
+  'vault-debug': {
+    accent: '#22d3ee',
+    glow: '#8b5cf6',
+    tile: () => `
+      <rect x="9.5" y="10.5" width="29" height="27" rx="6" fill="rgba(12,14,22,0.88)" stroke="#38bdf8" stroke-width="1.5"/>
+      <line x1="9.5" y1="17" x2="38.5" y2="17" stroke="rgba(167,139,250,0.45)" stroke-width="1.2"/>
+      <path d="M15 23.2l4 3.2-4 3.2" fill="none" stroke="#a78bfa" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M22 29.5h4.5l2-4.8 2.2 6.6 1.8-3.6h2.2" fill="none" stroke="#22d3ee" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+    `,
+    glyph: () => `
+      <rect x="3" y="4" width="18" height="16" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.75"/>
+      <path d="M7 10.5l2.6 2-2.6 2" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M11.5 14.5h2.2l1.2-3 1.4 4.2 1-2.2h1.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+    `
+  },
+
   // 15. Focus Pomodoro: Warm amber/emerald hourglass & precision focus ring
   'focus-pomodoro': {
     accent: '#f59e0b',

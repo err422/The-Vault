@@ -31,7 +31,9 @@ import {
   toggleWebOrigin
 } from '../core/WebEndpoints.js';
 import { createBridgeSession } from '../core/WebBridgeClient.js';
+import shortcutManager, { mountFocusEscapeStrip } from '../core/ShortcutManager.js';
 import { mountBellExtension } from '../ui/BellExtension.js';
+import { mountBrowserDevTools } from '../ui/BrowserDevTools.js';
 import activityTracker from '../services/ActivityTracker.js';
 import { getAppIconSvg, getUiIconSvg, createUiIconEl } from '../ui/IconRegistry.js';
 import { getLoadingQuip } from '../ui/LoadingQuips.js';
@@ -1166,6 +1168,7 @@ export const AppManifest = {
           <!-- Standard Browser Actions -->
           <button id="browser-pin-btn" class="browser-util-btn" title="Pin this website to your desktop">${getUiIconSvg('pin', { size: 13 })}<span>Pin</span></button>
           <button id="browser-bell-btn" type="button" class="browser-util-btn" title="Bell Schedule extension" aria-expanded="false" style="font-variant-numeric:tabular-nums;">${getUiIconSvg('bell', { size: 13 })}<span>Bell</span></button>
+          <button id="browser-devtools-btn" type="button" class="browser-util-btn" title="Developer Tools (Alt+Shift+I)" aria-pressed="false">${getUiIconSvg('code', { size: 13 })}<span>DevTools</span></button>
           <div class="vbr-more-wrap">
             <button id="browser-more-btn" type="button" class="browser-util-btn" aria-haspopup="menu" aria-expanded="false" title="Browser menu">
               <span style="font-size:15px; line-height:1; letter-spacing:1px;">⋮</span>
@@ -1190,6 +1193,10 @@ export const AppManifest = {
               <button type="button" class="vbr-menu-item" id="vbr-menu-server" role="menuitem" ${lockedToSecondary ? 'disabled' : ''}>
                 <span class="vbr-menu-item-left">${getUiIconSvg('swap', { size: 13 })}<span>Web Server</span></span>
                 <span class="vbr-menu-meta" id="vbr-menu-server-state">${lockedToSecondary ? 'Secondary (Locked)' : getWebOriginLabel(defaultWebOrigin)}</span>
+              </button>
+              <button type="button" class="vbr-menu-item" id="vbr-menu-devtools" role="menuitem">
+                <span class="vbr-menu-item-left">${getUiIconSvg('code', { size: 13 })}<span>Developer Tools</span></span>
+                <span class="vbr-menu-meta">Alt+Shift+I</span>
               </button>
               <div class="vbr-menu-sep"></div>
               <button type="button" class="vbr-menu-item" id="vbr-menu-shortcuts" role="menuitem">
@@ -1227,8 +1234,9 @@ export const AppManifest = {
           </div>
         </div>
 
-        <!-- Browser View Area: Minimalist New Tab + per-tab iframes -->
-        <div id="browser-viewport" style="flex:1; position:relative; overflow:hidden; background:var(--vault-bg-primary, #09090f);">
+        <!-- Browser View Area: Minimalist New Tab + per-tab iframes + Dockable DevTools -->
+        <div id="browser-workspace" class="vdt-workspace">
+        <div id="browser-viewport" style="flex:1; min-width:0; min-height:0; position:relative; overflow:hidden; background:var(--vault-bg-primary, #09090f);">
           <!-- Loading Quip Toast -->
           <div id="browser-quip-toast" class="browser-quip-toast" aria-live="polite">
             <span class="browser-quip-dot"></span>
@@ -1327,6 +1335,7 @@ export const AppManifest = {
             </div>
           </div>
         </div>
+        </div>
       </div>
     `;
 
@@ -1397,6 +1406,8 @@ export const AppManifest = {
     const reloadBtn = containerEl.querySelector('#browser-reload-btn');
     const homeBtn = containerEl.querySelector('#browser-home-btn');
     const pinBtn = containerEl.querySelector('#browser-pin-btn');
+    const devToolsBtn = containerEl.querySelector('#browser-devtools-btn');
+    const browserWorkspaceEl = containerEl.querySelector('#browser-workspace');
     const moreBtn = containerEl.querySelector('#browser-more-btn');
     const moreMenu = containerEl.querySelector('#browser-more-menu');
     const menuNewTabBtn = containerEl.querySelector('#vbr-menu-newtab');
@@ -1406,6 +1417,7 @@ export const AppManifest = {
     const menuCompatState = containerEl.querySelector('#vbr-menu-compat-state');
     const menuServerBtn = containerEl.querySelector('#vbr-menu-server');
     const menuServerState = containerEl.querySelector('#vbr-menu-server-state');
+    const menuDevToolsBtn = containerEl.querySelector('#vbr-menu-devtools');
     const menuShortcutsBtn = containerEl.querySelector('#vbr-menu-shortcuts');
     const menuHelpBtn = containerEl.querySelector('#vbr-menu-help');
     const addTabBtn = containerEl.querySelector('#browser-add-tab-btn');
@@ -1445,6 +1457,25 @@ export const AppManifest = {
       } catch {
         return false;
       }
+    };
+
+    const syncDevToolsButton = (openState) => {
+      if (!devToolsBtn) return;
+      const open = typeof openState === 'boolean' ? openState : devTools.isOpen();
+      devToolsBtn.setAttribute('aria-pressed', String(open));
+      devToolsBtn.style.borderColor = open ? 'var(--vault-accent-border, rgba(139,92,246,0.55))' : '';
+      devToolsBtn.style.color = open ? 'var(--vault-accent-light, #c4b5fd)' : '';
+    };
+
+    const devTools = mountBrowserDevTools({
+      workspaceEl: browserWorkspaceEl,
+      getActiveTab,
+      isHomeUrl,
+      onOpenChange: syncDevToolsButton
+    });
+
+    const toggleDevToolsDrawer = () => {
+      devTools.toggle();
     };
 
     // ---- New Tab Live Clock, Greeting & Clickable Quip -----------------------
@@ -1830,6 +1861,7 @@ export const AppManifest = {
         });
 
         viewport.appendChild(el);
+        shortcutManager.attachSameOriginFrame(el);
         tab.frameEl = el;
       }
     };
@@ -1852,8 +1884,10 @@ export const AppManifest = {
       tab.bridge = createBridgeSession({
         iframe: tab.frameEl,
         origin,
+        instanceId: browserInstanceId,
         onReady: () => {
           if (!containerEl.isConnected) return;
+          tab.bridge?.syncShortcuts(shortcutManager.getActiveRelayCombos());
           if (tab.timer) {
             clearTimeout(tab.timer);
             tab.timer = null;
@@ -1868,6 +1902,7 @@ export const AppManifest = {
             finishLoading();
             if (tab.id === activeTabId) {
               renderViewport();
+              devTools.onTabChanged();
             }
           }, 260);
         },
@@ -1893,7 +1928,12 @@ export const AppManifest = {
           renderTabs();
           if (tab.id === activeTabId) {
             renderViewport();
+            devTools.onTabChanged();
           }
+        },
+        onDevToolsMessage: (msg) => {
+          if (!containerEl.isConnected) return;
+          devTools.handleBridgeMessage(tab, msg);
         },
         onError: (message) => {
           if (!containerEl.isConnected) return;
@@ -2118,12 +2158,14 @@ export const AppManifest = {
 
       renderTabs();
       renderViewport();
+      devTools.onTabChanged();
     };
 
     const switchTab = (id) => {
       activeTabId = id;
       renderTabs();
       renderViewport();
+      devTools.onTabChanged();
     };
 
     const closeTab = (id) => {
@@ -2152,6 +2194,7 @@ export const AppManifest = {
       }
       renderTabs();
       renderViewport();
+      devTools.onTabChanged();
     };
 
     const addTab = (url = 'about:home', title = isIncognito ? 'Incognito' : 'New Tab') => {
@@ -2311,6 +2354,15 @@ export const AppManifest = {
       showBrowserNotice(`Switched to the ${getWebOriginLabel(nextOrigin).toLowerCase()} web server.`);
     });
 
+    menuDevToolsBtn?.addEventListener('click', () => {
+      closeMoreMenu();
+      toggleDevToolsDrawer();
+    });
+
+    devToolsBtn?.addEventListener('click', () => {
+      toggleDevToolsDrawer();
+    });
+
     menuShortcutsBtn?.addEventListener('click', () => {
       closeMoreMenu();
       showShortcutReference();
@@ -2414,7 +2466,7 @@ export const AppManifest = {
       overlay.style.cssText = 'position:absolute;inset:0;z-index:1000;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(4,2,10,.68);backdrop-filter:blur(8px);';
       const panel = document.createElement('div');
       panel.style.cssText = 'width:min(440px,100%);max-height:90%;overflow:auto;background:var(--vault-popover-bg, #171023);border:1px solid var(--vault-accent-border, rgba(168,85,247,.45));border-radius:14px;padding:20px;color:var(--vault-text-primary, #f5f3ff);box-shadow:var(--vault-shadow-lg, 0 20px 70px #0009);';
-      panel.innerHTML = '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px"><strong style="font-size:18px">Vault Browser Shortcuts</strong><button type="button" aria-label="Close shortcuts" style="border:0;background:var(--vault-surface-raised, #ffffff12);color:var(--vault-text-primary, #fff);border-radius:7px;padding:5px 9px;cursor:pointer">✕</button></div><div style="display:grid;grid-template-columns:1fr auto;gap:10px 16px;font-size:13px;align-items:center"><span>New tab</span><kbd>Alt + T</kbd><span>New Incognito window</span><kbd>Alt + Shift + N</kbd><span>Close tab</span><kbd>Alt + W</kbd><span>Reopen closed tab</span><kbd>Alt + Shift + T</kbd><span>Next / previous tab</span><kbd>Alt + Shift + → / ←</kbd><span>Switch to tab 1–8</span><kbd>Alt + 1–8</kbd><span>Focus address bar</span><kbd>Alt + L</kbd><span>Back / forward</span><kbd>Alt + ← / →</kbd><span>Reload</span><kbd>Alt + R</kbd><span>Home</span><kbd>Alt + H</kbd><span>Fullscreen</span><kbd>Alt + Enter</kbd><span>Show this reference</span><kbd>Alt + /</kbd></div><p style="font-size:11px;color:var(--vault-text-muted, #b8a9d6);line-height:1.5;margin:16px 0 0">Shortcuts may not reach the browser while an embedded page or web app inside an iframe has keyboard focus. Some system-reserved shortcuts cannot be intercepted.</p>';
+      panel.innerHTML = '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px"><strong style="font-size:18px">Vault Browser Shortcuts</strong><button type="button" aria-label="Close shortcuts" style="border:0;background:var(--vault-surface-raised, #ffffff12);color:var(--vault-text-primary, #fff);border-radius:7px;padding:5px 9px;cursor:pointer">✕</button></div><div style="display:grid;grid-template-columns:1fr auto;gap:10px 16px;font-size:13px;align-items:center"><span>New tab</span><kbd>Alt + T</kbd><span>New Incognito window</span><kbd>Alt + Shift + N</kbd><span>Close tab</span><kbd>Alt + W</kbd><span>Reopen closed tab</span><kbd>Alt + Shift + T</kbd><span>Next / previous tab</span><kbd>Alt + Shift + → / ←</kbd><span>Switch to tab 1–8</span><kbd>Alt + 1–8</kbd><span>Focus address bar</span><kbd>Alt + L</kbd><span>Back / forward</span><kbd>Alt + ← / →</kbd><span>Reload</span><kbd>Alt + R</kbd><span>Home</span><kbd>Alt + H</kbd><span>Developer Tools</span><kbd>Alt + Shift + I</kbd><span>Fullscreen</span><kbd>Alt + Enter</kbd><span>Show this reference</span><kbd>Alt + /</kbd></div><p style="font-size:11px;color:var(--vault-text-muted, #b8a9d6);line-height:1.5;margin:16px 0 0">Proxied Compatibility View tabs automatically relay VaultOS shortcuts back to the OS. For external direct frames, hover the top edge to use the slim Focus-Escape Strip or customize combos in Settings.</p>';
       panel.querySelectorAll('kbd').forEach(k => { k.style.cssText = 'font:11px ui-monospace,monospace;background:var(--vault-surface-raised, #ffffff12);border:1px solid var(--vault-border-default, #ffffff20);border-radius:5px;padding:4px 7px;text-align:center;white-space:nowrap;color:var(--vault-text-primary, #fff);'; });
       panel.querySelector('button').addEventListener('click', () => overlay.remove());
       overlay.addEventListener('click', e => { if (e.target === overlay) overlay.remove(); });
@@ -2459,9 +2511,15 @@ export const AppManifest = {
     const browserKeydown = (e) => {
       const browserWindow = containerEl.closest('.vault-window');
       if (!containerEl.isConnected || !browserWindow || !browserWindow.classList.contains('focused')) return;
+      if (e.key === 'F12' && !e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey) {
+        e.preventDefault();
+        e.stopPropagation();
+        toggleDevToolsDrawer();
+        return;
+      }
       if (!e.altKey || e.ctrlKey || e.metaKey) return;
       const codeKeys = {
-        KeyT: 't', KeyW: 'w', KeyL: 'l', KeyR: 'r', KeyH: 'h', KeyN: 'n',
+        KeyT: 't', KeyW: 'w', KeyL: 'l', KeyR: 'r', KeyH: 'h', KeyN: 'n', KeyI: 'i',
         Digit1: '1', Digit2: '2', Digit3: '3', Digit4: '4', Digit5: '5',
         Digit6: '6', Digit7: '7', Digit8: '8', Digit9: '9',
         ArrowLeft: 'arrowleft', ArrowRight: 'arrowright', Enter: 'enter',
@@ -2469,13 +2527,14 @@ export const AppManifest = {
       };
       const key = codeKeys[e.code] || e.key.toLowerCase();
       const editable = isEditableTarget(e.target);
-      if (editable && containerEl.contains(e.target) && !(key === 'l' && !e.shiftKey) && !(key === 'n' && e.shiftKey)) return;
+      if (editable && containerEl.contains(e.target) && !(key === 'l' && !e.shiftKey) && !(key === 'n' && e.shiftKey) && !(key === 'i' && e.shiftKey)) return;
       if (document.querySelector('.vault-launcher-overlay.open')) return;
       let handled = true;
       if (key === 't' && !e.shiftKey) addTab();
       else if (key === 'n' && e.shiftKey) AppRegistry.launch('browser', { incognito: true });
       else if (key === 'w' && !e.shiftKey) closeTabWithRestore(activeTabId);
       else if (key === 't' && e.shiftKey) reopenClosedTab();
+      else if (key === 'i' && e.shiftKey) toggleDevToolsDrawer();
       else if (key === 'l' && !e.shiftKey) { urlInput.focus(); urlInput.select(); }
       else if (key === 'r' && !e.shiftKey) reloadBtn.click();
       else if (key === 'h' && !e.shiftKey) homeBtn.click();
@@ -2519,9 +2578,32 @@ export const AppManifest = {
       else if (action === 'browser:home') homeBtn.click();
       else if (action === 'browser:fullscreen') toggleBrowserFullscreen();
       else if (action === 'browser:toggle-mode') toggleCompatMode();
+      else if (action === 'browser:devtools') toggleDevToolsDrawer();
+    });
+
+    const unmountEscapeStrip = mountFocusEscapeStrip(viewport, { label: 'Vault Browser' });
+
+    const unsubShortcutNewTab = Store.on('browser:new-tab', ({ instanceId } = {}) => {
+      if (!containerEl.isConnected) return;
+      if (instanceId && instanceId !== browserInstanceId) return;
+      addTab();
+    });
+
+    const unsubShortcutCloseTab = Store.on('browser:close-tab', ({ instanceId } = {}) => {
+      if (!containerEl.isConnected) return;
+      if (instanceId && instanceId !== browserInstanceId) return;
+      closeTabWithRestore(activeTabId);
+    });
+
+    const unsubShortcutDevTools = Store.on('browser:toggle-devtools', ({ instanceId } = {}) => {
+      if (!containerEl.isConnected) return;
+      if (instanceId && instanceId !== browserInstanceId) return;
+      toggleDevToolsDrawer();
     });
 
     containerEl.__vaultBrowserCleanup = () => {
+      unmountEscapeStrip();
+      devTools.destroy();
       clearInterval(homeClockTimer);
       clearTimeout(quipFadeTimer);
       clearTimeout(progressTimer);
@@ -2535,6 +2617,9 @@ export const AppManifest = {
       document.removeEventListener('click', onDocClickCloseMore);
       if (typeof unsubSettings === 'function') unsubSettings();
       if (typeof unsubMenuAction === 'function') unsubMenuAction();
+      if (typeof unsubShortcutNewTab === 'function') unsubShortcutNewTab();
+      if (typeof unsubShortcutCloseTab === 'function') unsubShortcutCloseTab();
+      if (typeof unsubShortcutDevTools === 'function') unsubShortcutDevTools();
     };
 
     // Initial render and boot

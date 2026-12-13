@@ -14,7 +14,7 @@
  * @module os/core/Version
  */
 
-export const VAULTOS_VERSION = '3.8.2';
+export const VAULTOS_VERSION = '3.9.0';
 export const VAULTOS_VERSION_LABEL = `VaultOS ${VAULTOS_VERSION}`;
 export const VAULTOS_RELEASE_DATE = 'December 2026';
 

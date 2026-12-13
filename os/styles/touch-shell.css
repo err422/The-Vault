@@ -399,15 +399,16 @@ body.vault-touch-app-active .vts-statusbar {
 .vtw-widgets-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  grid-auto-rows: 164px;
+  grid-auto-rows: 146px;
   grid-auto-flow: dense;
-  gap: 11px;
+  gap: 10px;
 }
 
 [data-shell-mode="tablet"] .vtw-widgets-grid {
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  grid-auto-rows: 176px;
-  gap: 14px;
+  grid-auto-rows: 132px;
+  gap: 12px;
+  max-width: 920px;
 }
 
 .vtw-item {
@@ -427,6 +428,11 @@ body.vault-touch-app-active .vts-statusbar {
 .vtw-item.vtw-size--lg {
   grid-column: span 2;
   grid-row: span 2;
+  max-height: 304px;
+}
+
+[data-shell-mode="tablet"] .vtw-item.vtw-size--lg {
+  max-height: 276px;
 }
 
 .vtw-grid-card {
@@ -435,8 +441,21 @@ body.vault-touch-app-active .vts-statusbar {
   top: auto !important;
   width: 100% !important;
   height: 100% !important;
-  border-radius: 20px;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  max-width: 100% !important;
+  border-radius: 18px;
+  overflow: hidden;
   cursor: default;
+}
+
+[data-shell-mode="tablet"] .vtw-grid-card .vdw-card__body {
+  padding: 10px 12px;
+  overflow: hidden;
+}
+
+[data-shell-mode="tablet"] .vtw-grid-card .vdw-clock-time {
+  font-size: clamp(24px, 3vw, 34px);
 }
 
 .vtw-grid-card .vdw-head {
@@ -982,12 +1001,412 @@ body.vault-touch-app-active .vts-statusbar {
   text-shadow: 0 1px 3px rgba(255, 255, 255, 0.72);
 }
 
-/* Spotlight Search Pill above Dock */
-.vts-search-pill-wrap {
+/* iOS-Style Zero-Scroll Horizontal Home Pager (Today | Pages 1..N | App Library) */
+.vts-home-pager {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
   display: flex;
+  flex-direction: row;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-snap-type: x mandatory;
+  scroll-behavior: smooth;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
+}
+
+.vts-home-pager::-webkit-scrollbar {
+  display: none;
+}
+
+.vts-home-slide {
+  flex: 0 0 100%;
+  width: 100%;
+  height: 100%;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: 2px 2px 0;
+}
+
+.vts-today-slide {
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior-y: contain;
+  -webkit-overflow-scrolling: touch;
+  padding: 6px 4px 16px;
+  gap: 12px;
+}
+
+.vts-today-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: 2px 4px 4px;
+}
+
+.vts-today-title {
+  font-family: var(--vault-font-display);
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--vault-text-primary);
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.38);
+}
+
+.vts-today-date {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--vault-text-secondary);
+}
+
+.vts-app-page-slide {
+  overflow: hidden;
+  justify-content: flex-start;
+  align-items: center;
+  padding-top: 8px;
+}
+
+.vts-app-page-slide .vts-app-grid {
+  width: 100%;
+  max-width: 1020px;
+  grid-template-rows: repeat(4, minmax(0, auto));
+  align-content: start;
+}
+
+.vts-library-slide {
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior-y: contain;
+  -webkit-overflow-scrolling: touch;
+  padding: 6px 4px 16px;
+  gap: 12px;
+}
+
+.vts-library-head {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 960px;
+  width: 100%;
+  margin: 0 auto;
+}
+
+.vts-library-title {
+  font-family: var(--vault-font-display);
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--vault-text-primary);
+  padding: 0 4px;
+}
+
+.vts-library-search-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.vts-library-search-icon {
+  position: absolute;
+  left: 12px;
+  color: var(--vault-text-muted);
+  display: inline-flex;
+  pointer-events: none;
+}
+
+.vts-library-search {
+  width: 100%;
+  min-height: 40px;
+  padding: 8px 12px 8px 36px;
+  border-radius: 12px;
+  border: 1px solid var(--vault-border-default);
+  background: var(--vault-surface-base);
+  backdrop-filter: var(--vault-glass-blur-light);
+  -webkit-backdrop-filter: var(--vault-glass-blur-light);
+  color: var(--vault-text-primary);
+  font-family: inherit;
+  font-size: 13.5px;
+  outline: none;
+  box-sizing: border-box;
+}
+
+.vts-library-folders {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  max-width: 960px;
+  width: 100%;
+  margin: 0 auto;
+}
+
+[data-shell-mode="tablet"] .vts-library-folders {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.vts-lib-folder {
+  background: var(--vault-surface-base);
+  backdrop-filter: var(--vault-glass-blur-light);
+  -webkit-backdrop-filter: var(--vault-glass-blur-light);
+  border: 1px solid var(--vault-border-subtle);
+  border-radius: 20px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.vts-lib-folder-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.vts-lib-folder-name {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--vault-text-primary);
+}
+
+.vts-lib-folder-count {
+  font-size: 11px;
+  color: var(--vault-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.vts-lib-folder-apps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px 4px;
+}
+
+.vts-lib-app-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 2px;
+  border: none;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--vault-text-primary);
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.vts-lib-app-btn:active {
+  transform: scale(0.92);
+}
+
+.vts-lib-app-label {
+  font-size: 10px;
+  font-weight: 500;
+  color: var(--vault-text-secondary);
+  max-width: 58px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Home Edit Mode Bar & Jiggle Animation */
+.vts-home-editbar {
+  display: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 6px 6px;
+  flex-shrink: 0;
+}
+
+.vts-home.is-editing-apps .vts-home-editbar {
+  display: flex;
+}
+
+.vts-home-editbar-title {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--vault-text-secondary);
+}
+
+.vts-home-editbar-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.vts-home-edit-btn {
+  min-height: 34px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid var(--vault-border-default);
+  background: var(--vault-surface-base);
+  backdrop-filter: var(--vault-glass-blur-light);
+  -webkit-backdrop-filter: var(--vault-glass-blur-light);
+  color: var(--vault-text-primary);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.vts-home-edit-btn--done {
+  background: var(--vault-accent-primary);
+  border-color: var(--vault-accent-primary);
+  color: #ffffff;
+}
+
+@keyframes vtsIconJiggle {
+  0% { transform: rotate(-1.3deg); }
+  50% { transform: rotate(1.3deg); }
+  100% { transform: rotate(-1.3deg); }
+}
+
+.vts-home.is-editing-apps .vts-app-tile {
+  animation: vtsIconJiggle 280ms ease-in-out infinite;
+  touch-action: none;
+}
+
+.vts-home.is-editing-apps .vts-app-tile:nth-child(even) {
+  animation-delay: 110ms;
+}
+
+[data-reduced-motion="true"] .vts-home.is-editing-apps .vts-app-tile {
+  animation: none;
+}
+
+.vts-app-tile.is-drag-source {
+  opacity: 0.25;
+}
+
+.vts-app-tile.is-drop-over .vts-app-icon {
+  outline: 2px solid var(--vault-accent-primary);
+  outline-offset: 3px;
+}
+
+.vts-app-drag-ghost {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 990;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  transform: scale(1.1);
+  filter: drop-shadow(0 16px 28px rgba(0, 0, 0, 0.55));
+}
+
+.vts-edge-zone {
+  position: fixed;
+  top: 72px;
+  bottom: 118px;
+  width: 34px;
+  z-index: 960;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 150ms ease;
+  display: flex;
+  align-items: center;
   justify-content: center;
+  color: #ffffff;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.vts-edge-zone--left {
+  left: 0;
+  background: linear-gradient(90deg, rgba(139, 92, 246, 0.42), transparent);
+  border-radius: 0 16px 16px 0;
+}
+
+.vts-edge-zone--right {
+  right: 0;
+  background: linear-gradient(270deg, rgba(139, 92, 246, 0.42), transparent);
+  border-radius: 16px 0 0 16px;
+}
+
+.vts-edge-zone.active {
+  opacity: 1;
+}
+
+/* Interactive Page Dots + Search Pill above Dock */
+.vts-pager-controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
   padding: 6px 0 4px;
   flex-shrink: 0;
+  transition: opacity 160ms ease;
+}
+
+.vts-page-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: var(--vault-surface-base);
+  backdrop-filter: var(--vault-glass-blur-light);
+  -webkit-backdrop-filter: var(--vault-glass-blur-light);
+  border: 1px solid var(--vault-border-subtle);
+}
+
+.vts-page-dot {
+  width: 7px;
+  height: 7px;
+  padding: 0;
+  border: none;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.34);
+  cursor: pointer;
+  transition: width 160ms ease, background 160ms ease, transform 160ms ease;
+}
+
+[data-theme="light"] .vts-page-dot {
+  background: rgba(15, 23, 42, 0.25);
+}
+
+.vts-page-dot.is-special {
+  width: 14px;
+  height: 14px;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.5);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+[data-theme="light"] .vts-page-dot.is-special {
+  color: rgba(15, 23, 42, 0.45);
+}
+
+.vts-page-dot.active {
+  background: #ffffff;
+  width: 16px;
+}
+
+[data-theme="light"] .vts-page-dot.active {
+  background: var(--vault-accent-primary);
+}
+
+.vts-page-dot.is-special.active {
+  width: 14px;
+  background: transparent;
+  color: #ffffff;
+  transform: scale(1.12);
+}
+
+[data-theme="light"] .vts-page-dot.is-special.active {
+  color: var(--vault-accent-primary);
 }
 
 .vts-search-pill {
@@ -995,7 +1414,7 @@ body.vault-touch-app-active .vts-statusbar {
   align-items: center;
   gap: 6px;
   height: 30px;
-  padding: 0 14px;
+  padding: 0 13px;
   border-radius: 999px;
   border: 1px solid var(--vault-border-default);
   background: var(--vault-surface-base);
@@ -1187,9 +1606,19 @@ body.vault-touch-app-active .vts-statusbar {
   color: var(--vault-text-primary);
 }
 
-/* Hide bottom home indicator while virtual keyboard is open so typing has max space */
+/* Hide bottom home indicator & shrink overlays cleanly while virtual keyboard is open */
 [data-keyboard-open="true"] .vts-homebar {
   display: none;
+}
+
+[data-keyboard-open="true"][data-shell-mode="phone"] .vts-dock,
+[data-keyboard-open="true"][data-shell-mode="phone"] .vts-pager-controls {
+  opacity: 0;
+  pointer-events: none;
+}
+
+[data-keyboard-open="true"] .vault-window.vault-touch-frame {
+  max-height: var(--vault-vh, 100dvh);
 }
 
 /* --------------------------------------------------------------------------
@@ -2210,13 +2639,17 @@ body.vault-touch-app-active .vts-statusbar {
 }
 
 /* --- 9B. Settings App (.vset-root) — Phone Drill-Down UX ----------------- */
-.vset-mobile-back {
+.vset-mobile-back,
+.vset-mobile-topbar {
   display: none;
 }
 
 [data-shell-mode="phone"] .vset-root,
 [data-touch-layout="tablet-slideover"] .vset-root {
   flex-direction: column;
+  width: 100%;
+  max-width: 100%;
+  overflow: hidden;
 }
 
 [data-shell-mode="phone"] .vset-root .vset-sidebar,
@@ -2224,15 +2657,26 @@ body.vault-touch-app-active .vts-statusbar {
   width: 100%;
   height: 100%;
   border-right: none;
-  padding: 14px 16px 24px;
+  padding: 14px 16px calc(68px + var(--safe-bottom, 0px));
+  box-sizing: border-box;
+}
+
+[data-shell-mode="phone"] .vset-root .vset-sidebar-foot,
+[data-touch-layout="tablet-slideover"] .vset-root .vset-sidebar-foot {
+  padding: 12px 10px 8px;
 }
 
 [data-shell-mode="phone"] .vset-root .vset-nav-btn,
 [data-touch-layout="tablet-slideover"] .vset-root .vset-nav-btn {
   min-height: 48px;
-  font-size: 14px;
+  font-size: 14.5px;
   padding: 11px 14px;
   border-radius: 12px;
+}
+
+[data-shell-mode="phone"] .vset-root .vset-nav-chevron,
+[data-touch-layout="tablet-slideover"] .vset-root .vset-nav-chevron {
+  display: inline-block;
 }
 
 [data-shell-mode="phone"] .vset-root:not(.vset-mobile-detail) .vset-main,
@@ -2248,32 +2692,111 @@ body.vault-touch-app-active .vts-statusbar {
 [data-shell-mode="phone"] .vset-root.vset-mobile-detail .vset-main,
 [data-touch-layout="tablet-slideover"] .vset-root.vset-mobile-detail .vset-main {
   display: block;
-  padding: 14px 16px 28px;
+  width: 100%;
+  max-width: 100%;
+  padding: 0 14px calc(68px + var(--safe-bottom, 0px));
+  box-sizing: border-box;
+  overflow-x: hidden;
+}
+
+[data-shell-mode="phone"] .vset-mobile-topbar,
+[data-touch-layout="tablet-slideover"] .vset-mobile-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 12;
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 8px;
+  min-height: 50px;
+  margin: 0 -14px 14px;
+  padding: 6px 12px;
+  background: var(--vault-bg-primary);
+  border-bottom: 1px solid var(--vault-border-subtle);
+}
+
+[data-shell-mode="phone"] .vset-mobile-topbar-title,
+[data-touch-layout="tablet-slideover"] .vset-mobile-topbar-title {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--vault-text-primary);
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+[data-shell-mode="phone"] .vset-mobile-topbar-spacer,
+[data-touch-layout="tablet-slideover"] .vset-mobile-topbar-spacer {
+  width: 68px;
 }
 
 [data-shell-mode="phone"] .vset-mobile-back,
 [data-touch-layout="tablet-slideover"] .vset-mobile-back {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  min-height: 36px;
-  padding: 0 12px;
-  margin-bottom: 12px;
-  border-radius: 10px;
+  gap: 4px;
+  min-height: 38px;
+  padding: 0 10px;
+  border-radius: 9px;
   border: 1px solid var(--vault-border-default);
   background: var(--vault-surface-raised);
-  color: var(--vault-text-primary);
+  color: var(--vault-accent-light);
   font-family: inherit;
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 600;
   cursor: pointer;
+  white-space: nowrap;
 }
 
-[data-shell-mode="phone"] .vset-row,
-[data-touch-layout="tablet-slideover"] .vset-row {
+/* CRITICAL: Never apply flex-wrap: wrap to .vset-row--stack (column flex + wrap causes overlap!) */
+[data-shell-mode="phone"] .vset-row:not(.vset-row--stack),
+[data-touch-layout="tablet-slideover"] .vset-row:not(.vset-row--stack) {
   flex-wrap: wrap;
   gap: 10px;
   padding: 13px 14px;
+}
+
+[data-shell-mode="phone"] .vset-row.vset-row--stack,
+[data-touch-layout="tablet-slideover"] .vset-row.vset-row--stack {
+  flex-direction: column;
+  flex-wrap: nowrap;
+  align-items: stretch;
+  gap: 10px;
+  padding: 13px 14px;
+  min-width: 0;
+}
+
+[data-shell-mode="phone"] .vset-wp-gallery,
+[data-touch-layout="tablet-slideover"] .vset-wp-gallery {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
+  width: 100%;
+  min-width: 0;
+}
+
+[data-shell-mode="phone"] .vset-theme-grid,
+[data-shell-mode="phone"] .vset-ambient-grid,
+[data-shell-mode="phone"] .vset-preset-grid,
+[data-touch-layout="tablet-slideover"] .vset-theme-grid,
+[data-touch-layout="tablet-slideover"] .vset-ambient-grid,
+[data-touch-layout="tablet-slideover"] .vset-preset-grid {
+  grid-template-columns: 1fr;
+}
+
+[data-shell-mode="phone"] .vset-segmented,
+[data-shell-mode="phone"] .vset-seg,
+[data-touch-layout="tablet-slideover"] .vset-segmented,
+[data-touch-layout="tablet-slideover"] .vset-seg {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+[data-shell-mode="phone"] .vset-slider-wrap,
+[data-touch-layout="tablet-slideover"] .vset-slider-wrap {
+  width: 100%;
+  justify-content: space-between;
 }
 
 /* --- 9C. Vault Browser (.browser-app-root) ------------------------------- */

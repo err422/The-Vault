@@ -16,6 +16,7 @@ import settingsManager from '../core/SettingsManager.js';
 import soundEngine from '../core/SoundEngine.js';
 import WindowManager from '../core/WindowManager.js';
 import AppRegistry from '../core/AppRegistry.js';
+import workspaceManager from '../core/WorkspaceManager.js';
 import { showContextMenu } from './ContextMenu.js';
 import { mountNowPlayingTrigger } from './NowPlayingPopover.js';
 import { mountMusicTrigger } from './MusicMenuPopover.js';
@@ -189,6 +190,50 @@ function _injectStyles() {
       color: #6ee7b7;
       background: rgba(16, 185, 129, 0.16);
       border-color: rgba(16, 185, 129, 0.42);
+    }
+    .vault-topbar__ws-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      height: 22px;
+      max-width: 152px;
+      padding: 0 8px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--vault-text-secondary, rgba(244, 244, 247, 0.82));
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      transition: background 150ms, color 150ms, border-color 150ms;
+      white-space: nowrap;
+      overflow: hidden;
+    }
+    .vault-topbar__ws-btn:hover {
+      color: var(--vault-text-primary, #ffffff);
+      background: var(--vault-surface-hover, rgba(255, 255, 255, 0.10));
+      border-color: rgba(255, 255, 255, 0.16);
+    }
+    .vault-topbar__ws-btn.is-space {
+      color: #7dd3fc;
+      background: rgba(56, 189, 248, 0.12);
+      border-color: rgba(56, 189, 248, 0.34);
+    }
+    .vault-topbar__ws-btn.is-active {
+      color: #ffffff;
+      border-color: rgba(var(--vault-accent-rgb, 139, 92, 246), 0.72);
+      background: rgba(var(--vault-accent-rgb, 139, 92, 246), 0.22);
+    }
+    .vault-topbar__ws-label {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .vault-topbar__ws-count {
+      font-size: 10px;
+      opacity: 0.72;
+      font-variant-numeric: tabular-nums;
+      flex-shrink: 0;
     }
   `;
   document.head.appendChild(s);
@@ -369,11 +414,87 @@ export function init() {
   _clockEl = document.createElement('span');
   _clockEl.className = 'vault-topbar__clock';
 
+  const wsBtn = document.createElement('span');
+  wsBtn.className = 'vault-topbar__ws-btn';
+  wsBtn.setAttribute('role', 'button');
+  wsBtn.setAttribute('tabindex', '0');
+  const syncWsBtn = () => {
+    const active = workspaceManager.getActiveWorkspace();
+    const total = workspaceManager.getAllWorkspaces().length;
+    const isSpace = active?.type === 'space';
+    wsBtn.classList.toggle('is-space', isSpace);
+    const lbl = document.createElement('span');
+    lbl.className = 'vault-topbar__ws-label';
+    lbl.textContent = isSpace ? `Space: ${active.name}` : (active?.name || 'Desktop 1');
+    const nodes = [createUiIconEl(isSpace ? 'maximize-2' : 'layers', { size: 12 }), lbl];
+    if (total > 1) {
+      const idx = workspaceManager.getAllWorkspaces().findIndex((w) => w.id === active?.id) + 1;
+      const cnt = document.createElement('span');
+      cnt.className = 'vault-topbar__ws-count';
+      cnt.textContent = `${idx}/${total}`;
+      nodes.push(cnt);
+    }
+    wsBtn.replaceChildren(...nodes);
+    wsBtn.title = `${lbl.textContent} — Click for Task View (F3), right-click to switch, scroll to cycle`;
+    wsBtn.setAttribute('aria-label', `Active workspace: ${lbl.textContent}`);
+  };
+  wsBtn.addEventListener('click', () => {
+    soundEngine.playClick();
+    Store.emit('mission-control:toggle');
+  });
+  wsBtn.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      Store.emit('mission-control:toggle');
+    }
+  });
+  wsBtn.addEventListener('wheel', (e) => {
+    if (Math.abs(e.deltaY) < 4 && Math.abs(e.deltaX) < 4) return;
+    e.preventDefault();
+    const delta = (e.deltaY || e.deltaX) > 0 ? 1 : -1;
+    workspaceManager.cycleWorkspace(delta);
+  }, { passive: false });
+  wsBtn.addEventListener('contextmenu', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    const all = workspaceManager.getAllWorkspaces();
+    const activeId = workspaceManager.getActiveWorkspaceId();
+    const items = all.map((ws) => ({
+      label: ws.type === 'space' ? `Fullscreen: ${ws.name}` : ws.name,
+      icon: ws.id === activeId ? 'check' : (ws.type === 'space' ? 'maximize-2' : 'monitor'),
+      action: () => workspaceManager.switchWorkspace(ws.id)
+    }));
+    if (workspaceManager.canCreateDesktop()) {
+      items.push({ type: 'separator' });
+      items.push({
+        label: 'New Desktop',
+        icon: 'plus',
+        action: () => {
+          const created = workspaceManager.createDesktop();
+          if (created) workspaceManager.switchWorkspace(created.id);
+        }
+      });
+    }
+    items.push({
+      label: 'Open Task View',
+      icon: 'layout',
+      action: () => Store.emit('mission-control:toggle')
+    });
+    const r = wsBtn.getBoundingClientRect();
+    showContextMenu(r.left, r.bottom + 4, items);
+  });
+  syncWsBtn();
+  _unsubs.push(Store.on('workspace:changed', syncWsBtn));
+  _unsubs.push(Store.on('workspace:listChanged', syncWsBtn));
+  _unsubs.push(Store.on('mission-control:changed', ({ open }) => {
+    wsBtn.classList.toggle('is-active', Boolean(open));
+  }));
+
   const missionBtn = document.createElement('span');
   missionBtn.className = 'vault-topbar__bell vault-topbar__mission-trigger';
   missionBtn.appendChild(createUiIconEl('layout', { size: 14 }));
-  missionBtn.title = 'Mission Control (F3 / Alt+M)';
-  missionBtn.setAttribute('aria-label', 'Mission Control');
+  missionBtn.title = 'Task View & Virtual Desktops (F3 / Alt+M)';
+  missionBtn.setAttribute('aria-label', 'Task View');
   missionBtn.addEventListener('click', () => {
     soundEngine.playClick();
     Store.emit('mission-control:toggle');
@@ -410,6 +531,7 @@ export function init() {
   syncStudyBtn();
 
   right.appendChild(studyBtn);
+  right.appendChild(wsBtn);
   right.appendChild(missionBtn);
   right.appendChild(_bellEl);
   right.appendChild(controlCenter);

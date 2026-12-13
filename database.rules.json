@@ -162,7 +162,13 @@
     "System": {
       "latestVersion": {
         ".read": true,
-        ".write": false
+        ".write": "auth != null && root.child('users').child(auth.uid).child('admin').val() === true",
+        ".validate": "newData.isString() && newData.val().matches(/^[0-9]+\\.[0-9]+\\.[0-9]+$/)"
+      },
+      "announcement": {
+        ".read": true,
+        ".write": "auth != null && root.child('users').child(auth.uid).child('admin').val() === true",
+        ".validate": "!newData.exists() || (newData.hasChildren(['message', 'level', 'updatedAt']) && newData.child('message').isString() && newData.child('message').val().length >= 1 && newData.child('message').val().length <= 280 && (newData.child('level').val() === 'info' || newData.child('level').val() === 'warning' || newData.child('level').val() === 'critical') && newData.child('updatedAt').isNumber() && (!newData.child('by').exists() || (newData.child('by').isString() && newData.child('by').val().length <= 40)))"
       }
     },
     "stash": {

@@ -17,6 +17,7 @@
  */
 
 import { getAppIconSvg } from '../ui/IconRegistry.js';
+import { mountFocusEscapeStrip } from '../core/ShortcutManager.js';
 
 const UGS_CATALOG_URLS = [
   'https://cdn.jsdelivr.net/gh/bubbls/ugs-singlefile@main/games.js',
@@ -1237,18 +1238,26 @@ function injectStyles() {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
-      padding: 8px 14px;
+      gap: 10px;
+      padding: 8px 12px;
       background: rgba(14, 15, 22, 0.98);
       border-bottom: 1px solid rgba(255, 255, 255, 0.085);
       flex-shrink: 0;
+      position: relative;
+      z-index: 5;
     }
 
     .ugs-player-left {
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 8px;
       min-width: 0;
+      flex: 1 1 auto;
+    }
+
+    .ugs-player-left .ugs-btn {
+      flex-shrink: 0;
+      white-space: nowrap;
     }
 
     .ugs-player-title {
@@ -1259,13 +1268,140 @@ function injectStyles() {
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
+      min-width: 0;
     }
 
     .ugs-player-actions {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 6px;
       flex-shrink: 0;
+    }
+
+    .ugs-more-wrap {
+      position: relative;
+      display: none;
+      flex-shrink: 0;
+    }
+
+    .ugs-more-menu {
+      position: absolute;
+      top: calc(100% + 6px);
+      right: 0;
+      min-width: 168px;
+      padding: 6px;
+      border-radius: 12px;
+      background: rgba(16, 17, 26, 0.98);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      box-shadow: 0 18px 42px rgba(0, 0, 0, 0.58);
+      display: none;
+      flex-direction: column;
+      gap: 4px;
+      z-index: 40;
+    }
+
+    .ugs-more-menu.open {
+      display: flex;
+    }
+
+    .ugs-more-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+      min-height: 40px;
+      padding: 8px 10px;
+      border: none;
+      border-radius: 8px;
+      background: transparent;
+      color: #f4f4f7;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      text-align: left;
+      white-space: nowrap;
+    }
+
+    .ugs-more-item:hover,
+    .ugs-more-item:active {
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    .ugs-more-item--accent {
+      color: #6ee7b7;
+    }
+
+    [data-shell-mode="phone"] .ugs-header,
+    [data-touch-layout="tablet-slideover"] .ugs-header {
+      padding: 10px 12px;
+      gap: 8px;
+    }
+
+    [data-shell-mode="phone"] .ugs-toolbar-right,
+    [data-touch-layout="tablet-slideover"] .ugs-toolbar-right {
+      width: 100%;
+      justify-content: space-between;
+    }
+
+    [data-shell-mode="phone"] .ugs-player-bar,
+    [data-touch-layout="tablet-slideover"] .ugs-player-bar {
+      padding: 6px 10px;
+      gap: 6px;
+    }
+
+    [data-shell-mode="phone"] .ugs-player-bar .ugs-btn,
+    [data-touch-layout="tablet-slideover"] .ugs-player-bar .ugs-btn {
+      min-height: 40px;
+      min-width: 40px;
+      padding: 0 10px;
+      justify-content: center;
+    }
+
+    [data-shell-mode="phone"] #ugs-back-btn span,
+    [data-touch-layout="tablet-slideover"] #ugs-back-btn span,
+    [data-shell-mode="phone"] #ugs-player-fav span,
+    [data-touch-layout="tablet-slideover"] #ugs-player-fav span,
+    [data-shell-mode="phone"] #ugs-player-fs span,
+    [data-touch-layout="tablet-slideover"] #ugs-player-fs span {
+      display: none;
+    }
+
+    [data-shell-mode="phone"] #ugs-player-reload,
+    [data-touch-layout="tablet-slideover"] #ugs-player-reload,
+    [data-shell-mode="phone"] #ugs-player-popout,
+    [data-touch-layout="tablet-slideover"] #ugs-player-popout {
+      display: none;
+    }
+
+    [data-shell-mode="phone"] .ugs-more-wrap,
+    [data-touch-layout="tablet-slideover"] .ugs-more-wrap {
+      display: inline-flex;
+    }
+
+    @media (max-width: 600px) {
+      .ugs-player-bar {
+        padding: 6px 10px;
+        gap: 6px;
+      }
+      .ugs-player-bar .ugs-btn {
+        min-height: 40px;
+        min-width: 40px;
+        padding: 0 10px;
+        justify-content: center;
+      }
+      #ugs-back-btn span,
+      #ugs-player-fav span,
+      #ugs-player-fs span {
+        display: none;
+      }
+      #ugs-player-reload,
+      #ugs-player-popout {
+        display: none;
+      }
+      .ugs-more-wrap {
+        display: inline-flex;
+      }
     }
 
     .ugs-player-stage {
@@ -1398,6 +1534,7 @@ const SVG_POPOUT = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" 
 const SVG_BACK = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>`;
 const SVG_RELOAD = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>`;
 const SVG_FULLSCREEN = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>`;
+const SVG_MORE = `<svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>`;
 
 const LETTERS = ['ALL', '#', ...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('')];
 
@@ -1512,6 +1649,21 @@ const UgsHubApp = {
                 ${SVG_POPOUT}
                 <span>Pop Out</span>
               </button>
+              <div class="ugs-more-wrap">
+                <button type="button" class="ugs-btn" id="ugs-player-more-btn" title="More actions" aria-label="More player actions" aria-haspopup="menu" aria-expanded="false">
+                  ${SVG_MORE}
+                </button>
+                <div class="ugs-more-menu" id="ugs-player-more-menu" role="menu">
+                  <button type="button" class="ugs-more-item" id="ugs-more-reload" role="menuitem">
+                    ${SVG_RELOAD}
+                    <span>Reload Applet</span>
+                  </button>
+                  <button type="button" class="ugs-more-item ugs-more-item--accent" id="ugs-more-popout" role="menuitem">
+                    ${SVG_POPOUT}
+                    <span>Pop Out in New Tab</span>
+                  </button>
+                </div>
+              </div>
             </div>
           </div>
           <div class="ugs-player-stage" id="ugs-player-stage">
@@ -1581,6 +1733,10 @@ const UgsHubApp = {
     const playerReloadBtn = containerEl.querySelector('#ugs-player-reload');
     const playerFsBtn = containerEl.querySelector('#ugs-player-fs');
     const playerPopoutBtn = containerEl.querySelector('#ugs-player-popout');
+    const playerMoreBtn = containerEl.querySelector('#ugs-player-more-btn');
+    const playerMoreMenu = containerEl.querySelector('#ugs-player-more-menu');
+    const moreReloadBtn = containerEl.querySelector('#ugs-more-reload');
+    const morePopoutBtn = containerEl.querySelector('#ugs-more-popout');
 
     function updateCountLabel() {
       if (!catalog.length) return;
@@ -2005,6 +2161,36 @@ const UgsHubApp = {
     playerPopoutBtn.addEventListener('click', () => {
       if (activeGame) popOutGame(activeGame, activeGameHtml);
     });
+
+    const closeMoreMenu = () => {
+      playerMoreMenu?.classList.remove('open');
+      playerMoreBtn?.setAttribute('aria-expanded', 'false');
+    };
+    playerMoreBtn?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const willOpen = !playerMoreMenu.classList.contains('open');
+      playerMoreMenu.classList.toggle('open', willOpen);
+      playerMoreBtn.setAttribute('aria-expanded', String(willOpen));
+    });
+    moreReloadBtn?.addEventListener('click', () => {
+      closeMoreMenu();
+      if (activeGame) openGameInWindow(activeGame, true);
+    });
+    morePopoutBtn?.addEventListener('click', () => {
+      closeMoreMenu();
+      if (activeGame) popOutGame(activeGame, activeGameHtml);
+    });
+    const onDocClickForMenu = (e) => {
+      if (!playerMoreMenu?.classList.contains('open')) return;
+      if (!playerMoreMenu.contains(e.target) && e.target !== playerMoreBtn) {
+        closeMoreMenu();
+      }
+    };
+    document.addEventListener('click', onDocClickForMenu);
+    cleanups.push(() => document.removeEventListener('click', onDocClickForMenu));
+
+    const unmountEscapeStrip = mountFocusEscapeStrip(playerStageEl, { label: 'UGS Hub' });
+    cleanups.push(unmountEscapeStrip);
 
     creditsBtn.addEventListener('click', () => creditsModal.classList.add('open'));
     creditsClose.addEventListener('click', () => creditsModal.classList.remove('open'));

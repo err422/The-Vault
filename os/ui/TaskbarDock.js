@@ -23,8 +23,9 @@ import settingsManager from '../core/SettingsManager.js';
 import soundEngine from '../core/SoundEngine.js';
 import AppRegistry from '../core/AppRegistry.js';
 import WindowManager from '../core/WindowManager.js';
+import workspaceManager from '../core/WorkspaceManager.js';
 import { showContextMenu } from './ContextMenu.js';
-import { renderIconInto } from './IconRegistry.js';
+import { renderIconInto, createUiIconEl } from './IconRegistry.js';
 
 const PINNED_IDS = ['file-explorer', 'browser', 'games', 'ugs-hub', 'profile', 'terminal', 'notes', 'vault-math', 'settings', 'vault-hub'];
 const REMOVED_APP_IDS = new Set(['bell', 'lounge']);
@@ -216,8 +217,9 @@ function _injectStyles() {
 }
 
 function _hasVisibleWindows() {
+  const activeWs = workspaceManager.getActiveWorkspaceId();
   const wins = WindowManager.getWindows();
-  return wins.some((w) => w.state !== 'minimized' && !w.minimized);
+  return wins.some((w) => (w.workspaceId || 'desktop-1') === activeWs && w.state !== 'minimized' && !w.minimized);
 }
 
 function _setRevealed(show) {
@@ -435,7 +437,7 @@ function _render() {
     }
   }
 
-  const sep = _dock?.querySelector('.vault-dock__sep');
+  const sep = _dock?.querySelector('.vault-dock__run-sep');
   if (sep) sep.style.display = _runningContainer.children.length ? '' : 'none';
 }
 
@@ -474,14 +476,71 @@ export function init() {
     _scheduleHide(240);
   });
 
+  // System controls section at far left: Start Launcher + Task View Virtual Desktops Switcher
+  const sysContainer = document.createElement('div');
+  sysContainer.className = 'vault-dock__section vault-dock__sys-section';
+
+  const launcherIcon = document.createElement('div');
+  launcherIcon.className = 'vault-dock__icon vault-dock__sys-btn';
+  launcherIcon.dataset.tooltip = 'Start Launcher (Alt+Space)';
+  launcherIcon.setAttribute('role', 'button');
+  launcherIcon.setAttribute('aria-label', 'Start Launcher');
+  renderIconInto(launcherIcon, 'vault-logo', { size: 28, variant: 'tile' });
+  launcherIcon.addEventListener('click', () => {
+    soundEngine.playClick();
+    Store.emit('launcher:toggle');
+  });
+
+  const taskViewIcon = document.createElement('div');
+  taskViewIcon.className = 'vault-dock__icon vault-dock__sys-btn';
+  taskViewIcon.dataset.tooltip = 'Task View & Desktops (F3)';
+  taskViewIcon.setAttribute('role', 'button');
+  taskViewIcon.setAttribute('aria-label', 'Task View and Virtual Desktops');
+  const tvInner = document.createElement('div');
+  tvInner.style.cssText = 'width:32px;height:32px;border-radius:9px;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,0.07);border:1px solid rgba(255,255,255,0.14);color:var(--vault-text-primary,#f4f4f7);';
+  tvInner.appendChild(createUiIconEl('layers', { size: 17 }));
+  taskViewIcon.appendChild(tvInner);
+  taskViewIcon.addEventListener('click', () => {
+    soundEngine.playClick();
+    Store.emit('mission-control:toggle');
+  });
+  taskViewIcon.addEventListener('contextmenu', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    const all = workspaceManager.getAllWorkspaces();
+    const activeId = workspaceManager.getActiveWorkspaceId();
+    const items = all.map((ws) => ({
+      label: ws.type === 'space' ? `Fullscreen: ${ws.name}` : ws.name,
+      icon: ws.id === activeId ? 'check' : (ws.type === 'space' ? 'maximize-2' : 'monitor'),
+      action: () => workspaceManager.switchWorkspace(ws.id)
+    }));
+    if (workspaceManager.canCreateDesktop()) {
+      items.push({ type: 'separator' });
+      items.push({
+        label: 'New Desktop',
+        icon: 'plus',
+        action: () => {
+          const created = workspaceManager.createDesktop();
+          if (created) workspaceManager.switchWorkspace(created.id);
+        }
+      });
+    }
+    showContextMenu(e.clientX, e.clientY, items);
+  });
+
+  sysContainer.append(launcherIcon, taskViewIcon);
+
+  const sysSep = document.createElement('div');
+  sysSep.className = 'vault-dock__sep vault-dock__sys-sep';
+
   _pinnedContainer = document.createElement('div');
   _pinnedContainer.className = 'vault-dock__section';
   const sep = document.createElement('div');
-  sep.className = 'vault-dock__sep';
+  sep.className = 'vault-dock__sep vault-dock__run-sep';
   _runningContainer = document.createElement('div');
   _runningContainer.className = 'vault-dock__section';
 
-  _dock.append(_pinnedContainer, sep, _runningContainer);
+  _dock.append(sysContainer, sysSep, _pinnedContainer, sep, _runningContainer);
   document.body.append(_hotzone, _dock);
 
   _docPointerMoveHandler = (e) => {
@@ -531,6 +590,8 @@ export function init() {
   }));
   _unsubs.push(Store.on('app:registered', refresh));
   _unsubs.push(Store.on('app:unregistered', refresh));
+  _unsubs.push(Store.on('workspace:changed', refresh));
+  _unsubs.push(Store.on('workspace:windowMoved', refresh));
 
   // Live Settings sync!
   _unsubs.push(Store.on('settings:changed', ({ key }) => {

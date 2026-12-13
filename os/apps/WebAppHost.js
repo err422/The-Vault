@@ -19,6 +19,7 @@ import {
   toggleWebOrigin
 } from '../core/WebEndpoints.js';
 import { createBridgeSession } from '../core/WebBridgeClient.js';
+import shortcutManager, { mountFocusEscapeStrip } from '../core/ShortcutManager.js';
 import { getUiIconSvg, renderIconInto } from '../ui/IconRegistry.js';
 import { getLoadingQuip } from '../ui/LoadingQuips.js';
 
@@ -380,6 +381,9 @@ export function createStandaloneWebAppManifest(config) {
       stage.append(iframe, loader);
       root.append(bar, stage);
 
+      const unmountEscapeStrip = mountFocusEscapeStrip(stage, { label: name });
+      shortcutManager.attachSameOriginFrame(iframe);
+
       const updateChromeButtons = () => {
         modeBtn.textContent = compatEnabled ? 'Compat' : 'Direct';
         modeBtn.classList.toggle('wah-btn--active', compatEnabled);
@@ -417,8 +421,10 @@ export function createStandaloneWebAppManifest(config) {
           bridge = createBridgeSession({
             iframe,
             origin: webOrigin,
+            instanceId: context?.instanceId || null,
             onReady: () => {
               readyReceived = true;
+              bridge?.syncShortcuts(shortcutManager.getActiveRelayCombos());
               hideTimer = setTimeout(hideLoader, 750);
             },
             onError: () => {
@@ -510,6 +516,7 @@ export function createStandaloneWebAppManifest(config) {
 
       return {
         unmount() {
+          unmountEscapeStrip();
           destroyBridge();
           clearTimeout(hideTimer);
           clearTimeout(slowTimer);

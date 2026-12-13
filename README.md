@@ -1,4 +1,4 @@
-# The Web Vault (VaultOS 3.8.0)
+# The Web Vault (VaultOS 3.9.0)
 
 > A modular browser-based desktop environment, offline-ready study suite, and web workspace built with HTML, CSS, and vanilla JavaScript.
 
@@ -6,15 +6,19 @@
 
 ## About
 
-The Web Vault runs **VaultOS** — a full desktop environment inside your browser with floating windows, snap layouts, live WebGL wallpapers, a virtual filesystem, a multi-tab browser, an offline Education Suite, creative & productivity apps, an audio studio, and optional Firebase account sync.
+The Web Vault runs **VaultOS** — a full desktop environment inside your browser with floating windows, Virtual Desktops & Multi-Fullscreen Spaces, iOS-style multi-page mobile home screens, live WebGL wallpapers, a virtual filesystem, a multi-tab browser with Chrome-modeled DevTools, cross-iframe keyboard shortcuts, an offline Education Suite, creative & productivity apps, an audio studio, and optional Firebase account sync.
 
-Guest sessions stay 100% local in your browser (`localStorage` and `IndexedDB`), while optional accounts sync your preferences, installed apps, study decks, notes, grades, bell schedules, and profile across devices.
+Guest sessions stay 100% local in your browser (`localStorage` and `IndexedDB`), while optional accounts sync your preferences, installed apps, mobile home layouts, study decks, notes, grades, bell schedules, and profile across devices.
 
 ---
 
 ## Highlights
 
 ### Desktop & Window Environment
+- **Desktop Virtual Screens & Multi-Fullscreen Spaces**: Add up to 6 custom-named Desktops, drag windows between screens in the Windows Task View strip (`F3`), and run multiple fullscreen apps as dedicated swipeable Spaces without reloading open iframes.
+- **iOS-Style Mobile Home Pages**: Zero-scroll horizontal home screen pages on phones and iPads with Today Widgets on the far left, App Library on the far right, interactive page dots + Search pill above the Dock, and jiggle drag-to-edge reordering.
+- **Cross-Iframe Keyboard Shortcuts & Keybinder**: Relays global VaultOS shortcuts (Quick Switch, Launcher, Spaces, Hold-Esc, Browser tabs, DevTools, Study Mode, Lock) out of proxied tabs and local frames, with custom rebinding in Settings.
+- **Vault Browser DevTools & Hidden Debug Console**: Chrome-style bottom/side DevTools drawer (Elements, Console, Network, Application, Sources) plus a hidden Obsidian Mission Control Debug Console with live-verified Admin tools.
 - **Window Manager & Multitasking**: Resizable windows, Snap Layouts, Mission Control overview, keyboard window switcher, and a responsive **Touch Shell** for mobile and tablets.
 - **Hold Esc to Exit Fullscreen**: Quick `Esc` taps stay inside apps and menus while holding `Esc` (~1.2s) exits fullscreen cleanly (toggleable in Settings).
 - **One-Click Study Mode**: Hide Activity Hub and UGS Hub across the desktop, dock, launcher, and touch shell in a single click without deleting your pins.

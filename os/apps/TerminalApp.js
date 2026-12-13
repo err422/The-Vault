@@ -153,6 +153,17 @@ export const AppManifest = {
           break;
         }
 
+        case 'debug':
+        case 'vault-debug': {
+          if (appRegistry.hasApp('vault-debug')) {
+            appRegistry.launch('vault-debug');
+            println('Launching Vault Debug Console...', '#22d3ee');
+          } else {
+            println('Debug Console module is not registered.', '#ef4444');
+          }
+          break;
+        }
+
         case 'help':
           printSafeHtml(`
             <div style="display:grid; grid-template-columns:130px 1fr; gap:6px; margin:4px 0;">
