@@ -1,0 +1,446 @@
+.vbr-search-form {
+  display: flex;
+  align-items: center;
+  height: 46px;
+  border-radius: 13px;
+  border: 1px solid var(--vault-border-default, rgba(255, 255, 255, 0.12));
+  background: var(--vault-bg-secondary, rgba(16, 16, 24, 0.92));
+  box-shadow: var(--vault-shadow-md, 0 12px 32px rgba(0, 0, 0, 0.28));
+  padding: 4px 5px 4px 6px;
+  box-sizing: border-box;
+  gap: 4px;
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+.vbr-search-form:focus-within {
+  border-color: var(--vault-accent-border, rgba(139, 92, 246, 0.55));
+  box-shadow: 0 0 0 3px var(--vault-accent-soft, rgba(139, 92, 246, 0.16)),
+              var(--vault-shadow-md, 0 12px 32px rgba(0, 0, 0, 0.28));
+}
+.vbr-engine-btn {
+  height: 36px;
+  padding: 0 10px;
+  border-radius: 9px;
+  border: 1px solid transparent;
+  background: var(--vault-surface-raised, rgba(255, 255, 255, 0.04));
+  color: var(--vault-text-secondary, #b8b8cc);
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+  transition: background 140ms, color 140ms, border-color 140ms;
+}
+.vbr-engine-btn:hover {
+  background: var(--vault-surface-hover, rgba(255, 255, 255, 0.08));
+  color: var(--vault-text-primary, #f4f4f7);
+}
+.vbr-engine-caret {
+  font-size: 9px;
+  opacity: 0.7;
+}
+.vbr-engine-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  min-width: 174px;
+  padding: 5px;
+  border-radius: 11px;
+  background: var(--vault-popover-bg, #161622);
+  border: 1px solid var(--vault-border-default, rgba(255, 255, 255, 0.12));
+  box-shadow: var(--vault-shadow-lg, 0 16px 40px rgba(0, 0, 0, 0.45));
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  display: none;
+  flex-direction: column;
+  gap: 2px;
+  z-index: 30;
+  text-align: left;
+}
+.vbr-engine-menu.open {
+  display: flex;
+}
+.vbr-engine-opt {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 7px;
+  border: none;
+  background: transparent;
+  color: var(--vault-text-secondary, #c2c2d6);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 120ms, color 120ms;
+}
+.vbr-engine-opt:hover {
+  background: var(--vault-surface-hover, rgba(255, 255, 255, 0.08));
+  color: var(--vault-text-primary, #ffffff);
+}
+.vbr-engine-opt.active {
+  background: var(--vault-accent-soft, rgba(139, 92, 246, 0.18));
+  color: var(--vault-accent-light, #c4b5fd);
+  font-weight: 600;
+}
+.vbr-engine-opt-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.vbr-search-input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: none;
+  background: transparent;
+  color: var(--vault-text-primary, #f4f4f7);
+  font-size: 13.5px;
+  padding: 0 10px;
+  outline: none;
+}
+.vbr-search-input::placeholder {
+  color: var(--vault-text-muted, #7e7e94);
+}
+.vbr-search-submit {
+  height: 36px;
+  padding: 0 15px;
+  border: none;
+  border-radius: 9px;
+  background: var(--vault-accent-primary, #8b5cf6);
+  color: #ffffff;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  flex: 0 0 auto;
+  transition: filter 140ms, transform 120ms;
+}
+.vbr-search-submit:hover { filter: brightness(1.08); }
+.vbr-search-submit:active { transform: scale(0.97); }
+
+/* Speed Dial */
+.vbr-section {
+  width: 100%;
+  margin-bottom: 24px;
+}
+.vbr-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+  padding: 0 2px;
+}
+.vbr-section-label {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--vault-text-muted, #7c7c92);
+}
+.vbr-text-btn {
+  border: none;
+  background: transparent;
+  color: var(--vault-text-muted, #7c7c92);
+  font-size: 11px;
+  font-weight: 500;
+  cursor: pointer;
+  padding: 2px 6px;
+  border-radius: 5px;
+  transition: color 140ms, background 140ms;
+}
+.vbr-text-btn:hover {
+  color: var(--vault-text-primary, #f4f4f7);
+  background: var(--vault-surface-raised, rgba(255, 255, 255, 0.05));
+}
+.vbr-dial-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
+  gap: 10px 8px;
+  width: 100%;
+}
+.vbr-dial-tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+  padding: 10px 6px 8px;
+  border-radius: 12px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--vault-text-secondary, #b8b8cc);
+  cursor: pointer;
+  transition: background 150ms, border-color 150ms, color 150ms, transform 150ms;
+}
+.vbr-dial-tile:hover {
+  background: var(--vault-surface-raised, rgba(255, 255, 255, 0.04));
+  border-color: var(--vault-border-subtle, rgba(255, 255, 255, 0.08));
+  color: var(--vault-text-primary, #f4f4f7);
+  transform: translateY(-1px);
+}
+.vbr-dial-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--vault-bg-secondary, rgba(20, 20, 30, 0.85));
+  border: 1px solid var(--vault-border-subtle, rgba(255, 255, 255, 0.09));
+  color: var(--vault-accent-light, #c4b5fd);
+  font-size: 16px;
+  font-weight: 700;
+  transition: border-color 150ms, background 150ms;
+}
+.vbr-dial-tile:hover .vbr-dial-icon {
+  border-color: var(--vault-accent-border, rgba(139, 92, 246, 0.45));
+  background: var(--vault-accent-soft, rgba(139, 92, 246, 0.14));
+}
+.vbr-dial-tile--add .vbr-dial-icon {
+  border-style: dashed;
+  background: transparent;
+  color: var(--vault-text-muted, #84849a);
+  font-size: 19px;
+  font-weight: 400;
+}
+.vbr-dial-tile--add:hover .vbr-dial-icon {
+  color: var(--vault-accent-light, #c4b5fd);
+}
+.vbr-dial-name {
+  font-size: 11.5px;
+  font-weight: 500;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  line-height: 1.2;
+}
+.vbr-dial-remove {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 1px solid var(--vault-border-default, rgba(255, 255, 255, 0.14));
+  background: var(--vault-bg-tertiary, #181826);
+  color: var(--vault-text-secondary, #b8b8cc);
+  font-size: 12px;
+  line-height: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  pointer-events: none;
+  cursor: pointer;
+  transition: opacity 130ms, background 130ms, color 130ms;
+}
+.vbr-dial-tile:hover .vbr-dial-remove,
+.vbr-dial-tile:focus-within .vbr-dial-remove {
+  opacity: 1;
+  pointer-events: auto;
+}
+.vbr-dial-remove:hover {
+  background: rgba(239, 68, 68, 0.85);
+  border-color: rgba(239, 68, 68, 0.9);
+  color: #ffffff;
+}
+
+/* Recently Visited Row */
+.vbr-recent-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: flex-start;
+}
+.vbr-recent-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 196px;
+  padding: 7px 11px;
+  border-radius: 10px;
+  border: 1px solid var(--vault-border-subtle, rgba(255, 255, 255, 0.08));
+  background: var(--vault-bg-secondary, rgba(18, 18, 28, 0.72));
+  color: var(--vault-text-secondary, #c2c2d6);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 140ms, border-color 140ms, color 140ms;
+}
+.vbr-recent-item:hover {
+  background: var(--vault-surface-hover, rgba(255, 255, 255, 0.08));
+  border-color: var(--vault-accent-border, rgba(139, 92, 246, 0.4));
+  color: var(--vault-text-primary, #f4f4f7);
+}
+.vbr-recent-badge {
+  width: 20px;
+  height: 20px;
+  border-radius: 6px;
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--vault-accent-soft, rgba(139, 92, 246, 0.16));
+  color: var(--vault-accent-light, #c4b5fd);
+  font-size: 10.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+.vbr-recent-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* In-Window Add Shortcut Modal */
+.vbr-modal-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 40;
+  background: rgba(6, 6, 12, 0.58);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+}
+.vbr-modal-card {
+  width: min(360px, 100%);
+  border-radius: 14px;
+  background: var(--vault-popover-bg, #151522);
+  border: 1px solid var(--vault-border-default, rgba(255, 255, 255, 0.12));
+  box-shadow: var(--vault-shadow-lg, 0 22px 60px rgba(0, 0, 0, 0.55));
+  padding: 18px;
+  color: var(--vault-text-primary, #f4f4f7);
+  text-align: left;
+  box-sizing: border-box;
+}
+.vbr-modal-title {
+  font-size: 15px;
+  font-weight: 700;
+  margin: 0 0 14px 0;
+  letter-spacing: -0.015em;
+}
+.vbr-modal-field {
+  margin-bottom: 12px;
+}
+.vbr-modal-field label {
+  display: block;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--vault-text-secondary, #a8a8be);
+  margin-bottom: 5px;
+}
+.vbr-modal-input {
+  width: 100%;
+  height: 36px;
+  padding: 0 11px;
+  border-radius: 9px;
+  border: 1px solid var(--vault-border-default, rgba(255, 255, 255, 0.12));
+  background: var(--vault-bg-primary, #0b0b12);
+  color: var(--vault-text-primary, #f4f4f7);
+  font-size: 13px;
+  outline: none;
+  box-sizing: border-box;
+}
+.vbr-modal-input:focus {
+  border-color: var(--vault-accent-border, rgba(139, 92, 246, 0.55));
+  box-shadow: 0 0 0 3px var(--vault-accent-soft, rgba(139, 92, 246, 0.15));
+}
+.vbr-modal-error {
+  min-height: 16px;
+  font-size: 11.5px;
+  color: #f87171;
+  margin-bottom: 10px;
+}
+.vbr-modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.vbr-modal-btn {
+  height: 34px;
+  padding: 0 14px;
+  border-radius: 8px;
+  border: 1px solid var(--vault-border-default, rgba(255, 255, 255, 0.12));
+  background: var(--vault-surface-raised, rgba(255, 255, 255, 0.05));
+  color: var(--vault-text-primary, #f4f4f7);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.vbr-modal-btn--primary {
+  border-color: transparent;
+  background: var(--vault-accent-primary, #8b5cf6);
+  color: #ffffff;
+}
+.vbr-more-wrap {
+  position: relative;
+  flex: 0 0 auto;
+}
+.vbr-more-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  width: 248px;
+  padding: 6px;
+  border-radius: 11px;
+  border: 1px solid var(--vault-border-default, rgba(255, 255, 255, 0.14));
+  background: var(--vault-popover-bg, #171724);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.45);
+  display: none;
+  flex-direction: column;
+  gap: 2px;
+  z-index: 60;
+}
+.vbr-more-menu.is-open {
+  display: flex;
+}
+.vbr-menu-item {
+  width: 100%;
+  padding: 8px 10px;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--vault-text-primary, #f4f4f7);
+  font-size: 12.5px;
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  cursor: pointer;
+  text-align: left;
+}
+.vbr-menu-item:hover:not(:disabled) {
+  background: var(--vault-surface-raised, rgba(255, 255, 255, 0.08));
+}
+.vbr-menu-item:disabled {
+  opacity: 0.52;
+  cursor: default;
+}
+.vbr-menu-item-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.vbr-menu-meta {
+  font-size: 11px;
+  color: var(--vault-text-muted, #94a3b8);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.vbr-menu-sep {
+  height: 1px;
+  margin: 4px 6px;
+  background: var(--vault-border-subtle, rgba(255, 255, 255, 0.08));
+}

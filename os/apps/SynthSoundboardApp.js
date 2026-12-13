@@ -8,6 +8,7 @@
  * ============================================================================
  */
 
+import './SynthSoundboardApp.css';
 const PADS = [
   { id: 'airhorn',  label: 'Airhorn',      sub: 'Classic blast',     key: '1', color: '#ef4444' },
   { id: 'boom',     label: 'Vine Boom',    sub: 'Dramatic sub thud', key: '2', color: '#8b5cf6' },
@@ -44,146 +45,7 @@ const SYNTH_NOTES = [
 ];
 
 function injectStyles() {
-  if (document.getElementById('vault-synth-styles')) return;
-  const s = document.createElement('style');
-  s.id = 'vault-synth-styles';
-  s.textContent = `
-    .vsyn-root {
-      display: flex;
-      flex-direction: column;
-      height: 100%;
-      background: #0a0a10;
-      color: #f4f4f7;
-      font-family: var(--vault-font-sans, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif);
-      overflow-y: auto;
-      padding: 16px 18px;
-      gap: 14px;
-      box-sizing: border-box;
-    }
-    .vsyn-head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      flex-wrap: wrap;
-    }
-    .vsyn-scope {
-      width: 100%;
-      height: 54px;
-      border-radius: 10px;
-      background: rgba(14, 14, 22, 0.92);
-      border: 1px solid rgba(255, 255, 255, 0.08);
-      display: block;
-    }
-    .vsyn-controls {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      flex-wrap: wrap;
-      font-size: 11.5px;
-      color: #9e9eb2;
-    }
-    .vsyn-seg {
-      display: inline-flex;
-      padding: 2px;
-      border-radius: 8px;
-      background: rgba(255, 255, 255, 0.04);
-      border: 1px solid rgba(255, 255, 255, 0.08);
-    }
-    .vsyn-seg button {
-      padding: 4px 10px;
-      border-radius: 6px;
-      border: none;
-      background: transparent;
-      color: #9e9eb2;
-      font-size: 11px;
-      font-weight: 600;
-      cursor: pointer;
-    }
-    .vsyn-seg button.active {
-      background: var(--vault-accent-primary, #8b5cf6);
-      color: #ffffff;
-    }
-    .vsyn-grid {
-      display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-      gap: 8px;
-    }
-    .vsyn-pad {
-      position: relative;
-      padding: 12px 11px;
-      border-radius: 10px;
-      border: 1px solid rgba(255, 255, 255, 0.09);
-      background: rgba(20, 20, 30, 0.88);
-      color: #f4f4f7;
-      text-align: left;
-      cursor: pointer;
-      transition: transform 90ms cubic-bezier(0.16, 1, 0.3, 1), border-color 140ms, background 140ms;
-      user-select: none;
-    }
-    .vsyn-pad:hover {
-      border-color: rgba(255, 255, 255, 0.22);
-      background: rgba(28, 28, 42, 0.94);
-    }
-    .vsyn-pad.firing, .vsyn-pad:active {
-      transform: scale(0.96);
-      border-color: var(--pad-col, #8b5cf6);
-      background: rgba(139, 92, 246, 0.22);
-    }
-    .vsyn-pad-top {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 6px;
-    }
-    .vsyn-pad-name { font-size: 12.5px; font-weight: 650; }
-    .vsyn-pad-key {
-      font-family: var(--vault-font-mono, monospace);
-      font-size: 10px;
-      color: #8f8fa3;
-    }
-    .vsyn-pad-sub {
-      font-size: 10.5px;
-      color: #8f8fa3;
-      margin-top: 3px;
-    }
-    .vsyn-keys {
-      display: flex;
-      gap: 4px;
-      height: 82px;
-      align-items: stretch;
-    }
-    .vsyn-key {
-      flex: 1;
-      border-radius: 7px;
-      border: 1px solid rgba(255, 255, 255, 0.10);
-      background: rgba(26, 26, 38, 0.92);
-      color: #d4d4e0;
-      font-size: 10.5px;
-      font-weight: 600;
-      display: flex;
-      align-items: flex-end;
-      justify-content: center;
-      padding-bottom: 8px;
-      cursor: pointer;
-      transition: transform 80ms, background 100ms;
-      user-select: none;
-    }
-    .vsyn-key.sharp {
-      background: rgba(10, 10, 16, 0.96);
-      color: #8f8fa3;
-      height: 68%;
-    }
-    .vsyn-key:active, .vsyn-key.firing {
-      transform: translateY(2px);
-      background: var(--vault-accent-primary, #8b5cf6);
-      color: #ffffff;
-    }
-    @media (max-width: 560px) {
-      .vsyn-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    }
-  `;
-  document.head.appendChild(s);
+  /* Styles imported statically via CSS module */
 }
 
 const cleanupMap = new WeakMap();

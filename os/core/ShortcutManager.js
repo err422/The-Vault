@@ -19,6 +19,7 @@ import windowManager from './WindowManager.js';
 import workspaceManager from './WorkspaceManager.js';
 import appRegistry from './AppRegistry.js';
 import soundEngine from './SoundEngine.js';
+import './ShortcutManager.css';
 
 export const SHORTCUT_DEFINITIONS = [
   // System & Navigation
@@ -639,73 +640,7 @@ let _escapeStripStylesInjected = false;
 function _injectEscapeStripStyles() {
   if (_escapeStripStylesInjected || typeof document === 'undefined') return;
   _escapeStripStylesInjected = true;
-  const s = document.createElement('style');
-  s.id = 'vault-focus-escape-strip-styles';
-  s.textContent = `
-    .vfes-zone {
-      position: absolute;
-      top: 0;
-      left: 50%;
-      transform: translateX(-50%);
-      width: min(380px, 86%);
-      height: 10px;
-      z-index: 25;
-      display: flex;
-      justify-content: center;
-      align-items: flex-start;
-      pointer-events: auto;
-    }
-    .vfes-bar {
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-      height: 26px;
-      padding: 0 8px;
-      border-radius: 0 0 10px 10px;
-      background: rgba(12, 13, 20, 0.92);
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      border-top: none;
-      backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
-      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.52);
-      transform: translateY(-22px);
-      opacity: 0.25;
-      transition: transform 150ms cubic-bezier(0.16, 1, 0.3, 1), opacity 150ms ease;
-    }
-    .vfes-zone:hover .vfes-bar,
-    .vfes-zone:focus-within .vfes-bar,
-    .vfes-zone.is-open .vfes-bar {
-      transform: translateY(0);
-      opacity: 1;
-    }
-    .vfes-btn {
-      height: 20px;
-      padding: 0 7px;
-      border: none;
-      border-radius: 5px;
-      background: rgba(255, 255, 255, 0.06);
-      color: rgba(244, 244, 247, 0.88);
-      font-family: var(--vault-font-sans, system-ui, sans-serif);
-      font-size: 10.5px;
-      font-weight: 600;
-      cursor: pointer;
-      white-space: nowrap;
-      transition: background 120ms ease, color 120ms ease;
-    }
-    .vfes-btn:hover {
-      background: rgba(var(--vault-accent-rgb, 139, 92, 246), 0.32);
-      color: #ffffff;
-    }
-    .vfes-btn--panic {
-      background: rgba(239, 68, 68, 0.18);
-      color: #fca5a5;
-    }
-    .vfes-btn--panic:hover {
-      background: rgba(239, 68, 68, 0.45);
-      color: #ffffff;
-    }
-  `;
-  document.head.appendChild(s);
+  /* Styles imported statically via CSS module */
 }
 
 export function mountFocusEscapeStrip(stageEl, { label = 'VaultOS Focus' } = {}) {

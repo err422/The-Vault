@@ -1,0 +1,70 @@
+#vault-chaos-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483647;
+  overflow: hidden;
+  pointer-events: auto;
+  background: rgba(8, 3, 18, 0.92);
+  color: #ffffff;
+  font-family: system-ui, sans-serif;
+}
+
+#vault-chaos-overlay .vc-card {
+  position: absolute;
+  z-index: 2;
+  left: 50%;
+  top: 42%;
+  transform: translate(-50%, -50%);
+  width: min(680px, 90vw);
+  text-align: center;
+  padding: 30px 20px;
+  border: 1px solid #a855f7;
+  border-radius: 20px;
+  background: rgba(25, 12, 42, 0.94);
+  box-shadow: 0 0 60px #7c3aed66;
+}
+
+#vault-chaos-overlay .vc-title {
+  font-size: clamp(26px, 5vw, 52px);
+  font-weight: 900;
+  letter-spacing: 0.03em;
+  color: #e9d5ff;
+  text-shadow: 0 0 22px #a855f7;
+}
+
+#vault-chaos-overlay .vc-title--sub {
+  font-size: clamp(19px, 3vw, 30px);
+}
+
+#vault-chaos-overlay .vc-sub {
+  margin-top: 12px;
+  color: #d8b4fe;
+}
+
+#vault-chaos-overlay .vc-particle {
+  position: absolute;
+  top: -24px;
+  width: 10px;
+  height: 16px;
+  will-change: transform;
+  pointer-events: none;
+  border-radius: 2px;
+}
+
+#vault-chaos-overlay .vc-stop {
+  margin-top: 22px;
+  padding: 10px 16px;
+  border: 1px solid #c4b5fd;
+  border-radius: 9px;
+  background: #6d28d9;
+  color: #ffffff;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+#vault-chaos-overlay .vc-count {
+  font-variant-numeric: tabular-nums;
+  color: #c4b5fd;
+  font-size: 12px;
+  margin-top: 10px;
+}

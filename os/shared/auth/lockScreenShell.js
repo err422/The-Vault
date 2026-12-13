@@ -1,0 +1,423 @@
+/**
+ * @fileoverview Builds the full-bleed Desktop & Touch Lock Screen shell,
+ * top status strip, live clock, user switcher, and power menu.
+ * @module os/shared/auth/lockScreenShell
+ */
+
+import { VAULTOS_VERSION_LABEL } from '../../core/Version.js';
+import {
+  REMEMBERED_PROFILE_KEY,
+  LOCK_SVGS as SVGS,
+  readSettings,
+  pickLockQuip,
+  escapeHtml,
+  toggleAudioMute,
+  readRememberedProfile,
+  getAvatarMarkup,
+  detectTouchLockMode
+} from './lockScreenHelpers.js';
+import { renderStage } from './lockScreenStage.js';
+
+export function clearRuntimeListeners(state) {
+  while (state.runtimeCleanups.length) {
+    try {
+      state.runtimeCleanups.pop()();
+    } catch {}
+  }
+  if (state.clockTimer) {
+    clearInterval(state.clockTimer);
+    state.clockTimer = null;
+  }
+  if (state.usernameTimer) {
+    clearTimeout(state.usernameTimer);
+    state.usernameTimer = null;
+  }
+}
+
+export function renderSwitcher(state) {
+  const nav = document.getElementById('vdesk-user-switcher');
+  if (!nav) return;
+
+  const remembered = readRememberedProfile();
+  const items = [];
+
+  if (state.isLockedSession) {
+    const user = window.AuthCore?.currentUser || null;
+    const activeName = window.AuthCore?.currentUsername || user?.displayName || remembered?.displayName || 'Guest';
+    const activeAvatar = remembered?.avatar || 'av_cipher';
+    const activeFrame = remembered?.avatarFrame || 'none';
+    items.push({
+      id: 'locked',
+      name: activeName,
+      sub: user ? 'Locked session' : 'Guest session',
+      iconHtml: getAvatarMarkup(activeAvatar, 28, activeFrame, 'circle')
+    });
+    items.push({
+      id: 'switch-out',
+      name: user ? 'Sign Out & Switch User' : 'Sign In with Account',
+      sub: 'Change active profile',
+      iconHtml: SVGS.user
+    });
+  } else {
+    if (remembered && remembered.email) {
+      items.push({
+        id: 'remembered',
+        name: remembered.displayName || remembered.username || 'Saved Account',
+        sub: remembered.username ? '@' + remembered.username : remembered.email,
+        iconHtml: getAvatarMarkup(remembered.avatar, 28, remembered.avatarFrame || 'none', 'circle'),
+        forgettable: true
+      });
+    }
+    items.push({
+      id: 'guest',
+      name: 'Guest',
+      sub: 'Local session',
+      iconHtml: getAvatarMarkup('av_orbit', 28, 'none', 'circle')
+    });
+    items.push({
+      id: 'other',
+      name: 'Other Account',
+      sub: 'Email or Google',
+      iconHtml: SVGS.user
+    });
+    items.push({
+      id: 'signup',
+      name: 'Create Account',
+      sub: 'New Vault profile',
+      iconHtml: SVGS.userPlus
+    });
+  }
+
+  nav.innerHTML = items
+    .map(
+      (item) => `
+      <button type="button" class="vdesk-user-row ${state.activeMode === item.id ? 'active' : ''}" data-switch-mode="${item.id}">
+        <span class="vdesk-user-row-icon">${item.iconHtml}</span>
+        <span class="vdesk-user-row-text">
+          <span class="vdesk-user-row-name">${escapeHtml(item.name)}</span>
+          <span class="vdesk-user-row-sub">${escapeHtml(item.sub)}</span>
+        </span>
+        ${item.forgettable ? '<span class="vdesk-forget-btn" data-forget-profile="1" title="Forget saved profile" role="button" tabindex="0">&times;</span>' : ''}
+      </button>
+    `
+    )
+    .join('');
+
+  nav.querySelectorAll('[data-switch-mode]').forEach((btn) => {
+    btn.addEventListener('click', async (e) => {
+      if (e.target.closest('[data-forget-profile]')) {
+        e.stopPropagation();
+        try {
+          localStorage.removeItem(REMEMBERED_PROFILE_KEY);
+        } catch {}
+        window.VaultSound?.playClick?.();
+        if (state.activeMode === 'remembered') state.activeMode = 'other';
+        renderSwitcher(state);
+        renderStage(state);
+        return;
+      }
+
+      const target = btn.dataset.switchMode;
+      window.VaultSound?.playClick?.();
+      if (target === 'switch-out') {
+        state.isLockedSession = false;
+        state.bootLockPending = false;
+        if (window.AuthCore?.currentUser && window.AuthCore?.signOut) {
+          await window.AuthCore.signOut();
+        } else {
+          try {
+            localStorage.removeItem('vault_guest_session');
+          } catch {}
+          if (window.AuthCore) window.AuthCore.currentGuest = false;
+          const rem = readRememberedProfile();
+          state.activeMode = rem && rem.email ? 'remembered' : 'other';
+          renderSwitcher(state);
+          renderStage(state);
+        }
+        return;
+      }
+      state.activeMode = target;
+      renderSwitcher(state);
+      renderStage(state);
+    });
+  });
+}
+
+export function createDesktopShell(initialMode, state) {
+  clearRuntimeListeners(state);
+  document.getElementById('auth-required-overlay')?.remove();
+
+  state.activeQuip = pickLockQuip(state.activeQuip);
+  const settings = readSettings();
+  let soundOn = settings.soundEnabled !== false;
+  const shellMode = detectTouchLockMode();
+  const isTouchLock = shellMode === 'phone' || shellMode === 'tablet';
+
+  const overlay = document.createElement('div');
+  overlay.id = 'auth-required-overlay';
+  if (isTouchLock) {
+    overlay.classList.add('vdesk-touch-lock', `vdesk-touch-lock--${shellMode}`);
+  }
+  overlay.setAttribute('role', 'dialog');
+  overlay.setAttribute('aria-modal', 'true');
+  overlay.setAttribute('aria-label', 'VaultOS Sign In');
+
+  if (isTouchLock) {
+    overlay.innerHTML = `
+      <div class="vdesk-touch-status">
+        <span class="vdesk-touch-brand">VaultOS</span>
+        <span class="vdesk-touch-status-right">
+          <span class="vdesk-net-dot ${navigator.onLine ? '' : 'offline'}" id="vdesk-net-dot"></span>
+          <span id="vdesk-net-text">${navigator.onLine ? 'Online' : 'Offline'}</span>
+          <button type="button" class="vdesk-icon-btn" id="vdesk-audio-btn" title="Toggle UI Sounds" aria-label="Toggle UI Sounds">
+            ${soundOn ? SVGS.volume : SVGS.volumeX}
+          </button>
+        </span>
+      </div>
+
+      <main class="vdesk-touch-main">
+        <div class="vdesk-touch-lock-hero">
+          <div class="vdesk-touch-lock-glyph" aria-hidden="true">${SVGS.lock}</div>
+          <div class="vdesk-touch-lock-date" id="vdesk-date"></div>
+          <div class="vdesk-touch-lock-time" id="vdesk-time">00:00</div>
+          <div class="vdesk-quip" id="vdesk-quip" role="button" tabindex="0" title="Click for a fresh quote">${escapeHtml(state.activeQuip)}</div>
+        </div>
+
+        <div class="vdesk-stage vdesk-touch-stage" id="vdesk-stage"></div>
+
+        <footer class="vdesk-touch-bottom">
+          <nav class="vdesk-user-switcher vdesk-touch-switcher" id="vdesk-user-switcher" aria-label="User Switcher"></nav>
+          <div class="vdesk-touch-swipe-hint" id="vdesk-touch-swipe-hint">${initialMode === 'locked' ? 'Swipe up or tap Unlock' : 'Select profile or sign in'}</div>
+          <div class="vdesk-touch-lock-handle" aria-hidden="true"></div>
+        </footer>
+      </main>
+    `;
+  } else {
+    overlay.innerHTML = `
+      <header class="vdesk-topbar">
+        <div class="vdesk-topbar-brand">
+          ${SVGS.dial}
+          <span>${escapeHtml(VAULTOS_VERSION_LABEL.toUpperCase())}</span>
+        </div>
+        <div class="vdesk-topbar-right">
+          <span class="vdesk-status-chip vdesk-caps-chip" id="vdesk-caps-badge">CAPS LOCK</span>
+          <span class="vdesk-status-chip" id="vdesk-net-badge">
+            <span class="vdesk-net-dot ${navigator.onLine ? '' : 'offline'}" id="vdesk-net-dot"></span>
+            <span id="vdesk-net-text">${navigator.onLine ? 'Online' : 'Offline'}</span>
+          </span>
+          <button type="button" class="vdesk-icon-btn" id="vdesk-audio-btn" title="Toggle UI Sounds" aria-label="Toggle UI Sounds">
+            ${soundOn ? SVGS.volume : SVGS.volumeX}
+          </button>
+        </div>
+      </header>
+
+      <main class="vdesk-center">
+        <div class="vdesk-clock-block">
+          <div class="vdesk-date" id="vdesk-date"></div>
+          <div class="vdesk-time" id="vdesk-time">00:00</div>
+          <div class="vdesk-quip" id="vdesk-quip" role="button" tabindex="0" title="Click for a fresh quote">${escapeHtml(state.activeQuip)}</div>
+        </div>
+        <div class="vdesk-stage" id="vdesk-stage"></div>
+      </main>
+
+      <footer class="vdesk-bottom">
+        <nav class="vdesk-user-switcher" id="vdesk-user-switcher" aria-label="User Switcher"></nav>
+
+        <div class="vdesk-bottom-legal">
+          By signing in you agree to our
+          <a href="terms.html" target="_blank" rel="noopener noreferrer">Terms</a> &amp;
+          <a href="terms.html#privacy" target="_blank" rel="noopener noreferrer">Privacy</a>
+        </div>
+
+        <div class="vdesk-power-wrap">
+          <div class="vdesk-power-menu" id="vdesk-power-menu" role="menu">
+            <button type="button" class="vdesk-power-item" id="vdesk-pwr-restart" role="menuitem">
+              ${SVGS.refresh}
+              <span>Restart VaultOS</span>
+            </button>
+            <button type="button" class="vdesk-power-item" id="vdesk-pwr-bios" role="menuitem">
+              ${SVGS.terminal}
+              <span>Reboot to BIOS / Safe Mode</span>
+            </button>
+            <button type="button" class="vdesk-power-item" id="vdesk-pwr-fs" role="menuitem">
+              ${SVGS.fullscreen}
+              <span id="vdesk-pwr-fs-label">${document.fullscreenElement ? 'Exit Fullscreen' : 'Enter Fullscreen'}</span>
+            </button>
+          </div>
+          <button type="button" class="vdesk-corner-btn" id="vdesk-fs-btn" title="Toggle Fullscreen" aria-label="Toggle Fullscreen">
+            ${SVGS.fullscreen}
+          </button>
+          <button type="button" class="vdesk-corner-btn" id="vdesk-power-btn" title="Power Options" aria-label="Power Options" aria-expanded="false">
+            ${SVGS.power}
+          </button>
+        </div>
+      </footer>
+    `;
+  }
+
+  document.body.appendChild(overlay);
+  bindShellInteractions(overlay, isTouchLock, soundOn, state);
+
+  const remembered = readRememberedProfile();
+  if (initialMode === 'locked') state.activeMode = 'locked';
+  else if (initialMode === 'signup') state.activeMode = 'signup';
+  else if (initialMode === 'guest') state.activeMode = 'guest';
+  else state.activeMode = remembered && remembered.email ? 'remembered' : 'other';
+
+  renderSwitcher(state);
+  renderStage(state);
+}
+
+function bindShellInteractions(overlay, isTouchLock, initialSoundOn, state) {
+  let soundOn = initialSoundOn;
+
+  if (isTouchLock) {
+    let swipeStartY = 0;
+    let swiping = false;
+    const onTouchStart = (e) => {
+      if (state.activeMode !== 'locked' || e.target.closest('button, input, a')) return;
+      swipeStartY = e.clientY;
+      swiping = true;
+    };
+    const onTouchEnd = (e) => {
+      if (!swiping) return;
+      swiping = false;
+      if (state.activeMode === 'locked' && swipeStartY - e.clientY > 64) {
+        const bootEl = document.getElementById('retro-boot-screen');
+        if (bootEl && !bootEl.classList.contains('vb-fading')) return;
+        state.isLockedSession = false;
+        state.bootLockPending = false;
+        window.VaultSound?.playUnlock?.();
+        window.AuthUI.hideModal({ zoom: true });
+      }
+    };
+    overlay.addEventListener('pointerdown', onTouchStart);
+    overlay.addEventListener('pointerup', onTouchEnd);
+    state.runtimeCleanups.push(() => {
+      overlay.removeEventListener('pointerdown', onTouchStart);
+      overlay.removeEventListener('pointerup', onTouchEnd);
+    });
+  }
+
+  const updateClock = () => {
+    const timeEl = document.getElementById('vdesk-time');
+    const dateEl = document.getElementById('vdesk-date');
+    if (!timeEl) return;
+    const now = new Date();
+    const use24 = readSettings().clock24h === true;
+    timeEl.textContent = now.toLocaleTimeString([], {
+      hour: use24 ? '2-digit' : 'numeric',
+      minute: '2-digit',
+      hour12: !use24
+    });
+    if (dateEl) {
+      dateEl.textContent = now.toLocaleDateString([], {
+        weekday: 'long',
+        month: 'long',
+        day: 'numeric'
+      });
+    }
+  };
+  updateClock();
+  state.clockTimer = setInterval(updateClock, 1000);
+
+  const quipEl = document.getElementById('vdesk-quip');
+  if (quipEl) {
+    let quipFadeTimer = null;
+    const shuffleLockQuip = () => {
+      clearTimeout(quipFadeTimer);
+      quipEl.style.opacity = '0';
+      quipFadeTimer = setTimeout(() => {
+        state.activeQuip = pickLockQuip(state.activeQuip);
+        quipEl.textContent = state.activeQuip;
+        quipEl.style.opacity = '';
+      }, 135);
+    };
+    const onQuipClick = (e) => {
+      e.stopPropagation();
+      shuffleLockQuip();
+    };
+    const onQuipKey = (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        shuffleLockQuip();
+      }
+    };
+    quipEl.addEventListener('click', onQuipClick);
+    quipEl.addEventListener('keydown', onQuipKey);
+    state.runtimeCleanups.push(() => {
+      clearTimeout(quipFadeTimer);
+      quipEl.removeEventListener('click', onQuipClick);
+      quipEl.removeEventListener('keydown', onQuipKey);
+    });
+  }
+
+  const onNetChange = () => {
+    const dot = document.getElementById('vdesk-net-dot');
+    const text = document.getElementById('vdesk-net-text');
+    if (dot) dot.classList.toggle('offline', !navigator.onLine);
+    if (text) text.textContent = navigator.onLine ? 'Online' : 'Offline';
+  };
+  window.addEventListener('online', onNetChange);
+  window.addEventListener('offline', onNetChange);
+  state.runtimeCleanups.push(() => {
+    window.removeEventListener('online', onNetChange);
+    window.removeEventListener('offline', onNetChange);
+  });
+
+  const onCapsCheck = (e) => {
+    const badge = document.getElementById('vdesk-caps-badge');
+    if (!badge || typeof e.getModifierState !== 'function') return;
+    badge.classList.toggle('active', Boolean(e.getModifierState('CapsLock')));
+  };
+  window.addEventListener('keydown', onCapsCheck);
+  window.addEventListener('keyup', onCapsCheck);
+  state.runtimeCleanups.push(() => {
+    window.removeEventListener('keydown', onCapsCheck);
+    window.removeEventListener('keyup', onCapsCheck);
+  });
+
+  const audioBtn = document.getElementById('vdesk-audio-btn');
+  audioBtn?.addEventListener('click', () => {
+    soundOn = toggleAudioMute();
+    audioBtn.innerHTML = soundOn ? SVGS.volume : SVGS.volumeX;
+  });
+
+  const powerBtn = document.getElementById('vdesk-power-btn');
+  const powerMenu = document.getElementById('vdesk-power-menu');
+  const toggleFs = () => {
+    window.VaultSound?.playClick?.();
+    if (!document.fullscreenElement) {
+      document.documentElement.requestFullscreen?.().catch(() => {});
+    } else {
+      document.exitFullscreen?.().catch(() => {});
+    }
+    powerMenu?.classList.remove('open');
+  };
+  document.getElementById('vdesk-fs-btn')?.addEventListener('click', toggleFs);
+  document.getElementById('vdesk-pwr-fs')?.addEventListener('click', toggleFs);
+  document.getElementById('vdesk-pwr-restart')?.addEventListener('click', () => window.location.reload());
+  document.getElementById('vdesk-pwr-bios')?.addEventListener('click', () => {
+    const url = new URL(window.location.href);
+    url.searchParams.set('boot', '1');
+    window.location.href = url.toString();
+  });
+
+  powerBtn?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const isOpen = powerMenu.classList.toggle('open');
+    powerBtn.setAttribute('aria-expanded', String(isOpen));
+    const fsLabel = document.getElementById('vdesk-pwr-fs-label');
+    if (fsLabel) fsLabel.textContent = document.fullscreenElement ? 'Exit Fullscreen' : 'Enter Fullscreen';
+    window.VaultSound?.playClick?.();
+  });
+
+  const onDocClick = (e) => {
+    if (powerMenu?.classList.contains('open') && !e.target.closest('.vdesk-power-wrap')) {
+      powerMenu.classList.remove('open');
+      powerBtn?.setAttribute('aria-expanded', 'false');
+    }
+  };
+  document.addEventListener('click', onDocClick);
+  state.runtimeCleanups.push(() => document.removeEventListener('click', onDocClick));
+}

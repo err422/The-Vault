@@ -1,0 +1,147 @@
+.vault-dock-hotzone {
+  position: fixed;
+  left: 0; right: 0; bottom: 0;
+  height: 14px;
+  z-index: 938;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding-bottom: 4px;
+  pointer-events: auto;
+}
+.vault-dock-hotzone.disabled {
+  pointer-events: none;
+  opacity: 0;
+}
+.vault-dock-hint {
+  width: 64px;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--vault-border-default, rgba(255, 255, 255, 0.22));
+  box-shadow: 0 1px 6px rgba(0, 0, 0, 0.4);
+  opacity: 0.72;
+  transition: opacity 150ms cubic-bezier(0.16, 1, 0.3, 1),
+              width 150ms cubic-bezier(0.16, 1, 0.3, 1),
+              background 150ms cubic-bezier(0.16, 1, 0.3, 1);
+  pointer-events: none;
+}
+.vault-dock-hotzone:hover .vault-dock-hint {
+  width: 88px;
+  background: var(--vault-accent-primary, #8b5cf6);
+}
+body.os-window-maximized .vault-dock-hint { opacity: 0.28; }
+.vault-dock-hotzone.dock-visible .vault-dock-hint { opacity: 0; }
+
+.vault-dock {
+  position: fixed;
+  bottom: 10px;
+  left: 50%;
+  transform: translate3d(-50%, calc(100% + 26px), 0);
+  opacity: 0;
+  pointer-events: none;
+  z-index: 940;
+  display: flex;
+  align-items: center;
+  gap: 0;
+  padding: 8px 9px;
+  background: var(--vault-dock-bg, rgba(14, 14, 21, 0.86));
+  backdrop-filter: var(--vault-glass-blur-heavy, blur(22px) saturate(145%));
+  -webkit-backdrop-filter: var(--vault-glass-blur-heavy, blur(22px) saturate(145%));
+  border: 1px solid var(--vault-border-default, rgba(255, 255, 255, 0.11));
+  border-radius: 16px;
+  box-shadow: var(--vault-shadow-dock, 0 14px 36px rgba(0, 0, 0, 0.62));
+  user-select: none;
+  will-change: transform, opacity;
+  transition: transform 150ms cubic-bezier(0.16, 1, 0.3, 1),
+              opacity 150ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.vault-dock.revealed {
+  transform: translate3d(-50%, 0, 0);
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.vault-dock__section {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0 3px;
+}
+.vault-dock__sep {
+  width: 1px;
+  height: 28px;
+  background: var(--vault-border-default, rgba(255, 255, 255, 0.12));
+  margin: 0 5px;
+  flex-shrink: 0;
+}
+.vault-dock__icon {
+  position: relative;
+  width: var(--vault-dock-icon-size, 42px);
+  height: var(--vault-dock-icon-size, 42px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 11px;
+  cursor: pointer;
+  transition: transform 150ms cubic-bezier(0.16, 1, 0.3, 1),
+              background 150ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.vault-dock__icon:hover {
+  background: var(--vault-surface-hover, rgba(255, 255, 255, 0.08));
+}
+.vault-dock.magnify .vault-dock__icon:hover {
+  transform: scale(1.18) translateY(-6px);
+}
+.vault-dock.magnify .vault-dock__icon:active {
+  transform: scale(1.04) translateY(-2px);
+}
+.vault-dock:not(.magnify) .vault-dock__icon:active {
+  transform: scale(0.95);
+}
+
+.vault-dock__icon::after {
+  content: attr(data-tooltip);
+  position: absolute;
+  bottom: calc(100% + 10px);
+  left: 50%;
+  transform: translateX(-50%) translateY(3px);
+  padding: 4px 10px;
+  border-radius: 7px;
+  background: var(--vault-popover-bg, rgba(15, 15, 22, 0.96));
+  border: 1px solid var(--vault-border-default, rgba(255, 255, 255, 0.12));
+  box-shadow: var(--vault-shadow-md, 0 8px 20px rgba(0, 0, 0, 0.5));
+  color: var(--vault-text-primary, #f4f4f7);
+  font-family: var(--vault-font-sans, system-ui, sans-serif);
+  font-size: 11.5px;
+  font-weight: 500;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 150ms cubic-bezier(0.16, 1, 0.3, 1),
+              transform 150ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.vault-dock__icon:hover::after {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+.vault-dock__dot {
+  position: absolute;
+  bottom: -3px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--vault-accent-secondary, #a78bfa);
+  box-shadow: 0 0 8px var(--vault-accent-glow-strong, rgba(139, 92, 246, 0.7));
+  opacity: 0;
+  transition: opacity 150ms cubic-bezier(0.16, 1, 0.3, 1),
+              width 150ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.vault-dock__icon.running .vault-dock__dot { opacity: 1; }
+.vault-dock__icon.focused .vault-dock__dot {
+  width: 14px;
+  border-radius: 999px;
+  background: var(--vault-accent-primary, #8b5cf6);
+}

@@ -1,0 +1,458 @@
+
+/* Catalog Grid */
+.vwg-catalog-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.vwg-sheet[data-gallery-mode="phone"] .vwg-catalog-grid {
+  grid-template-columns: 1fr;
+}
+.vwg-catalog-row {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 11px 12px;
+  min-height: 62px;
+  border-radius: 14px;
+  border: 1px solid var(--vault-border-subtle, rgba(255, 255, 255, 0.08));
+  background: var(--vault-surface-raised, rgba(255, 255, 255, 0.035));
+  color: var(--vault-text-primary, #f4f4f7);
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 140ms ease, background 140ms ease;
+}
+.vwg-catalog-row:hover {
+  border-color: var(--vault-accent-border, rgba(139, 92, 246, 0.42));
+  background: var(--vault-surface-hover, rgba(255, 255, 255, 0.075));
+}
+.vwg-catalog-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 11px;
+  background: var(--vault-accent-soft, rgba(139, 92, 246, 0.16));
+  color: var(--vault-accent-secondary, #a78bfa);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.vwg-catalog-meta {
+  flex: 1;
+  min-width: 0;
+}
+.vwg-catalog-name {
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.vwg-catalog-sub {
+  font-size: 11px;
+  color: var(--vault-accent-secondary, #a78bfa);
+  margin-top: 1px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.vwg-catalog-desc {
+  font-size: 11px;
+  color: var(--vault-text-muted, #94a3b8);
+  margin-top: 2px;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  line-height: 1.32;
+}
+.vwg-catalog-chev {
+  font-size: 19px;
+  color: var(--vault-text-muted, #94a3b8);
+  line-height: 1;
+  flex-shrink: 0;
+}
+.vwg-empty {
+  text-align: center;
+  padding: 28px 16px;
+  font-size: 13px;
+  color: var(--vault-text-muted, #94a3b8);
+}
+
+/* Stage 2: Detail Live Preview & S/M/L Size Picker */
+.vwg-detail-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+.vwg-detail-desc {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--vault-text-secondary, #94a3b8);
+  text-align: center;
+  max-width: 420px;
+  line-height: 1.45;
+}
+.vwg-size-seg {
+  display: inline-grid;
+  grid-template-columns: repeat(3, minmax(76px, 1fr));
+  gap: 4px;
+  padding: 3px;
+  border-radius: 11px;
+  background: var(--vault-input-bg, rgba(0, 0, 0, 0.24));
+  border: 1px solid var(--vault-border-subtle, rgba(255, 255, 255, 0.08));
+}
+[data-theme="light"] .vwg-size-seg {
+  background: rgba(15, 23, 42, 0.06);
+}
+.vwg-size-seg-btn {
+  border: none;
+  background: transparent;
+  color: var(--vault-text-secondary, #cbd5e1);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 7px 12px;
+  border-radius: 8px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 140ms ease, color 140ms ease;
+}
+.vwg-size-seg-btn.is-active {
+  background: var(--vault-accent-primary, #8b5cf6);
+  color: #ffffff;
+}
+
+.vwg-preview-stage {
+  width: 100%;
+  min-height: 224px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 12px 4px;
+  border-radius: 20px;
+  background: radial-gradient(circle at 50% 40%, rgba(139, 92, 246, 0.09), transparent 72%);
+  touch-action: pan-y;
+}
+.vwg-stage-arrow {
+  width: 36px;
+  height: 36px;
+  min-width: 36px;
+  border-radius: 50%;
+  border: 1px solid var(--vault-border-subtle, rgba(255, 255, 255, 0.1));
+  background: var(--vault-surface-raised, rgba(255, 255, 255, 0.06));
+  color: var(--vault-text-primary, #f4f4f7);
+  font-size: 20px;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background 120ms ease;
+}
+.vwg-stage-arrow:hover {
+  background: var(--vault-surface-hover, rgba(255, 255, 255, 0.14));
+}
+
+.vwg-preview-frame {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.vwg-live-card {
+  position: relative !important;
+  pointer-events: none;
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.42);
+  transition: width 200ms cubic-bezier(0.16, 1, 0.3, 1), height 200ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.vwg-preview-frame--sm .vwg-live-card {
+  width: 184px;
+  height: 184px;
+}
+.vwg-preview-frame--md .vwg-live-card {
+  width: min(356px, 100%);
+  height: 184px;
+}
+.vwg-preview-frame--lg .vwg-live-card {
+  width: min(340px, 100%);
+  height: 300px;
+}
+.vwg-sheet[data-gallery-mode="phone"] .vwg-preview-frame--md .vwg-live-card {
+  width: min(286px, 100%);
+  height: 174px;
+}
+.vwg-sheet[data-gallery-mode="phone"] .vwg-preview-frame--lg .vwg-live-card {
+  width: min(286px, 100%);
+  height: 274px;
+}
+
+.vwg-stage-meta {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+.vwg-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.vwg-dot {
+  width: 7px;
+  height: 7px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: var(--vault-border-strong, rgba(255, 255, 255, 0.24));
+  cursor: pointer;
+  transition: transform 140ms ease, background 140ms ease;
+}
+.vwg-dot.is-active {
+  background: var(--vault-accent-primary, #8b5cf6);
+  transform: scale(1.25);
+}
+.vwg-stage-caption {
+  font-size: 11.5px;
+  color: var(--vault-text-muted, #94a3b8);
+}
+
+.vwg-footer {
+  display: flex;
+  padding: 12px 18px 16px;
+  border-top: 1px solid var(--vault-border-subtle, rgba(255, 255, 255, 0.08));
+  flex-shrink: 0;
+}
+.vwg-add-cta {
+  width: 100%;
+  height: 44px;
+  border-radius: 13px;
+  border: none;
+  background: var(--vault-accent-primary, #8b5cf6);
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+  transition: filter 140ms ease, transform 120ms ease, background 140ms ease;
+}
+.vwg-add-cta:hover {
+  filter: brightness(1.08);
+}
+.vwg-add-cta:active {
+  transform: scale(0.985);
+}
+.vwg-add-cta.is-confirmed {
+  background: #10b981;
+}
+
+/* During Edit Mode, softly drop desktop app windows slightly transparent so you can see wallpaper placement */
+body.vault-widgets-editing #vault-windows-layer {
+  opacity: 0.25;
+  pointer-events: none;
+  transition: opacity 200ms ease;
+}
+
+/* ============================================================================
+ *  DESKTOP DOCK POSITIONING (Bottom | Left | Right) — Desktop Only
+ * ============================================================================ */
+[data-dock-position="left"] .vault-dock {
+  bottom: auto;
+  left: 10px;
+  top: 50%;
+  flex-direction: column;
+  padding: 9px 8px;
+  transform: translate3d(calc(-100% - 26px), -50%, 0);
+}
+[data-dock-position="left"] .vault-dock.revealed {
+  transform: translate3d(0, -50%, 0);
+}
+[data-dock-position="left"] .vault-dock__section {
+  flex-direction: column;
+  padding: 3px 0;
+}
+[data-dock-position="left"] .vault-dock__sep {
+  width: 28px;
+  height: 1px;
+  margin: 5px 0;
+}
+[data-dock-position="left"] .vault-dock.magnify .vault-dock__icon:hover {
+  transform: scale(1.16) translateX(6px);
+}
+[data-dock-position="left"] .vault-dock__icon::after {
+  bottom: auto;
+  left: calc(100% + 12px);
+  top: 50%;
+  transform: translateY(-50%) translateX(-4px);
+}
+[data-dock-position="left"] .vault-dock__icon:hover::after {
+  transform: translateY(-50%) translateX(0);
+}
+[data-dock-position="left"] .vault-dock__dot {
+  bottom: auto;
+  left: -4px;
+  top: 50%;
+  transform: translateY(-50%);
+}
+[data-dock-position="left"] .vault-dock__icon.focused .vault-dock__dot {
+  width: 4px;
+  height: 14px;
+}
+[data-dock-position="left"] .vault-dock-hotzone {
+  top: var(--vault-menubar-height, 32px);
+  bottom: 0;
+  left: 0;
+  right: auto;
+  width: 14px;
+  height: auto;
+  align-items: center;
+  justify-content: flex-start;
+  padding: 0 0 0 4px;
+}
+[data-dock-position="left"] .vault-dock-hint {
+  width: 4px;
+  height: 64px;
+}
+[data-dock-position="left"] .vault-dock-hotzone:hover .vault-dock-hint {
+  width: 4px;
+  height: 88px;
+}
+[data-dock-position="left"] .vault-desktop-icons,
+[data-dock-position="left"] .vault-desktop-widgets {
+  left: 74px;
+}
+
+/* Right Dock */
+[data-dock-position="right"] .vault-dock {
+  bottom: auto;
+  left: auto;
+  right: 10px;
+  top: 50%;
+  flex-direction: column;
+  padding: 9px 8px;
+  transform: translate3d(calc(100% + 26px), -50%, 0);
+}
+[data-dock-position="right"] .vault-dock.revealed {
+  transform: translate3d(0, -50%, 0);
+}
+[data-dock-position="right"] .vault-dock__section {
+  flex-direction: column;
+  padding: 3px 0;
+}
+[data-dock-position="right"] .vault-dock__sep {
+  width: 28px;
+  height: 1px;
+  margin: 5px 0;
+}
+[data-dock-position="right"] .vault-dock.magnify .vault-dock__icon:hover {
+  transform: scale(1.16) translateX(-6px);
+}
+[data-dock-position="right"] .vault-dock__icon::after {
+  bottom: auto;
+  left: auto;
+  right: calc(100% + 12px);
+  top: 50%;
+  transform: translateY(-50%) translateX(4px);
+}
+[data-dock-position="right"] .vault-dock__icon:hover::after {
+  transform: translateY(-50%) translateX(0);
+}
+[data-dock-position="right"] .vault-dock__dot {
+  bottom: auto;
+  left: auto;
+  right: -4px;
+  top: 50%;
+  transform: translateY(-50%);
+}
+[data-dock-position="right"] .vault-dock__icon.focused .vault-dock__dot {
+  width: 4px;
+  height: 14px;
+}
+[data-dock-position="right"] .vault-dock-hotzone {
+  top: var(--vault-menubar-height, 32px);
+  bottom: 0;
+  left: auto;
+  right: 0;
+  width: 14px;
+  height: auto;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 0 4px 0 0;
+}
+[data-dock-position="right"] .vault-dock-hint {
+  width: 4px;
+  height: 64px;
+}
+[data-dock-position="right"] .vault-dock-hotzone:hover .vault-dock-hint {
+  width: 4px;
+  height: 88px;
+}
+
+[data-dock-position="right"] .vault-desktop-icons,
+[data-dock-position="right"] .vault-desktop-widgets {
+  right: 74px;
+}
+
+/* ============================================================================
+ *  TOP MENU BAR STYLE & DENSITY CUSTOMIZATION — Desktop Only
+ * ============================================================================ */
+.vault-topbar {
+  height: var(--vault-menubar-height, 32px);
+}
+.vault-desktop-icons,
+.vault-desktop-widgets {
+  top: var(--vault-menubar-height, 32px);
+}
+
+[data-topbar-density="compact"] .vault-topbar {
+  font-size: 11.5px;
+  padding: 0 8px;
+}
+[data-topbar-density="comfortable"] .vault-topbar {
+  font-size: 13px;
+  padding: 0 14px;
+}
+
+/* Floating Pill Top Menu Bar */
+[data-topbar-style="floating"] .vault-topbar {
+  top: 8px;
+  left: 14px;
+  right: 14px;
+  border-radius: 12px;
+  border: 1px solid var(--vault-border-default, rgba(255, 255, 255, 0.12));
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.32);
+}
+[data-topbar-style="floating"] .vault-desktop-icons,
+[data-topbar-style="floating"] .vault-desktop-widgets {
+  top: calc(var(--vault-menubar-height, 32px) + 8px);
+}
+
+/* Minimal Transparent Top Menu Bar */
+[data-topbar-style="minimal"] .vault-topbar {
+  background: transparent;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  border-bottom-color: transparent;
+  box-shadow: none;
+}
+[data-topbar-style="minimal"] .vault-topbar__menu-item {
+  opacity: 0.72;
+}
+[data-topbar-style="minimal"] .vault-topbar:hover .vault-topbar__menu-item {
+  opacity: 1;
+}
+
+/* Reduced Motion parity */
+[data-reduced-motion="true"] .vdw-card,
+[data-reduced-motion="true"] .vdw-gallery,
+[data-reduced-motion="true"] .vdw-edit-bar,
+[data-reduced-motion="true"] .vdw-eq.is-playing i {
+  transition: none !important;
+  animation: none !important;
+}

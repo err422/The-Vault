@@ -1,0 +1,443 @@
+.vm-step-rule {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--vault-text-primary, #e2e8f0);
+  margin-bottom: 2px;
+}
+.vm-step-detail {
+  font-family: var(--vault-font-mono, monospace);
+  font-size: 12px;
+  color: var(--vault-text-secondary, #cbd5e1);
+  word-break: break-word;
+}
+
+/* Empty State & Examples */
+.vm-empty-card {
+  padding: 16px;
+  border-radius: 11px;
+  border: 1px dashed var(--vault-border-default, rgba(255,255,255,0.14));
+  background: var(--vault-card-bg, rgba(255,255,255,0.02));
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.vm-examples-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+/* Collapsible Math Keypad */
+.vm-keypad-box {
+  background: var(--vault-surface-base, #111827);
+  border: 1px solid var(--vault-border-subtle, rgba(255,255,255,0.09));
+  border-radius: 10px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  user-select: none;
+}
+.vm-keypad-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.vm-keypad-grid {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 5px;
+}
+.vm-key-btn {
+  padding: 7px 4px;
+  border-radius: 6px;
+  border: 1px solid var(--vault-border-subtle, rgba(255,255,255,0.09));
+  background: var(--vault-card-bg, rgba(255,255,255,0.04));
+  color: var(--vault-text-primary, #f1f5f9);
+  font-family: var(--vault-font-mono, monospace);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 100ms ease, border-color 100ms ease;
+}
+.vm-key-btn:hover {
+  background: var(--vault-accent-soft, rgba(99,102,241,0.18));
+  border-color: var(--vault-accent-border, rgba(99,102,241,0.45));
+}
+
+/* Graph Studio Layout */
+.vm-graph-shell {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  height: 100%;
+}
+.vm-graph-sidebar {
+  width: 264px;
+  flex-shrink: 0;
+  background: var(--vault-surface-base, #111827);
+  border-right: 1px solid var(--vault-border-subtle, rgba(255,255,255,0.08));
+  padding: 10px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.vm-graph-sec-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 4px;
+}
+.vm-curve-list { display: flex; flex-direction: column; gap: 7px; }
+.vm-curve-card {
+  padding: 8px;
+  border-radius: 8px;
+  border: 1px solid var(--vault-border-subtle, rgba(255,255,255,0.08));
+  background: var(--vault-card-bg, rgba(255,255,255,0.03));
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.vm-curve-card.is-selected {
+  border-color: var(--vault-accent-border, rgba(99,102,241,0.55));
+}
+.vm-curve-top {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.vm-curve-swatch {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 2px solid var(--swatch);
+  background: var(--swatch);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.vm-curve-swatch.is-off { background: transparent; opacity: 0.5; }
+.vm-curve-type {
+  flex: 1;
+  background: var(--vault-input-bg, rgba(0,0,0,0.2));
+  color: var(--vault-text-secondary, #cbd5e1);
+  border: 1px solid var(--vault-border-subtle, rgba(255,255,255,0.1));
+  border-radius: 5px;
+  font-size: 11px;
+  padding: 2px 5px;
+}
+.vm-icon-x {
+  border: none;
+  background: transparent;
+  color: var(--vault-text-muted, #64748b);
+  font-size: 15px;
+  cursor: pointer;
+  line-height: 1;
+  padding: 0 4px;
+}
+.vm-icon-x:hover { color: #f43f5e; }
+.vm-curve-input-row {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.vm-curve-prefix {
+  font-family: var(--vault-font-mono, monospace);
+  font-size: 11.5px;
+  color: var(--vault-text-muted, #94a3b8);
+  white-space: nowrap;
+}
+.vm-curve-input {
+  flex: 1;
+  min-width: 0;
+  padding: 5px 7px;
+  border-radius: 6px;
+  border: 1px solid var(--vault-border-subtle, rgba(255,255,255,0.1));
+  background: var(--vault-input-bg, rgba(0,0,0,0.22));
+  color: var(--vault-text-primary, #fff);
+  font-family: var(--vault-font-mono, monospace);
+  font-size: 12px;
+  outline: none;
+}
+.vm-curve-input:focus { border-color: var(--vault-accent-primary, #6366f1); }
+.vm-curve-err { font-size: 11px; color: #fb7185; }
+.vm-slider-list { display: flex; flex-direction: column; gap: 7px; }
+.vm-slider-card {
+  padding: 7px 8px;
+  border-radius: 7px;
+  background: var(--vault-card-bg, rgba(255,255,255,0.03));
+  border: 1px solid var(--vault-border-subtle, rgba(255,255,255,0.07));
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.vm-slider-top { display: flex; align-items: center; justify-content: space-between; font-size: 12px; }
+.vm-range { width: 100%; accent-color: var(--vault-accent-primary, #6366f1); cursor: pointer; }
+.vm-calc-toggles { display: flex; flex-direction: column; gap: 6px; }
+.vm-check-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--vault-text-secondary, #cbd5e1);
+  cursor: pointer;
+}
+.vm-check-row input { accent-color: var(--vault-accent-primary, #6366f1); }
+.vm-sub-box {
+  padding: 7px 8px;
+  border-radius: 7px;
+  background: var(--vault-card-bg, rgba(255,255,255,0.03));
+  border: 1px solid var(--vault-border-subtle, rgba(255,255,255,0.07));
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.vm-inline-pair { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 11.5px; }
+.vm-inline-pair label { display: inline-flex; align-items: center; gap: 4px; color: var(--vault-text-secondary, #94a3b8); }
+.vm-num-in {
+  width: 62px;
+  padding: 3px 5px;
+  border-radius: 5px;
+  border: 1px solid var(--vault-border-default, rgba(255,255,255,0.12));
+  background: var(--vault-input-bg, rgba(0,0,0,0.22));
+  color: var(--vault-text-primary, #fff);
+  font-family: var(--vault-font-mono, monospace);
+  font-size: 11.5px;
+}
+.vm-mono-readout { font-family: var(--vault-font-mono, monospace); font-size: 11.5px; color: var(--vault-text-primary, #e2e8f0); }
+.vm-tiny-note { font-size: 10.5px; color: var(--vault-text-muted, #64748b); }
+
+.vm-graph-stage {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+}
+.vm-graph-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 7px 10px;
+  background: var(--vault-surface-base, #111827);
+  border-bottom: 1px solid var(--vault-border-subtle, rgba(255,255,255,0.08));
+}
+.vm-graph-tool-group { display: flex; gap: 5px; }
+.vm-canvas-frame {
+  flex: 1;
+  min-height: 220px;
+  position: relative;
+  overflow: hidden;
+}
+.vm-graph-canvas { display: block; cursor: grab; touch-action: none; }
+.vm-graph-canvas:active { cursor: grabbing; }
+.vm-graph-status {
+  padding: 5px 10px;
+  font-family: var(--vault-font-mono, monospace);
+  font-size: 11px;
+  color: var(--vault-text-muted, #94a3b8);
+  background: var(--vault-surface-base, #111827);
+  border-top: 1px solid var(--vault-border-subtle, rgba(255,255,255,0.08));
+}
+
+/* Trig Tab (Unit Circle + Triangle Solver) */
+.vm-trig-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  gap: 14px;
+  align-items: start;
+}
+.vm-panel-card {
+  background: var(--vault-surface-base, #111827);
+  border: 1px solid var(--vault-border-default, rgba(255,255,255,0.1));
+  border-radius: 11px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.vm-uc-shell { display: flex; flex-direction: column; gap: 10px; }
+.vm-uc-canvas-wrap { display: flex; justify-content: center; align-items: center; min-height: 250px; }
+.vm-uc-canvas { cursor: crosshair; touch-action: none; }
+.vm-uc-controls { display: flex; flex-direction: column; gap: 9px; }
+.vm-uc-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.vm-uc-angle-main { font-family: var(--vault-font-mono, monospace); font-size: 15px; font-weight: 700; }
+.vm-uc-quad { font-size: 11.5px; color: var(--vault-text-muted, #94a3b8); }
+.vm-uc-specials { display: flex; flex-wrap: wrap; gap: 4px; }
+.vm-uc-pill {
+  padding: 3px 6px;
+  border-radius: 5px;
+  border: 1px solid var(--vault-border-subtle, rgba(255,255,255,0.09));
+  background: var(--vault-card-bg, rgba(255,255,255,0.03));
+  color: var(--vault-text-secondary, #cbd5e1);
+  font-family: var(--vault-font-mono, monospace);
+  font-size: 10.5px;
+  cursor: pointer;
+}
+.vm-uc-pill.is-active {
+  background: var(--vault-accent-primary, #6366f1);
+  border-color: transparent;
+  color: #ffffff;
+}
+.vm-uc-ratios {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.vm-uc-ratio-cell {
+  padding: 7px 8px;
+  border-radius: 7px;
+  background: var(--vault-card-bg, rgba(255,255,255,0.03));
+  border: 1px solid var(--vault-border-subtle, rgba(255,255,255,0.07));
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.vm-uc-rname { font-size: 10.5px; font-weight: 700; }
+.vm-uc-rexact { font-family: var(--vault-font-mono, monospace); font-size: 13px; font-weight: 700; }
+.vm-uc-rdec { font-family: var(--vault-font-mono, monospace); font-size: 10.5px; color: var(--vault-text-muted, #64748b); min-height: 13px; }
+
+/* Triangle Solver */
+.vm-tri-inputs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.vm-field {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.vm-field label {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--vault-text-secondary, #94a3b8);
+}
+.vm-field input, .vm-field textarea, .vm-field select {
+  width: 100%;
+  padding: 6px 8px;
+  border-radius: 7px;
+  border: 1px solid var(--vault-border-default, rgba(255,255,255,0.13));
+  background: var(--vault-input-bg, rgba(0,0,0,0.22));
+  color: var(--vault-text-primary, #fff);
+  font-family: var(--vault-font-mono, monospace);
+  font-size: 12.5px;
+  outline: none;
+}
+.vm-field input:focus, .vm-field textarea:focus, .vm-field select:focus {
+  border-color: var(--vault-accent-primary, #6366f1);
+}
+.vm-tri-svg-wrap {
+  display: flex;
+  justify-content: center;
+  background: var(--vault-card-bg, rgba(255,255,255,0.025));
+  border: 1px solid var(--vault-border-subtle, rgba(255,255,255,0.07));
+  border-radius: 9px;
+  padding: 6px;
+}
+
+/* Tools Tab */
+.vm-subnav {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.vm-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(122px, 1fr));
+  gap: 7px;
+}
+.vm-stat-cell {
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--vault-card-bg, rgba(255,255,255,0.03));
+  border: 1px solid var(--vault-border-subtle, rgba(255,255,255,0.07));
+}
+.vm-stat-k { font-size: 10.5px; color: var(--vault-text-muted, #94a3b8); text-transform: uppercase; letter-spacing: 0.04em; }
+.vm-stat-v { font-family: var(--vault-font-mono, monospace); font-size: 14px; font-weight: 700; margin-top: 2px; }
+
+.vm-mat-pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 12px;
+}
+.vm-mat-grid {
+  display: grid;
+  gap: 5px;
+}
+.vm-mat-grid.is-2 { grid-template-columns: repeat(2, 1fr); }
+.vm-mat-grid.is-3 { grid-template-columns: repeat(3, 1fr); }
+.vm-mat-cell {
+  width: 100%;
+  text-align: center;
+  padding: 7px 4px;
+  border-radius: 6px;
+  border: 1px solid var(--vault-border-default, rgba(255,255,255,0.12));
+  background: var(--vault-input-bg, rgba(0,0,0,0.22));
+  color: var(--vault-text-primary, #fff);
+  font-family: var(--vault-font-mono, monospace);
+  font-size: 13px;
+}
+.vm-mat-out {
+  display: inline-grid;
+  gap: 6px 14px;
+  padding: 10px 16px;
+  border-left: 2px solid var(--vault-text-primary, #e2e8f0);
+  border-right: 2px solid var(--vault-text-primary, #e2e8f0);
+  border-radius: 4px;
+  font-family: var(--vault-font-mono, monospace);
+  font-size: 14px;
+  font-weight: 600;
+  text-align: right;
+}
+
+/* Formulas Tab */
+.vm-formula-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+  gap: 10px;
+}
+.vm-formula-card {
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--vault-surface-base, #111827);
+  border: 1px solid var(--vault-border-subtle, rgba(255,255,255,0.09));
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.vm-formula-cat {
+  font-size: 10.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--vault-accent-primary, #818cf8);
+}
+.vm-formula-title { font-size: 13.5px; font-weight: 700; }
+.vm-formula-expr {
+  font-family: var(--vault-font-mono, monospace);
+  font-size: 12.5px;
+  padding: 7px 9px;
+  border-radius: 7px;
+  background: var(--vault-card-bg, rgba(255,255,255,0.035));
+  color: var(--vault-text-primary, #f8fafc);
+}
+.vm-formula-note { font-size: 12px; color: var(--vault-text-secondary, #94a3b8); line-height: 1.4; flex: 1; }
+.vm-formula-foot { display: flex; justify-content: flex-end; gap: 6px; margin-top: 4px; }
+
+/* Compact Split-Screen Responsive Mode (< 680px) */
+.vm-root.is-compact .vm-topbar { flex-wrap: wrap; padding: 6px 8px; gap: 6px; }
+.vm-root.is-compact .vm-tab { padding: 4px 8px; font-size: 11.5px; }
+.vm-root.is-compact .vm-keypad-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.vm-root.is-compact .vm-trig-grid { grid-template-columns: 1fr; }
+.vm-root.is-compact .vm-graph-shell { flex-direction: column; }
+.vm-root.is-compact .vm-graph-sidebar { width: 100%; max-height: 195px; border-right: none; border-bottom: 1px solid var(--vault-border-subtle, rgba(255,255,255,0.08)); }
+.vm-root.is-compact .vm-history {
+  position: absolute;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  z-index: 20;
+  box-shadow: -8px 0 24px rgba(0, 0, 0, 0.35);
+}

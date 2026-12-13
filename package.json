@@ -4,12 +4,15 @@
   "private": true,
   "scripts": {
     "dev": "node server.js",
-    "start": "node server.js",
-    "build": "node -e \"console.log('Static site build complete')\"",
-    "vercel-build": "node scripts/vercel-build.js",
-    "lint": "node -e \"const fs=require('fs'); JSON.parse(fs.readFileSync('database.rules.json','utf8')); console.log('Lint OK')\""
+    "start": "NODE_ENV=production node server.js",
+    "build": "vite build",
+    "vercel-build": "vite build",
+    "lint": "node scripts/lint-check.js"
   },
   "dependencies": {
     "express": "^5.3.0"
+  },
+  "devDependencies": {
+    "vite": "^8.4.2"
   }
 }

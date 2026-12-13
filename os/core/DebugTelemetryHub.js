@@ -10,6 +10,7 @@
 
 import store from './Store.js';
 import { getUiIconSvg } from '../ui/IconRegistry.js';
+import './DebugTelemetryHub.css';
 
 const MAX_BUS_EVENTS = 250;
 const MAX_ERRORS = 120;
@@ -229,68 +230,7 @@ class DebugTelemetryHub {
 
     this._removeBanner();
     if (!document.getElementById('vault-broadcast-banner-styles')) {
-      const s = document.createElement('style');
-      s.id = 'vault-broadcast-banner-styles';
-      s.textContent = `
-        .vbb-wrap {
-          position: fixed;
-          top: 38px;
-          left: 50%;
-          transform: translateX(-50%);
-          z-index: 9500;
-          max-width: min(680px, calc(100vw - 24px));
-          display: flex;
-          align-items: center;
-          gap: 10px;
-          padding: 9px 12px 9px 14px;
-          border-radius: 10px;
-          background: rgba(14, 15, 24, 0.94);
-          border: 1px solid rgba(139, 92, 246, 0.45);
-          backdrop-filter: blur(16px);
-          -webkit-backdrop-filter: blur(16px);
-          box-shadow: 0 16px 40px rgba(0, 0, 0, 0.58);
-          color: #f4f4f7;
-          font-family: var(--vault-font-sans, system-ui, sans-serif);
-          font-size: 12.5px;
-        }
-        .vbb-wrap.vbb-warning { border-color: rgba(245, 158, 11, 0.55); }
-        .vbb-wrap.vbb-critical { border-color: rgba(239, 68, 68, 0.65); }
-        .vbb-tag {
-          font-family: var(--vault-font-mono, monospace);
-          font-size: 10px;
-          font-weight: 700;
-          letter-spacing: 0.06em;
-          text-transform: uppercase;
-          padding: 2px 6px;
-          border-radius: 5px;
-          background: rgba(139, 92, 246, 0.22);
-          color: #d8b4fe;
-          flex-shrink: 0;
-        }
-        .vbb-warning .vbb-tag { background: rgba(245, 158, 11, 0.22); color: #fcd34d; }
-        .vbb-critical .vbb-tag { background: rgba(239, 68, 68, 0.22); color: #fca5a5; }
-        .vbb-msg {
-          flex: 1;
-          min-width: 0;
-          line-height: 1.4;
-          word-break: break-word;
-        }
-        .vbb-close {
-          width: 24px;
-          height: 24px;
-          border: none;
-          border-radius: 6px;
-          background: rgba(255, 255, 255, 0.06);
-          color: #b4b6c8;
-          cursor: pointer;
-          display: inline-flex;
-          align-items: center;
-          justify-content: center;
-          flex-shrink: 0;
-        }
-        .vbb-close:hover { background: rgba(255, 255, 255, 0.14); color: #ffffff; }
-      `;
-      document.head.appendChild(s);
+      /* Styles imported statically via CSS module */
     }
 
     const wrap = document.createElement('div');

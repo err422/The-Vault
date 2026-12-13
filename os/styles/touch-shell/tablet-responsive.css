@@ -1,0 +1,397 @@
+
+.vdesk-touch-swipe-hint {
+  font-size: 12px;
+  font-weight: 500;
+  color: rgba(244, 244, 247, 0.68);
+  letter-spacing: 0.01em;
+}
+
+.vdesk-touch-lock-handle {
+  width: 134px;
+  height: 4.5px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.68);
+}
+
+/* --------------------------------------------------------------------------
+   9. Touch-First Core Built-In App Adaptations (Phone & Narrow iPad Panes)
+   -------------------------------------------------------------------------- */
+
+/* --- 9A. Profile & Friends App (.vp-root) -------------------------------- */
+[data-shell-mode="phone"] .vp-root,
+[data-touch-layout="tablet-slideover"] .vp-root {
+  flex-direction: column-reverse !important;
+}
+
+[data-shell-mode="phone"] .vp-sidebar,
+[data-touch-layout="tablet-slideover"] .vp-sidebar {
+  width: 100% !important;
+  height: auto !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: space-around !important;
+  padding: 6px 8px !important;
+  border-right: none !important;
+  border-top: 1px solid var(--vault-border-subtle) !important;
+  gap: 4px !important;
+}
+
+[data-shell-mode="phone"] .vp-me-tile,
+[data-shell-mode="phone"] .vp-tracker-box,
+[data-touch-layout="tablet-slideover"] .vp-me-tile,
+[data-touch-layout="tablet-slideover"] .vp-tracker-box {
+  display: none !important;
+}
+
+[data-shell-mode="phone"] .vp-nav,
+[data-touch-layout="tablet-slideover"] .vp-nav {
+  flex-direction: row !important;
+  width: 100% !important;
+  justify-content: space-around !important;
+  gap: 4px !important;
+}
+
+[data-shell-mode="phone"] .vp-nav-btn,
+[data-touch-layout="tablet-slideover"] .vp-nav-btn {
+  flex: 1 !important;
+  flex-direction: column !important;
+  justify-content: center !important;
+  align-items: center !important;
+  min-height: 44px !important;
+  padding: 6px 4px !important;
+  font-size: 10.5px !important;
+  gap: 3px !important;
+}
+
+[data-shell-mode="phone"] .vp-nav-left,
+[data-touch-layout="tablet-slideover"] .vp-nav-left {
+  flex-direction: column !important;
+  gap: 3px !important;
+}
+
+[data-shell-mode="phone"] .vp-header,
+[data-touch-layout="tablet-slideover"] .vp-header {
+  flex-wrap: wrap !important;
+  height: auto !important;
+  padding: 10px 14px !important;
+  gap: 8px !important;
+}
+
+[data-shell-mode="phone"] .vp-body,
+[data-touch-layout="tablet-slideover"] .vp-body {
+  padding: 14px !important;
+}
+
+[data-shell-mode="phone"] .vp-stats-grid,
+[data-shell-mode="phone"] .vp-two-col,
+[data-shell-mode="phone"] .vp-podium,
+[data-touch-layout="tablet-slideover"] .vp-stats-grid,
+[data-touch-layout="tablet-slideover"] .vp-two-col,
+[data-touch-layout="tablet-slideover"] .vp-podium {
+  grid-template-columns: 1fr !important;
+}
+
+/* --- 9B. Settings App (.vset-root) — Phone Drill-Down UX ----------------- */
+.vset-mobile-back,
+.vset-mobile-topbar {
+  display: none;
+}
+
+[data-shell-mode="phone"] .vset-root,
+[data-touch-layout="tablet-slideover"] .vset-root {
+  flex-direction: column;
+  width: 100%;
+  max-width: 100%;
+  overflow: hidden;
+}
+
+[data-shell-mode="phone"] .vset-root .vset-sidebar,
+[data-touch-layout="tablet-slideover"] .vset-root .vset-sidebar {
+  width: 100%;
+  height: 100%;
+  border-right: none;
+  padding: 14px 16px calc(68px + var(--safe-bottom, 0px));
+  box-sizing: border-box;
+}
+
+[data-shell-mode="phone"] .vset-root .vset-sidebar-foot,
+[data-touch-layout="tablet-slideover"] .vset-root .vset-sidebar-foot {
+  padding: 12px 10px 8px;
+}
+
+[data-shell-mode="phone"] .vset-root .vset-nav-btn,
+[data-touch-layout="tablet-slideover"] .vset-root .vset-nav-btn {
+  min-height: 48px;
+  font-size: 14.5px;
+  padding: 11px 14px;
+  border-radius: 12px;
+}
+
+[data-shell-mode="phone"] .vset-root .vset-nav-chevron,
+[data-touch-layout="tablet-slideover"] .vset-root .vset-nav-chevron {
+  display: inline-block;
+}
+
+[data-shell-mode="phone"] .vset-root:not(.vset-mobile-detail) .vset-main,
+[data-touch-layout="tablet-slideover"] .vset-root:not(.vset-mobile-detail) .vset-main {
+  display: none;
+}
+
+[data-shell-mode="phone"] .vset-root.vset-mobile-detail .vset-sidebar,
+[data-touch-layout="tablet-slideover"] .vset-root.vset-mobile-detail .vset-sidebar {
+  display: none;
+}
+
+[data-shell-mode="phone"] .vset-root.vset-mobile-detail .vset-main,
+[data-touch-layout="tablet-slideover"] .vset-root.vset-mobile-detail .vset-main {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  padding: 0 14px calc(68px + var(--safe-bottom, 0px));
+  box-sizing: border-box;
+  overflow-x: hidden;
+}
+
+[data-shell-mode="phone"] .vset-mobile-topbar,
+[data-touch-layout="tablet-slideover"] .vset-mobile-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 12;
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 8px;
+  min-height: 50px;
+  margin: 0 -14px 14px;
+  padding: 6px 12px;
+  background: var(--vault-bg-primary);
+  border-bottom: 1px solid var(--vault-border-subtle);
+}
+
+[data-shell-mode="phone"] .vset-mobile-topbar-title,
+[data-touch-layout="tablet-slideover"] .vset-mobile-topbar-title {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--vault-text-primary);
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+[data-shell-mode="phone"] .vset-mobile-topbar-spacer,
+[data-touch-layout="tablet-slideover"] .vset-mobile-topbar-spacer {
+  width: 68px;
+}
+
+[data-shell-mode="phone"] .vset-mobile-back,
+[data-touch-layout="tablet-slideover"] .vset-mobile-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 38px;
+  padding: 0 10px;
+  border-radius: 9px;
+  border: 1px solid var(--vault-border-default);
+  background: var(--vault-surface-raised);
+  color: var(--vault-accent-light);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+/* CRITICAL: Never apply flex-wrap: wrap to .vset-row--stack (column flex + wrap causes overlap!) */
+[data-shell-mode="phone"] .vset-row:not(.vset-row--stack),
+[data-touch-layout="tablet-slideover"] .vset-row:not(.vset-row--stack) {
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 13px 14px;
+}
+
+[data-shell-mode="phone"] .vset-row.vset-row--stack,
+[data-touch-layout="tablet-slideover"] .vset-row.vset-row--stack {
+  flex-direction: column;
+  flex-wrap: nowrap;
+  align-items: stretch;
+  gap: 10px;
+  padding: 13px 14px;
+  min-width: 0;
+}
+
+[data-shell-mode="phone"] .vset-wp-gallery,
+[data-touch-layout="tablet-slideover"] .vset-wp-gallery {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
+  width: 100%;
+  min-width: 0;
+}
+
+[data-shell-mode="phone"] .vset-theme-grid,
+[data-shell-mode="phone"] .vset-ambient-grid,
+[data-shell-mode="phone"] .vset-preset-grid,
+[data-touch-layout="tablet-slideover"] .vset-theme-grid,
+[data-touch-layout="tablet-slideover"] .vset-ambient-grid,
+[data-touch-layout="tablet-slideover"] .vset-preset-grid {
+  grid-template-columns: 1fr;
+}
+
+[data-shell-mode="phone"] .vset-segmented,
+[data-shell-mode="phone"] .vset-seg,
+[data-touch-layout="tablet-slideover"] .vset-segmented,
+[data-touch-layout="tablet-slideover"] .vset-seg {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+[data-shell-mode="phone"] .vset-slider-wrap,
+[data-touch-layout="tablet-slideover"] .vset-slider-wrap {
+  width: 100%;
+  justify-content: space-between;
+}
+
+/* --- 9C. Vault Browser (.browser-app-root) ------------------------------- */
+[data-shell-mode="phone"] .browser-tabs-bar,
+[data-touch-layout="tablet-slideover"] .browser-tabs-bar {
+  height: 38px !important;
+  min-height: 38px !important;
+  padding: 0 8px !important;
+}
+
+[data-shell-mode="phone"] .browser-navigation-bar,
+[data-touch-layout="tablet-slideover"] .browser-navigation-bar {
+  padding: 6px 8px !important;
+  gap: 6px !important;
+}
+
+[data-shell-mode="phone"] .browser-nav-icon-btn,
+[data-shell-mode="tablet"] .browser-nav-icon-btn {
+  min-width: 36px !important;
+  min-height: 36px !important;
+}
+
+/* --- 9D. File Explorer (.fe-root) ---------------------------------------- */
+[data-shell-mode="phone"] .fe-root,
+[data-touch-layout="tablet-slideover"] .fe-root {
+  flex-direction: column !important;
+}
+
+[data-shell-mode="phone"] .fe-sidebar,
+[data-touch-layout="tablet-slideover"] .fe-sidebar {
+  width: 100% !important;
+  flex-direction: row !important;
+  overflow-x: auto !important;
+  border-right: none !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
+  padding: 8px 10px !important;
+  gap: 6px !important;
+  flex-shrink: 0 !important;
+}
+
+[data-shell-mode="phone"] .fe-sidebar-label,
+[data-touch-layout="tablet-slideover"] .fe-sidebar-label {
+  display: none !important;
+}
+
+[data-shell-mode="phone"] .fe-nav-link,
+[data-touch-layout="tablet-slideover"] .fe-nav-link {
+  white-space: nowrap !important;
+  min-height: 36px !important;
+  padding: 6px 12px !important;
+  flex-shrink: 0 !important;
+}
+
+/* --- 9E. Notes App (.notes-root) ----------------------------------------- */
+.notes-mobile-back {
+  display: none;
+}
+
+[data-shell-mode="phone"] .notes-root,
+[data-touch-layout="tablet-slideover"] .notes-root {
+  flex-direction: column !important;
+}
+
+[data-shell-mode="phone"] .notes-root .notes-sidebar,
+[data-touch-layout="tablet-slideover"] .notes-root .notes-sidebar {
+  width: 100% !important;
+  height: 100% !important;
+  border-right: none !important;
+}
+
+[data-shell-mode="phone"] .notes-root:not(.notes-mobile-editing) .notes-editor-pane,
+[data-touch-layout="tablet-slideover"] .notes-root:not(.notes-mobile-editing) .notes-editor-pane {
+  display: none !important;
+}
+
+[data-shell-mode="phone"] .notes-root.notes-mobile-editing .notes-sidebar,
+[data-touch-layout="tablet-slideover"] .notes-root.notes-mobile-editing .notes-sidebar {
+  display: none !important;
+}
+
+[data-shell-mode="phone"] .notes-mobile-back,
+[data-touch-layout="tablet-slideover"] .notes-mobile-back {
+  display: inline-flex !important;
+  align-items: center;
+  gap: 5px;
+  min-height: 34px;
+  padding: 0 11px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.06);
+  color: #f4f4f7;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* --- 9F. VaultMath Studio (.vm-topbar / .vm-history) --------------------- */
+[data-shell-mode="phone"] .vm-topbar,
+[data-touch-layout="tablet-slideover"] .vm-topbar {
+  flex-wrap: wrap !important;
+  height: auto !important;
+  padding: 8px 10px !important;
+  gap: 8px !important;
+}
+
+[data-shell-mode="phone"] .vm-tabs,
+[data-touch-layout="tablet-slideover"] .vm-tabs {
+  overflow-x: auto !important;
+  max-width: 100% !important;
+}
+
+[data-shell-mode="phone"] .vm-history,
+[data-touch-layout="tablet-slideover"] .vm-history {
+  display: none !important;
+}
+
+[data-shell-mode="phone"] .vm-trig-grid,
+[data-shell-mode="phone"] .vm-graph-shell,
+[data-touch-layout="tablet-slideover"] .vm-trig-grid,
+[data-touch-layout="tablet-slideover"] .vm-graph-shell {
+  grid-template-columns: 1fr !important;
+  flex-direction: column !important;
+}
+
+/* --- 9G. Games App (.vg-root) & Vault Hub -------------------------------- */
+[data-shell-mode="phone"] .vg-header,
+[data-touch-layout="tablet-slideover"] .vg-header {
+  flex-wrap: wrap !important;
+  padding: 10px 12px !important;
+  gap: 8px !important;
+}
+
+[data-shell-mode="phone"] .vg-controls,
+[data-touch-layout="tablet-slideover"] .vg-controls {
+  width: 100% !important;
+  flex-wrap: wrap !important;
+}
+
+/* --------------------------------------------------------------------------
+   10. Reduced Motion & Light Theme Polish
+   -------------------------------------------------------------------------- */
+[data-reduced-motion="true"] .vtw-eq.is-playing i {
+  animation: none !important;
+  height: 8px;
+}

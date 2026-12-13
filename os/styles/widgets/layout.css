@@ -1,0 +1,466 @@
+/* ============================================================================
+ *  desktop-widgets.css — VaultOS Desktop Personalization & Widget Studio
+ * ============================================================================
+ *  Strictly scoped to Desktop mode. Touch shells (Phone & iPadOS) explicitly
+ *  hide all desktop widgets, greeting headers, and ambient wallpaper canvases.
+ * ============================================================================ */
+
+/* ── Strict Touch-Shell Isolation (Phone & iPadOS remain 100% untouched) ── */
+[data-shell-mode="phone"] .vault-desktop-widgets,
+[data-shell-mode="tablet"] .vault-desktop-widgets,
+[data-shell-mode="phone"] .vault-desktop-greeting,
+[data-shell-mode="tablet"] .vault-desktop-greeting,
+[data-shell-mode="phone"] .vault-ambient-canvas,
+[data-shell-mode="tablet"] .vault-ambient-canvas,
+[data-shell-mode="phone"] .vdw-edit-bar,
+[data-shell-mode="tablet"] .vdw-edit-bar,
+[data-shell-mode="phone"] .vdw-gallery,
+[data-shell-mode="tablet"] .vdw-gallery {
+  display: none !important;
+}
+
+/* ── Desktop Greeting Header on Wallpaper ──────────────────────────────── */
+.vault-desktop-greeting {
+  position: absolute;
+  top: calc(var(--vault-menubar-height, 32px) + 24px);
+  left: 128px;
+  right: 128px;
+  z-index: 6;
+  pointer-events: none;
+  user-select: none;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  transition: opacity 220ms ease, transform 220ms ease;
+}
+.vault-desktop-greeting.is-hidden {
+  display: none;
+}
+.vault-desktop-greeting--center {
+  align-items: center;
+  text-align: center;
+}
+.vault-desktop-greeting--left {
+  align-items: flex-start;
+  text-align: left;
+  left: 126px;
+}
+[data-dock-position="left"] .vault-desktop-greeting--left {
+  left: 196px;
+}
+.vault-desktop-greeting__title {
+  margin: 0;
+  font-family: var(--vault-font-display, var(--vault-font-sans, system-ui, sans-serif));
+  font-size: clamp(22px, 2.4vw, 34px);
+  font-weight: 700;
+  letter-spacing: -0.028em;
+  line-height: 1.12;
+  color: rgba(248, 250, 252, 0.94);
+  text-shadow: 0 2px 18px rgba(0, 0, 0, 0.45);
+}
+.vault-desktop-greeting__subtitle {
+  margin: 0;
+  font-family: var(--vault-font-sans, system-ui, sans-serif);
+  font-size: 13.5px;
+  font-weight: 500;
+  letter-spacing: -0.005em;
+  color: rgba(226, 232, 240, 0.72);
+  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.42);
+  transition: opacity 140ms ease, color 140ms ease;
+}
+.vault-desktop-greeting__subtitle.is-shuffler {
+  pointer-events: auto;
+  cursor: pointer;
+}
+.vault-desktop-greeting__subtitle.is-shuffler:hover {
+  color: rgba(248, 250, 252, 0.94);
+}
+[data-theme="light"] .vault-desktop-greeting__title {
+  color: rgba(15, 23, 42, 0.9);
+  text-shadow: 0 1px 12px rgba(255, 255, 255, 0.65);
+}
+[data-theme="light"] .vault-desktop-greeting__subtitle {
+  color: rgba(30, 41, 59, 0.72);
+  text-shadow: 0 1px 8px rgba(255, 255, 255, 0.65);
+}
+[data-theme="light"] .vault-desktop-greeting__subtitle.is-shuffler:hover {
+  color: rgba(15, 23, 42, 0.95);
+}
+
+/* ── Desktop Widgets Surface Layer (Shared Grid with Desktop Icons) ────── */
+.vault-desktop-widgets {
+  position: absolute;
+  inset: var(--vault-menubar-height, 32px) 0 var(--vault-taskbar-height, 14px) 0;
+  z-index: 14;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+/* macOS Sonoma-style soft dimming when app windows are open */
+.vault-desktop-widgets.has-open-windows .vdw-card {
+  opacity: 0.44;
+  filter: saturate(0.55);
+}
+.vault-desktop-widgets.has-open-windows .vdw-card:hover {
+  opacity: 0.96;
+  filter: saturate(1);
+}
+
+/* Shared Grid Drop-Slot Previews */
+.vdw-drop-preview,
+.vault-desktop-drop-ghost {
+  position: absolute;
+  box-sizing: border-box;
+  pointer-events: none;
+  opacity: 0;
+  z-index: 38;
+  border-radius: 18px;
+  border: 1.5px dashed var(--vault-accent-primary, #8b5cf6);
+  background: var(--vault-accent-soft, rgba(139, 92, 246, 0.14));
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+  transition:
+    left 110ms cubic-bezier(0.2, 1, 0.3, 1),
+    top 110ms cubic-bezier(0.2, 1, 0.3, 1),
+    width 110ms cubic-bezier(0.2, 1, 0.3, 1),
+    height 110ms cubic-bezier(0.2, 1, 0.3, 1),
+    opacity 100ms ease;
+}
+.vault-desktop-drop-ghost {
+  border-radius: 12px;
+  z-index: 2;
+}
+.vdw-drop-preview.is-visible,
+.vault-desktop-drop-ghost.is-visible {
+  opacity: 1;
+}
+
+/* Alignment Snap Guides */
+.vdw-snap-line {
+  position: absolute;
+  pointer-events: none;
+  opacity: 0;
+  z-index: 40;
+  background: var(--vault-accent-primary, #8b5cf6);
+  box-shadow: 0 0 8px var(--vault-accent-glow, rgba(139, 92, 246, 0.55));
+  transition: opacity 90ms ease;
+}
+.vdw-snap-line.is-visible {
+  opacity: 0.9;
+}
+.vdw-snap-line--x {
+  top: 0;
+  bottom: 0;
+  width: 1px;
+}
+.vdw-snap-line--y {
+  left: 0;
+  right: 0;
+  height: 1px;
+}
+
+/* ── Widget Card (Precision Obsidian Glass) ────────────────────────────── */
+.vdw-card {
+  position: absolute;
+  box-sizing: border-box;
+  pointer-events: auto;
+  border-radius: 18px;
+  background: var(--vault-surface-glass, rgba(14, 14, 22, 0.74));
+  border: 1px solid var(--vault-border-default, rgba(255, 255, 255, 0.11));
+  box-shadow:
+    0 12px 32px rgba(0, 0, 0, 0.36),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  backdrop-filter: var(--vault-glass-blur, blur(20px) saturate(145%));
+  -webkit-backdrop-filter: var(--vault-glass-blur, blur(20px) saturate(145%));
+  color: var(--vault-text-primary, #f4f4f7);
+  font-family: var(--vault-font-sans, system-ui, sans-serif);
+  user-select: none;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  transition:
+    left 160ms cubic-bezier(0.2, 1, 0.3, 1),
+    top 160ms cubic-bezier(0.2, 1, 0.3, 1),
+    width 160ms cubic-bezier(0.2, 1, 0.3, 1),
+    height 160ms cubic-bezier(0.2, 1, 0.3, 1),
+    opacity 220ms ease,
+    filter 220ms ease,
+    border-color 150ms ease,
+    box-shadow 150ms ease,
+    transform 150ms ease;
+}
+.vdw-card:hover {
+  border-color: var(--vault-border-strong, rgba(255, 255, 255, 0.18));
+}
+.vdw-card.is-dragging {
+  z-index: 45;
+  cursor: grabbing;
+  transform: scale(1.02);
+  border-color: var(--vault-accent-primary, #8b5cf6);
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.55), 0 0 0 1px var(--vault-accent-primary, #8b5cf6);
+  transition: border-color 120ms ease, box-shadow 120ms ease;
+}
+.vdw-card--compact .vdw-card__body {
+  padding: 10px 11px 11px;
+  gap: 5px;
+}
+.vdw-card--compact .vdw-clock-time {
+  font-size: 25px;
+}
+.vdw-card--compact .vdw-sys-val {
+  font-size: 12.5px;
+}
+.vdw-card--compact .vdw-sys-cell {
+  padding: 4px 6px;
+}
+
+[data-theme="light"] .vdw-card {
+  background: rgba(255, 255, 255, 0.78);
+  border-color: rgba(15, 23, 42, 0.1);
+  box-shadow: 0 10px 28px rgba(15, 23, 42, 0.1), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  color: #111827;
+}
+[data-theme="amoled"] .vdw-card {
+  background: rgba(5, 5, 9, 0.88);
+  border-color: rgba(255, 255, 255, 0.1);
+}
+[data-glass-solid="true"] .vdw-card {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  background: var(--vault-bg-secondary, #12121a);
+}
+
+.vdw-card__body {
+  flex: 1;
+  min-height: 0;
+  padding: 13px 15px 14px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 8px;
+  overflow: hidden;
+}
+
+/* Edit Mode Card Chrome */
+.vdw-edit-toolbar {
+  display: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 6px 8px;
+  background: var(--vault-surface-raised, rgba(255, 255, 255, 0.06));
+  border-bottom: 1px solid var(--vault-border-subtle, rgba(255, 255, 255, 0.08));
+  cursor: grab;
+  flex-shrink: 0;
+}
+.vault-desktop-widgets.is-editing .vdw-card {
+  cursor: grab;
+  border-color: var(--vault-accent-border, rgba(139, 92, 246, 0.45));
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.42), 0 0 0 1px rgba(139, 92, 246, 0.16);
+}
+.vault-desktop-widgets.is-editing .vdw-edit-toolbar {
+  display: flex;
+}
+.vdw-edit-drag-hint {
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--vault-text-muted, #94a3b8);
+}
+.vdw-size-seg {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 7px;
+  background: rgba(0, 0, 0, 0.25);
+  border: 1px solid var(--vault-border-subtle, rgba(255, 255, 255, 0.08));
+}
+[data-theme="light"] .vdw-size-seg {
+  background: rgba(15, 23, 42, 0.06);
+}
+.vdw-size-seg__btn {
+  border: none;
+  background: transparent;
+  color: var(--vault-text-secondary, #cbd5e1);
+  font-size: 10px;
+  font-weight: 700;
+  width: 21px;
+  height: 19px;
+  border-radius: 5px;
+  cursor: pointer;
+  font-family: inherit;
+  transition: background 120ms ease, color 120ms ease;
+}
+.vdw-size-seg__btn:hover {
+  color: var(--vault-text-primary, #fff);
+}
+.vdw-size-seg__btn.is-active {
+  background: var(--vault-accent-primary, #8b5cf6);
+  color: #ffffff;
+}
+.vdw-edit-del {
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  border: 1px solid rgba(239, 68, 68, 0.35);
+  background: rgba(239, 68, 68, 0.14);
+  color: #f87171;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background 120ms ease, color 120ms ease;
+}
+.vdw-edit-del:hover {
+  background: #ef4444;
+  color: #ffffff;
+}
+
+/* ── Shared Widget Typography & Controls ───────────────────────────────── */
+.vdw-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--vault-text-muted, #94a3b8);
+  cursor: grab;
+  flex-shrink: 0;
+}
+.vdw-kicker {
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--vault-text-muted, #94a3b8);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.vdw-kicker-btn {
+  border: none;
+  background: transparent;
+  padding: 0;
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--vault-text-primary, #f4f4f7);
+  cursor: pointer;
+}
+.vdw-muted-line {
+  font-size: 11px;
+  color: var(--vault-text-muted, #94a3b8);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.vdw-empty {
+  font-size: 11.5px;
+  line-height: 1.4;
+  color: var(--vault-text-secondary, #94a3b8);
+}
+
+.vdw-action-btn {
+  border: 1px solid var(--vault-border-default, rgba(255, 255, 255, 0.12));
+  background: var(--vault-surface-raised, rgba(255, 255, 255, 0.06));
+  color: var(--vault-text-primary, #f4f4f7);
+  border-radius: 8px;
+  padding: 5px 10px;
+  font-size: 11.5px;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+  align-self: flex-start;
+  transition: background 120ms ease, border-color 120ms ease;
+}
+.vdw-action-btn:hover {
+  background: var(--vault-surface-hover, rgba(255, 255, 255, 0.12));
+}
+.vdw-action-btn--primary {
+  background: var(--vault-accent-primary, #8b5cf6);
+  border-color: var(--vault-accent-primary, #8b5cf6);
+  color: #ffffff;
+}
+.vdw-action-btn--primary:hover {
+  filter: brightness(1.08);
+  background: var(--vault-accent-primary, #8b5cf6);
+}
+
+.vdw-mini-icon-btn {
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  border: 1px solid var(--vault-border-subtle, rgba(255, 255, 255, 0.1));
+  background: transparent;
+  color: var(--vault-text-secondary, #cbd5e1);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background 120ms ease, color 120ms ease;
+}
+.vdw-mini-icon-btn:hover {
+  background: var(--vault-surface-hover, rgba(255, 255, 255, 0.1));
+  color: var(--vault-text-primary, #ffffff);
+}
+.vdw-mini-icon-btn--accent {
+  background: var(--vault-accent-primary, #8b5cf6);
+  border-color: var(--vault-accent-primary, #8b5cf6);
+  color: #ffffff;
+}
+.vdw-link-btn {
+  border: none;
+  background: transparent;
+  padding: 0;
+  font-family: inherit;
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--vault-accent-secondary, #a78bfa);
+  cursor: pointer;
+}
+.vdw-link-btn:hover {
+  text-decoration: underline;
+}
+
+.vdw-input {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 5px 8px;
+  border-radius: 7px;
+  border: 1px solid var(--vault-border-default, rgba(255, 255, 255, 0.14));
+  background: var(--vault-input-bg, rgba(0, 0, 0, 0.25));
+  color: var(--vault-text-primary, #f4f4f7);
+  font-size: 11.5px;
+  font-family: inherit;
+  outline: none;
+}
+.vdw-input:focus {
+  border-color: var(--vault-accent-primary, #8b5cf6);
+}
+.vdw-inline-form {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  flex: 1;
+  justify-content: center;
+}
+.vdw-form-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 7px;
+}
+.vdw-field {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 10.5px;
+  color: var(--vault-text-secondary, #94a3b8);
+}
+
+/* 1. Clock Widget */

@@ -1,0 +1,77 @@
+.vn-layout { flex: 1; display: flex; min-height: 0; overflow: hidden; }
+.vn-sidebar {
+  width: 224px;
+  flex-shrink: 0;
+  background: var(--st-sidebar);
+  border-right: 1px solid var(--st-border);
+  display: flex;
+  flex-direction: column;
+  padding: 11px;
+  gap: 9px;
+}
+.vn-list { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; }
+.vn-item {
+  padding: 8px 10px;
+  border-radius: 8px;
+  cursor: pointer;
+  border: 1px solid transparent;
+  background: var(--st-surface);
+  transition: background 140ms ease, border-color 140ms ease;
+}
+.vn-item:hover { background: var(--st-surface-2); }
+.vn-item.is-active { border-color: var(--st-accent); background: var(--st-accent-soft); }
+.vn-item-name { font-size: 12.5px; font-weight: 700; color: var(--st-text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vn-item-date { font-size: 10.5px; color: var(--st-text-muted); margin-top: 2px; }
+.vn-pane { flex: 1; min-width: 0; display: flex; flex-direction: column; background: var(--st-bg); }
+.vn-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 14px;
+  border-bottom: 1px solid var(--st-border);
+  background: var(--st-sidebar);
+  flex-wrap: wrap;
+}
+.vn-work {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 1fr;
+  overflow: hidden;
+}
+.vn-work.is-split { grid-template-columns: 1fr 1fr; }
+.vn-editor {
+  width: 100%;
+  height: 100%;
+  padding: 16px 18px;
+  border: none;
+  outline: none;
+  resize: none;
+  background: transparent;
+  color: var(--st-text);
+  font-family: var(--st-font-mono);
+  font-size: 13px;
+  line-height: 1.65;
+}
+.vn-preview {
+  height: 100%;
+  overflow-y: auto;
+  padding: 16px 20px;
+  border-left: 1px solid var(--st-border);
+}
+.vn-work:not(.is-split) .vn-preview { border-left: none; }
+.vn-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 5px 14px;
+  border-top: 1px solid var(--st-border);
+  background: var(--st-sidebar);
+  font-size: 11px;
+  color: var(--st-text-muted);
+}
+@media (max-width: 680px) {
+  .vn-work.is-split { grid-template-columns: 1fr; grid-template-rows: 1fr 1fr; }
+  .vn-preview { border-left: none; border-top: 1px solid var(--st-border); }
+}

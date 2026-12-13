@@ -1,0 +1,363 @@
+/* ==========================================================================
+   BUILT-IN APP STYLES — The Web Vault WebOS
+   ==========================================================================
+   Scoped styles for each system application.  These are loaded inside
+   .os-window__content and assume token variables are available from the
+   parent document.
+
+   Each app section is prefixed with its class name to prevent collisions.
+
+   Depends on: tokens.css
+   ========================================================================== */
+
+
+/* ==========================================================================
+   1. FILE EXPLORER
+   ========================================================================== */
+.app-files {
+  display: flex;
+  height: 100%;
+  font-family: var(--vault-font-sans);
+  color: var(--vault-text-primary);
+  background: var(--vault-bg-deep);
+}
+
+/* --- Sidebar ------------------------------------------------------------ */
+.app-files__sidebar {
+  width: 200px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--vault-surface-base);
+  border-right: 1px solid var(--vault-border-subtle);
+  overflow-y: auto;
+  padding: var(--vault-space-2) 0;
+}
+
+.app-files__sidebar-section {
+  padding: var(--vault-space-2) var(--vault-space-3);
+}
+
+.app-files__sidebar-heading {
+  font-size: var(--vault-text-xs);
+  font-weight: var(--vault-weight-semibold);
+  color: var(--vault-text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin-bottom: var(--vault-space-1);
+}
+
+.app-files__sidebar-item {
+  display: flex;
+  align-items: center;
+  gap: var(--vault-space-2);
+  padding: var(--vault-space-1_5) var(--vault-space-3);
+  font-size: var(--vault-text-sm);
+  color: var(--vault-text-secondary);
+  border-radius: var(--vault-radius-sm);
+  cursor: default;
+  transition: background var(--vault-transition-instant),
+              color var(--vault-transition-instant);
+}
+
+.app-files__sidebar-item:hover {
+  background: var(--vault-surface-active);
+  color: var(--vault-text-primary);
+}
+
+.app-files__sidebar-item.is-active {
+  background: rgba(139, 92, 246, 0.18);
+  color: var(--vault-accent-secondary);
+}
+
+.app-files__sidebar-item-icon {
+  width: var(--vault-icon-sm);
+  height: var(--vault-icon-sm);
+  flex-shrink: 0;
+  opacity: 0.65;
+}
+
+.app-files__sidebar-item.is-active .app-files__sidebar-item-icon {
+  opacity: 1;
+}
+
+/* --- Main Content Area -------------------------------------------------- */
+.app-files__main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+/* Toolbar / address bar */
+.app-files__toolbar {
+  display: flex;
+  align-items: center;
+  gap: var(--vault-space-2);
+  padding: var(--vault-space-2) var(--vault-space-3);
+  border-bottom: 1px solid var(--vault-border-subtle);
+  background: rgba(255, 255, 255, 0.02);
+  flex-shrink: 0;
+}
+
+.app-files__nav-btn {
+  width: 28px;
+  height: 28px;
+  border: none;
+  background: transparent;
+  color: var(--vault-text-muted);
+  border-radius: var(--vault-radius-xs);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background var(--vault-transition-instant),
+              color var(--vault-transition-instant);
+  padding: 0;
+}
+
+.app-files__nav-btn:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--vault-text-primary);
+}
+
+.app-files__nav-btn:disabled {
+  opacity: 0.3;
+  pointer-events: none;
+}
+
+.app-files__path-bar {
+  flex: 1;
+  background: var(--vault-surface-sunken);
+  border: 1px solid var(--vault-border-muted);
+  border-radius: var(--vault-radius-sm);
+  padding: var(--vault-space-1) var(--vault-space-3);
+  font-size: var(--vault-text-sm);
+  color: var(--vault-text-secondary);
+  font-family: var(--vault-font-mono);
+  outline: none;
+  transition: border-color var(--vault-transition-fast);
+}
+
+.app-files__path-bar:focus {
+  border-color: var(--vault-border-focused);
+  color: var(--vault-text-primary);
+}
+
+/* File grid view */
+.app-files__grid {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  gap: var(--vault-space-2);
+  padding: var(--vault-space-4);
+  overflow-y: auto;
+  align-content: start;
+}
+
+/* File list view */
+.app-files__list {
+  flex: 1;
+  overflow-y: auto;
+}
+
+.app-files__list-header,
+.app-files__list-row {
+  display: grid;
+  grid-template-columns: 1fr 100px 140px 80px;
+  gap: var(--vault-space-3);
+  padding: var(--vault-space-1_5) var(--vault-space-4);
+  align-items: center;
+  font-size: var(--vault-text-sm);
+}
+
+.app-files__list-header {
+  font-weight: var(--vault-weight-semibold);
+  color: var(--vault-text-muted);
+  border-bottom: 1px solid var(--vault-border-subtle);
+  position: sticky;
+  top: 0;
+  background: var(--vault-bg-deep);
+  z-index: 1;
+}
+
+.app-files__list-row {
+  color: var(--vault-text-secondary);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.03);
+  cursor: default;
+  transition: background var(--vault-transition-instant);
+}
+
+.app-files__list-row:hover {
+  background: var(--vault-surface-active);
+}
+
+.app-files__list-row.is-selected {
+  background: rgba(139, 92, 246, 0.18);
+}
+
+/* File item (grid mode) */
+.app-files__file {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--vault-space-1);
+  padding: var(--vault-space-2);
+  border-radius: var(--vault-radius-control);
+  cursor: default;
+  transition: background var(--vault-transition-fast);
+}
+
+.app-files__file:hover {
+  background: var(--vault-surface-active);
+}
+
+.app-files__file.is-selected {
+  background: rgba(139, 92, 246, 0.18);
+  box-shadow: inset 0 0 0 1.5px var(--vault-border-focused);
+}
+
+.app-files__file-icon {
+  width: 40px;
+  height: 40px;
+  object-fit: contain;
+  pointer-events: none;
+}
+
+.app-files__file-name {
+  font-size: var(--vault-text-xs);
+  color: var(--vault-text-secondary);
+  text-align: center;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 88px;
+}
+
+/* Empty state */
+.app-files__empty {
+  grid-column: 1 / -1;
+  padding: var(--vault-space-10);
+  text-align: center;
+  color: var(--vault-text-muted);
+  font-size: var(--vault-text-md);
+}
+
+/* Status bar */
+.app-files__statusbar {
+  display: flex;
+  align-items: center;
+  gap: var(--vault-space-4);
+  padding: var(--vault-space-1) var(--vault-space-3);
+  border-top: 1px solid var(--vault-border-subtle);
+  font-size: var(--vault-text-xs);
+  color: var(--vault-text-muted);
+  flex-shrink: 0;
+}
+
+
+/* ==========================================================================
+   2. TERMINAL
+   ========================================================================== */
+.app-terminal {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  background: #0c0c0c;
+  font-family: var(--vault-font-mono);
+  font-size: var(--vault-text-sm);
+  color: #e0e0e0;
+}
+
+/* Terminal toolbar (tabs area) */
+.app-terminal__tabs {
+  display: flex;
+  align-items: center;
+  gap: var(--vault-space-1);
+  padding: var(--vault-space-1) var(--vault-space-2);
+  background: #1a1a1a;
+  border-bottom: 1px solid #2a2a2a;
+  flex-shrink: 0;
+}
+
+.app-terminal__tab {
+  padding: var(--vault-space-1) var(--vault-space-3);
+  font-size: var(--vault-text-xs);
+  color: #888;
+  background: transparent;
+  border: none;
+  border-radius: var(--vault-radius-xs);
+  cursor: pointer;
+  transition: background var(--vault-transition-instant),
+              color var(--vault-transition-instant);
+  font-family: var(--vault-font-mono);
+}
+
+.app-terminal__tab:hover {
+  background: #2a2a2a;
+  color: #ccc;
+}
+
+.app-terminal__tab.is-active {
+  background: #0c0c0c;
+  color: #e0e0e0;
+}
+
+/* Terminal output area */
+.app-terminal__output {
+  flex: 1;
+  overflow-y: auto;
+  padding: var(--vault-space-3);
+  white-space: pre-wrap;
+  word-break: break-all;
+  line-height: 1.45;
+}
+
+/* Color classes for terminal output */
+.app-terminal__output .t-green   { color: #4ade80; }
+.app-terminal__output .t-red     { color: #f87171; }
+.app-terminal__output .t-yellow  { color: #fbbf24; }
+.app-terminal__output .t-blue    { color: #60a5fa; }
+.app-terminal__output .t-magenta { color: #c084fc; }
+.app-terminal__output .t-cyan    { color: #22d3ee; }
+.app-terminal__output .t-white   { color: #ffffff; }
+.app-terminal__output .t-dim     { color: #555555; }
+.app-terminal__output .t-bold    { font-weight: bold; }
+
+/* Input line */
+.app-terminal__input-line {
+  display: flex;
+  align-items: center;
+  padding: var(--vault-space-1) var(--vault-space-3);
+  border-top: 1px solid #2a2a2a;
+  flex-shrink: 0;
+}
+
+.app-terminal__prompt {
+  color: #4ade80;
+  font-weight: var(--vault-weight-semibold);
+  margin-right: var(--vault-space-2);
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.app-terminal__input {
+  flex: 1;
+  background: transparent;
+  border: none;
+  outline: none;
+  color: #e0e0e0;
+  font-family: var(--vault-font-mono);
+  font-size: var(--vault-text-sm);
+  caret-color: #4ade80;
+}
+
+/* Blinking cursor */
+.app-terminal__cursor {
+  display: inline-block;
+  width: 8px;
+  height: 15px;
+  background: #4ade80;
+  animation: vault-cursor-blink 1s step-start infinite;
+}
+

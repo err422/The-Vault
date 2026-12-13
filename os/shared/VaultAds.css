@@ -1,0 +1,4 @@
+body.vault-plus-active #bmc-home-button,
+body.vault-plus-active .vault-plus-promo {
+  display: none !important;
+}

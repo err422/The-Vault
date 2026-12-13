@@ -1,0 +1,14 @@
+.vdw-exam-list { display:flex; flex-direction:column; gap:6px; overflow-y:auto; flex:1; min-height:0; padding-right:2px; }
+.vdw-exam-row { display:flex; align-items:center; gap:8px; padding:6px 8px; border-radius:9px; background:rgba(255,255,255,0.05); border:1px solid rgba(255,255,255,0.08); }
+.vdw-exam-bar { width:3px; align-self:stretch; border-radius:3px; flex-shrink:0; }
+.vdw-exam-info { flex:1; min-width:0; display:flex; flex-direction:column; gap:1px; }
+.vdw-exam-title { font-size:12px; font-weight:600; color:var(--vault-text-primary, #f8fafc); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.vdw-exam-course { font-size:10px; color:var(--vault-text-muted, #94a3b8); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.vdw-exam-time { font-size:11px; font-weight:700; font-variant-numeric:tabular-nums; padding:2px 6px; border-radius:6px; background:rgba(139,92,246,0.18); color:#ddd6fe; flex-shrink:0; }
+.vdw-exam-time.is-urgent { background:rgba(245,158,11,0.22); color:#fde68a; }
+.vdw-exam-time.is-due { background:rgba(239,68,68,0.22); color:#fecaca; }
+.vdw-exam-del { width:20px; height:20px; border:none; border-radius:6px; background:transparent; color:var(--vault-text-muted, #94a3b8); cursor:pointer; display:inline-flex; align-items:center; justify-content:center; flex-shrink:0; }
+.vdw-exam-del:hover { background:rgba(239,68,68,0.18); color:#fca5a5; }
+.vdw-exam-colors { display:flex; gap:6px; align-items:center; }
+.vdw-exam-swatch { width:16px; height:16px; border-radius:50%; border:2px solid transparent; cursor:pointer; padding:0; }
+.vdw-exam-swatch.active { border-color:#ffffff; transform:scale(1.1); }

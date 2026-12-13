@@ -1,0 +1,432 @@
+/* ---- Drag & Resize Iframe Safety ---- */
+body.is-dragging-window iframe,
+body.is-dragging-window webview {
+  pointer-events: none !important;
+}
+body.is-dragging-window {
+  cursor: grabbing !important;
+  user-select: none !important;
+  -webkit-user-select: none !important;
+}
+
+/* ---- Precision Obsidian Window Root ---- */
+.vault-window {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--vault-radius-window, 10px);
+  overflow: hidden;
+  background: var(--vault-window-bg, rgba(15, 16, 22, 0.90));
+  backdrop-filter: var(--vault-glass-blur, blur(18px) saturate(140%));
+  -webkit-backdrop-filter: var(--vault-glass-blur, blur(18px) saturate(140%));
+  border: 1px solid var(--vault-window-border, rgba(255, 255, 255, 0.085));
+  box-shadow: var(--vault-shadow-window, 0 12px 32px rgba(0, 0, 0, 0.48));
+  contain: layout style;
+  transition:
+    border-color 160ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    background-color 160ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Continuous 1px inner specular highlight bevel (crisp top rim light) */
+.vault-window::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 4;
+  box-shadow:
+    inset 0 1px 0 var(--vault-window-bevel, rgba(255, 255, 255, 0.075)),
+    inset 0 0 0 0.5px rgba(255, 255, 255, 0.04);
+  transition: box-shadow 160ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Focused window: crisp neutral specular rim + deeper physical elevation (zero neon glow) */
+.vault-window.focused {
+  border-color: var(--vault-window-border-focused, rgba(255, 255, 255, 0.17));
+  box-shadow: var(--vault-shadow-focused, 0 26px 68px rgba(0, 0, 0, 0.72));
+}
+
+.vault-window.focused::after {
+  box-shadow:
+    inset 0 1px 0 var(--vault-window-bevel-focused, rgba(255, 255, 255, 0.16)),
+    inset 0 0 0 0.5px rgba(255, 255, 255, 0.07);
+}
+
+/* Unfocused window: gently recede without forcing full-iframe GPU filter/blur passes */
+.vault-window:not(.focused) {
+  background: var(--vault-window-bg-unfocused, rgba(14, 15, 21, 0.96));
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  border-color: rgba(255, 255, 255, 0.06);
+}
+
+[data-theme="light"] .vault-window:not(.focused) {
+  background: var(--vault-window-bg-unfocused, rgba(244, 245, 250, 0.97));
+  border-color: rgba(15, 23, 42, 0.09);
+}
+
+/* Private Incognito Window Frame (stays dark charcoal even in Light theme) */
+.vault-window.is-incognito-window,
+[data-theme="light"] .vault-window.is-incognito-window {
+  background: rgba(15, 17, 23, 0.97) !important;
+  border-color: rgba(165, 180, 252, 0.20) !important;
+}
+
+.vault-window.is-incognito-window.focused,
+[data-theme="light"] .vault-window.is-incognito-window.focused {
+  border-color: rgba(165, 180, 252, 0.34) !important;
+  box-shadow: 0 28px 72px rgba(0, 0, 0, 0.78) !important;
+}
+
+/* Active drag elevation lift + GPU promotion ONLY while dragging/animating */
+.vault-window.is-dragging {
+  will-change: transform;
+  box-shadow: var(--vault-shadow-dragging, 0 38px 92px rgba(0, 0, 0, 0.78));
+  border-color: var(--vault-window-border-focused, rgba(255, 255, 255, 0.22));
+  transition: box-shadow 140ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* ---- Balanced 38px Titlebar ---- */
+.window-titlebar {
+  height: var(--vault-titlebar-height, 38px);
+  min-height: var(--vault-titlebar-height, 38px);
+  display: flex;
+  align-items: center;
+  padding: 0 13px;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.032) 0%,
+    rgba(255, 255, 255, 0.008) 100%
+  ), var(--vault-titlebar-bg, rgba(22, 23, 31, 0.94));
+  border-bottom: 1px solid var(--vault-border-muted, rgba(255, 255, 255, 0.06));
+  user-select: none;
+  -webkit-user-select: none;
+  position: relative;
+  z-index: 2;
+  transition: background 160ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+[data-theme="light"] .window-titlebar {
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.65) 0%,
+    rgba(255, 255, 255, 0.15) 100%
+  ), var(--vault-titlebar-bg, rgba(244, 244, 249, 0.96));
+}
+
+.vault-window:not(.focused) .window-titlebar {
+  background: var(--vault-titlebar-bg-blur, rgba(16, 17, 23, 0.88));
+}
+
+/* ---- Left-Aligned Refined macOS Traffic Lights ---- */
+.window-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 68px;
+  flex-shrink: 0;
+  position: relative;
+  z-index: 2;
+}
+
+.window-controls button {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 0.5px solid rgba(0, 0, 0, 0.32);
+  padding: 0;
+  cursor: pointer;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28);
+  transition:
+    transform 130ms cubic-bezier(0.22, 1.12, 0.36, 1),
+    filter 130ms ease,
+    background-color 140ms ease,
+    border-color 140ms ease,
+    opacity 140ms ease;
+}
+
+.window-controls button svg {
+  opacity: 0;
+  transform: scale(0.76);
+  pointer-events: none;
+  transition:
+    opacity 120ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 130ms cubic-bezier(0.22, 1.12, 0.36, 1);
+}
+
+.window-controls:hover button svg,
+.window-controls:focus-within button svg {
+  opacity: 0.92;
+  transform: scale(1);
+}
+
+.window-controls button:hover {
+  filter: brightness(1.07);
+}
+
+.window-controls button:active {
+  transform: scale(0.88);
+  filter: brightness(0.9);
+}
+
+/* Classic color traffic lights */
+.btn-close {
+  background: #ff5f57;
+  color: #540906;
+}
+.btn-minimize {
+  background: #febc2e;
+  color: #6b4200;
+}
+.btn-maximize {
+  background: #28c840;
+  color: #064a12;
+}
+
+/* Unfocused windows gently mute traffic lights until hovered */
+.vault-window:not(.focused) .window-controls button {
+  background: rgba(255, 255, 255, 0.14);
+  border-color: rgba(255, 255, 255, 0.08);
+  box-shadow: none;
+  color: rgba(255, 255, 255, 0.72);
+}
+[data-theme="light"] .vault-window:not(.focused) .window-controls button {
+  background: rgba(15, 18, 34, 0.14);
+  border-color: rgba(15, 18, 34, 0.08);
+  color: rgba(15, 18, 34, 0.65);
+}
+.vault-window:not(.focused) .window-controls:hover .btn-close {
+  background: #ff5f57;
+  border-color: rgba(0, 0, 0, 0.28);
+  color: #540906;
+}
+.vault-window:not(.focused) .window-controls:hover .btn-minimize {
+  background: #febc2e;
+  border-color: rgba(0, 0, 0, 0.28);
+  color: #6b4200;
+}
+.vault-window:not(.focused) .window-controls:hover .btn-maximize {
+  background: #28c840;
+  border-color: rgba(0, 0, 0, 0.28);
+  color: #064a12;
+}
+
+/* ---- Monochrome Window Controls Mode (Settings -> Appearance) ---- */
+[data-window-controls="mono"] .window-controls button {
+  background: rgba(255, 255, 255, 0.17);
+  border-color: rgba(255, 255, 255, 0.12);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  color: #0d0e14;
+}
+[data-window-controls="mono"] .vault-window:not(.focused) .window-controls button {
+  background: rgba(255, 255, 255, 0.09);
+  border-color: rgba(255, 255, 255, 0.06);
+  color: rgba(255, 255, 255, 0.72);
+}
+[data-window-controls="mono"] .window-controls:hover button {
+  background: rgba(255, 255, 255, 0.30);
+  border-color: rgba(255, 255, 255, 0.24);
+  color: #0b0c11;
+}
+[data-window-controls="mono"] .window-controls .btn-close:hover {
+  background: rgba(248, 113, 113, 0.85);
+  border-color: rgba(248, 113, 113, 0.65);
+  color: #2b0606;
+}
+[data-window-controls="mono"] .window-controls .btn-minimize:hover,
+[data-window-controls="mono"] .window-controls .btn-maximize:hover {
+  background: rgba(255, 255, 255, 0.82);
+  border-color: rgba(255, 255, 255, 0.9);
+  color: #0d0e14;
+}
+
+[data-theme="light"][data-window-controls="mono"] .window-controls button {
+  background: rgba(15, 18, 34, 0.16);
+  border-color: rgba(15, 18, 34, 0.12);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45);
+  color: #ffffff;
+}
+[data-theme="light"][data-window-controls="mono"] .window-controls:hover button {
+  background: rgba(15, 18, 34, 0.32);
+  border-color: rgba(15, 18, 34, 0.24);
+  color: #ffffff;
+}
+[data-theme="light"][data-window-controls="mono"] .window-controls .btn-close:hover {
+  background: #ef4444;
+  border-color: rgba(0, 0, 0, 0.16);
+  color: #ffffff;
+}
+
+/* ---- Centered Title + Optional Subtle Subtitle ---- */
+.window-title {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 0 8px;
+  pointer-events: none;
+  position: relative;
+  z-index: 1;
+  font-family: var(--vault-font-sans, system-ui, sans-serif);
+}
+
+.window-title-icon {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0.9;
+}
+
+.window-title-text {
+  font-size: 12.5px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  color: var(--vault-text-primary, #f4f4f7);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  transition: color 150ms ease;
+}
+
+.window-title-sep {
+  font-size: 11.5px;
+  color: var(--vault-text-muted, #78788a);
+  opacity: 0.65;
+  flex-shrink: 0;
+  display: none;
+}
+
+.window-title-sub {
+  font-size: 11.5px;
+  font-weight: 400;
+  color: var(--vault-text-muted, #78788a);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 38%;
+  display: none;
+  transition: color 150ms ease;
+}
+
+.window-title.has-subtitle .window-title-sep,
+.window-title.has-subtitle .window-title-sub {
+  display: inline;
+}
+
+.vault-window:not(.focused) .window-title-text {
+  color: var(--vault-text-muted, rgba(244, 244, 247, 0.52));
+}
+.vault-window:not(.focused) .window-title-icon {
+  opacity: 0.52;
+}
+
+.window-titlebar-spacer {
+  width: 68px;
+  flex-shrink: 0;
+}
+
+/* ---- Drag region ---- */
+.window-drag-region {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  cursor: default;
+}
+
+/* ---- Content Stage ---- */
+.window-content {
+  flex: 1;
+  overflow: hidden;
+  position: relative;
+  background: var(--vault-window-content-bg, #0c0d13);
+}
+
+/* ---- 8-Way Resize Handles ---- */
+.vault-resize-handle {
+  position: absolute;
+  z-index: 5;
+  background: transparent;
+}
+.vault-resize-handle.handle-n  { top: -3px; left: 10px; right: 10px; height: 6px; cursor: n-resize; }
+.vault-resize-handle.handle-s  { bottom: -3px; left: 10px; right: 10px; height: 6px; cursor: s-resize; }
+.vault-resize-handle.handle-e  { right: -3px; top: 10px; bottom: 10px; width: 6px; cursor: e-resize; }
+.vault-resize-handle.handle-w  { left: -3px; top: 10px; bottom: 10px; width: 6px; cursor: w-resize; }
+.vault-resize-handle.handle-nw { top: -3px; left: -3px; width: 12px; height: 12px; cursor: nw-resize; }
+.vault-resize-handle.handle-ne { top: -3px; right: -3px; width: 12px; height: 12px; cursor: ne-resize; }
+.vault-resize-handle.handle-sw { bottom: -3px; left: -3px; width: 12px; height: 12px; cursor: sw-resize; }
+.vault-resize-handle.handle-se { bottom: -3px; right: -3px; width: 12px; height: 12px; cursor: se-resize; }
+
+/* ---- Snappy Spring-Damped State Transitions ---- */
+.vault-window.animating {
+  will-change: transform, opacity;
+  transition:
+    transform 210ms cubic-bezier(0.22, 1.10, 0.36, 1),
+    width     200ms cubic-bezier(0.16, 1, 0.3, 1),
+    height    200ms cubic-bezier(0.16, 1, 0.3, 1),
+    opacity   170ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-radius 180ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.vault-window.animating-minimize {
+  will-change: transform, opacity;
+  transition:
+    transform 210ms cubic-bezier(0.32, 0.04, 0.24, 1),
+    opacity   175ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.vault-window.state-maximized {
+  border-radius: 0;
+  border-width: 0;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  background: var(--vault-window-content-bg, #0c0d13);
+}
+[data-theme="light"] .vault-window.state-maximized {
+  background: var(--vault-window-content-bg, #f6f7fb);
+}
+.vault-window.state-maximized::after {
+  display: none;
+}
+.vault-window.state-maximized .vault-resize-handle {
+  display: none;
+}
+
+.vault-window.state-snapped {
+  border-radius: 8px;
+}
+
+.vault-window.state-minimized {
+  pointer-events: none;
+}
+
+/* Mission Control live overview mode */
+.vault-window.mc-overview-tile {
+  pointer-events: none !important;
+  filter: none !important;
+  box-shadow: 0 22px 54px rgba(0, 0, 0, 0.58) !important;
+  transition:
+    transform 230ms cubic-bezier(0.16, 1, 0.3, 1),
+    opacity   180ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-radius 180ms ease !important;
+}
+
+/* Hidden on inactive Desktop or Fullscreen Space — stays mounted so iframes never reload */
+.vault-window.vault-win-offspace {
+  visibility: hidden !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}

@@ -451,3 +451,19 @@
   transition: outline var(--vault-transition-fast),
               background var(--vault-transition-fast);
 }
+
+/* --------------------------------------------------------------------------
+   7. WINDOW HOST LAYER
+   -------------------------------------------------------------------------- */
+#vault-windows-layer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 100;
+  overflow: hidden;
+}
+
+#vault-windows-layer > * {
+  pointer-events: auto;
+}
+

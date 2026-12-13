@@ -1,0 +1,424 @@
+.vts-chip-btn.primary {
+  background: var(--vault-accent-primary);
+  border-color: var(--vault-accent-primary);
+  color: #ffffff;
+}
+
+/* Phone Horizontal Snap Deck */
+.vts-switcher-deck {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  padding: 12px 10px;
+}
+
+.vts-switcher-deck .vts-sw-card {
+  flex: 0 0 min(78vw, 310px);
+  height: min(64vh, 460px);
+  scroll-snap-align: center;
+}
+
+/* iPadOS Multi-Column Grid */
+.vts-switcher-grid {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  align-content: start;
+  gap: 18px;
+  overflow-y: auto;
+  padding: 8px 4px;
+}
+
+.vts-switcher-grid .vts-sw-card {
+  height: 230px;
+}
+
+.vts-sw-card {
+  display: flex;
+  flex-direction: column;
+  border-radius: 22px;
+  background: var(--vault-window-bg);
+  border: 1px solid var(--vault-border-default);
+  box-shadow: var(--vault-shadow-lg);
+  overflow: hidden;
+  cursor: pointer;
+  transition: transform 150ms var(--vault-ease-out), border-color 150ms ease;
+}
+
+.vts-sw-card.is-focused {
+  border-color: var(--vault-accent-border);
+}
+
+.vts-sw-card:active {
+  transform: scale(0.97);
+}
+
+.vts-sw-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--vault-border-subtle);
+  background: var(--vault-titlebar-bg);
+}
+
+.vts-sw-card-ident {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.vts-sw-card-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--vault-text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.vts-sw-close {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 1px solid var(--vault-border-subtle);
+  background: var(--vault-surface-hover);
+  color: var(--vault-text-secondary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.vts-sw-preview {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 18px;
+  background: var(--vault-window-content-bg);
+}
+
+.vts-sw-preview-sub {
+  font-size: 12px;
+  color: var(--vault-text-muted);
+  text-align: center;
+  max-width: 220px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.vts-sw-role {
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--vault-accent-soft);
+  color: var(--vault-accent-secondary);
+  border: 1px solid var(--vault-accent-border);
+}
+
+.vts-switcher-empty {
+  margin: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 8px;
+  color: var(--vault-text-muted);
+  padding: 28px;
+}
+
+.vts-switcher-empty-title {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--vault-text-primary);
+}
+
+.vts-switcher-empty-sub {
+  font-size: 12.5px;
+  color: var(--vault-text-secondary);
+  max-width: 280px;
+}
+
+/* --------------------------------------------------------------------------
+   6. iPadOS Split View Divider & Multitasking Popover (•••)
+   -------------------------------------------------------------------------- */
+.vts-split-divider {
+  position: fixed;
+  width: 32px;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  pointer-events: auto;
+  cursor: col-resize;
+  touch-action: none;
+  z-index: 895;
+}
+
+.vts-split-divider.active {
+  display: flex;
+}
+
+.vts-split-handle {
+  width: 5px;
+  height: 44px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.36);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.45);
+  transition: background 140ms ease, transform 140ms ease;
+}
+
+.vts-split-divider:hover .vts-split-handle,
+.vts-split-divider:active .vts-split-handle {
+  background: var(--vault-accent-primary);
+  transform: scaleY(1.15);
+}
+
+.vts-ipad-menu {
+  position: fixed;
+  min-width: 296px;
+  max-width: min(370px, calc(100vw - 24px));
+  padding: 12px;
+  border-radius: 18px;
+  background: var(--vault-popover-bg);
+  backdrop-filter: var(--vault-glass-blur-heavy);
+  -webkit-backdrop-filter: var(--vault-glass-blur-heavy);
+  border: 1px solid var(--vault-border-default);
+  box-shadow: var(--vault-shadow-lg);
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(-6px) scale(0.96);
+  transition: opacity 150ms ease, transform 160ms var(--vault-ease-out);
+  z-index: 960;
+}
+
+.vts-ipad-menu.open {
+  pointer-events: auto;
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+
+.vts-ipad-menu-row {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.vts-ipad-menu-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 62px;
+  padding: 8px 4px;
+  border-radius: 12px;
+  border: 1px solid var(--vault-border-subtle);
+  background: var(--vault-card-bg);
+  color: var(--vault-text-primary);
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.vts-ipad-menu-btn.active {
+  background: var(--vault-accent-soft);
+  border-color: var(--vault-accent-border);
+  color: var(--vault-text-primary);
+}
+
+.vts-ipad-menu-extra {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--vault-border-subtle);
+  display: flex;
+  justify-content: center;
+}
+
+.vts-ipad-split-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--vault-text-primary);
+}
+
+.vts-ipad-split-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  max-height: 240px;
+  overflow-y: auto;
+}
+
+.vts-ipad-split-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 9px 6px;
+  border-radius: 12px;
+  border: 1px solid var(--vault-border-subtle);
+  background: var(--vault-card-bg);
+  color: var(--vault-text-primary);
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 500;
+  cursor: pointer;
+  text-align: center;
+}
+
+.vts-ipad-split-item span {
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* --------------------------------------------------------------------------
+   7. Glass Control Center, Notification Shade & Pull-Down Spotlight
+   -------------------------------------------------------------------------- */
+.vts-sheet {
+  position: fixed;
+  inset: 0;
+  background: rgba(5, 6, 10, 0.72);
+  backdrop-filter: var(--vault-glass-blur-heavy);
+  -webkit-backdrop-filter: var(--vault-glass-blur-heavy);
+  z-index: 985;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 180ms ease;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  overflow-y: auto;
+  padding: calc(var(--vault-touch-status-h, max(var(--vault-phone-status-h, 40px), var(--safe-top, 0px))) + 8px)
+           calc(16px + var(--safe-right, 0px))
+           calc(36px + var(--safe-bottom, 0px))
+           calc(16px + var(--safe-left, 0px));
+  box-sizing: border-box;
+}
+
+[data-theme="light"] .vts-sheet {
+  background: rgba(242, 241, 247, 0.78);
+}
+
+.vts-sheet.open {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* iPadOS Control Center docks to top-right as a crisp floating panel */
+[data-shell-mode="tablet"] .vts-cc {
+  justify-content: flex-end;
+  padding-top: calc(var(--vault-touch-status-h, max(var(--vault-tablet-status-h, 32px), var(--safe-top, 0px))) + 12px);
+}
+
+.vts-cc-inner,
+.vts-shade-inner,
+.vts-spot-inner {
+  width: 100%;
+  max-width: 420px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  transform: translateY(-10px);
+  transition: transform 200ms var(--vault-ease-out);
+}
+
+[data-shell-mode="tablet"] .vts-cc-inner {
+  max-width: 380px;
+  padding: 16px;
+  border-radius: 24px;
+  background: var(--vault-popover-bg);
+  border: 1px solid var(--vault-border-default);
+  box-shadow: var(--vault-shadow-lg);
+}
+
+.vts-sheet.open .vts-cc-inner,
+.vts-sheet.open .vts-shade-inner,
+.vts-sheet.open .vts-spot-inner {
+  transform: translateY(0);
+}
+
+.vts-cc-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.vts-cc-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  min-height: 82px;
+  padding: 12px;
+  border-radius: 18px;
+  border: 1px solid var(--vault-border-default);
+  background: var(--vault-surface-base);
+  color: var(--vault-text-primary);
+  font-family: inherit;
+  cursor: pointer;
+  text-align: left;
+  transition: transform 120ms ease, background 140ms ease, border-color 140ms ease;
+}
+
+.vts-cc-tile:active {
+  transform: scale(0.96);
+}
+
+.vts-cc-tile.active {
+  background: var(--vault-accent-soft);
+  border-color: var(--vault-accent-border);
+}
+
+.vts-cc-tile-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--vault-surface-hover);
+  margin-bottom: 6px;
+}
+
+.vts-cc-tile.active .vts-cc-tile-icon {
+  background: var(--vault-accent-primary);
+  color: #ffffff;
+}
+
+.vts-cc-accent-dot {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.7);
+}
+
+.vts-cc-tile-label {
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.vts-cc-tile-sub {
+  font-size: 10.5px;
+  color: var(--vault-text-muted);
+}

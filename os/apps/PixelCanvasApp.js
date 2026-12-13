@@ -11,6 +11,7 @@
 import { getUiIconSvg } from '../ui/IconRegistry.js';
 import virtualFS from '../core/VirtualFS.js';
 import notificationManager from '../core/NotificationManager.js';
+import './PixelCanvasApp.css';
 
 const PALETTES = {
   Obsidian: ['#f8fafc', '#cbd5e1', '#64748b', '#1e293b', '#09090f', '#8b5cf6', '#a855f7', '#ec4899', '#ef4444', '#f59e0b', '#10b981', '#06b6d4', '#3b82f6', '#6366f1', '#fde047', '#fb7185'],
@@ -19,135 +20,7 @@ const PALETTES = {
 };
 
 function injectStyles() {
-  if (document.getElementById('vault-pixel-styles')) return;
-  const s = document.createElement('style');
-  s.id = 'vault-pixel-styles';
-  s.textContent = `
-    .vpx-root {
-      display: flex;
-      flex-direction: column;
-      height: 100%;
-      background: #0a0a10;
-      color: #f4f4f7;
-      font-family: var(--vault-font-sans, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif);
-      overflow: hidden;
-    }
-    .vpx-bar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      padding: 10px 14px;
-      background: rgba(16, 16, 24, 0.94);
-      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-      flex-wrap: wrap;
-    }
-    .vpx-group {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      flex-wrap: wrap;
-    }
-    .vpx-btn {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      padding: 6px 10px;
-      border-radius: 7px;
-      border: 1px solid rgba(255, 255, 255, 0.09);
-      background: rgba(255, 255, 255, 0.04);
-      color: #d4d4e0;
-      font-size: 11.5px;
-      font-weight: 600;
-      cursor: pointer;
-      white-space: nowrap;
-      transition: background 140ms, border-color 140ms, color 140ms;
-    }
-    .vpx-btn:hover { background: rgba(255, 255, 255, 0.09); color: #ffffff; }
-    .vpx-btn.active {
-      background: var(--vault-accent-primary, #8b5cf6);
-      border-color: var(--vault-accent-primary, #8b5cf6);
-      color: #ffffff;
-    }
-    .vpx-body {
-      flex: 1;
-      min-height: 0;
-      display: flex;
-      overflow: hidden;
-    }
-    .vpx-side {
-      width: 196px;
-      flex-shrink: 0;
-      padding: 14px;
-      background: rgba(13, 13, 20, 0.94);
-      border-right: 1px solid rgba(255, 255, 255, 0.07);
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-      overflow-y: auto;
-    }
-    .vpx-sec-title {
-      font-size: 11px;
-      font-weight: 650;
-      color: #8f8fa3;
-      margin-bottom: 6px;
-    }
-    .vpx-swatches {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 6px;
-    }
-    .vpx-swatch {
-      aspect-ratio: 1;
-      border-radius: 6px;
-      border: 1.5px solid rgba(255, 255, 255, 0.14);
-      cursor: pointer;
-      transition: transform 120ms, border-color 120ms;
-    }
-    .vpx-swatch:hover { transform: scale(1.08); }
-    .vpx-swatch.active {
-      border-color: #ffffff;
-      box-shadow: 0 0 0 2px var(--vault-accent-primary, #8b5cf6);
-    }
-    .vpx-canvas-stage {
-      flex: 1;
-      min-width: 0;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 18px;
-      background:
-        radial-gradient(circle at center, rgba(139, 92, 246, 0.08), transparent 68%),
-        #07070c;
-      overflow: auto;
-    }
-    .vpx-canvas-frame {
-      position: relative;
-      border-radius: 10px;
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
-      background-image:
-        linear-gradient(45deg, #161622 25%, transparent 25%),
-        linear-gradient(-45deg, #161622 25%, transparent 25%),
-        linear-gradient(45deg, transparent 75%, #161622 75%),
-        linear-gradient(-45deg, transparent 75%, #161622 75%);
-      background-size: 16px 16px;
-      background-position: 0 0, 0 8px, 8px -8px, -8px 0;
-      background-color: #0f0f18;
-      line-height: 0;
-    }
-    .vpx-canvas {
-      display: block;
-      image-rendering: pixelated;
-      cursor: crosshair;
-      touch-action: none;
-    }
-    @media (max-width: 600px) {
-      .vpx-body { flex-direction: column; }
-      .vpx-side { width: 100%; border-right: none; border-bottom: 1px solid rgba(255, 255, 255, 0.07); max-height: 155px; }
-    }
-  `;
-  document.head.appendChild(s);
+  /* Styles imported statically via CSS module */
 }
 
 const cleanupMap = new WeakMap();

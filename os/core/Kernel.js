@@ -34,24 +34,7 @@ import QuickSettings from '../ui/QuickSettings.js';
 import onboardingEngine from '../ui/OnboardingEngine.js';
 import TouchShell from '../ui/TouchShell.js';
 
-// Import core applications
-import VaultHubApp from '../apps/VaultHubApp.js';
-import BrowserApp from '../apps/BrowserApp.js';
-import GamesApp from '../apps/GamesApp.js';
-import FileExplorerApp from '../apps/FileExplorerApp.js';
-import TerminalApp from '../apps/TerminalApp.js';
-import SettingsApp from '../apps/SettingsApp.js';
-import NotesApp from '../apps/NotesApp.js';
-import CalculatorApp from '../apps/CalculatorApp.js';
-import VaultMathApp from '../apps/VaultMathApp.js';
-import SystemMonitorApp from '../apps/SystemMonitorApp.js';
-import AppStoreApp from '../apps/AppStoreApp.js';
-import ProfileApp from '../apps/ProfileApp.js';
-import AboutApp from '../apps/AboutApp.js';
-import VaultPlusAdminApp from '../apps/VaultPlusAdminApp.js';
-import MusicApp from '../apps/MusicApp.js';
-import UgsHubApp from '../apps/UgsHubApp.js';
-import DebugApp from '../apps/DebugApp.js';
+import { CORE_APP_MANIFESTS } from './appCatalog.js';
 import musicEngine from './MusicEngine.js';
 
 let _shellBootComplete = false;
@@ -453,29 +436,9 @@ function _initStoreDefaults() {
 }
 
 function _registerCoreApps() {
-  const apps = [
-    VaultHubApp,
-    BrowserApp,
-    GamesApp,
-    UgsHubApp,
-    FileExplorerApp,
-    TerminalApp,
-    SettingsApp,
-    NotesApp,
-    CalculatorApp,
-    VaultMathApp,
-    SystemMonitorApp,
-    AppStoreApp,
-    ProfileApp,
-    AboutApp,
-    VaultPlusAdminApp,
-    MusicApp,
-    DebugApp
-  ];
+  appPackageManager.init(CORE_APP_MANIFESTS);
 
-  appPackageManager.init(apps);
-
-  console.log(`[Kernel] Initialized AppPackageManager with ${apps.length} core manifests (${appRegistry.getAllApps().length} active apps).`);
+  console.log(`[Kernel] Initialized AppPackageManager with ${CORE_APP_MANIFESTS.length} lazy core manifests (${appRegistry.getAllApps().length} active apps).`);
 }
 
 function _mountShell() {
@@ -483,17 +446,8 @@ function _mountShell() {
   if (!windowsLayer) {
     windowsLayer = document.createElement('div');
     windowsLayer.id = 'vault-windows-layer';
-    windowsLayer.style.cssText = 'position:fixed; inset:0; pointer-events:none; z-index:100; overflow:hidden;';
     document.body.appendChild(windowsLayer);
   }
-
-  const style = document.createElement('style');
-  style.textContent = `
-    #vault-windows-layer > * {
-      pointer-events: auto;
-    }
-  `;
-  document.head.appendChild(style);
 
   let desktopMount = document.getElementById('vault-desktop');
   if (!desktopMount) {

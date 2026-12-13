@@ -1,0 +1,363 @@
+.vg-host { height: 100%; min-height: 0; overflow: hidden; background: #0a0a10; color: #f4f4f7; }
+
+.vg-root {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  background: #0a0a10;
+  color: #f4f4f7;
+  font-family: var(--vault-font-sans, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif);
+  position: relative;
+  overflow: hidden;
+}
+
+/* Header bar */
+.vg-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 16px;
+  background: rgba(16, 16, 24, 0.94);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  flex-shrink: 0;
+  flex-wrap: wrap;
+}
+.vg-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.vg-brand-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  background: rgba(139, 92, 246, 0.14);
+  border: 1px solid rgba(139, 92, 246, 0.28);
+  color: #c4b5fd;
+}
+.vg-title-group {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+.vg-title {
+  font-size: 14.5px;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  color: #f4f4f7;
+}
+.vg-count {
+  font-family: var(--vault-font-mono, monospace);
+  font-size: 11px;
+  color: #8f8fa3;
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  white-space: nowrap;
+}
+.vg-count.filtering {
+  color: #c4b5fd;
+  background: rgba(139, 92, 246, 0.14);
+  border-color: rgba(139, 92, 246, 0.32);
+}
+
+/* Controls (Search + Random) */
+.vg-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  justify-content: flex-end;
+  min-width: 240px;
+}
+.vg-search-wrap {
+  position: relative;
+  flex: 1;
+  max-width: 320px;
+  min-width: 170px;
+}
+.vg-search-ico {
+  position: absolute;
+  left: 11px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: inline-flex;
+  color: #78788a;
+  pointer-events: none;
+}
+.vg-search-input {
+  width: 100%;
+  height: 34px;
+  padding: 0 54px 0 33px;
+  border-radius: 9px;
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  background: rgba(7, 7, 12, 0.85);
+  color: #f4f4f7;
+  font-size: 12.5px;
+  outline: none;
+  box-sizing: border-box;
+  transition: border-color 150ms cubic-bezier(0.16, 1, 0.3, 1),
+              box-shadow 150ms cubic-bezier(0.16, 1, 0.3, 1),
+              background 150ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.vg-search-input::placeholder {
+  color: #6c6c80;
+}
+.vg-search-input:focus {
+  border-color: rgba(139, 92, 246, 0.65);
+  box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.16);
+  background: rgba(10, 10, 16, 0.96);
+}
+.vg-search-kbd {
+  position: absolute;
+  right: 9px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-family: var(--vault-font-mono, monospace);
+  font-size: 10.5px;
+  padding: 1px 6px;
+  border-radius: 5px;
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  background: rgba(255, 255, 255, 0.04);
+  color: #78788a;
+  pointer-events: none;
+}
+.vg-search-clear {
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 5px;
+  border: none;
+  background: rgba(255, 255, 255, 0.08);
+  color: #c8c8d8;
+  cursor: pointer;
+  font-size: 14px;
+  line-height: 1;
+  padding: 0;
+  transition: background 150ms cubic-bezier(0.16, 1, 0.3, 1), color 150ms;
+}
+.vg-search-clear:hover {
+  background: rgba(255, 255, 255, 0.16);
+  color: #ffffff;
+}
+
+.vg-random-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 12px;
+  border-radius: 9px;
+  border: 1px solid rgba(139, 92, 246, 0.38);
+  background: rgba(139, 92, 246, 0.16);
+  color: #e9e4ff;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 150ms cubic-bezier(0.16, 1, 0.3, 1),
+              border-color 150ms cubic-bezier(0.16, 1, 0.3, 1),
+              transform 150ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.vg-random-btn:hover {
+  background: rgba(139, 92, 246, 0.28);
+  border-color: rgba(167, 139, 250, 0.65);
+  color: #ffffff;
+}
+.vg-random-btn:active {
+  transform: scale(0.97);
+}
+.vg-random-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* Favorites & Recently Played Shelf */
+.vg-shelf {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 16px;
+  background: rgba(13, 13, 20, 0.92);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+  flex-shrink: 0;
+}
+.vg-shelf-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.vg-shelf-tabs {
+  display: inline-flex;
+  gap: 4px;
+  background: rgba(255, 255, 255, 0.04);
+  padding: 2px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.07);
+}
+.vg-shelf-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 6px;
+  border: none;
+  background: transparent;
+  color: #8f8fa3;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 150ms cubic-bezier(0.16, 1, 0.3, 1), color 150ms;
+}
+.vg-shelf-tab.active {
+  background: rgba(139, 92, 246, 0.22);
+  color: #f4f4f7;
+}
+.vg-shelf-note {
+  font-size: 11px;
+  color: #6c6c80;
+}
+.vg-shelf-strip {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding-bottom: 2px;
+  scrollbar-width: thin;
+}
+.vg-shelf-card {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 8px 5px 6px;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  color: #f4f4f7;
+  cursor: pointer;
+  flex-shrink: 0;
+  max-width: 210px;
+  transition: background 150ms cubic-bezier(0.16, 1, 0.3, 1),
+              border-color 150ms cubic-bezier(0.16, 1, 0.3, 1),
+              transform 150ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.vg-shelf-card:hover {
+  background: rgba(255, 255, 255, 0.07);
+  border-color: rgba(139, 92, 246, 0.45);
+  transform: translateY(-1px);
+}
+.vg-shelf-thumb {
+  width: 26px;
+  height: 26px;
+  border-radius: 6px;
+  object-fit: cover;
+  background: #181824;
+  flex-shrink: 0;
+}
+.vg-shelf-thumb-fallback {
+  width: 26px;
+  height: 26px;
+  border-radius: 6px;
+  background: rgba(139, 92, 246, 0.16);
+  color: #c4b5fd;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.vg-shelf-name {
+  font-size: 12px;
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.vg-shelf-star {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  border: none;
+  background: transparent;
+  color: #6c6c80;
+  cursor: pointer;
+  padding: 0;
+  flex-shrink: 0;
+  transition: color 150ms, background 150ms;
+}
+.vg-shelf-star:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: #fbbf24;
+}
+.vg-shelf-star.starred {
+  color: #fbbf24;
+}
+.vg-shelf-empty {
+  font-size: 11.5px;
+  color: #78788a;
+  padding: 4px 2px;
+}
+
+/* Frame host + Class-Clown Loading Overlay */
+.vg-frame-host {
+  flex: 1;
+  min-height: 0;
+  position: relative;
+  display: flex;
+  background: #0a0a10;
+}
+.vg-loader {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 24px;
+  text-align: center;
+  background: rgba(10, 10, 16, 0.94);
+  backdrop-filter: blur(10px);
+  transition: opacity 150ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.vg-loader.hidden {
+  opacity: 0;
+  pointer-events: none;
+}
+.vg-spinner {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 2.5px solid rgba(255, 255, 255, 0.08);
+  border-top-color: #8b5cf6;
+  animation: vg-spin 0.75s linear infinite;
+}
+@keyframes vg-spin {
+  to { transform: rotate(360deg); }
+}
+.vg-loader-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: #f4f4f7;
+}
+.vg-loader-quip {
+  font-size: 12.5px;
+  color: #a78bfa;
+  max-width: 380px;
+  min-height: 20px;
+}

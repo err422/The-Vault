@@ -16,85 +16,13 @@ import {
   showStudyToast
 } from '../services/StudyExportService.js';
 import soundEngine from '../core/SoundEngine.js';
+import './BitLabApp.css';
 
 const STYLE_ID = 'vault-bitlab-styles';
 
 function injectStyles() {
   injectStudyCommonStyles();
-  if (document.getElementById(STYLE_ID)) return;
-  const s = document.createElement('style');
-  s.id = STYLE_ID;
-  s.textContent = `
-    .bl-body {
-      flex: 1;
-      overflow-y: auto;
-      padding: 16px 20px;
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-    }
-    .bl-bit-row {
-      display: grid;
-      grid-template-columns: repeat(8, minmax(0, 1fr));
-      gap: 7px;
-    }
-    .bl-bit-btn {
-      padding: 12px 4px;
-      border-radius: 10px;
-      border: 1.5px solid var(--st-border-strong);
-      background: var(--st-surface);
-      color: var(--st-text-2);
-      cursor: pointer;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 4px;
-      font-family: var(--st-font-mono);
-      transition: background 120ms ease, border-color 120ms ease, transform 100ms ease;
-    }
-    .bl-bit-btn.is-on {
-      background: var(--st-accent-soft);
-      border-color: var(--st-accent);
-      color: var(--st-accent);
-    }
-    .bl-bit-btn strong { font-size: 20px; line-height: 1; }
-    .bl-bit-btn span { font-size: 10px; opacity: 0.78; }
-    .bl-two-zone {
-      display: grid;
-      grid-template-columns: 1.35fr 1fr;
-      gap: 14px;
-      align-items: start;
-    }
-    .bl-tt {
-      width: 100%;
-      border-collapse: collapse;
-      font-family: var(--st-font-mono);
-      font-size: 12.5px;
-      text-align: center;
-    }
-    .bl-tt th, .bl-tt td { border: 1px solid var(--st-border); padding: 7px; }
-    .bl-tt th { background: var(--st-surface-2); color: var(--st-text-2); }
-    .bl-tt tr.is-hit { background: var(--st-accent-soft); font-weight: 800; color: var(--st-accent); }
-    .bl-ascii-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(74px, 1fr));
-      gap: 6px;
-      max-height: 250px;
-      overflow-y: auto;
-    }
-    .bl-ascii-cell {
-      padding: 7px 4px;
-      border-radius: 8px;
-      border: 1px solid var(--st-border);
-      background: var(--st-surface);
-      text-align: center;
-      font-family: var(--st-font-mono);
-    }
-    @media (max-width: 720px) {
-      .bl-two-zone { grid-template-columns: 1fr; }
-    }
-  `;
-  document.head.appendChild(s);
+  /* Styles imported statically via CSS module */
 }
 
 const GATES = {

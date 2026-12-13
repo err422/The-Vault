@@ -1,0 +1,391 @@
+.vas-ed-card-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 320ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.vas-ed-card:hover .vas-ed-card-img {
+  transform: scale(1.04);
+}
+.vas-ed-card-scrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(0deg, rgba(8, 8, 14, 0.92) 8%, rgba(8, 8, 14, 0.35) 60%, rgba(8, 8, 14, 0.1) 100%);
+}
+.vas-ed-card-body {
+  position: relative;
+  z-index: 2;
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.vas-ed-card-kicker {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: #a5b4fc;
+}
+.vas-ed-card-title {
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: #ffffff;
+}
+.vas-ed-card-sub {
+  font-size: 12px;
+  color: #cbd5e1;
+  line-height: 1.35;
+}
+
+/* ── Uniform App Card Grid ── */
+.vas-app-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 14px;
+}
+.vas-app-card {
+  padding: 14px;
+  border-radius: 13px;
+  background: #12121b;
+  border: 1px solid rgba(255, 255, 255, 0.075);
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  cursor: pointer;
+  transition: background 140ms ease, border-color 140ms ease, transform 140ms ease;
+}
+.vas-app-card:hover {
+  background: #171724;
+  border-color: rgba(255, 255, 255, 0.15);
+  transform: translateY(-1px);
+}
+.vas-app-card-icon {
+  width: 52px;
+  height: 52px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.vas-app-card-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.vas-app-card-name {
+  font-size: 14px;
+  font-weight: 700;
+  color: #f8fafc;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.vas-app-card-tagline {
+  font-size: 12px;
+  color: #9191a6;
+  line-height: 1.35;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.vas-app-card-meta {
+  font-size: 11px;
+  color: #707086;
+  font-variant-numeric: tabular-nums;
+  margin-top: 2px;
+}
+
+/* ── Buttons ── */
+.vas-btn {
+  height: 32px;
+  padding: 0 14px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.06);
+  color: #f4f4f7;
+  font-size: 12.5px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background 130ms ease, border-color 130ms ease, transform 100ms ease;
+}
+.vas-btn:hover {
+  background: rgba(255, 255, 255, 0.12);
+  border-color: rgba(255, 255, 255, 0.22);
+}
+.vas-btn:active {
+  transform: scale(0.97);
+}
+.vas-btn--primary {
+  background: #2563eb;
+  border-color: rgba(96, 165, 250, 0.45);
+  color: #ffffff;
+}
+.vas-btn--primary:hover {
+  background: #3b82f6;
+}
+.vas-btn--open {
+  background: rgba(59, 130, 246, 0.15);
+  border-color: rgba(59, 130, 246, 0.35);
+  color: #93c5fd;
+}
+.vas-btn--open:hover {
+  background: rgba(59, 130, 246, 0.24);
+  color: #ffffff;
+}
+.vas-btn--danger {
+  background: rgba(239, 68, 68, 0.12);
+  border-color: rgba(239, 68, 68, 0.32);
+  color: #fca5a5;
+}
+.vas-btn--danger:hover {
+  background: rgba(239, 68, 68, 0.22);
+  color: #ffffff;
+}
+.vas-btn--sm {
+  height: 28px;
+  padding: 0 12px;
+  font-size: 12px;
+  min-width: 64px;
+}
+.vas-btn--disabled {
+  opacity: 0.48;
+  pointer-events: none;
+}
+.vas-spin {
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.25);
+  border-top-color: #ffffff;
+  animation: vasSpin 0.65s linear infinite;
+}
+@keyframes vasSpin {
+  to { transform: rotate(360deg); }
+}
+
+/* ── Category Tabs (Unboxed Underline Style) ── */
+.vas-tabs {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  overflow-x: auto;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  padding-bottom: 0;
+}
+.vas-tab {
+  position: relative;
+  height: 34px;
+  padding: 0 12px;
+  border: none;
+  background: transparent;
+  color: #8c8ca2;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: color 130ms ease;
+}
+.vas-tab:hover {
+  color: #e4e4ec;
+}
+.vas-tab.is-active {
+  color: #ffffff;
+}
+.vas-tab.is-active::after {
+  content: '';
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: 0;
+  height: 2px;
+  background: #3b82f6;
+  border-radius: 2px 2px 0 0;
+}
+
+/* ── Game Cards ── */
+.vas-game-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 14px;
+}
+.vas-game-card {
+  border-radius: 13px;
+  background: #12121b;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  transition: border-color 140ms ease, transform 140ms ease;
+}
+.vas-game-card:hover {
+  border-color: rgba(255, 255, 255, 0.16);
+  transform: translateY(-1px);
+}
+.vas-game-art {
+  position: relative;
+  height: 122px;
+  background: linear-gradient(135deg, #1b172c, #0e0e18);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+.vas-game-art img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.vas-game-body {
+  padding: 12px 14px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: 1;
+}
+.vas-game-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+.vas-game-title {
+  font-size: 14px;
+  font-weight: 700;
+  color: #f8fafc;
+  line-height: 1.25;
+}
+.vas-game-meta {
+  font-size: 11px;
+  color: #7c7c92;
+  font-variant-numeric: tabular-nums;
+}
+.vas-game-desc {
+  font-size: 12px;
+  color: #9191a6;
+  line-height: 1.4;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  margin-bottom: 4px;
+}
+.vas-game-foot {
+  margin-top: auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+/* ── Rich App Detail Page ── */
+.vas-detail-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: none;
+  background: transparent;
+  color: #93c5fd;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 4px 0;
+  align-self: flex-start;
+}
+.vas-detail-back:hover {
+  color: #ffffff;
+}
+.vas-detail-hero {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  flex-wrap: wrap;
+  padding-bottom: 22px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+.vas-detail-icon {
+  width: 84px;
+  height: 84px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.vas-detail-head-info {
+  flex: 1;
+  min-width: 240px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.vas-detail-name {
+  margin: 0;
+  font-size: 26px;
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  color: #ffffff;
+}
+.vas-detail-dev {
+  font-size: 13px;
+  color: #93c5fd;
+  font-weight: 500;
+}
+.vas-detail-meta {
+  font-size: 12px;
+  color: #8f8fa3;
+  font-variant-numeric: tabular-nums;
+  margin-top: 2px;
+}
+.vas-detail-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+}
+.vas-detail-grid {
+  display: grid;
+  grid-template-columns: 1.35fr 1fr;
+  gap: 24px;
+}
+@media (max-width: 780px) {
+  .vas-detail-grid {
+    grid-template-columns: 1fr;
+  }
+}
+.vas-panel {
+  padding: 20px;
+  border-radius: 14px;
+  background: #12121b;
+  border: 1px solid rgba(255, 255, 255, 0.075);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.vas-panel-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  color: #f8fafc;
+}
+.vas-detail-desc {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.6;
+  color: #c8c8d8;
+}

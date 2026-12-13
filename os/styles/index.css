@@ -1,0 +1,12 @@
+/**
+ * VaultOS Master Global Stylesheet Layer
+ * Imported once by os/main.js so Vite bundles, orders, and optimizes all base OS layers.
+ */
+@import './tokens.css';
+@import './desktop.css';
+@import './window.css';
+@import './shell.css';
+@import './apps.css';
+@import './touch-shell.css';
+@import './desktop-widgets.css';
+@import './boot.css';

@@ -159,6 +159,7 @@ export class BootScreen {
   _buildDom() {
     if (!this.root) return;
     this.root.removeAttribute('style');
+    this.root.classList.remove('vb-boot-fallback');
     this.root.innerHTML = `
       <div class="vb-crt-scanlines" aria-hidden="true"></div>
       <div class="vb-crt-vignette" aria-hidden="true"></div>

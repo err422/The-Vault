@@ -1,0 +1,346 @@
+.vstudy-root {
+  --st-bg: var(--vault-bg-primary, #0b0b12);
+  --st-sidebar: var(--vault-bg-secondary, #10101a);
+  --st-surface: var(--vault-surface-raised, rgba(255, 255, 255, 0.04));
+  --st-surface-2: var(--vault-surface-hover, rgba(255, 255, 255, 0.07));
+  --st-border: var(--vault-border-subtle, rgba(255, 255, 255, 0.09));
+  --st-border-strong: var(--vault-border-default, rgba(255, 255, 255, 0.16));
+  --st-text: var(--vault-text-primary, #f4f4f7);
+  --st-text-2: var(--vault-text-secondary, #a1a1aa);
+  --st-text-muted: var(--vault-text-muted, #71717a);
+  --st-accent: var(--vault-accent-primary, #8b5cf6);
+  --st-accent-soft: var(--vault-accent-soft, rgba(139, 92, 246, 0.18));
+  --st-accent-border: var(--vault-accent-border, rgba(139, 92, 246, 0.45));
+  --st-ok: #10b981;
+  --st-ok-bg: rgba(16, 185, 129, 0.14);
+  --st-warn: #f59e0b;
+  --st-warn-bg: rgba(245, 158, 11, 0.15);
+  --st-bad: #ef4444;
+  --st-bad-bg: rgba(239, 68, 68, 0.15);
+  --st-info: #0ea5e9;
+  --st-info-bg: rgba(14, 165, 233, 0.15);
+  --st-input-bg: rgba(0, 0, 0, 0.24);
+  --st-font-display: 'Plus Jakarta Sans', var(--vault-font-sans, system-ui, sans-serif);
+  --st-font-body: 'DM Sans', var(--vault-font-sans, system-ui, sans-serif);
+  --st-font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  height: 100%;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  background: var(--st-bg);
+  color: var(--st-text);
+  font-family: var(--st-font-body);
+  font-size: 13.5px;
+  line-height: 1.5;
+  overflow: hidden;
+  position: relative;
+}
+
+.vstudy-root.is-paper {
+  --st-bg: #faf8f3;
+  --st-sidebar: #f3efe6;
+  --st-surface: #ffffff;
+  --st-surface-2: #f1ece0;
+  --st-border: #e5e0d5;
+  --st-border-strong: #cfc7b8;
+  --st-text: #1e293b;
+  --st-text-2: #475569;
+  --st-text-muted: #64748b;
+  --st-accent: #5b21b6;
+  --st-accent-soft: rgba(91, 33, 182, 0.1);
+  --st-accent-border: rgba(91, 33, 182, 0.35);
+  --st-ok: #047857;
+  --st-ok-bg: rgba(4, 120, 87, 0.11);
+  --st-warn: #b45309;
+  --st-warn-bg: rgba(180, 83, 9, 0.12);
+  --st-bad: #b91c1c;
+  --st-bad-bg: rgba(185, 28, 28, 0.11);
+  --st-info: #0369a1;
+  --st-info-bg: rgba(3, 105, 161, 0.11);
+  --st-input-bg: #ffffff;
+  color-scheme: light;
+}
+
+.vstudy-root * { box-sizing: border-box; }
+
+.vstudy-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 14px;
+  background: var(--st-sidebar);
+  border-bottom: 1px solid var(--st-border);
+  flex-shrink: 0;
+  flex-wrap: wrap;
+}
+
+.vstudy-brand {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+}
+
+.vstudy-title {
+  font-family: var(--st-font-display);
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--st-text);
+  margin: 0;
+  white-space: nowrap;
+}
+
+.vstudy-tabs {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: var(--st-input-bg);
+  border: 1px solid var(--st-border);
+  padding: 3px;
+  border-radius: 9px;
+}
+
+.vstudy-tab {
+  border: none;
+  background: transparent;
+  color: var(--st-text-2);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 5px 11px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: background 140ms ease, color 140ms ease;
+  white-space: nowrap;
+}
+
+.vstudy-tab:hover { color: var(--st-text); }
+.vstudy-tab.is-active {
+  background: var(--st-accent);
+  color: #ffffff;
+}
+
+.vstudy-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.vstudy-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 11px;
+  border-radius: 8px;
+  border: 1px solid var(--st-border-strong);
+  background: var(--st-surface);
+  color: var(--st-text);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 140ms ease, border-color 140ms ease, transform 100ms ease;
+  white-space: nowrap;
+}
+.vstudy-btn:hover { background: var(--st-surface-2); border-color: var(--st-accent-border); }
+.vstudy-btn:active { transform: scale(0.98); }
+.vstudy-btn--primary {
+  background: var(--st-accent);
+  border-color: var(--st-accent);
+  color: #ffffff;
+}
+.vstudy-btn--primary:hover { filter: brightness(1.08); background: var(--st-accent); }
+.vstudy-btn--paper.is-on {
+  background: #fef3c7;
+  border-color: #d97706;
+  color: #78350f;
+}
+.vstudy-btn--danger {
+  color: var(--st-bad);
+  border-color: rgba(239, 68, 68, 0.35);
+}
+
+.vstudy-input, .vstudy-select, .vstudy-textarea {
+  width: 100%;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--st-border-strong);
+  background: var(--st-input-bg);
+  color: var(--st-text);
+  font-family: inherit;
+  font-size: 13px;
+  outline: none;
+  transition: border-color 140ms ease;
+}
+.vstudy-input:focus, .vstudy-select:focus, .vstudy-textarea:focus {
+  border-color: var(--st-accent);
+}
+
+.vstudy-card {
+  background: var(--st-surface);
+  border: 1px solid var(--st-border);
+  border-radius: 12px;
+  padding: 14px;
+}
+
+.vstudy-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  padding: 3px 8px;
+  border-radius: 6px;
+  white-space: nowrap;
+}
+.vstudy-badge--ok { background: var(--st-ok-bg); color: var(--st-ok); }
+.vstudy-badge--warn { background: var(--st-warn-bg); color: var(--st-warn); }
+.vstudy-badge--bad { background: var(--st-bad-bg); color: var(--st-bad); }
+.vstudy-badge--info { background: var(--st-info-bg); color: var(--st-info); }
+
+.vstudy-toast {
+  position: absolute;
+  bottom: 14px;
+  right: 14px;
+  z-index: 40;
+  padding: 8px 13px;
+  border-radius: 9px;
+  background: var(--st-text);
+  color: var(--st-bg);
+  font-size: 12px;
+  font-weight: 600;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+  pointer-events: none;
+  animation: vstudy-fade 150ms ease;
+}
+@keyframes vstudy-fade {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* Rendered Markdown & Client-Side LaTeX Math */
+.vmd-preview {
+  color: var(--st-text);
+  line-height: 1.65;
+  font-size: 14px;
+  word-break: break-word;
+}
+.vmd-preview h1 { font-family: var(--st-font-display); font-size: 21px; margin: 14px 0 8px; font-weight: 800; letter-spacing: -0.02em; }
+.vmd-preview h2 { font-family: var(--st-font-display); font-size: 17px; margin: 14px 0 6px; font-weight: 700; border-bottom: 1px solid var(--st-border); padding-bottom: 4px; }
+.vmd-preview h3 { font-family: var(--st-font-display); font-size: 14.5px; margin: 12px 0 4px; font-weight: 700; }
+.vmd-preview p { margin: 0 0 10px; }
+.vmd-preview ul, .vmd-preview ol { margin: 0 0 10px; padding-left: 22px; }
+.vmd-preview li { margin-bottom: 4px; }
+.vmd-preview li.vmd-task { list-style: none; margin-left: -18px; }
+.vmd-preview blockquote {
+  margin: 10px 0;
+  padding: 8px 12px;
+  border-left: 3px solid var(--st-accent);
+  background: var(--st-surface);
+  color: var(--st-text-2);
+  border-radius: 0 8px 8px 0;
+}
+.vmd-preview pre.vmd-pre {
+  background: var(--st-input-bg);
+  border: 1px solid var(--st-border);
+  padding: 10px 12px;
+  border-radius: 8px;
+  overflow-x: auto;
+  font-family: var(--st-font-mono);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.vmd-preview code {
+  font-family: var(--st-font-mono);
+  font-size: 0.9em;
+  background: var(--st-surface-2);
+  padding: 1px 5px;
+  border-radius: 4px;
+}
+.vmd-preview pre code { background: transparent; padding: 0; }
+.vmd-preview mark { background: rgba(245, 158, 11, 0.28); color: inherit; padding: 0 3px; border-radius: 3px; }
+.vmd-preview hr { border: none; border-top: 1px solid var(--st-border); margin: 14px 0; }
+.vmd-table-wrap { overflow-x: auto; margin: 10px 0; }
+.vmd-preview table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.vmd-preview th, .vmd-preview td { border: 1px solid var(--st-border-strong); padding: 7px 10px; text-align: left; vertical-align: top; }
+.vmd-preview th { background: var(--st-surface-2); font-weight: 700; }
+
+.vmath-inline {
+  font-family: Georgia, 'Cambria Math', 'Times New Roman', serif;
+  font-size: 1.04em;
+  padding: 0 2px;
+}
+.vmath-block {
+  font-family: Georgia, 'Cambria Math', 'Times New Roman', serif;
+  font-size: 1.18em;
+  text-align: center;
+  padding: 10px 12px;
+  margin: 10px 0;
+  background: var(--st-surface);
+  border: 1px solid var(--st-border);
+  border-radius: 9px;
+  overflow-x: auto;
+}
+.vmath-var { font-style: italic; }
+.vmath-rm, .vmath-op { font-style: normal; }
+.vmath-op { margin: 0 2px; }
+.vmath-bin { font-style: normal; }
+.vmath-bigop { font-size: 1.35em; vertical-align: middle; font-style: normal; margin: 0 2px; }
+.vmath-frac {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  vertical-align: middle;
+  margin: 0 3px;
+  font-size: 0.9em;
+}
+.vmath-num { border-bottom: 1.25px solid currentColor; padding: 0 4px 1px; line-height: 1.15; }
+.vmath-den { padding: 1px 4px 0; line-height: 1.15; }
+.vmath-sqrt { display: inline-flex; align-items: baseline; margin: 0 2px; }
+.vmath-rad { font-style: normal; font-size: 1.15em; }
+.vmath-rad-body { border-top: 1.25px solid currentColor; padding: 0 3px; }
+.vmath-root-idx { font-size: 0.7em; margin-right: -3px; }
+.vmath-script { font-size: 0.76em; }
+.vmath-accent { display: inline-flex; flex-direction: column; align-items: center; line-height: 1; }
+.vmath-accent-mark { font-size: 0.7em; line-height: 0.6; font-style: normal; }
+.vmath-matrix { display: inline-flex; align-items: center; vertical-align: middle; }
+.vmath-delim { font-size: 1.8em; font-style: normal; font-weight: 300; line-height: 1; }
+.vmath-matrix table { width: auto; border: none; margin: 0 2px; }
+.vmath-matrix td { border: none; padding: 2px 6px; text-align: center; }
+
+/* Shared Modal Overlay inside Study Apps */
+.vstudy-modal-bg {
+  position: absolute;
+  inset: 0;
+  background: rgba(5, 5, 10, 0.68);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  z-index: 30;
+}
+.vstudy-modal {
+  width: min(480px, 100%);
+  max-height: 88%;
+  overflow-y: auto;
+  background: var(--st-sidebar);
+  border: 1px solid var(--st-border-strong);
+  border-radius: 14px;
+  padding: 18px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.vstudy-modal h3 {
+  margin: 0;
+  font-family: var(--st-font-display);
+  font-size: 16px;
+  font-weight: 700;
+}

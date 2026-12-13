@@ -1,0 +1,427 @@
+
+.vts-cc-panel {
+  background: var(--vault-surface-base);
+  border: 1px solid var(--vault-border-default);
+  border-radius: 18px;
+  padding: 13px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.vts-cc-panel-kicker {
+  font-size: 10.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--vault-text-muted);
+}
+
+.vts-cc-media {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.vts-cc-media-meta {
+  min-width: 0;
+  flex: 1;
+}
+
+.vts-cc-media-title {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--vault-text-primary);
+}
+
+.vts-cc-media-sub {
+  font-size: 11.5px;
+  color: var(--vault-text-secondary);
+}
+
+.vts-cc-media-btns {
+  display: flex;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.vts-cc-slider-row {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.vts-cc-slider-top {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  color: var(--vault-text-secondary);
+}
+
+.vts-cc-slider-top strong {
+  color: var(--vault-text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.vts-cc-range {
+  width: 100%;
+  accent-color: var(--vault-accent-primary);
+  height: 24px;
+  cursor: pointer;
+}
+
+.vts-mode-seg {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.vts-mode-seg-btn {
+  min-height: 36px;
+  border-radius: 10px;
+  border: 1px solid var(--vault-border-subtle);
+  background: var(--vault-card-bg);
+  color: var(--vault-text-secondary);
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.vts-mode-seg-btn.active {
+  background: var(--vault-accent-primary);
+  border-color: var(--vault-accent-primary);
+  color: #ffffff;
+}
+
+.vts-cc-foot {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.vts-cc-foot .vts-chip-btn {
+  min-height: 42px;
+  border-radius: 14px;
+}
+
+/* Notification Shade */
+.vts-shade-inner {
+  max-width: 480px;
+}
+
+.vts-shade-clock {
+  text-align: center;
+  padding: 12px 0 8px;
+}
+
+.vts-shade-date {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--vault-text-secondary);
+}
+
+.vts-shade-time {
+  font-family: var(--vault-font-display);
+  font-size: 56px;
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  line-height: 1.05;
+  color: var(--vault-text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.vts-shade-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.vts-notif-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 13px 14px;
+  border-radius: 16px;
+  background: var(--vault-surface-base);
+  border: 1px solid var(--vault-border-default);
+}
+
+.vts-notif-card-body {
+  min-width: 0;
+  flex: 1;
+}
+
+.vts-notif-card-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.vts-notif-card-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--vault-text-primary);
+}
+
+.vts-notif-card-time {
+  font-size: 11px;
+  color: var(--vault-text-muted);
+  flex-shrink: 0;
+}
+
+.vts-notif-card-msg {
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--vault-text-secondary);
+  line-height: 1.4;
+}
+
+/* Pull-Down Spotlight Search */
+.vts-spot-inner {
+  max-width: 520px;
+}
+
+.vts-spot-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px 8px 14px;
+  border-radius: 16px;
+  background: var(--vault-surface-elevated);
+  border: 1px solid var(--vault-border-default);
+  color: var(--vault-text-muted);
+}
+
+.vts-spot-input {
+  flex: 1;
+  min-width: 0;
+  height: 34px;
+  border: none;
+  background: transparent;
+  color: var(--vault-text-primary);
+  font-family: inherit;
+  font-size: 15px;
+  outline: none;
+}
+
+.vts-spot-results {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.vts-spot-kicker {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--vault-text-muted);
+  padding: 4px 4px 0;
+}
+
+.vts-spot-app-row {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.vts-spot-app {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 6px;
+  border-radius: 16px;
+  border: 1px solid var(--vault-border-subtle);
+  background: var(--vault-surface-base);
+  color: var(--vault-text-primary);
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.vts-spot-app span {
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.vts-spot-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 46px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  border: 1px solid var(--vault-border-subtle);
+  background: var(--vault-surface-base);
+  color: var(--vault-text-primary);
+  font-family: inherit;
+  font-size: 13px;
+  cursor: pointer;
+  text-align: left;
+}
+
+.vts-spot-row-title {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-weight: 600;
+}
+
+.vts-spot-row-meta {
+  font-size: 11.5px;
+  color: var(--vault-text-muted);
+  flex-shrink: 0;
+}
+
+/* --------------------------------------------------------------------------
+   8. Tall Touch Lock Screen Styles (Phone & iPadOS strictly)
+   -------------------------------------------------------------------------- */
+#auth-required-overlay.vdesk-touch-lock {
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: space-between !important;
+  padding: max(6px, calc((var(--vault-touch-status-h, 40px) - 36px) / 2))
+           calc(var(--safe-right, 0px) + 20px)
+           calc(var(--safe-bottom, 0px) + 12px)
+           calc(var(--safe-left, 0px) + 20px) !important;
+  overflow-y: auto !important;
+  box-sizing: border-box;
+}
+
+.vdesk-touch-status {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  max-width: 520px;
+  margin: 0 auto;
+  min-height: 36px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: rgba(244, 244, 247, 0.88);
+  flex-shrink: 0;
+}
+
+.vdesk-touch-brand {
+  letter-spacing: 0.02em;
+  opacity: 0.9;
+}
+
+.vdesk-touch-status-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.vdesk-touch-main {
+  flex: 1;
+  width: 100%;
+  max-width: 440px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 10px 0 4px;
+  box-sizing: border-box;
+}
+
+.vdesk-touch-lock-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  margin-top: 12px;
+  gap: 6px;
+}
+
+.vdesk-touch-lock-glyph {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.10);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  color: #f4f4f7;
+  margin-bottom: 4px;
+}
+
+.vdesk-touch-lock-date {
+  font-size: 16px;
+  font-weight: 600;
+  color: rgba(244, 244, 247, 0.86);
+  letter-spacing: -0.01em;
+}
+
+.vdesk-touch-lock-time {
+  font-family: var(--vault-font-display);
+  font-size: clamp(64px, 19vw, 90px);
+  font-weight: 700;
+  line-height: 0.96;
+  letter-spacing: -0.04em;
+  color: #ffffff;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 12px 36px rgba(0, 0, 0, 0.45);
+}
+
+.vdesk-touch-stage {
+  width: 100% !important;
+  max-width: 360px !important;
+  padding: 20px 18px !important;
+  border-radius: 24px !important;
+  background: rgba(12, 13, 21, 0.72) !important;
+  backdrop-filter: blur(22px) saturate(145%) !important;
+  -webkit-backdrop-filter: blur(22px) saturate(145%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.13) !important;
+  box-shadow: 0 20px 56px rgba(0, 0, 0, 0.55) !important;
+  box-sizing: border-box;
+}
+
+.vdesk-touch-stage .vdesk-avatar-ring {
+  width: 76px !important;
+  height: 76px !important;
+}
+
+.vdesk-touch-stage .vdesk-user-name {
+  font-size: 20px !important;
+}
+
+.vdesk-touch-bottom {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.vdesk-touch-switcher {
+  display: flex !important;
+  flex-direction: row !important;
+  flex-wrap: wrap !important;
+  justify-content: center !important;
+  gap: 8px !important;
+  width: 100% !important;
+  max-width: 420px !important;
+}
+
+.vdesk-touch-switcher .vdesk-user-row {
+  flex: 1 1 132px !important;
+  min-width: 0 !important;
+  padding: 8px 10px !important;
+  border-radius: 14px !important;
+}
