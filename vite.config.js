@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
+import tailwindcss from '@tailwindcss/vite';
 
 const ROOT_DIR = path.dirname(fileURLToPath(import.meta.url));
 
@@ -13,8 +14,7 @@ const STATIC_COPY_ENTRIES = [
   'ugs.html',
   'terms.html',
   'drive.html',
-  'Ads.txt',
-  'sw.js'
+  'Ads.txt'
 ];
 
 function vaultStaticAssetsPlugin() {
@@ -42,7 +42,7 @@ export default defineConfig({
   root: ROOT_DIR,
   publicDir: false,
   base: './',
-  plugins: [vaultStaticAssetsPlugin()],
+  plugins: [tailwindcss(), vaultStaticAssetsPlugin()],
   server: {
     hmr: false
   },

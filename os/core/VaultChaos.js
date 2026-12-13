@@ -3,8 +3,6 @@
  * Uses a bounded particle pool and automatic cleanup so the joke cannot
  * intentionally exhaust the browser or leave animations running forever.
  */
-import './VaultChaos.css';
-
 const STORAGE_KEY = 'vaultos_chaos_chance_v1';
 const DEFAULT_CHANCE = 1;
 const MAX_PARTICLES = 320;
@@ -46,11 +44,12 @@ export function triggerChaos() {
 
   const overlay = document.createElement('div');
   overlay.id = 'vault-chaos-overlay';
+  overlay.className = 'fixed inset-0 z-[2147483647] overflow-hidden pointer-events-auto bg-[rgba(8,3,18,0.92)] text-white [font-family:system-ui,sans-serif]';
   overlay.setAttribute('role', 'dialog');
   overlay.setAttribute('aria-label', 'Secret code celebration');
   const card = document.createElement('div');
-  card.className = 'vc-card';
-  card.innerHTML = '<div class="vc-title">CONGRATULATIONS!</div><div class="vc-title vc-title--sub">YOU FOUND THE SECRET CODE!</div><div class="vc-sub">Achievement unlocked: Unsupervised Developer</div><div class="vc-count">Confetti systems: suspiciously operational</div><button class="vc-stop" type="button">RESTORE REALITY</button>';
+  card.className = 'vc-card absolute z-[2] left-1/2 top-[42%] [transform:translate(-50%,-50%)] w-[min(680px,90vw)] text-center py-[30px] px-[20px] border border-solid border-[#a855f7] rounded-[20px] bg-[rgba(25,12,42,0.94)] shadow-[0_0_60px_#7c3aed66]';
+  card.innerHTML = '<div class="vc-title text-[clamp(26px,5vw,52px)] font-black tracking-[0.03em] text-[#e9d5ff] [text-shadow:0_0_22px_#a855f7]">CONGRATULATIONS!</div><div class="vc-title vc-title--sub text-[clamp(19px,3vw,30px)] font-black tracking-[0.03em] text-[#e9d5ff] [text-shadow:0_0_22px_#a855f7]">YOU FOUND THE SECRET CODE!</div><div class="vc-sub mt-[12px] text-[#d8b4fe]">Achievement unlocked: Unsupervised Developer</div><div class="vc-count tabular-nums text-[#c4b5fd] text-[12px] mt-[10px]">Confetti systems: suspiciously operational</div><button class="vc-stop mt-[22px] py-[10px] px-[16px] border border-solid border-[#c4b5fd] rounded-[9px] bg-[#6d28d9] text-white font-bold cursor-pointer" type="button">RESTORE REALITY</button>';
   overlay.append(card);
   document.body.appendChild(overlay);
   activeOverlay = overlay;
@@ -76,7 +75,7 @@ export function triggerChaos() {
   const particles = [];
   for (let i = 0; i < MAX_PARTICLES; i++) {
     const node = document.createElement('i');
-    node.className = 'vc-particle';
+    node.className = 'vc-particle absolute top-[-24px] w-[10px] h-[16px] will-change-transform pointer-events-none rounded-[2px]';
     node.style.background = colors[Math.floor(Math.random() * colors.length)];
     overlay.appendChild(node);
     particles.push({

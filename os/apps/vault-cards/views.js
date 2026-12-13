@@ -1,6 +1,19 @@
 import { escapeHtml } from '../../services/StudyExportService.js';
 import { deckMasteryPct } from './helpers.js';
 
+const VC_FLIP_FACE_BASE =
+  'vc-flip-face absolute inset-0 [backface-visibility:hidden] [-webkit-backface-visibility:hidden] bg-[var(--st-surface)] border-[1.5px] border-solid rounded-[16px] py-[24px] px-[28px] flex flex-col justify-center items-center text-center gap-[12px] shadow-[0_14px_36px_rgba(0,0,0,0.22)]';
+const VC_FLIP_KICKER_CLASS =
+  'vc-flip-kicker absolute top-[12px] left-[16px] text-[10.5px] font-bold uppercase tracking-[0.08em] text-[var(--st-text-muted)]';
+const VC_FLIP_BOX_CLASS =
+  'vc-flip-box absolute top-[12px] right-[16px] text-[11px] font-bold text-[var(--st-accent)]';
+const VC_SRS_BTN_CLASS =
+  'vc-srs-btn py-[10px] px-[8px] rounded-[10px] border border-solid border-[var(--st-border-strong)] bg-[var(--st-surface)] text-[var(--st-text)] [font-family:inherit] cursor-pointer flex flex-col items-center gap-[2px] font-bold text-[12.5px] [transition:transform_110ms_ease,border-color_140ms_ease] hover:[transform:translateY(-1px)] [&_span]:text-[10.5px] [&_span]:font-medium [&_span]:text-[var(--st-text-2)]';
+const VC_QUIZ_OPT_CLASS =
+  'vc-quiz-opt py-[14px] px-[15px] rounded-[11px] border-[1.5px] border-solid border-[var(--st-border-strong)] bg-[var(--st-surface)] text-[var(--st-text)] text-left [font-family:inherit] text-[13.5px] cursor-pointer [transition:border-color_140ms_ease,background_140ms_ease] hover:not-disabled:border-[var(--st-accent)] hover:not-disabled:bg-[var(--st-surface-2)] [&.is-correct]:border-[var(--st-ok)] [&.is-correct]:bg-[var(--st-ok-bg)] [&.is-wrong]:border-[var(--st-bad)] [&.is-wrong]:bg-[var(--st-bad-bg)]';
+const VC_MATCH_TILE_CLASS =
+  'vc-match-tile min-h-[92px] p-[12px] rounded-[11px] border-[1.5px] border-solid border-[var(--st-border-strong)] bg-[var(--st-surface)] text-[var(--st-text)] [font-family:inherit] text-[12.5px] font-semibold text-center flex items-center justify-center cursor-pointer [transition:transform_120ms_ease,border-color_140ms_ease,opacity_220ms_ease] hover:not-disabled:border-[var(--st-accent)] hover:not-disabled:[transform:translateY(-1px)] [&.is-selected]:border-[var(--st-accent)] [&.is-selected]:bg-[var(--st-accent-soft)] [&.is-matched]:opacity-[0.22] [&.is-matched]:pointer-events-none [&.is-matched]:border-[var(--st-ok)] [&.is-miss]:border-[var(--st-bad)] [&.is-miss]:bg-[var(--st-bad-bg)]';
+
 export function renderMainBody(ctx, deck) {
   const { state, resetFlipQueue, startQuiz, startMatch, startWritten } = ctx;
       if (!deck) {
@@ -37,28 +50,28 @@ export function renderMainBody(ctx, deck) {
             </div>
           </div>
 
-          <div class="vc-flip-stage">
-            <div class="vc-flip-card ${state.isFlipped ? 'is-flipped' : ''}" id="vc-flip-card" tabindex="0" role="button" aria-label="Flip flashcard">
-              <div class="vc-flip-face vc-flip-face--front">
-                <span class="vc-flip-kicker">Term / Prompt</span>
-                <span class="vc-flip-box">Box ${card.box || 1}/5</span>
-                <div class="vc-flip-text">${escapeHtml(card.front)}</div>
+          <div class="vc-flip-stage [perspective:1100px] w-[min(620px,100%)] mt-[6px] mx-auto">
+            <div class="vc-flip-card relative min-h-[250px] w-full [transform-style:preserve-3d] [transition:transform_340ms_cubic-bezier(0.22,1,0.36,1)] cursor-pointer [&.is-flipped]:[transform:rotateY(180deg)] ${state.isFlipped ? 'is-flipped' : ''}" id="vc-flip-card" tabindex="0" role="button" aria-label="Flip flashcard">
+              <div class="${VC_FLIP_FACE_BASE} vc-flip-face--front border-[var(--st-border-strong)]">
+                <span class="${VC_FLIP_KICKER_CLASS}">Term / Prompt</span>
+                <span class="${VC_FLIP_BOX_CLASS}">Box ${card.box || 1}/5</span>
+                <div class="vc-flip-text [font-family:var(--st-font-display)] text-[22px] font-bold leading-[1.38] text-[var(--st-text)] max-h-[175px] overflow-y-auto">${escapeHtml(card.front)}</div>
                 <div style="font-size:11px;color:var(--st-text-muted);">Tap to reveal definition</div>
               </div>
-              <div class="vc-flip-face vc-flip-face--back">
-                <span class="vc-flip-kicker">Definition / Answer</span>
-                <span class="vc-flip-box">Box ${card.box || 1}/5</span>
-                <div class="vc-flip-text">${escapeHtml(card.back)}</div>
+              <div class="${VC_FLIP_FACE_BASE} vc-flip-face--back [transform:rotateY(180deg)] border-[var(--st-accent-border)]">
+                <span class="${VC_FLIP_KICKER_CLASS}">Definition / Answer</span>
+                <span class="${VC_FLIP_BOX_CLASS}">Box ${card.box || 1}/5</span>
+                <div class="vc-flip-text [font-family:var(--st-font-body)] text-[16.5px] font-medium leading-[1.38] text-[var(--st-text)] max-h-[175px] overflow-y-auto">${escapeHtml(card.back)}</div>
                 <div style="font-size:11px;color:var(--st-text-muted);">Rate how well you knew it below</div>
               </div>
             </div>
           </div>
 
-          <div class="vc-srs-row">
-            <button type="button" class="vc-srs-btn" data-rate="again">Again<span>Reset Box 1</span></button>
-            <button type="button" class="vc-srs-btn" data-rate="hard">Hard<span>Keep Box ${card.box || 1}</span></button>
-            <button type="button" class="vc-srs-btn" data-rate="good">Good<span>Box ${Math.min(5, (card.box || 1) + 1)}</span></button>
-            <button type="button" class="vc-srs-btn" data-rate="easy">Easy<span>Box ${Math.min(5, (card.box || 1) + 2)}</span></button>
+          <div class="vc-srs-row grid grid-cols-4 gap-[8px] w-[min(620px,100%)] mx-auto">
+            <button type="button" class="${VC_SRS_BTN_CLASS} border-[rgba(239,68,68,0.45)] text-[var(--st-bad)]" data-rate="again">Again<span>Reset Box 1</span></button>
+            <button type="button" class="${VC_SRS_BTN_CLASS} border-[rgba(245,158,11,0.45)] text-[var(--st-warn)]" data-rate="hard">Hard<span>Keep Box ${card.box || 1}</span></button>
+            <button type="button" class="${VC_SRS_BTN_CLASS} border-[rgba(14,165,233,0.45)] text-[var(--st-info)]" data-rate="good">Good<span>Box ${Math.min(5, (card.box || 1) + 1)}</span></button>
+            <button type="button" class="${VC_SRS_BTN_CLASS} border-[rgba(16,185,129,0.45)] text-[var(--st-ok)]" data-rate="easy">Easy<span>Box ${Math.min(5, (card.box || 1) + 2)}</span></button>
           </div>
         `;
       }
@@ -89,14 +102,14 @@ export function renderMainBody(ctx, deck) {
             <div style="font-size:11px;text-transform:uppercase;letter-spacing:0.08em;color:var(--st-text-muted);font-weight:700;margin-bottom:6px;">Choose the matching definition</div>
             <div style="font-family:var(--st-font-display);font-size:21px;font-weight:700;">${escapeHtml(cur.front)}</div>
           </div>
-          <div class="vc-quiz-opts">
+          <div class="vc-quiz-opts grid grid-cols-2 max-[720px]:grid-cols-1 gap-[10px] w-[min(680px,100%)] mx-auto">
             ${state.quizState.options.map((opt, idx) => {
               let cls = '';
               if (state.quizState.answered) {
                 if (opt.id === cur.id) cls = 'is-correct';
                 else if (idx === state.quizState.answered.chosenIdx) cls = 'is-wrong';
               }
-              return `<button type="button" class="vc-quiz-opt ${cls}" data-quiz-opt="${idx}" ${state.quizState.answered ? 'disabled' : ''}>
+              return `<button type="button" class="${VC_QUIZ_OPT_CLASS} ${cls}" data-quiz-opt="${idx}" ${state.quizState.answered ? 'disabled' : ''}>
                 <strong style="color:var(--st-accent);margin-right:6px;">${String.fromCharCode(65 + idx)}.</strong>${escapeHtml(opt.text)}
               </button>`;
             }).join('')}
@@ -135,11 +148,11 @@ export function renderMainBody(ctx, deck) {
               <button type="button" class="vstudy-btn vstudy-btn--primary" id="vc-match-again">Play Another Round</button>
             </div>
           ` : `
-            <div class="vc-match-grid">
+            <div class="vc-match-grid grid grid-cols-[repeat(auto-fill,minmax(155px,1fr))] gap-[10px] w-[min(760px,100%)] mx-auto">
               ${state.matchState.tiles.map((t) => {
                 const isSel = state.matchState.selectedTid === t.tid;
                 const isMiss = state.matchState.missTids.includes(t.tid);
-                return `<button type="button" class="vc-match-tile${t.matched ? ' is-matched' : ''}${isSel ? ' is-selected' : ''}${isMiss ? ' is-miss' : ''}" data-tile-id="${escapeHtml(t.tid)}" ${t.matched ? 'disabled' : ''}>
+                return `<button type="button" class="${VC_MATCH_TILE_CLASS}${t.matched ? ' is-matched' : ''}${isSel ? ' is-selected' : ''}${isMiss ? ' is-miss' : ''}" data-tile-id="${escapeHtml(t.tid)}" ${t.matched ? 'disabled' : ''}>
                   ${escapeHtml(t.text.length > 96 ? t.text.slice(0, 93) + '…' : t.text)}
                 </button>`;
               }).join('')}
@@ -216,7 +229,7 @@ export function renderMainBody(ctx, deck) {
 
         <div style="display:flex;flex-direction:column;gap:8px;">
           ${deck.cards.map((c) => `
-            <div class="vc-card-row" data-card-row="${escapeHtml(c.id)}">
+            <div class="vc-card-row grid grid-cols-[1fr_1.4fr_auto] max-[720px]:grid-cols-1 gap-[8px] items-start p-[10px] rounded-[10px] border border-solid border-[var(--st-border)] bg-[var(--st-surface)]" data-card-row="${escapeHtml(c.id)}">
               <input type="text" class="vstudy-input vc-edit-front" value="${escapeHtml(c.front)}" aria-label="Term">
               <input type="text" class="vstudy-input vc-edit-back" value="${escapeHtml(c.back)}" aria-label="Definition">
               <button type="button" class="vstudy-btn vstudy-btn--danger vc-del-card" title="Delete card">×</button>

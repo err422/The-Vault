@@ -1,4 +1,5 @@
 import settingsManager from '../SettingsManager.js';
+import { HOLIDAY_PROCEDURAL_BEATS } from './catalog.js';
 
 class _Mixin {
   _stopProceduralBeat() {
@@ -145,6 +146,32 @@ class _Mixin {
       osc.stop(time + 0.2);
     };
 
+    const triggerCelestaBell = (time, freq) => {
+      const osc = ctx.createOscillator();
+      const overtone = ctx.createOscillator();
+      const env = ctx.createGain();
+      const oEnv = ctx.createGain();
+      osc.type = 'sine';
+      overtone.type = 'triangle';
+      const targetFreq = freq * 2;
+      osc.frequency.setValueAtTime(targetFreq, time);
+      overtone.frequency.setValueAtTime(targetFreq * 2, time);
+      env.gain.setValueAtTime(0.0001, time);
+      env.gain.linearRampToValueAtTime(0.052, time + 0.012);
+      env.gain.exponentialRampToValueAtTime(0.0008, time + 0.58);
+      oEnv.gain.setValueAtTime(0.0001, time);
+      oEnv.gain.linearRampToValueAtTime(0.018, time + 0.008);
+      oEnv.gain.exponentialRampToValueAtTime(0.0005, time + 0.24);
+      osc.connect(env);
+      overtone.connect(oEnv);
+      env.connect(bus);
+      oEnv.connect(bus);
+      osc.start(time);
+      overtone.start(time);
+      osc.stop(time + 0.62);
+      overtone.stop(time + 0.28);
+    };
+
     const tick = () => {
       if (!this._isPlaying || !this._beatBus || this._currentTrack?.source !== 'beat') return;
       const step = this._beatStep;
@@ -172,6 +199,11 @@ class _Mixin {
       if (beatTrack.arp && barStep % 2 === 0) {
         const chord = beatTrack.chords[barIdx];
         triggerArpNote(now, chord[(barStep / 2) % chord.length]);
+      }
+      if (beatTrack.celesta && (barStep === 2 || barStep === 6 || barStep === 11 || barStep === 14)) {
+        const chord = beatTrack.chords[barIdx];
+        const noteIdx = (barIdx + (barStep === 2 ? 2 : barStep === 6 ? 3 : barStep === 11 ? 1 : 0)) % chord.length;
+        triggerCelestaBell(now, chord[noteIdx]);
       }
 
       this._beatStep += 1;
@@ -357,6 +389,36 @@ class _Mixin {
   toggleAmbientChannel() {
     this.setAmbientEnabled(!this._ambientEnabled);
     return this._ambientEnabled;
+  }
+
+  isCozyHearthActive() {
+    const curId = this._currentTrack?.id || '';
+    const isWinterBeat = curId === 'beat-winter-hearth' || curId === 'beat-snowfall-nocturne';
+    return Boolean(this._isPlaying && isWinterBeat && this._ambientEnabled && (this._ambientLevels.fireplace || 0) >= 35);
+  }
+
+  startCozyHearthPreset() {
+    this.init();
+    const hearthBeat = HOLIDAY_PROCEDURAL_BEATS[0];
+    this._ambientLevels = {
+      rain: 8,
+      vinyl: 32,
+      fireplace: 70,
+      brown: 0
+    };
+    settingsManager.set('musicAmbientLevels', { ...this._ambientLevels }, { silent: true });
+    this.setAmbientEnabled(true);
+    this.playTrack(hearthBeat, { queue: HOLIDAY_PROCEDURAL_BEATS });
+    return true;
+  }
+
+  toggleCozyHearthPreset() {
+    if (this.isCozyHearthActive()) {
+      this.pause();
+      this.setAmbientEnabled(false);
+      return false;
+    }
+    return this.startCozyHearthPreset();
   }
 
   setAmbientLevel(layerKey, value) {

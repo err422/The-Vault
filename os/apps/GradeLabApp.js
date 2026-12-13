@@ -19,9 +19,13 @@ import {
   showStudyToast
 } from '../services/StudyExportService.js';
 import soundEngine from '../core/SoundEngine.js';
-import './GradeLabApp.css';
 
 const STYLE_ID = 'vault-gradelab-styles';
+const GL_KPI_CLASS = 'gl-kpi bg-[var(--st-surface)] border border-solid border-[var(--st-border)] rounded-[12px] py-[13px] px-[15px] flex flex-col gap-[3px]';
+const GL_KPI_LBL_CLASS = 'gl-kpi-lbl text-[11px] font-bold uppercase tracking-[0.05em] text-[var(--st-text-muted)]';
+const GL_KPI_VAL_CLASS = 'gl-kpi-val [font-family:var(--st-font-display)] text-[26px] font-extrabold tabular-nums tracking-[-0.02em] text-[var(--st-text)]';
+const GL_KPI_SUB_CLASS = 'gl-kpi-sub text-[11.5px] text-[var(--st-text-2)]';
+const GL_COURSE_ROW_CLASS = 'gl-course-row grid grid-cols-[2fr_92px_135px_96px_34px] max-[720px]:grid-cols-2 gap-[8px] items-center mb-[8px]';
 
 const GRADE_POINTS = {
   'A+': 4.0, 'A': 4.0, 'A-': 3.7,
@@ -131,26 +135,26 @@ export const AppManifest = {
       const standing = cum.unweighted >= 3.8 ? 'High Honors' : cum.unweighted >= 3.5 ? 'Honor Roll' : cum.unweighted >= 3.0 ? 'Good Standing' : 'Building Up';
 
       return `
-        <section class="gl-kpi-grid">
-          <div class="gl-kpi">
-            <span class="gl-kpi-lbl">Unweighted GPA</span>
-            <span class="gl-kpi-val" style="color:var(--st-accent);">${cum.unweighted.toFixed(2)}</span>
-            <span class="gl-kpi-sub">4.00 standard scale</span>
+        <section class="gl-kpi-grid grid grid-cols-4 gap-[10px] max-[720px]:grid-cols-2">
+          <div class="${GL_KPI_CLASS}">
+            <span class="${GL_KPI_LBL_CLASS}">Unweighted GPA</span>
+            <span class="${GL_KPI_VAL_CLASS}" style="color:var(--st-accent);">${cum.unweighted.toFixed(2)}</span>
+            <span class="${GL_KPI_SUB_CLASS}">4.00 standard scale</span>
           </div>
-          <div class="gl-kpi">
-            <span class="gl-kpi-lbl">Weighted GPA</span>
-            <span class="gl-kpi-val" style="color:var(--st-ok);">${cum.weighted.toFixed(2)}</span>
-            <span class="gl-kpi-sub">+0.5 Honors · +1.0 AP/IB</span>
+          <div class="${GL_KPI_CLASS}">
+            <span class="${GL_KPI_LBL_CLASS}">Weighted GPA</span>
+            <span class="${GL_KPI_VAL_CLASS}" style="color:var(--st-ok);">${cum.weighted.toFixed(2)}</span>
+            <span class="${GL_KPI_SUB_CLASS}">+0.5 Honors · +1.0 AP/IB</span>
           </div>
-          <div class="gl-kpi">
-            <span class="gl-kpi-lbl">Total Credits</span>
-            <span class="gl-kpi-val">${cum.credits.toFixed(1)}</span>
-            <span class="gl-kpi-sub">${studyData.gpaTerms.reduce((n, t) => n + t.courses.length, 0)} courses tracked</span>
+          <div class="${GL_KPI_CLASS}">
+            <span class="${GL_KPI_LBL_CLASS}">Total Credits</span>
+            <span class="${GL_KPI_VAL_CLASS}">${cum.credits.toFixed(1)}</span>
+            <span class="${GL_KPI_SUB_CLASS}">${studyData.gpaTerms.reduce((n, t) => n + t.courses.length, 0)} courses tracked</span>
           </div>
-          <div class="gl-kpi">
-            <span class="gl-kpi-lbl">Standing</span>
-            <span class="gl-kpi-val" style="font-size:20px;margin-top:4px;">${standing}</span>
-            <span class="gl-kpi-sub">Synced automatically</span>
+          <div class="${GL_KPI_CLASS}">
+            <span class="${GL_KPI_LBL_CLASS}">Standing</span>
+            <span class="${GL_KPI_VAL_CLASS}" style="font-size:20px;margin-top:4px;">${standing}</span>
+            <span class="${GL_KPI_SUB_CLASS}">Synced automatically</span>
           </div>
         </section>
 
@@ -168,12 +172,12 @@ export const AppManifest = {
                 </div>
               </div>
 
-              <div class="gl-course-row" style="font-size:11px;font-weight:700;color:var(--st-text-muted);text-transform:uppercase;margin-bottom:4px;">
+              <div class="${GL_COURSE_ROW_CLASS}" style="font-size:11px;font-weight:700;color:var(--st-text-muted);text-transform:uppercase;margin-bottom:4px;">
                 <span>Course Name</span><span>Credits</span><span>Weight Level</span><span>Grade</span><span></span>
               </div>
 
               ${term.courses.map((c) => `
-                <div class="gl-course-row" data-course-id="${escapeHtml(c.id)}">
+                <div class="${GL_COURSE_ROW_CLASS}" data-course-id="${escapeHtml(c.id)}">
                   <input type="text" class="vstudy-input gl-c-name" placeholder="Course name..." value="${escapeHtml(c.name)}">
                   <input type="number" class="vstudy-input gl-c-credits" min="0.25" max="10" step="0.5" value="${c.credits}">
                   <select class="vstudy-select gl-c-level">
@@ -226,7 +230,7 @@ export const AppManifest = {
       const whatIfScores = [100, 95, 90, 85, 80, 75, 70, 60];
 
       return `
-        <div class="gl-final-grid">
+        <div class="gl-final-grid grid grid-cols-[1.1fr_1fr] max-[720px]:grid-cols-1 gap-[16px] items-start">
           <section class="vstudy-card" style="display:flex;flex-direction:column;gap:14px;">
             <div>
               <h2 style="margin:0 0 2px;font-family:var(--st-font-display);font-size:16px;">Final Exam Inputs</h2>
@@ -276,7 +280,7 @@ export const AppManifest = {
             <div class="vstudy-card" style="text-align:center;padding:20px;">
               <span class="vstudy-badge ${badgeCls}">${badgeTxt}</span>
               <div style="font-size:12px;color:var(--st-text-2);margin-top:10px;">Minimum Score Needed on Final</div>
-              <div class="gl-big-score" style="color:${needed > 100 ? 'var(--st-bad)' : needed >= 92 ? 'var(--st-warn)' : 'var(--st-ok)'};">
+              <div class="gl-big-score [font-family:var(--st-font-display)] text-[46px] font-extrabold tabular-nums tracking-[-0.03em] leading-[1.05] my-[8px]" style="color:${needed > 100 ? 'var(--st-bad)' : needed >= 92 ? 'var(--st-warn)' : 'var(--st-ok)'};">
                 ${needed <= 0 ? '0.0%' : `${needed.toFixed(1)}%`}
               </div>
               <p style="margin:0;font-size:12.5px;color:var(--st-text-2);">${hint}</p>
@@ -284,7 +288,7 @@ export const AppManifest = {
 
             <div class="vstudy-card">
               <div style="font-size:12px;font-weight:700;margin-bottom:8px;">What-If Score Projection</div>
-              <table class="gl-whatif-table">
+              <table class="gl-whatif-table w-full border-collapse text-[12.5px] tabular-nums [&_th]:py-[7px] [&_th]:px-[10px] [&_th]:border-b [&_th]:border-solid [&_th]:border-[var(--st-border)] [&_th]:text-left [&_th]:text-[11px] [&_th]:uppercase [&_th]:tracking-[0.05em] [&_th]:text-[var(--st-text-muted)] [&_td]:py-[7px] [&_td]:px-[10px] [&_td]:border-b [&_td]:border-solid [&_td]:border-[var(--st-border)] [&_td]:text-left">
                 <thead><tr><th>If Final Score Is</th><th>Final Course Grade</th><th>Letter</th></tr></thead>
                 <tbody>
                   ${whatIfScores.map((s) => {
@@ -320,7 +324,7 @@ export const AppManifest = {
             <button type="button" class="vstudy-btn vstudy-btn--paper ${paperMode ? 'is-on' : ''}" id="gl-paper-btn">${paperMode ? 'Paper: On' : 'Paper'}</button>
           </div>
         </header>
-        <main class="gl-body">${tab === 'gpa' ? renderGpaTab() : renderFinalTab()}</main>
+        <main class="gl-body flex-1 overflow-y-auto py-[18px] px-[20px] flex flex-col gap-[16px]">${tab === 'gpa' ? renderGpaTab() : renderFinalTab()}</main>
       `;
 
       root.querySelectorAll('[data-tab]').forEach((btn) => {

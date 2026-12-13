@@ -19,13 +19,20 @@ import soundEngine from '../core/SoundEngine.js';
 import workspaceManager from '../core/WorkspaceManager.js';
 import { renderIconInto, createUiIconEl } from './IconRegistry.js';
 import snapLayoutPicker from './SnapLayoutPicker.js';
-import './MissionControl.css';
 
 const STYLE_ID = 'vault-mission-control-styles';
+const VMC_SPACE_CARD_BASE =
+  'vmc-space-card group/card relative flex-[0_0_148px] h-[86px] rounded-[10px] border-[1.5px] border-solid border-[rgba(255,255,255,0.12)] p-[6px] flex flex-col justify-between cursor-pointer [transition:border-color_140ms_ease,transform_140ms_cubic-bezier(0.16,1,0.3,1),box-shadow_140ms_ease] hover:border-[rgba(255,255,255,0.28)] hover:[transform:translateY(-2px)] [&.is-active]:border-[rgba(var(--vault-accent-rgb,139,92,246),0.95)] [&.is-active]:shadow-[0_0_0_2px_rgba(var(--vault-accent-rgb,139,92,246),0.28),0_10px_24px_rgba(0,0,0,0.45)] [&.is-drop-target]:border-[#34d399] [&.is-drop-target]:shadow-[0_0_0_3px_rgba(52,211,153,0.34)] [&.is-drop-target]:[transform:translateY(-3px)_scale(1.03)]';
+const VMC_SPACE_PREVIEW_CLASS =
+  'vmc-space-preview relative flex-1 rounded-[6px] bg-[rgba(8,9,14,0.72)] border border-solid border-[rgba(255,255,255,0.06)] overflow-hidden mb-[5px]';
+const VMC_SPACE_FOOTER_CLASS = 'vmc-space-footer flex items-center justify-between gap-[4px] min-w-0';
+const VMC_SPACE_NAME_CLASS = 'vmc-space-name flex-1 min-w-0 text-[11px] font-semibold text-[rgba(244,244,247,0.92)] whitespace-nowrap overflow-hidden text-ellipsis text-left';
+const VMC_SPACE_COUNT_CLASS = 'vmc-space-count text-[10px] font-semibold text-[rgba(200,204,220,0.65)] tabular-nums shrink-0';
+const VMC_SPACE_CLOSE_CLASS =
+  'vmc-space-close absolute top-[-6px] right-[-6px] w-[20px] h-[20px] rounded-full border border-solid border-[rgba(255,255,255,0.18)] bg-[rgba(18,19,27,0.96)] text-[#f4f4f7] flex items-center justify-center cursor-pointer opacity-0 [transform:scale(0.85)] [transition:opacity_120ms_ease,transform_120ms_ease,background_120ms_ease] group-hover/card:opacity-100 group-hover/card:[transform:scale(1)] hover:bg-[#ef4444] hover:border-[rgba(255,255,255,0.35)]';
 
 function injectStyles() {
-  if (typeof document === 'undefined' || document.getElementById(STYLE_ID)) return;
-  /* Styles imported statically via CSS module */
+  /* Styled with Tailwind utility classes */
 }
 
 class MissionControl {
@@ -154,6 +161,9 @@ class MissionControl {
 
     this._backdrop?.classList.remove('visible');
     this._layer?.classList.remove('visible');
+    if (this._layer) {
+      this._layer.textContent = '';
+    }
 
     const wm = this._wm;
     this._wm = null;
@@ -171,14 +181,14 @@ class MissionControl {
   _ensureDOM() {
     if (!this._backdrop || !this._backdrop.isConnected) {
       this._backdrop = document.createElement('div');
-      this._backdrop.className = 'vmc-backdrop';
+      this._backdrop.className = 'vmc-backdrop fixed inset-0 z-[95] bg-[rgba(6,7,12,0.68)] [[data-theme="light"]_&]:bg-[rgba(20,22,36,0.36)] [backdrop-filter:blur(16px)_saturate(130%)] [-webkit-backdrop-filter:blur(16px)_saturate(130%)] opacity-0 pointer-events-none transition-opacity duration-[200ms] ease-[cubic-bezier(0.16,1,0.3,1)] [&.visible]:opacity-100 [&.visible]:pointer-events-auto';
       this._backdrop.setAttribute('aria-hidden', 'true');
       document.body.appendChild(this._backdrop);
     }
 
     if (!this._layer || !this._layer.isConnected) {
       this._layer = document.createElement('div');
-      this._layer.className = 'vmc-layer';
+      this._layer.className = 'vmc-layer group/layer fixed inset-0 z-[902] pointer-events-none opacity-0 font-sans transition-opacity duration-[190ms] ease-[cubic-bezier(0.16,1,0.3,1)] select-none [&.visible]:opacity-100 [&.visible]:pointer-events-auto';
       this._layer.setAttribute('role', 'dialog');
       this._layer.setAttribute('aria-label', 'Task View and Virtual Desktops');
       this._layer.addEventListener('pointerdown', (e) => {
@@ -222,7 +232,7 @@ class MissionControl {
       if (!dragging) {
         dragging = true;
         ghostEl = document.createElement('div');
-        ghostEl.className = 'vmc-drag-ghost';
+        ghostEl.className = 'vmc-drag-ghost fixed z-[920] pointer-events-none inline-flex items-center gap-[8px] py-[7px] px-[12px] rounded-[9px] bg-[rgba(18,19,28,0.94)] border border-solid border-[rgba(var(--vault-accent-rgb,139,92,246),0.75)] shadow-[0_18px_38px_rgba(0,0,0,0.65)] text-white text-[12px] font-semibold [transform:translate(-50%,-50%)]';
         const ic = document.createElement('span');
         ic.style.display = 'inline-flex';
         renderIconInto(ic, win.icon || win.appId, { size: 15, variant: 'glyph' });
@@ -281,7 +291,7 @@ class MissionControl {
 
   _buildSpacesStrip() {
     const strip = document.createElement('div');
-    strip.className = 'vmc-spaces-strip';
+    strip.className = 'vmc-spaces-strip box-border fixed top-[38px] left-[16px] right-[16px] h-[112px] flex items-center justify-center gap-[10px] py-[10px] px-[14px] rounded-[14px] bg-[rgba(14,15,22,0.86)] border border-solid border-[rgba(255,255,255,0.11)] [backdrop-filter:blur(24px)_saturate(145%)] [-webkit-backdrop-filter:blur(24px)_saturate(145%)] shadow-[0_18px_44px_rgba(0,0,0,0.52)] overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden pointer-events-none group-[.visible]/layer:pointer-events-auto';
     strip.setAttribute('aria-label', 'Virtual Desktops and Fullscreen Spaces');
 
     const activeId = workspaceManager.getActiveWorkspaceId();
@@ -295,15 +305,15 @@ class MissionControl {
     for (const d of desktops) {
       const dWins = allWins.filter((w) => (w.workspaceId || 'desktop-1') === d.id);
       const card = document.createElement('div');
-      card.className = 'vmc-space-card' + (d.id === activeId ? ' is-active' : '');
+      card.className = `${VMC_SPACE_CARD_BASE} bg-[linear-gradient(155deg,rgba(30,32,46,0.92),rgba(15,16,24,0.94))]${d.id === activeId ? ' is-active' : ''}`;
       card.dataset.desktopId = d.id;
       card.title = `${d.name} (${dWins.length} window${dWins.length === 1 ? '' : 's'}) — Double-click name to rename`;
 
       const preview = document.createElement('div');
-      preview.className = 'vmc-space-preview';
+      preview.className = VMC_SPACE_PREVIEW_CLASS;
       for (const w of dWins.filter((x) => x.state !== 'minimized').slice(0, 6)) {
         const mw = document.createElement('div');
-        mw.className = 'vmc-mini-win';
+        mw.className = 'vmc-mini-win absolute rounded-[3px] bg-[rgba(167,139,250,0.28)] border border-solid border-[rgba(255,255,255,0.24)] shadow-[0_2px_5px_rgba(0,0,0,0.4)]';
         const b = w.bounds || { x: 100, y: 100, width: 640, height: 420 };
         mw.style.left = `${Math.max(2, Math.min(86, (b.x / vw) * 100))}%`;
         mw.style.top = `${Math.max(2, Math.min(80, (b.y / vh) * 100))}%`;
@@ -313,16 +323,16 @@ class MissionControl {
       }
 
       const footer = document.createElement('div');
-      footer.className = 'vmc-space-footer';
+      footer.className = VMC_SPACE_FOOTER_CLASS;
       const nameEl = document.createElement('span');
-      nameEl.className = 'vmc-space-name';
+      nameEl.className = VMC_SPACE_NAME_CLASS;
       nameEl.textContent = d.name;
 
       nameEl.addEventListener('dblclick', (e) => {
         e.stopPropagation();
         const input = document.createElement('input');
         input.type = 'text';
-        input.className = 'vmc-space-rename-input';
+        input.className = 'vmc-space-rename-input w-full text-[11px] font-semibold [font-family:inherit] text-white bg-[rgba(8,9,14,0.92)] border border-solid border-[rgba(var(--vault-accent-rgb,139,92,246),0.75)] rounded-[4px] py-[1px] px-[4px] outline-none';
         input.value = d.name;
         input.maxLength = 28;
         const commit = () => {
@@ -342,7 +352,7 @@ class MissionControl {
       });
 
       const countEl = document.createElement('span');
-      countEl.className = 'vmc-space-count';
+      countEl.className = VMC_SPACE_COUNT_CLASS;
       countEl.textContent = String(dWins.length);
       footer.append(nameEl, countEl);
       card.append(preview, footer);
@@ -350,7 +360,7 @@ class MissionControl {
       if (desktops.length > 1) {
         const closeBtn = document.createElement('button');
         closeBtn.type = 'button';
-        closeBtn.className = 'vmc-space-close';
+        closeBtn.className = VMC_SPACE_CLOSE_CLASS;
         closeBtn.title = `Remove ${d.name} (windows move safely to another desktop)`;
         closeBtn.setAttribute('aria-label', `Remove ${d.name}`);
         closeBtn.appendChild(createUiIconEl('close', { size: 11 }));
@@ -377,7 +387,7 @@ class MissionControl {
     if (workspaceManager.canCreateDesktop()) {
       const addBtn = document.createElement('button');
       addBtn.type = 'button';
-      addBtn.className = 'vmc-space-add';
+      addBtn.className = 'vmc-space-add flex-[0_0_108px] h-[86px] rounded-[10px] border-[1.5px] border-dashed border-[rgba(255,255,255,0.22)] bg-[rgba(255,255,255,0.03)] text-[rgba(244,244,247,0.82)] flex flex-col items-center justify-center gap-[6px] text-[11px] font-semibold [font-family:inherit] cursor-pointer [transition:background_140ms_ease,border-color_140ms_ease,transform_140ms_ease] hover:bg-[rgba(255,255,255,0.08)] hover:border-[rgba(255,255,255,0.42)] hover:text-white [&.is-drop-target]:border-solid [&.is-drop-target]:border-[#34d399] [&.is-drop-target]:bg-[rgba(16,185,129,0.16)] [&.is-drop-target]:[transform:scale(1.04)]';
       addBtn.title = 'Add a new Desktop screen (or drop a window here)';
       addBtn.append(createUiIconEl('plus', { size: 18 }), document.createTextNode('New Desktop'));
       addBtn.addEventListener('click', (e) => {
@@ -393,36 +403,36 @@ class MissionControl {
     // 3. Dedicated macOS-style Fullscreen Spaces on the right
     if (spaces.length > 0) {
       const sep = document.createElement('div');
-      sep.className = 'vmc-spaces-sep';
+      sep.className = 'vmc-spaces-sep w-[1px] h-[54px] bg-[rgba(255,255,255,0.14)] shrink-0 mx-[4px]';
       strip.appendChild(sep);
 
       for (const sp of spaces) {
         const win = this._wm.getWindow(sp.windowId);
         const card = document.createElement('div');
-        card.className = 'vmc-space-card is-fullscreen-space' + (sp.id === activeId ? ' is-active' : '');
+        card.className = `${VMC_SPACE_CARD_BASE} is-fullscreen-space bg-[linear-gradient(155deg,rgba(24,34,48,0.94),rgba(13,16,26,0.96))]${sp.id === activeId ? ' is-active' : ''}`;
         card.dataset.spaceId = sp.id;
         card.title = `Fullscreen Space: ${sp.name}`;
 
         const preview = document.createElement('div');
-        preview.className = 'vmc-space-preview';
+        preview.className = VMC_SPACE_PREVIEW_CLASS;
         const fsWin = document.createElement('div');
-        fsWin.className = 'vmc-mini-win is-fs';
+        fsWin.className = 'vmc-mini-win is-fs absolute inset-[3px] rounded-[3px] flex items-center justify-center bg-[rgba(56,189,248,0.16)] border border-solid border-[rgba(56,189,248,0.44)] shadow-[0_2px_5px_rgba(0,0,0,0.4)]';
         renderIconInto(fsWin, win?.icon || win?.appId || 'maximize-2', { size: 20, variant: 'glyph' });
         preview.appendChild(fsWin);
 
         const footer = document.createElement('div');
-        footer.className = 'vmc-space-footer';
+        footer.className = VMC_SPACE_FOOTER_CLASS;
         const nameEl = document.createElement('span');
-        nameEl.className = 'vmc-space-name';
+        nameEl.className = VMC_SPACE_NAME_CLASS;
         nameEl.textContent = sp.name;
         const badge = document.createElement('span');
-        badge.className = 'vmc-space-count';
+        badge.className = VMC_SPACE_COUNT_CLASS;
         badge.textContent = 'FS';
         footer.append(nameEl, badge);
 
         const exitBtn = document.createElement('button');
         exitBtn.type = 'button';
-        exitBtn.className = 'vmc-space-close';
+        exitBtn.className = VMC_SPACE_CLOSE_CLASS;
         exitBtn.title = `Exit Fullscreen Space (${sp.name})`;
         exitBtn.setAttribute('aria-label', `Exit Fullscreen ${sp.name}`);
         exitBtn.appendChild(createUiIconEl('minimize-2', { size: 11 }));
@@ -464,30 +474,30 @@ class MissionControl {
 
     // Header hint
     const header = document.createElement('div');
-    header.className = 'vmc-header';
+    header.className = 'vmc-header fixed top-[158px] left-1/2 [transform:translateX(-50%)] flex items-center gap-[10px] text-[rgba(244,244,247,0.86)] text-[12px] font-medium tracking-[-0.01em] pointer-events-none [text-shadow:0_2px_12px_rgba(0,0,0,0.6)] whitespace-nowrap';
     const hTitle = document.createElement('span');
     hTitle.textContent = activeWs.type === 'space' ? `Fullscreen Space: ${activeWs.name}` : activeWs.name;
     const hSep = document.createElement('span');
-    hSep.className = 'vmc-header-sep';
+    hSep.className = 'vmc-header-sep opacity-[0.45]';
     hSep.textContent = '\u00B7';
     const hSub = document.createElement('span');
-    hSub.className = 'vmc-header-sub';
+    hSub.className = 'vmc-header-sub text-[rgba(220,222,235,0.64)] font-normal';
     hSub.textContent = `${wsWins.length} window${wsWins.length === 1 ? '' : 's'} \u00B7 Drag any window onto a Desktop above or press Esc`;
     header.append(hTitle, hSep, hSub);
     this._layer.appendChild(header);
 
     if (wsWins.length === 0) {
       const empty = document.createElement('div');
-      empty.className = 'vmc-empty';
+      empty.className = 'vmc-empty fixed top-[56%] left-1/2 [transform:translate(-50%,-50%)] text-center text-[#f4f4f7] pointer-events-none group-[.visible]/layer:pointer-events-auto';
       const t = document.createElement('div');
-      t.className = 'vmc-empty-title';
+      t.className = 'vmc-empty-title text-[17px] font-semibold tracking-[-0.02em] mb-[6px]';
       t.textContent = `No open windows on ${activeWs.name}`;
       const sub = document.createElement('div');
-      sub.className = 'vmc-empty-sub';
+      sub.className = 'vmc-empty-sub text-[12.5px] text-[rgba(220,222,235,0.68)] mb-[16px]';
       sub.textContent = 'Launch an app here, or switch to another Desktop or Fullscreen Space above.';
       const btn = document.createElement('button');
       btn.type = 'button';
-      btn.className = 'vmc-empty-btn';
+      btn.className = 'vmc-empty-btn py-[8px] px-[16px] rounded-[8px] border border-solid border-[rgba(255,255,255,0.16)] bg-[rgba(255,255,255,0.10)] text-white text-[12.5px] font-semibold [font-family:inherit] cursor-pointer [transition:background_140ms_ease] hover:bg-[rgba(255,255,255,0.18)]';
       btn.textContent = 'Open Launcher';
       btn.addEventListener('click', (e) => {
         e.stopPropagation();
@@ -554,7 +564,7 @@ class MissionControl {
 
         // Interactive overlay hitbox flush over the live scaled window (supports drag-to-desktop!)
         const slot = document.createElement('div');
-        slot.className = 'vmc-slot';
+        slot.className = 'vmc-slot group/slot fixed rounded-[10px] border-[1.5px] border-solid border-transparent cursor-grab active:cursor-grabbing pointer-events-none group-[.visible]/layer:pointer-events-auto [transition:border-color_140ms_cubic-bezier(0.16,1,0.3,1),box-shadow_140ms_cubic-bezier(0.16,1,0.3,1),background_140ms_ease] hover:border-[rgba(var(--vault-accent-rgb,139,92,246),0.85)] hover:shadow-[0_0_0_3px_rgba(var(--vault-accent-rgb,139,92,246),0.22)] focus-visible:border-[rgba(var(--vault-accent-rgb,139,92,246),0.85)] focus-visible:shadow-[0_0_0_3px_rgba(var(--vault-accent-rgb,139,92,246),0.22)] focus-visible:outline-none';
         slot.tabIndex = 0;
         slot.setAttribute('role', 'button');
         slot.setAttribute('aria-label', `Focus or drag ${win.title}`);
@@ -564,18 +574,18 @@ class MissionControl {
         slot.style.height = `${Math.round(rh)}px`;
 
         const caption = document.createElement('div');
-        caption.className = 'vmc-slot-caption';
+        caption.className = 'vmc-slot-caption absolute top-[calc(100%+9px)] left-1/2 [transform:translateX(-50%)] max-w-full inline-flex items-center gap-[6px] py-[4px] px-[10px] rounded-[7px] bg-[rgba(15,16,22,0.88)] border border-solid border-[rgba(255,255,255,0.12)] text-[#f4f4f7] text-[12px] font-medium whitespace-nowrap overflow-hidden text-ellipsis shadow-[0_8px_20px_rgba(0,0,0,0.44)] pointer-events-none';
         const iconWrap = document.createElement('span');
         iconWrap.style.display = 'inline-flex';
         renderIconInto(iconWrap, win.icon || win.appId, { size: 14, variant: 'glyph' });
         const capText = document.createElement('span');
-        capText.className = 'vmc-slot-caption-text';
+        capText.className = 'vmc-slot-caption-text overflow-hidden text-ellipsis whitespace-nowrap';
         capText.textContent = win.title || win.appId;
         caption.append(iconWrap, capText);
 
         const closeBtn = document.createElement('button');
         closeBtn.type = 'button';
-        closeBtn.className = 'vmc-slot-close';
+        closeBtn.className = 'vmc-slot-close absolute top-[-10px] right-[-10px] w-[24px] h-[24px] rounded-full border border-solid border-[rgba(255,255,255,0.18)] bg-[rgba(20,21,29,0.94)] text-[#f4f4f7] flex items-center justify-center cursor-pointer opacity-0 [transform:scale(0.86)] shadow-[0_6px_16px_rgba(0,0,0,0.5)] [transition:opacity_120ms_ease,transform_130ms_cubic-bezier(0.22,1.12,0.36,1),background_120ms_ease] group-hover/slot:opacity-100 group-hover/slot:[transform:scale(1)] group-focus-within/slot:opacity-100 group-focus-within/slot:[transform:scale(1)] hover:bg-[#ef4444] hover:border-[rgba(255,255,255,0.35)] hover:text-white';
         closeBtn.title = `Close ${win.title}`;
         closeBtn.setAttribute('aria-label', `Close ${win.title}`);
         closeBtn.innerHTML = '<svg viewBox="0 0 10 10" width="9" height="9" aria-hidden="true"><path d="M2 2L8 8M8 2L2 8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>';
@@ -608,16 +618,16 @@ class MissionControl {
     // Minimized windows tray at bottom
     if (minimizedWins.length > 0) {
       const tray = document.createElement('div');
-      tray.className = 'vmc-minimized-tray';
+      tray.className = 'vmc-minimized-tray fixed bottom-[24px] left-1/2 [transform:translateX(-50%)] max-w-[calc(100vw-48px)] flex items-center gap-[8px] py-[8px] px-[12px] rounded-[11px] bg-[rgba(16,17,24,0.90)] border border-solid border-[rgba(255,255,255,0.12)] shadow-[0_14px_36px_rgba(0,0,0,0.52)] overflow-x-auto pointer-events-none group-[.visible]/layer:pointer-events-auto';
       const lbl = document.createElement('span');
-      lbl.className = 'vmc-min-label';
+      lbl.className = 'vmc-min-label text-[11px] font-semibold text-[rgba(200,202,218,0.64)] pr-[6px] border-r border-solid border-[rgba(255,255,255,0.10)] whitespace-nowrap';
       lbl.textContent = 'Minimized';
       tray.appendChild(lbl);
 
       for (const win of minimizedWins) {
         const item = document.createElement('button');
         item.type = 'button';
-        item.className = 'vmc-min-item';
+        item.className = 'vmc-min-item inline-flex items-center gap-[7px] py-[5px] px-[10px] rounded-[7px] border border-solid border-[rgba(255,255,255,0.08)] bg-[rgba(255,255,255,0.04)] text-[#f4f4f7] text-[12px] font-medium [font-family:inherit] cursor-pointer whitespace-nowrap [transition:background_120ms_ease,border-color_120ms_ease] hover:bg-[rgba(var(--vault-accent-rgb,139,92,246),0.22)] hover:border-[rgba(var(--vault-accent-rgb,139,92,246),0.55)]';
         const ic = document.createElement('span');
         ic.style.display = 'inline-flex';
         renderIconInto(ic, win.icon || win.appId, { size: 15, variant: 'glyph' });

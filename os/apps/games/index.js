@@ -19,9 +19,10 @@ import AppRegistry from '../../core/AppRegistry.js';
 import { getAppIconSvg, getUiIconSvg } from '../../ui/IconRegistry.js';
 import { startQuipCycle } from '../../ui/LoadingQuips.js';
 import { mountFocusEscapeStrip } from '../../core/ShortcutManager.js';
-import './GamesApp.css';
 
 const mountedCleanup = new WeakMap();
+const VG_SHELF_TAB_CLASS =
+  'vg-shelf-tab inline-flex items-center gap-[5px] py-[4px] px-[10px] rounded-[6px] border-0 bg-transparent text-[#8f8fa3] text-[11.5px] font-semibold cursor-pointer [transition:background_150ms_cubic-bezier(0.16,1,0.3,1),color_150ms] [&.active]:bg-[rgba(139,92,246,0.22)] [&.active]:text-[#f4f4f7]';
 import {
   STORAGE_FAVS_KEY,
   STORAGE_RECENT_KEY,
@@ -50,63 +51,63 @@ export const AppManifest = {
     mountedCleanup.get(containerEl)?.();
 
     containerEl.replaceChildren();
-    containerEl.classList.add('vg-host');
+    containerEl.classList.add('vg-host', 'h-full', 'min-h-0', 'overflow-hidden', 'bg-[#0a0a10]', 'text-[#f4f4f7]');
 
     containerEl.innerHTML = `
-      <div class="vg-root">
-        <header class="vg-header">
-          <div class="vg-brand">
-            <span class="vg-brand-icon">${getAppIconSvg('games', { size: 17, variant: 'glyph' })}</span>
-            <div class="vg-title-group">
-              <span class="vg-title">Activity Hub</span>
-              <span id="vg-count-badge" class="vg-count">Loading...</span>
+      <div class="vg-root flex flex-col h-full bg-[#0a0a10] text-[#f4f4f7] font-sans relative overflow-hidden">
+        <header class="vg-header flex items-center justify-between gap-[12px] py-[10px] px-[16px] bg-[rgba(16,16,24,0.94)] border-b border-solid border-[rgba(255,255,255,0.08)] shrink-0 flex-wrap">
+          <div class="vg-brand flex items-center gap-[10px] min-w-0">
+            <span class="vg-brand-icon inline-flex items-center justify-center w-[30px] h-[30px] rounded-[8px] bg-[rgba(139,92,246,0.14)] border border-solid border-[rgba(139,92,246,0.28)] text-[#c4b5fd]">${getAppIconSvg('games', { size: 17, variant: 'glyph' })}</span>
+            <div class="vg-title-group flex items-baseline gap-[8px]">
+              <span class="vg-title text-[14.5px] font-bold tracking-[-0.015em] text-[#f4f4f7]">Activity Hub</span>
+              <span id="vg-count-badge" class="vg-count font-mono text-[11px] text-[#8f8fa3] py-[2px] px-[7px] rounded-[6px] bg-[rgba(255,255,255,0.04)] border border-solid border-[rgba(255,255,255,0.07)] whitespace-nowrap [&.filtering]:text-[#c4b5fd] [&.filtering]:bg-[rgba(139,92,246,0.14)] [&.filtering]:border-[rgba(139,92,246,0.32)]">Loading...</span>
             </div>
           </div>
 
-          <div class="vg-controls">
-            <div class="vg-search-wrap">
-              <span class="vg-search-ico">${getUiIconSvg('search', { size: 14 })}</span>
+          <div class="vg-controls flex items-center gap-[8px] flex-1 justify-end min-w-[240px]">
+            <div class="vg-search-wrap relative flex-1 max-w-[320px] min-w-[170px]">
+              <span class="vg-search-ico absolute left-[11px] top-1/2 [transform:translateY(-50%)] inline-flex text-[#78788a] pointer-events-none">${getUiIconSvg('search', { size: 14 })}</span>
               <input
                 id="vg-search-input"
-                class="vg-search-input"
+                class="vg-search-input w-full h-[34px] pr-[54px] pl-[33px] rounded-[9px] border border-solid border-[rgba(255,255,255,0.10)] bg-[rgba(7,7,12,0.85)] text-[#f4f4f7] text-[12.5px] outline-none box-border placeholder:text-[#6c6c80] focus:border-[rgba(139,92,246,0.65)] focus:shadow-[0_0_0_3px_rgba(139,92,246,0.16)] focus:bg-[rgba(10,10,16,0.96)] [transition:border-color_150ms_cubic-bezier(0.16,1,0.3,1),box-shadow_150ms_cubic-bezier(0.16,1,0.3,1),background_150ms_cubic-bezier(0.16,1,0.3,1)]"
                 type="text"
                 autocomplete="off"
                 spellcheck="false"
                 placeholder="Search catalog..."
                 aria-label="Search catalog (press slash to focus)"
               >
-              <span id="vg-search-kbd" class="vg-search-kbd" title="Press / to search">/</span>
-              <button id="vg-search-clear" class="vg-search-clear" type="button" title="Clear search (Esc)" aria-label="Clear search">&times;</button>
+              <span id="vg-search-kbd" class="vg-search-kbd absolute right-[9px] top-1/2 [transform:translateY(-50%)] font-mono text-[10.5px] py-[1px] px-[6px] rounded-[5px] border border-solid border-[rgba(255,255,255,0.10)] bg-[rgba(255,255,255,0.04)] text-[#78788a] pointer-events-none" title="Press / to search">/</span>
+              <button id="vg-search-clear" class="vg-search-clear absolute right-[8px] top-1/2 [transform:translateY(-50%)] hidden items-center justify-center w-[20px] h-[20px] rounded-[5px] border-0 bg-[rgba(255,255,255,0.08)] text-[#c8c8d8] cursor-pointer text-[14px] leading-none p-0 [transition:background_150ms_cubic-bezier(0.16,1,0.3,1),color_150ms] hover:bg-[rgba(255,255,255,0.16)] hover:text-white" type="button" title="Clear search (Esc)" aria-label="Clear search">&times;</button>
             </div>
-            <button id="vg-random-btn" class="vg-random-btn" type="button" disabled title="Open a random item from the catalog">
+            <button id="vg-random-btn" class="vg-random-btn inline-flex items-center gap-[6px] h-[34px] px-[12px] rounded-[9px] border border-solid border-[rgba(139,92,246,0.38)] bg-[rgba(139,92,246,0.16)] text-[#e9e4ff] text-[12px] font-semibold cursor-pointer whitespace-nowrap [transition:background_150ms_cubic-bezier(0.16,1,0.3,1),border-color_150ms_cubic-bezier(0.16,1,0.3,1),transform_150ms_cubic-bezier(0.16,1,0.3,1)] hover:bg-[rgba(139,92,246,0.28)] hover:border-[rgba(167,139,250,0.65)] hover:text-white active:[transform:scale(0.97)] disabled:opacity-[0.45] disabled:cursor-not-allowed" type="button" disabled title="Open a random item from the catalog">
               ${SVG_SHUFFLE}
               <span>Random</span>
             </button>
           </div>
         </header>
 
-        <section class="vg-shelf" aria-label="Favorites and Recently Opened">
-          <div class="vg-shelf-top">
-            <div class="vg-shelf-tabs" role="tablist">
-              <button id="vg-tab-recent" class="vg-shelf-tab active" type="button" role="tab" aria-selected="true">
+        <section class="vg-shelf flex flex-col gap-[8px] py-[10px] px-[16px] bg-[rgba(13,13,20,0.92)] border-b border-solid border-[rgba(255,255,255,0.07)] shrink-0" aria-label="Favorites and Recently Opened">
+          <div class="vg-shelf-top flex items-center justify-between gap-[10px]">
+            <div class="vg-shelf-tabs inline-flex gap-[4px] bg-[rgba(255,255,255,0.04)] p-[2px] rounded-[8px] border border-solid border-[rgba(255,255,255,0.07)]" role="tablist">
+              <button id="vg-tab-recent" class="${VG_SHELF_TAB_CLASS} active" type="button" role="tab" aria-selected="true">
                 ${SVG_CLOCK}
                 <span>Recently Opened</span>
               </button>
-              <button id="vg-tab-favs" class="vg-shelf-tab" type="button" role="tab" aria-selected="false">
+              <button id="vg-tab-favs" class="${VG_SHELF_TAB_CLASS}" type="button" role="tab" aria-selected="false">
                 ${SVG_STAR(false)}
                 <span>Favorites</span>
               </button>
             </div>
-            <span class="vg-shelf-note">Isolated sandbox &middot; press / to search</span>
+            <span class="vg-shelf-note text-[11px] text-[#6c6c80]">Isolated sandbox &middot; press / to search</span>
           </div>
-          <div id="vg-shelf-strip" class="vg-shelf-strip"></div>
+          <div id="vg-shelf-strip" class="vg-shelf-strip flex gap-[8px] overflow-x-auto pb-[2px] [scrollbar-width:thin]"></div>
         </section>
 
-        <div id="vg-frame-host" class="vg-frame-host">
-          <div id="vg-loader" class="vg-loader">
-            <div class="vg-spinner"></div>
-            <div class="vg-loader-title">Loading Activity Hub</div>
-            <div id="vg-loader-quip" class="vg-loader-quip"></div>
+        <div id="vg-frame-host" class="vg-frame-host flex-1 min-h-0 relative flex bg-[#0a0a10]">
+          <div id="vg-loader" class="vg-loader absolute inset-0 z-[5] flex flex-col items-center justify-center gap-[14px] p-[24px] text-center bg-[rgba(10,10,16,0.94)] backdrop-blur-[10px] transition-opacity duration-[150ms] ease-[cubic-bezier(0.16,1,0.3,1)]">
+            <div class="vg-spinner w-[34px] h-[34px] rounded-full border-[2.5px] border-solid border-[rgba(255,255,255,0.08)] border-t-[#8b5cf6] [animation:spin_0.75s_linear_infinite]"></div>
+            <div class="vg-loader-title text-[14px] font-semibold text-[#f4f4f7]">Loading Activity Hub</div>
+            <div id="vg-loader-quip" class="vg-loader-quip text-[12.5px] text-[#a78bfa] max-w-[380px] min-h-[20px]"></div>
           </div>
         </div>
       </div>
@@ -313,7 +314,7 @@ export const AppManifest = {
 
       if (!list.length) {
         const empty = document.createElement('div');
-        empty.className = 'vg-shelf-empty';
+        empty.className = 'vg-shelf-empty text-[11.5px] text-[#78788a] py-[4px] px-[2px]';
         empty.textContent = shelfMode === 'favorites'
           ? 'No favorites pinned yet. Click the star on any item to keep it right here.'
           : 'Open any item below and it will show up here for instant one-click access.';
@@ -323,32 +324,32 @@ export const AppManifest = {
 
       list.forEach(game => {
         const card = document.createElement('div');
-        card.className = 'vg-shelf-card';
+        card.className = 'vg-shelf-card inline-flex items-center gap-[8px] py-[5px] pr-[8px] pl-[6px] rounded-[9px] bg-[rgba(255,255,255,0.035)] border border-solid border-[rgba(255,255,255,0.08)] text-[#f4f4f7] cursor-pointer shrink-0 max-w-[210px] [transition:background_150ms_cubic-bezier(0.16,1,0.3,1),border-color_150ms_cubic-bezier(0.16,1,0.3,1),transform_150ms_cubic-bezier(0.16,1,0.3,1)] hover:bg-[rgba(255,255,255,0.07)] hover:border-[rgba(139,92,246,0.45)] hover:[transform:translateY(-1px)]';
         card.title = `Open ${game.title}`;
 
         if (isSafeHttpUrl(game.image)) {
           const thumb = document.createElement('img');
-          thumb.className = 'vg-shelf-thumb';
+          thumb.className = 'vg-shelf-thumb w-[26px] h-[26px] rounded-[6px] object-cover bg-[#181824] shrink-0';
           thumb.src = game.image;
           thumb.alt = '';
           thumb.referrerPolicy = 'no-referrer';
           card.appendChild(thumb);
         } else {
           const fallback = document.createElement('span');
-          fallback.className = 'vg-shelf-thumb-fallback';
+          fallback.className = 'vg-shelf-thumb-fallback w-[26px] h-[26px] rounded-[6px] bg-[rgba(139,92,246,0.16)] text-[#c4b5fd] inline-flex items-center justify-center shrink-0';
           fallback.innerHTML = getAppIconSvg('games', { size: 14, variant: 'glyph' });
           card.appendChild(fallback);
         }
 
         const name = document.createElement('span');
-        name.className = 'vg-shelf-name';
+        name.className = 'vg-shelf-name text-[12px] font-medium overflow-hidden text-ellipsis whitespace-nowrap';
         name.textContent = game.title;
         card.appendChild(name);
 
         const starred = isFavorited(game.title);
         const starBtn = document.createElement('button');
         starBtn.type = 'button';
-        starBtn.className = 'vg-shelf-star' + (starred ? ' starred' : '');
+        starBtn.className = 'vg-shelf-star inline-flex items-center justify-center w-[22px] h-[22px] rounded-[6px] border-0 bg-transparent text-[#6c6c80] cursor-pointer p-0 shrink-0 [transition:color_150ms,background_150ms] hover:bg-[rgba(255,255,255,0.08)] hover:text-[#fbbf24] [&.starred]:text-[#fbbf24]' + (starred ? ' starred' : '');
         starBtn.title = starred ? 'Remove from Favorites' : 'Save to Favorites';
         starBtn.setAttribute('aria-label', starBtn.title);
         starBtn.innerHTML = SVG_STAR(starred);

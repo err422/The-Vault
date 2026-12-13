@@ -10,7 +10,6 @@
  * @module os/ui/SnapOverlay
  */
 
-import './SnapOverlay.css';
 export const SNAP_ZONE_LABELS = {
   full: 'Fullscreen',
   left: 'Left Half',
@@ -125,19 +124,19 @@ export default class SnapOverlay {
     injectStyles();
 
     this.#el = document.createElement('div');
-    this.#el.className = 'vault-snap-overlay';
+    this.#el.className = 'vault-snap-overlay fixed z-[98] pointer-events-none opacity-0 scale-[0.985] rounded-[10px] bg-[rgba(var(--vault-accent-rgb,139,92,246),0.10)] border border-solid border-[rgba(var(--vault-accent-rgb,139,92,246),0.56)] shadow-[0_14px_36px_rgba(0,0,0,0.36),inset_0_1px_0_rgba(255,255,255,0.16)] backdrop-blur-[10px] backdrop-saturate-[135%] transition-all duration-150 ease-[cubic-bezier(0.16,1,0.3,1)] [&.visible]:opacity-100 [&.visible]:scale-100 [[data-theme="light"]_&]:bg-[rgba(var(--vault-accent-rgb,139,92,246),0.11)] [[data-theme="light"]_&]:shadow-[0_14px_32px_rgba(15,18,34,0.12),inset_0_1px_0_rgba(255,255,255,0.72)]';
     this.#el.setAttribute('aria-hidden', 'true');
 
     this.#labelEl = document.createElement('span');
-    this.#labelEl.className = 'vault-snap-overlay__label';
+    this.#labelEl.className = 'vault-snap-overlay__label absolute top-3 left-[14px] font-sans text-[11.5px] font-semibold tracking-[-0.01em] text-vault-text opacity-[0.84] [text-shadow:0_1px_6px_rgba(0,0,0,0.35)] [[data-theme="light"]_&]:[text-shadow:none] select-none';
     this.#el.appendChild(this.#labelEl);
 
     this.#guideV = document.createElement('div');
-    this.#guideV.className = 'vault-mag-guide vault-mag-guide--v';
+    this.#guideV.className = 'vault-mag-guide fixed top-0 bottom-0 w-px z-[97] pointer-events-none opacity-0 bg-[rgba(var(--vault-accent-rgb,139,92,246),0.65)] transition-opacity duration-[90ms] [&.visible]:opacity-100';
     this.#guideV.setAttribute('aria-hidden', 'true');
 
     this.#guideH = document.createElement('div');
-    this.#guideH.className = 'vault-mag-guide vault-mag-guide--h';
+    this.#guideH.className = 'vault-mag-guide fixed left-0 right-0 h-px z-[97] pointer-events-none opacity-0 bg-[rgba(var(--vault-accent-rgb,139,92,246),0.65)] transition-opacity duration-[90ms] [&.visible]:opacity-100';
     this.#guideH.setAttribute('aria-hidden', 'true');
 
     document.body.append(this.#guideV, this.#guideH, this.#el);

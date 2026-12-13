@@ -135,7 +135,7 @@ class WidgetEngine {
 
   _onSecondTick() {
     if (document.hidden) return;
-    const changed = ['clock', 'countdown', 'exam-countdown'];
+    const changed = ['clock', 'countdown', 'exam-countdown', 'christmas-countdown'];
 
     if (this._pomo.running) {
       this._pomo.remainingSec = Math.max(0, this._pomo.remainingSec - 1);
@@ -251,6 +251,9 @@ class WidgetEngine {
         break;
       case 'calendar':
         this._renderCalendar(id, body, size, isPreview);
+        break;
+      case 'christmas-countdown':
+        this._renderChristmasCountdown(body, size, isPreview);
         break;
       case 'system':
         this._renderSystem(body, size);

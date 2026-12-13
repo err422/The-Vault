@@ -3,8 +3,6 @@
  * @module os/shared/VaultAds
  */
 
-import './VaultAds.css';
-
 let ready = false;
 let adFree = false;
 let membershipRef = null;

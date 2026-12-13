@@ -49,9 +49,8 @@ export function getGridMetrics(containerEl = null) {
   const spec = getDesktopSizeSpec();
   const topBarH = parseInt(getComputedStyle(document.documentElement).getPropertyValue('--vault-menubar-height'), 10) || 32;
   const dockPos = settingsManager.get('dockPosition') || 'bottom';
-  const dockAutoHide = settingsManager.get('dockAutoHide') !== false;
-  const fallbackW = Math.max(240, (window.innerWidth || 1280) - ((dockPos === 'left' || dockPos === 'right') ? 74 : 0));
-  const fallbackH = Math.max(200, (window.innerHeight || 800) - topBarH - ((!dockAutoHide && dockPos === 'bottom') ? 72 : 14));
+  const fallbackW = Math.max(240, (window.innerWidth || 1280) - ((dockPos === 'left' || dockPos === 'right') ? 78 : 0));
+  const fallbackH = Math.max(200, (window.innerHeight || 800) - topBarH - (dockPos === 'bottom' ? 78 : 14));
 
   const width = host?.clientWidth > 0 ? host.clientWidth : fallbackW;
   const height = host?.clientHeight > 0 ? host.clientHeight : fallbackH;

@@ -3,8 +3,11 @@ import musicEngine, {
   RADIO_GENRES,
   RADIO_STATIONS,
   PROCEDURAL_BEATS,
+  HOLIDAY_RADIO_STATIONS,
+  HOLIDAY_PROCEDURAL_BEATS,
   STARTER_COLLECTIONS,
 } from '../../core/MusicEngine.js';
+import { isHolidayEnabled } from '../../core/HolidayManager.js';
 import { getUiIconSvg } from '../../ui/IconRegistry.js';
 import { escapeHtml, formatTime, sourceLabel, renderArtworkMarkup } from './helpers.js';
 
@@ -22,7 +25,9 @@ export function createPrimaryViews(ctx) {
     const findTrackById = (id, state) => {
       const pools = [
         RADIO_STATIONS,
+        HOLIDAY_RADIO_STATIONS,
         PROCEDURAL_BEATS,
+        HOLIDAY_PROCEDURAL_BEATS,
         state.savedLinks || [],
         state.localTracks || [],
         state.queue || []
@@ -222,7 +227,8 @@ export function createPrimaryViews(ctx) {
 
     const renderRadioView = (st) => {
       const customStations = (st.savedLinks || []).filter((t) => t.source === 'radio');
-      const allStations = [...customStations, ...RADIO_STATIONS];
+      const holidayStations = isHolidayEnabled() ? HOLIDAY_RADIO_STATIONS : [];
+      const allStations = [...holidayStations, ...customStations, ...RADIO_STATIONS];
       const filtered = state.activeRadioGenre === 'all'
         ? allStations
         : allStations.filter((s) => (s.genre || 'lofi') === state.activeRadioGenre);
@@ -277,13 +283,17 @@ export function createPrimaryViews(ctx) {
       `;
     };
 
-    const renderBeatsView = (st) => `
+    const renderBeatsView = (st) => {
+      const beats = isHolidayEnabled()
+        ? [...HOLIDAY_PROCEDURAL_BEATS, ...PROCEDURAL_BEATS]
+        : PROCEDURAL_BEATS;
+      return `
       <div class="vm-sec-head">
         <h2 class="vm-sec-title">Procedural Focus Beats</h2>
         <span class="vm-sec-sub">100% offline Web Audio synth grooves · Full EQ & live FFT</span>
       </div>
       <div class="vm-grid">
-        ${PROCEDURAL_BEATS.map((beat) => {
+        ${beats.map((beat) => {
           const active = st.currentTrack?.id === beat.id;
           return `
             <div class="vm-card ${active ? 'is-playing' : ''}" data-vm-play-id="${escapeHtml(beat.id)}">
@@ -302,6 +312,7 @@ export function createPrimaryViews(ctx) {
         }).join('')}
       </div>
     `;
+    };
 
 
   return {

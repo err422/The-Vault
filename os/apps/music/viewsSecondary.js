@@ -2,6 +2,7 @@ import settingsManager from '../../core/SettingsManager.js';
 import musicEngine, { EQ_BANDS_META, EQ_PRESETS } from '../../core/MusicEngine.js';
 import { BG_VISUALIZER_STYLES, BG_VISUALIZER_COLOR_MODES } from '../../ui/BackgroundVisualizerEngine.js';
 import { getUiIconSvg } from '../../ui/IconRegistry.js';
+import { isHolidayEnabled } from '../../core/HolidayManager.js';
 import { escapeHtml, formatTime, formatBytes, sourceLabel, renderArtworkMarkup } from './helpers.js';
 
 export function createSecondaryViews(ctx) {
@@ -185,9 +186,16 @@ export function createSecondaryViews(ctx) {
                 <div style="font-size:14.5px;font-weight:700;color:#ffffff;">Ambient Soundscape Channel</div>
                 <div style="font-size:11.5px;color:rgba(244,244,248,0.54);margin-top:2px;">Independent Web Audio room ambience — runs separately from SoundCloud</div>
               </div>
-              <button type="button" class="vm-btn vm-btn--sm ${st.ambientEnabled ? 'vm-btn--accent' : ''}" data-vm-act="toggle-ambient">
-                ${st.ambientEnabled ? 'Active' : 'Off'}
-              </button>
+              <div style="display:flex;align-items:center;gap:6px;">
+                ${isHolidayEnabled() ? `
+                  <button type="button" class="vm-btn vm-btn--sm ${musicEngine.isCozyHearthActive?.() ? 'vm-btn--accent' : ''}" data-vm-act="toggle-cozy-hearth" title="Winter Hearth celesta lofi + crackling fireplace">
+                    ${getUiIconSvg('flame', { size: 12 })} Cozy Hearth
+                  </button>
+                ` : ''}
+                <button type="button" class="vm-btn vm-btn--sm ${st.ambientEnabled ? 'vm-btn--accent' : ''}" data-vm-act="toggle-ambient">
+                  ${st.ambientEnabled ? 'Active' : 'Off'}
+                </button>
+              </div>
             </div>
 
             ${layers.map((layer) => `

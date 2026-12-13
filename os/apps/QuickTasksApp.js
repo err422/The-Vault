@@ -13,9 +13,18 @@ import { getUiIconSvg } from '../ui/IconRegistry.js';
 import soundEngine from '../core/SoundEngine.js';
 import virtualFS from '../core/VirtualFS.js';
 import notificationManager from '../core/NotificationManager.js';
-import './QuickTasksApp.css';
 
 const STORAGE_KEY = 'vault_quick_tasks_v1';
+const QT_SELECT_BASE =
+  'qt-select px-[8px] rounded-[7px] border border-solid border-[rgba(255,255,255,0.1)] bg-[#14141d] text-[#e4e4ec] text-[12px] outline-none cursor-pointer';
+const QT_BTN_BASE =
+  'qt-btn px-[11px] rounded-[7px] border border-solid border-[rgba(255,255,255,0.1)] bg-[rgba(255,255,255,0.05)] text-[#e4e4ec] text-[12px] font-semibold cursor-pointer inline-flex items-center gap-[6px] [transition:background_140ms_ease,border-color_140ms_ease] hover:bg-[rgba(255,255,255,0.1)] hover:border-[rgba(255,255,255,0.18)]';
+const QT_BTN_PRIMARY_CLASS =
+  'qt-btn qt-btn--primary h-[34px] px-[11px] rounded-[7px] border border-solid border-[rgba(96,165,250,0.5)] bg-[#2563eb] text-white text-[12px] font-semibold cursor-pointer inline-flex items-center gap-[6px] [transition:background_140ms_ease,border-color_140ms_ease] hover:bg-[#3b82f6]';
+const QT_ICON_BTN_CLASS =
+  'qt-icon-btn w-[24px] h-[24px] rounded-[6px] border border-solid border-transparent bg-transparent text-[#8c8ca0] inline-flex items-center justify-center cursor-pointer [transition:background_120ms_ease,color_120ms_ease] hover:bg-[rgba(255,255,255,0.08)] hover:text-[#f4f4f7] disabled:opacity-25 disabled:pointer-events-none';
+const QT_ICON_BTN_DANGER_CLASS =
+  'qt-icon-btn qt-icon-btn--danger w-[24px] h-[24px] rounded-[6px] border border-solid border-transparent bg-transparent text-[#8c8ca0] inline-flex items-center justify-center cursor-pointer [transition:background_120ms_ease,color_120ms_ease] hover:bg-[rgba(248,113,113,0.15)] hover:text-[#fca5a5] disabled:opacity-25 disabled:pointer-events-none';
 
 const COLUMNS = [
   { id: 'todo',  label: 'To Do',       accent: '#94a3b8' },
@@ -102,27 +111,27 @@ const QuickTasksApp = {
 
     containerEl.innerHTML = '';
     const root = document.createElement('div');
-    root.className = 'qt-root';
+    root.className = 'qt-root h-full flex flex-col bg-[#09090d] text-[#f4f4f7] font-sans overflow-hidden';
     containerEl.appendChild(root);
 
     // Header
     const header = document.createElement('header');
-    header.className = 'qt-header';
+    header.className = 'qt-header py-[14px] px-[18px] border-b border-solid border-[rgba(255,255,255,0.08)] bg-[rgba(16,16,22,0.9)] flex items-center justify-between gap-[12px] flex-wrap shrink-0';
     const titleBlock = document.createElement('div');
-    titleBlock.className = 'qt-title-block';
+    titleBlock.className = 'qt-title-block flex items-baseline gap-[12px]';
     const titleEl = document.createElement('h1');
-    titleEl.className = 'qt-title';
+    titleEl.className = 'qt-title m-0 text-[15px] font-bold tracking-[-0.02em] text-[#f8fafc]';
     titleEl.textContent = 'Quick Tasks';
     const statsEl = document.createElement('span');
-    statsEl.className = 'qt-stats';
+    statsEl.className = 'qt-stats text-[12px] text-[#8f8fa3] tabular-nums';
     titleBlock.append(titleEl, statsEl);
 
     const toolbar = document.createElement('div');
-    toolbar.className = 'qt-toolbar';
+    toolbar.className = 'qt-toolbar flex items-center gap-[8px] flex-wrap';
 
     const searchInput = document.createElement('input');
     searchInput.type = 'search';
-    searchInput.className = 'qt-search';
+    searchInput.className = 'qt-search h-[30px] w-[170px] px-[10px] rounded-[7px] border border-solid border-[rgba(255,255,255,0.1)] bg-[rgba(255,255,255,0.04)] text-[#f4f4f7] text-[12px] outline-none focus:border-[rgba(96,165,250,0.5)]';
     searchInput.placeholder = 'Filter tasks...';
     searchInput.addEventListener('input', () => {
       searchQuery = searchInput.value.trim().toLowerCase();
@@ -130,7 +139,7 @@ const QuickTasksApp = {
     });
 
     const prioSelect = document.createElement('select');
-    prioSelect.className = 'qt-select';
+    prioSelect.className = `${QT_SELECT_BASE} h-[30px]`;
     prioSelect.innerHTML = `
       <option value="all">All Priorities</option>
       <option value="high">High Priority</option>
@@ -144,7 +153,7 @@ const QuickTasksApp = {
 
     const exportBtn = document.createElement('button');
     exportBtn.type = 'button';
-    exportBtn.className = 'qt-btn';
+    exportBtn.className = `${QT_BTN_BASE} h-[30px]`;
     exportBtn.innerHTML = `${getUiIconSvg('file-text', { size: 13 })}<span>Save to Files</span>`;
     exportBtn.addEventListener('click', () => {
       soundEngine.playClick();
@@ -183,7 +192,7 @@ const QuickTasksApp = {
 
     const clearDoneBtn = document.createElement('button');
     clearDoneBtn.type = 'button';
-    clearDoneBtn.className = 'qt-btn';
+    clearDoneBtn.className = `${QT_BTN_BASE} h-[30px]`;
     clearDoneBtn.textContent = 'Clear Done';
     clearDoneBtn.addEventListener('click', () => {
       const doneCount = tasks.filter((t) => t.status === 'done').length;
@@ -199,16 +208,16 @@ const QuickTasksApp = {
 
     // Composer Form
     const composer = document.createElement('form');
-    composer.className = 'qt-composer';
+    composer.className = 'qt-composer py-[12px] px-[18px] border-b border-solid border-[rgba(255,255,255,0.06)] bg-[rgba(12,12,18,0.85)] flex items-center gap-[8px] flex-wrap shrink-0';
 
     const taskInput = document.createElement('input');
     taskInput.type = 'text';
-    taskInput.className = 'qt-composer-input';
+    taskInput.className = 'qt-composer-input flex-[1_1_210px] h-[34px] px-[12px] rounded-[8px] border border-solid border-[rgba(255,255,255,0.12)] bg-[rgba(255,255,255,0.04)] text-[#f8fafc] text-[13px] outline-none focus:border-[rgba(96,165,250,0.55)] focus:bg-[rgba(255,255,255,0.06)]';
     taskInput.placeholder = 'Add a homework assignment, study block, or task...';
     taskInput.maxLength = 140;
 
     const subjectInput = document.createElement('select');
-    subjectInput.className = 'qt-select';
+    subjectInput.className = `${QT_SELECT_BASE} h-[34px]`;
     for (const subj of SUBJECTS) {
       const opt = document.createElement('option');
       opt.value = subj;
@@ -217,7 +226,7 @@ const QuickTasksApp = {
     }
 
     const priorityInput = document.createElement('select');
-    priorityInput.className = 'qt-select';
+    priorityInput.className = `${QT_SELECT_BASE} h-[34px]`;
     for (const p of PRIORITIES) {
       const opt = document.createElement('option');
       opt.value = p.id;
@@ -228,12 +237,12 @@ const QuickTasksApp = {
 
     const dueInput = document.createElement('input');
     dueInput.type = 'date';
-    dueInput.className = 'qt-composer-date';
+    dueInput.className = 'qt-composer-date h-[34px] px-[8px] rounded-[8px] border border-solid border-[rgba(255,255,255,0.1)] bg-[#14141d] text-[#d4d4e0] text-[12px] outline-none';
     dueInput.title = 'Optional due date';
 
     const addBtn = document.createElement('button');
     addBtn.type = 'submit';
-    addBtn.className = 'qt-btn qt-btn--primary';
+    addBtn.className = QT_BTN_PRIMARY_CLASS;
     addBtn.innerHTML = `${getUiIconSvg('plus', { size: 13 })}<span>Add Task</span>`;
 
     composer.addEventListener('submit', (e) => {
@@ -261,7 +270,7 @@ const QuickTasksApp = {
 
     // Kanban Board
     const board = document.createElement('div');
-    board.className = 'qt-board';
+    board.className = 'qt-board flex-1 min-h-0 grid grid-cols-[repeat(3,minmax(220px,1fr))] max-[720px]:grid-cols-1 gap-[14px] py-[16px] px-[18px] overflow-x-auto overflow-y-hidden max-[720px]:overflow-y-auto';
     root.append(header, composer, board);
 
     const moveTask = (taskId, newStatus) => {
@@ -291,7 +300,7 @@ const QuickTasksApp = {
       for (let colIdx = 0; colIdx < COLUMNS.length; colIdx++) {
         const col = COLUMNS[colIdx];
         const colEl = document.createElement('section');
-        colEl.className = 'qt-col';
+        colEl.className = 'qt-col flex flex-col min-h-0 bg-[rgba(255,255,255,0.025)] border border-solid border-[rgba(255,255,255,0.07)] rounded-[12px] overflow-hidden [transition:border-color_140ms_ease,background_140ms_ease] [&.is-dragover]:border-[rgba(96,165,250,0.55)] [&.is-dragover]:bg-[rgba(37,99,235,0.07)]';
         colEl.dataset.status = col.id;
 
         colEl.addEventListener('dragover', (e) => {
@@ -321,28 +330,28 @@ const QuickTasksApp = {
         });
 
         const head = document.createElement('div');
-        head.className = 'qt-col-head';
+        head.className = 'qt-col-head py-[11px] px-[14px] border-b border-solid border-[rgba(255,255,255,0.06)] flex items-center justify-between shrink-0';
         head.innerHTML = `
-          <div class="qt-col-title">
-            <span class="qt-col-dot" style="background:${col.accent}"></span>
+          <div class="qt-col-title flex items-center gap-[8px] text-[12.5px] font-bold text-[#e4e4ec] tracking-[-0.01em]">
+            <span class="qt-col-dot w-[7px] h-[7px] rounded-full" style="background:${col.accent}"></span>
             <span>${col.label}</span>
           </div>
-          <span class="qt-col-count">${colTasks.length}</span>
+          <span class="qt-col-count text-[11.5px] font-semibold text-[#7c7c92] tabular-nums">${colTasks.length}</span>
         `;
 
         const body = document.createElement('div');
-        body.className = 'qt-col-body';
+        body.className = 'qt-col-body flex-1 overflow-y-auto p-[10px] flex flex-col gap-[9px]';
 
         if (colTasks.length === 0) {
           const empty = document.createElement('div');
-          empty.className = 'qt-empty';
+          empty.className = 'qt-empty py-[24px] px-[12px] text-center text-[12px] text-[#646478]';
           empty.textContent = col.id === 'done' ? 'Completed tasks land here.' : 'No tasks in this column.';
           body.appendChild(empty);
         } else {
           for (const task of colTasks) {
             const prioMeta = PRIORITIES.find((p) => p.id === task.priority) || PRIORITIES[1];
             const card = document.createElement('article');
-            card.className = 'qt-card' + (col.id === 'done' ? ' is-done' : '');
+            card.className = 'qt-card group/card py-[11px] px-[12px] rounded-[10px] bg-[#13131b] border border-solid border-[rgba(255,255,255,0.08)] flex flex-col gap-[8px] cursor-grab [transition:border-color_140ms_ease,transform_140ms_ease,opacity_140ms_ease] hover:border-[rgba(255,255,255,0.16)] [&.is-dragging]:opacity-[0.45] [&.is-dragging]:cursor-grabbing' + (col.id === 'done' ? ' is-done' : '');
             card.draggable = true;
 
             card.addEventListener('dragstart', (e) => {
@@ -357,13 +366,13 @@ const QuickTasksApp = {
             });
 
             const cardTitle = document.createElement('div');
-            cardTitle.className = 'qt-card-title';
+            cardTitle.className = 'qt-card-title text-[13px] font-medium leading-[1.4] text-[#f4f4f7] break-words group-[.is-done]/card:line-through group-[.is-done]/card:text-[#7e7e94]';
             cardTitle.textContent = task.title;
 
             const cardMeta = document.createElement('div');
-            cardMeta.className = 'qt-card-meta';
+            cardMeta.className = 'qt-card-meta flex items-center gap-[6px] text-[11px] text-[#8f8fa3] flex-wrap';
             const dot = document.createElement('span');
-            dot.className = 'qt-prio-dot';
+            dot.className = 'qt-prio-dot w-[6px] h-[6px] rounded-full shrink-0';
             dot.style.background = prioMeta.color;
             const metaText = document.createElement('span');
             const parts = [task.subject || 'General', prioMeta.label];
@@ -372,14 +381,14 @@ const QuickTasksApp = {
             cardMeta.append(dot, metaText);
 
             const actions = document.createElement('div');
-            actions.className = 'qt-card-actions';
+            actions.className = 'qt-card-actions flex items-center justify-between pt-[6px] border-t border-solid border-[rgba(255,255,255,0.05)]';
 
             const moveGroup = document.createElement('div');
-            moveGroup.className = 'qt-card-move';
+            moveGroup.className = 'qt-card-move flex items-center gap-[4px]';
 
             const prevBtn = document.createElement('button');
             prevBtn.type = 'button';
-            prevBtn.className = 'qt-icon-btn';
+            prevBtn.className = QT_ICON_BTN_CLASS;
             prevBtn.title = 'Move left';
             prevBtn.disabled = colIdx === 0;
             prevBtn.innerHTML = getUiIconSvg('arrow-left', { size: 13 });
@@ -389,7 +398,7 @@ const QuickTasksApp = {
 
             const nextBtn = document.createElement('button');
             nextBtn.type = 'button';
-            nextBtn.className = 'qt-icon-btn';
+            nextBtn.className = QT_ICON_BTN_CLASS;
             nextBtn.title = 'Move right';
             nextBtn.disabled = colIdx === COLUMNS.length - 1;
             nextBtn.innerHTML = getUiIconSvg('chevron-right', { size: 13 });
@@ -401,7 +410,7 @@ const QuickTasksApp = {
 
             const delBtn = document.createElement('button');
             delBtn.type = 'button';
-            delBtn.className = 'qt-icon-btn qt-icon-btn--danger';
+            delBtn.className = QT_ICON_BTN_DANGER_CLASS;
             delBtn.title = 'Delete task';
             delBtn.innerHTML = getUiIconSvg('trash', { size: 13 });
             delBtn.addEventListener('click', () => deleteTask(task.id));

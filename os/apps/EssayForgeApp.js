@@ -21,14 +21,17 @@ import {
   showStudyToast
 } from '../services/StudyExportService.js';
 import soundEngine from '../core/SoundEngine.js';
-import './EssayForgeApp.css';
 
 const STYLE_ID = 'vault-essayforge-styles';
 
 function injectStyles() {
   injectStudyCommonStyles();
-  /* Styles imported statically via CSS module */
 }
+
+const EF_STAT_CLASS = 'ef-stat bg-[var(--st-surface)] border border-solid border-[var(--st-border)] rounded-[10px] py-[9px] px-[11px]';
+const EF_STAT_LBL_CLASS = 'ef-stat-lbl text-[10px] font-bold uppercase tracking-[0.05em] text-[var(--st-text-muted)]';
+const EF_STAT_VAL_CLASS = 'ef-stat-val [font-family:var(--st-font-display)] text-[18px] font-extrabold tabular-nums';
+const EF_BIB_ITEM_CLASS = "ef-bib-item pt-[10px] pr-[12px] pb-[10px] pl-[34px] indent-[-22px] [font-family:Georgia,'Times_New_Roman',serif] text-[13.5px] leading-[1.55] rounded-[9px] border border-solid border-[var(--st-border)] bg-[var(--st-surface)]";
 
 // ── Client-Side Readability & Flesch-Kincaid Engine ────────────────────────
 
@@ -195,12 +198,12 @@ export const AppManifest = {
           </div>
         </div>
 
-        <section class="ef-stats-row">
-          <div class="ef-stat"><div class="ef-stat-lbl">Words</div><div class="ef-stat-val">${stats.words}</div></div>
-          <div class="ef-stat"><div class="ef-stat-lbl">Sentences</div><div class="ef-stat-val">${stats.sentences}</div></div>
-          <div class="ef-stat"><div class="ef-stat-lbl">Avg Words/Sent</div><div class="ef-stat-val">${stats.avgSentence.toFixed(1)}</div></div>
-          <div class="ef-stat"><div class="ef-stat-lbl">Read Time</div><div class="ef-stat-val">${stats.readMin}m</div></div>
-          <div class="ef-stat"><div class="ef-stat-lbl">FK Grade Level</div><div class="ef-stat-val" style="color:var(--st-accent);">${stats.words >= 15 ? stats.fkGrade.toFixed(1) : '—'}</div></div>
+        <section class="ef-stats-row grid grid-cols-5 gap-[8px] max-[760px]:grid-cols-2">
+          <div class="${EF_STAT_CLASS}"><div class="${EF_STAT_LBL_CLASS}">Words</div><div class="${EF_STAT_VAL_CLASS}">${stats.words}</div></div>
+          <div class="${EF_STAT_CLASS}"><div class="${EF_STAT_LBL_CLASS}">Sentences</div><div class="${EF_STAT_VAL_CLASS}">${stats.sentences}</div></div>
+          <div class="${EF_STAT_CLASS}"><div class="${EF_STAT_LBL_CLASS}">Avg Words/Sent</div><div class="${EF_STAT_VAL_CLASS}">${stats.avgSentence.toFixed(1)}</div></div>
+          <div class="${EF_STAT_CLASS}"><div class="${EF_STAT_LBL_CLASS}">Read Time</div><div class="${EF_STAT_VAL_CLASS}">${stats.readMin}m</div></div>
+          <div class="${EF_STAT_CLASS}"><div class="${EF_STAT_LBL_CLASS}">FK Grade Level</div><div class="${EF_STAT_VAL_CLASS}" style="color:var(--st-accent);">${stats.words >= 15 ? stats.fkGrade.toFixed(1) : '—'}</div></div>
         </section>
 
         <div style="display:flex;flex-direction:column;gap:12px;">
@@ -261,7 +264,7 @@ export const AppManifest = {
             <input type="text" class="vstudy-input ef-cf" data-cf="url" placeholder="URL or DOI" value="${escapeHtml(citFields.url)}" style="grid-column:span 2;">
           </div>
 
-          <div class="ef-bib-item" id="ef-cit-preview">${previewHtml}</div>
+          <div class="${EF_BIB_ITEM_CLASS}" id="ef-cit-preview">${previewHtml}</div>
 
           <div style="display:flex;justify-content:flex-end;gap:8px;">
             <button type="button" class="vstudy-btn" id="ef-copy-single-cit">Copy Citation</button>
@@ -276,7 +279,7 @@ export const AppManifest = {
           </div>
           ${sorted.length === 0 ? `<div style="font-size:12.5px;color:var(--st-text-muted);padding:12px 0;">No citations saved for this essay yet. Build one above and click "+ Add to Bibliography".</div>` : sorted.map((c) => `
             <div style="display:flex;gap:8px;align-items:start;">
-              <div class="ef-bib-item" style="flex:1;">
+              <div class="${EF_BIB_ITEM_CLASS}" style="flex:1;">
                 <span class="vstudy-badge vstudy-badge--info" style="margin-right:6px;text-indent:0;">${c.style.toUpperCase()}</span>
                 ${formatCitationHtml(c.style, c.sourceType, c.fields || {})}
               </div>
@@ -307,8 +310,8 @@ export const AppManifest = {
           </div>
         </header>
 
-        <div class="ef-layout">
-          <aside class="ef-sidebar">
+        <div class="ef-layout flex-1 flex min-h-0 overflow-hidden max-[760px]:flex-col">
+          <aside class="ef-sidebar w-[224px] shrink-0 bg-[var(--st-sidebar)] border-r border-solid border-[var(--st-border)] p-[12px] flex flex-col gap-[10px] overflow-y-auto max-[760px]:w-full max-[760px]:max-h-[135px] max-[760px]:border-r-0 max-[760px]:border-b">
             <div style="display:flex;justify-content:space-between;align-items:center;">
               <span style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:var(--st-text-muted);">Essays (${studyData.essays.length})</span>
               <button type="button" class="vstudy-btn vstudy-btn--primary" id="ef-new-essay" style="padding:4px 8px;font-size:11px;">+ New</button>
@@ -321,7 +324,7 @@ export const AppManifest = {
               </button>`;
             }).join('')}
           </aside>
-          <main class="ef-main">
+          <main class="ef-main flex-1 min-w-0 overflow-y-auto py-[16px] px-[20px] flex flex-col gap-[14px]">
             ${essay ? (tab === 'outline' ? renderOutlineTab(essay) : renderCitationsTab(essay)) : '<div class="vstudy-card">Create an essay project to get started.</div>'}
           </main>
         </div>

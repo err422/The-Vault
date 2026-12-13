@@ -11,7 +11,13 @@
 import { getUiIconSvg } from '../ui/IconRegistry.js';
 import virtualFS from '../core/VirtualFS.js';
 import notificationManager from '../core/NotificationManager.js';
-import './PixelCanvasApp.css';
+
+const VPX_GROUP_CLASS = 'vpx-group inline-flex items-center gap-[5px] flex-wrap';
+const VPX_BTN_CLASS =
+  'vpx-btn inline-flex items-center gap-[5px] py-[6px] px-[10px] rounded-[7px] border border-solid border-[rgba(255,255,255,0.09)] bg-[rgba(255,255,255,0.04)] text-[#d4d4e0] text-[11.5px] font-semibold cursor-pointer whitespace-nowrap transition-[background,border-color,color] duration-[140ms] hover:bg-[rgba(255,255,255,0.09)] hover:text-white [&.active]:bg-[var(--vault-accent-primary,#8b5cf6)] [&.active]:border-[var(--vault-accent-primary,#8b5cf6)] [&.active]:text-white';
+const VPX_SEC_TITLE_CLASS = 'vpx-sec-title text-[11px] font-[650] text-[#8f8fa3] mb-[6px]';
+const VPX_SWATCH_CLASS =
+  'vpx-swatch aspect-square rounded-[6px] border-[1.5px] border-solid border-[rgba(255,255,255,0.14)] cursor-pointer transition-[transform,border-color] duration-[120ms] hover:[transform:scale(1.08)] [&.active]:border-white [&.active]:shadow-[0_0_0_2px_var(--vault-accent-primary,#8b5cf6)]';
 
 const PALETTES = {
   Obsidian: ['#f8fafc', '#cbd5e1', '#64748b', '#1e293b', '#09090f', '#8b5cf6', '#a855f7', '#ec4899', '#ef4444', '#f59e0b', '#10b981', '#06b6d4', '#3b82f6', '#6366f1', '#fde047', '#fb7185'],
@@ -218,38 +224,38 @@ export const AppManifest = {
     const renderAll = () => {
       const paletteColors = PALETTES[activePalette] || PALETTES.Obsidian;
       containerEl.innerHTML = `
-        <div class="vpx-root">
-          <div class="vpx-bar">
-            <div class="vpx-group">
-              <button type="button" class="vpx-btn ${tool === 'pencil' ? 'active' : ''}" data-tool="pencil">${getUiIconSvg('brush', { size: 13 })}<span>Draw</span></button>
-              <button type="button" class="vpx-btn ${tool === 'eraser' ? 'active' : ''}" data-tool="eraser">Erase</button>
-              <button type="button" class="vpx-btn ${tool === 'fill' ? 'active' : ''}" data-tool="fill">Fill</button>
-              <button type="button" class="vpx-btn ${tool === 'eyedropper' ? 'active' : ''}" data-tool="eyedropper">Pick</button>
-              <button type="button" class="vpx-btn ${mirrorX ? 'active' : ''}" id="vpx-mirror">Mirror X</button>
-              <button type="button" class="vpx-btn ${showGrid ? 'active' : ''}" id="vpx-grid">${getUiIconSvg('grid', { size: 13 })}<span>Grid</span></button>
+        <div class="vpx-root flex flex-col h-full bg-[#0a0a10] text-[#f4f4f7] font-sans overflow-hidden">
+          <div class="vpx-bar flex items-center justify-between gap-[10px] py-[10px] px-[14px] bg-[rgba(16,16,24,0.94)] border-b border-solid border-[rgba(255,255,255,0.08)] flex-wrap">
+            <div class="${VPX_GROUP_CLASS}">
+              <button type="button" class="${VPX_BTN_CLASS} ${tool === 'pencil' ? 'active' : ''}" data-tool="pencil">${getUiIconSvg('brush', { size: 13 })}<span>Draw</span></button>
+              <button type="button" class="${VPX_BTN_CLASS} ${tool === 'eraser' ? 'active' : ''}" data-tool="eraser">Erase</button>
+              <button type="button" class="${VPX_BTN_CLASS} ${tool === 'fill' ? 'active' : ''}" data-tool="fill">Fill</button>
+              <button type="button" class="${VPX_BTN_CLASS} ${tool === 'eyedropper' ? 'active' : ''}" data-tool="eyedropper">Pick</button>
+              <button type="button" class="${VPX_BTN_CLASS} ${mirrorX ? 'active' : ''}" id="vpx-mirror">Mirror X</button>
+              <button type="button" class="${VPX_BTN_CLASS} ${showGrid ? 'active' : ''}" id="vpx-grid">${getUiIconSvg('grid', { size: 13 })}<span>Grid</span></button>
             </div>
-            <div class="vpx-group">
-              <button type="button" class="vpx-btn" id="vpx-undo" ${undoStack.length === 0 ? 'disabled style="opacity:0.45;"' : ''}>Undo</button>
-              <button type="button" class="vpx-btn" id="vpx-redo" ${redoStack.length === 0 ? 'disabled style="opacity:0.45;"' : ''}>Redo</button>
-              <button type="button" class="vpx-btn" id="vpx-clear">Clear</button>
-              <button type="button" class="vpx-btn" id="vpx-save-vfs">Save to Files</button>
-              <button type="button" class="vpx-btn active" id="vpx-export">${getUiIconSvg('download', { size: 13 })}<span>PNG</span></button>
+            <div class="${VPX_GROUP_CLASS}">
+              <button type="button" class="${VPX_BTN_CLASS}" id="vpx-undo" ${undoStack.length === 0 ? 'disabled style="opacity:0.45;"' : ''}>Undo</button>
+              <button type="button" class="${VPX_BTN_CLASS}" id="vpx-redo" ${redoStack.length === 0 ? 'disabled style="opacity:0.45;"' : ''}>Redo</button>
+              <button type="button" class="${VPX_BTN_CLASS}" id="vpx-clear">Clear</button>
+              <button type="button" class="${VPX_BTN_CLASS}" id="vpx-save-vfs">Save to Files</button>
+              <button type="button" class="${VPX_BTN_CLASS} active" id="vpx-export">${getUiIconSvg('download', { size: 13 })}<span>PNG</span></button>
             </div>
           </div>
 
-          <div class="vpx-body">
-            <aside class="vpx-side">
+          <div class="vpx-body flex-1 min-h-0 flex overflow-hidden max-[600px]:flex-col">
+            <aside class="vpx-side w-[196px] shrink-0 p-[14px] bg-[rgba(13,13,20,0.94)] border-r border-solid border-[rgba(255,255,255,0.07)] flex flex-col gap-[14px] overflow-y-auto max-[600px]:w-full max-[600px]:border-r-0 max-[600px]:border-b max-[600px]:max-h-[155px]">
               <div>
-                <div class="vpx-sec-title">Canvas Size</div>
-                <div class="vpx-group">
+                <div class="${VPX_SEC_TITLE_CLASS}">Canvas Size</div>
+                <div class="${VPX_GROUP_CLASS}">
                   ${[16, 24, 32].map(sz => `
-                    <button type="button" class="vpx-btn ${gridSize === sz ? 'active' : ''}" data-grid="${sz}">${sz}x${sz}</button>
+                    <button type="button" class="${VPX_BTN_CLASS} ${gridSize === sz ? 'active' : ''}" data-grid="${sz}">${sz}x${sz}</button>
                   `).join('')}
                 </div>
               </div>
 
               <div>
-                <div class="vpx-sec-title">Active Color</div>
+                <div class="${VPX_SEC_TITLE_CLASS}">Active Color</div>
                 <div style="display:flex;align-items:center;gap:8px;">
                   <input type="color" id="vpx-color-picker" value="${color}" style="width:36px;height:30px;border:none;background:none;cursor:pointer;padding:0;">
                   <span style="font-family:var(--vault-font-mono,monospace);font-size:12px;color:#d4d4e0;">${color.toUpperCase()}</span>
@@ -257,23 +263,23 @@ export const AppManifest = {
               </div>
 
               <div>
-                <div class="vpx-sec-title">Palette</div>
-                <div class="vpx-group" style="margin-bottom:8px;">
+                <div class="${VPX_SEC_TITLE_CLASS}">Palette</div>
+                <div class="${VPX_GROUP_CLASS}" style="margin-bottom:8px;">
                   ${Object.keys(PALETTES).map(p => `
-                    <button type="button" class="vpx-btn ${activePalette === p ? 'active' : ''}" data-pal="${p}" style="padding:4px 8px;font-size:11px;">${p}</button>
+                    <button type="button" class="${VPX_BTN_CLASS} ${activePalette === p ? 'active' : ''}" data-pal="${p}" style="padding:4px 8px;font-size:11px;">${p}</button>
                   `).join('')}
                 </div>
-                <div class="vpx-swatches">
+                <div class="vpx-swatches grid grid-cols-4 gap-[6px]">
                   ${paletteColors.map(hex => `
-                    <button type="button" class="vpx-swatch ${color.toLowerCase() === hex.toLowerCase() ? 'active' : ''}" data-swatch="${hex}" style="background:${hex};" aria-label="${hex}"></button>
+                    <button type="button" class="${VPX_SWATCH_CLASS} ${color.toLowerCase() === hex.toLowerCase() ? 'active' : ''}" data-swatch="${hex}" style="background:${hex};" aria-label="${hex}"></button>
                   `).join('')}
                 </div>
               </div>
             </aside>
 
-            <div class="vpx-canvas-stage">
-              <div class="vpx-canvas-frame">
-                <canvas id="vpx-canvas" class="vpx-canvas" width="432" height="432"></canvas>
+            <div class="vpx-canvas-stage flex-1 min-w-0 flex items-center justify-center p-[18px] [background:radial-gradient(circle_at_center,rgba(139,92,246,0.08),transparent_68%),#07070c] overflow-auto">
+              <div class="vpx-canvas-frame relative rounded-[10px] border border-solid border-[rgba(255,255,255,0.14)] shadow-[0_24px_60px_rgba(0,0,0,0.55)] [background-image:linear-gradient(45deg,#161622_25%,transparent_25%),linear-gradient(-45deg,#161622_25%,transparent_25%),linear-gradient(45deg,transparent_75%,#161622_75%),linear-gradient(-45deg,transparent_75%,#161622_75%)] [background-size:16px_16px] [background-position:0_0,0_8px,8px_-8px,-8px_0] bg-[#0f0f18] leading-none">
+                <canvas id="vpx-canvas" class="vpx-canvas block [image-rendering:pixelated] cursor-crosshair touch-none" width="432" height="432"></canvas>
               </div>
             </div>
           </div>

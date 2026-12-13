@@ -64,7 +64,8 @@ class _Mixin {
     // Normalize desktop widgets array
     const validWidgetTypes = new Set([
       'clock', 'now-playing', 'friends', 'stats', 'pomodoro',
-      'todo', 'mantra', 'countdown', 'exam-countdown', 'calendar', 'system'
+      'todo', 'mantra', 'countdown', 'exam-countdown', 'calendar', 'system',
+      'christmas-countdown'
     ]);
     if (!Array.isArray(out.desktopWidgets)) {
       out.desktopWidgets = DEFAULT_DESKTOP_WIDGETS.map((w) => ({ ...w, config: { ...(w.config || {}) } }));
@@ -221,6 +222,9 @@ class _Mixin {
     out.bgVisualizerReactShaders = out.bgVisualizerReactShaders !== false;
     out.seriousMode = Boolean(out.seriousMode);
     out.studyMode = Boolean(out.studyMode);
+    out.holidayModeEnabled = out.holidayModeEnabled !== false;
+    out.holidaySnowEnabled = out.holidaySnowEnabled !== false;
+    out.holidayLightsEnabled = out.holidayLightsEnabled !== false;
     out.holdEscToExitFullscreen = out.holdEscToExitFullscreen !== false;
     if (!FONT_PRESETS.some((f) => f.id === out.fontFamily)) out.fontFamily = 'obsidian';
     if (!Array.isArray(out.startupApps)) out.startupApps = [];

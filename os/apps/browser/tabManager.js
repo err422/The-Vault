@@ -186,6 +186,64 @@ export function createTabManager(ctx) {
       return tab.bridge;
     };
 
+    const MAX_LIVE_TABS = 3;
+    const TAB_SLEEP_IDLE_MS = 4 * 60 * 1000;
+
+    const releaseTabFrame = (tab, { markSleeping = false } = {}) => {
+      if (!tab) return;
+      if (tab.timer) {
+        clearTimeout(tab.timer);
+        tab.timer = null;
+      }
+      destroyTabBridge(tab);
+      if (tab.frameEl) {
+        try { tab.frameEl.src = 'about:blank'; } catch {}
+        tab.frameEl.remove();
+        tab.frameEl = null;
+      }
+      tab.frameMode = null;
+      tab.ready = false;
+      tab.queued = null;
+      tab.sleeping = Boolean(markSleeping && !isHomeUrl(tab.url));
+    };
+
+    const enforceTabMemoryBudget = () => {
+      const now = Date.now();
+      const liveBackground = state.tabs
+        .filter((t) => t.id !== state.activeTabId && t.frameEl && !isHomeUrl(t.url))
+        .sort((a, b) => (a.lastActiveAt || 0) - (b.lastActiveAt || 0));
+
+      let changed = false;
+      // 1. Sleep tabs idle for more than TAB_SLEEP_IDLE_MS
+      for (const tab of liveBackground) {
+        if (now - (tab.lastActiveAt || 0) >= TAB_SLEEP_IDLE_MS) {
+          releaseTabFrame(tab, { markSleeping: true });
+          changed = true;
+        }
+      }
+
+      // 2. Cap total live web iframes (including active tab) to MAX_LIVE_TABS
+      const remainingLive = state.tabs
+        .filter((t) => t.id !== state.activeTabId && t.frameEl && !isHomeUrl(t.url))
+        .sort((a, b) => (a.lastActiveAt || 0) - (b.lastActiveAt || 0));
+      const activeIsLive = Boolean(getActiveTab()?.frameEl && !isHomeUrl(getActiveTab()?.url));
+      const maxBg = Math.max(0, MAX_LIVE_TABS - (activeIsLive ? 1 : 0));
+      while (remainingLive.length > maxBg) {
+        const oldest = remainingLive.shift();
+        if (oldest) {
+          releaseTabFrame(oldest, { markSleeping: true });
+          changed = true;
+        }
+      }
+
+      if (changed) renderTabs();
+    };
+
+    const sleepSweepTimer = window.setInterval(() => {
+      if (!containerEl.isConnected || document.hidden) return;
+      enforceTabMemoryBudget();
+    }, 60_000);
+
     /**
      * Load a target URL in a tab's iframe according to its rendering mode.
      */
@@ -194,7 +252,10 @@ export function createTabManager(ctx) {
         showBrowserNotice('Only http:// and https:// addresses can be opened.');
         return;
       }
+      tab.sleeping = false;
+      tab.lastActiveAt = Date.now();
       ensureFrameElement(tab);
+      enforceTabMemoryBudget();
       startLoading();
 
       if (tab.timer) {
@@ -269,7 +330,11 @@ export function createTabManager(ctx) {
       for (const tab of state.tabs) {
         const isActive = tab.id === state.activeTabId;
         const el = document.createElement('div');
-        el.className = `browser-tab-pill${isActive ? ' is-active' : ''}`;
+        el.className = `browser-tab-pill${isActive ? ' is-active' : ''}${tab.sleeping ? ' is-sleeping' : ''}`;
+        if (tab.sleeping) {
+          el.style.opacity = '0.68';
+          el.title = `${tab.title || 'Tab'} (Sleeping to save memory — click to wake)`;
+        }
 
         const icon = document.createElement('span');
         icon.style.cssText = 'display:inline-flex;align-items:center;justify-content:center;flex:none;';
@@ -391,6 +456,7 @@ export function createTabManager(ctx) {
         recordRecentSite(url, active.title);
         loadInTab(active, url);
       } else {
+        releaseTabFrame(active, { markSleeping: false });
         finishLoading();
       }
 
@@ -401,6 +467,13 @@ export function createTabManager(ctx) {
 
     const switchTab = (id) => {
       state.activeTabId = id;
+      const active = getActiveTab();
+      if (active) {
+        active.lastActiveAt = Date.now();
+        if (active.sleeping && !isHomeUrl(active.url)) {
+          loadInTab(active, active.url);
+        }
+      }
       renderTabs();
       renderViewport();
       devTools.onTabChanged();
@@ -410,24 +483,26 @@ export function createTabManager(ctx) {
       const tab = state.tabs.find(t => t.id === id);
       if (!tab) return;
 
-      if (tab.timer) clearTimeout(tab.timer);
-      destroyTabBridge(tab);
-      tab.frameEl?.remove();
+      releaseTabFrame(tab, { markSleeping: false });
 
       if (state.tabs.length === 1) {
-        tab.frameEl = null;
-        tab.frameMode = null;
-        tab.ready = false;
-        tab.queued = null;
         tab.url = 'about:home';
         tab.title = isIncognito ? 'Incognito' : 'Home';
         tab.history = ['about:home'];
         tab.histIdx = 0;
+        tab.sleeping = false;
       } else {
         const idx = state.tabs.findIndex(t => t.id === id);
         state.tabs = state.tabs.filter(t => t.id !== id);
         if (state.activeTabId === id) {
           state.activeTabId = state.tabs[Math.max(0, idx - 1)].id;
+        }
+      }
+      const nextActive = getActiveTab();
+      if (nextActive) {
+        nextActive.lastActiveAt = Date.now();
+        if (nextActive.sleeping && !isHomeUrl(nextActive.url)) {
+          loadInTab(nextActive, nextActive.url);
         }
       }
       renderTabs();
@@ -450,7 +525,9 @@ export function createTabManager(ctx) {
         useCompatRenderer: defaultCompatState,
         ready: false,
         queued: null,
-        timer: null
+        timer: null,
+        sleeping: false,
+        lastActiveAt: Date.now()
       });
       if (isHomeUrl(url)) {
         refreshHomeQuip();
@@ -480,6 +557,7 @@ export function createTabManager(ctx) {
         active.url = active.history[active.histIdx];
         active.title = isHomeUrl(active.url) ? (isIncognito ? 'Incognito' : 'Home') : hostOf(active.url);
         if (!isHomeUrl(active.url)) loadInTab(active, active.url);
+        else releaseTabFrame(active, { markSleeping: false });
         renderTabs();
         renderViewport();
       }
@@ -492,6 +570,7 @@ export function createTabManager(ctx) {
         active.url = active.history[active.histIdx];
         active.title = isHomeUrl(active.url) ? (isIncognito ? 'Incognito' : 'Home') : hostOf(active.url);
         if (!isHomeUrl(active.url)) loadInTab(active, active.url);
+        else releaseTabFrame(active, { markSleeping: false });
         renderTabs();
         renderViewport();
       }
@@ -687,7 +766,9 @@ export function createTabManager(ctx) {
     const cleanupTabManager = () => {
       clearTimeout(progressTimer);
       clearTimeout(quipHideTimer);
+      window.clearInterval(sleepSweepTimer);
       document.removeEventListener('click', onDocClickCloseMore);
+      state.tabs.forEach((t) => releaseTabFrame(t, { markSleeping: false }));
     };
 
   return {

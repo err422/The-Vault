@@ -21,7 +21,6 @@
  *     plus an automatic error fallback to a crisp built-in vector avatar.
  */
 
-import './AvatarEngine.css';
 let _avUidSeq = 0;
 function avUid(prefix) {
   _avUidSeq += 1;
@@ -663,6 +662,22 @@ export function renderEmblemSvg(emblemRaw, size = 40, selectedIndex = -1) {
  * Supports Presets, Custom Monograms, Safe Image URLs (with graceful fallback),
  * Call of Duty Layered Emblems, Optional Frames, and Real Presence Status Rings.
  */
+const VAV_FRAME_CLASSES = {
+  accent: 'vav-frame-accent p-[2px] bg-[linear-gradient(135deg,var(--vault-accent-primary,#8b5cf6),var(--vault-accent-secondary,#38bdf8))] shadow-[0_0_12px_var(--vault-accent-soft,rgba(139,92,246,0.35))]',
+  chrome: 'vav-frame-chrome p-[2px] bg-[linear-gradient(145deg,#f8fafc_0%,#64748b_45%,#e2e8f0_72%,#334155_100%)] shadow-[0_2px_10px_rgba(148,163,184,0.28)]',
+  gold: 'vav-frame-gold p-[2.5px] bg-[linear-gradient(135deg,#fef08a_0%,#f59e0b_45%,#b45309_75%,#fde047_100%)] shadow-[0_0_14px_rgba(245,158,11,0.38)]',
+  prism: 'vav-frame-prism p-[2.5px] [background:conic-gradient(from_45deg,#38bdf8,#a855f7,#f43f5e,#fbbf24,#34d399,#38bdf8)] shadow-[0_0_14px_rgba(168,85,247,0.34)]',
+  cyber: "vav-frame-cyber p-[2px] bg-[rgba(56,189,248,0.22)] shadow-[inset_0_0_0_1.5px_rgba(56,189,248,0.75),0_0_10px_rgba(56,189,248,0.28)] after:content-[''] after:absolute after:inset-[-2px] after:[border-radius:inherit] after:pointer-events-none after:[background:linear-gradient(#38bdf8,#38bdf8)_top_left/9px_2px_no-repeat,linear-gradient(#38bdf8,#38bdf8)_top_left/2px_9px_no-repeat,linear-gradient(#38bdf8,#38bdf8)_top_right/9px_2px_no-repeat,linear-gradient(#38bdf8,#38bdf8)_top_right/2px_9px_no-repeat,linear-gradient(#38bdf8,#38bdf8)_bottom_left/9px_2px_no-repeat,linear-gradient(#38bdf8,#38bdf8)_bottom_left/2px_9px_no-repeat,linear-gradient(#38bdf8,#38bdf8)_bottom_right/9px_2px_no-repeat,linear-gradient(#38bdf8,#38bdf8)_bottom_right/2px_9px_no-repeat]",
+  emerald: 'vav-frame-emerald p-[2px] bg-[linear-gradient(135deg,#34d399,#06b6d4)] shadow-[0_0_12px_rgba(16,185,129,0.34)]',
+  crimson: 'vav-frame-crimson p-[2px] bg-[linear-gradient(135deg,#fb7185,#dc2626,#f97316)] shadow-[0_0_12px_rgba(239,68,68,0.34)]'
+};
+const VAV_STATUS_CLASSES = {
+  online: 'vav-status-online bg-[#22c55e]',
+  playing: 'vav-status-playing bg-[#a855f7]',
+  idle: 'vav-status-idle bg-[#f59e0b]',
+  offline: 'vav-status-offline bg-[#64748b]'
+};
+
 export function getAvatarMarkup(rawValue, {
   size = 36,
   frame = 'none',
@@ -674,7 +689,7 @@ export function getAvatarMarkup(rawValue, {
   const desc = parseAvatarValue(rawValue);
   const frameId = normalizeAvatarFrame(frame);
   const radius = shape === 'circle' ? '50%' : `${Math.max(6, Math.round(size * 0.24))}px`;
-  const frameClass = frameId !== 'none' ? ` vav-frame-${frameId}` : '';
+  const frameClass = frameId !== 'none' && VAV_FRAME_CLASSES[frameId] ? ` ${VAV_FRAME_CLASSES[frameId]}` : '';
 
   let innerHtml = '';
   if (desc.kind === 'preset') {
@@ -688,17 +703,17 @@ export function getAvatarMarkup(rawValue, {
     const fallbackSvg = renderPresetSvg('av_wolf', size);
     const tf = `translate(${desc.panX}%, ${desc.panY}%) scale(${desc.zoom})`;
     innerHtml = `
-      <div class="vav-img-fallback">${fallbackSvg}</div>
-      <img class="vav-img" src="${safeSrc}" alt="Profile avatar" referrerpolicy="no-referrer" loading="lazy" style="transform:${tf};" onerror="this.style.display='none'" />
+      <div class="vav-img-fallback absolute inset-0 z-[1] flex items-center justify-center [&>svg]:w-full [&>svg]:h-full [&>svg]:block">${fallbackSvg}</div>
+      <img class="vav-img w-full h-full object-cover block relative z-[2]" src="${safeSrc}" alt="Profile avatar" referrerpolicy="no-referrer" loading="lazy" style="transform:${tf};" onerror="this.style.display='none'" />
     `;
   }
 
   const validStatus = ['online', 'playing', 'idle', 'offline'].includes(status) ? status : null;
   const statusHtml = validStatus
-    ? `<span class="vav-status-dot vav-status-${validStatus}" title="${validStatus}"></span>`
+    ? `<span class="vav-status-dot absolute right-[-2px] bottom-[-2px] w-[28%] h-[28%] min-w-[8px] min-h-[8px] max-w-[16px] max-h-[16px] rounded-full border-2 border-solid border-[var(--vault-surface-base,#0f1320)] z-[4] pointer-events-none ${VAV_STATUS_CLASSES[validStatus]}" title="${validStatus}"></span>`
     : '';
 
-  return `<span class="vav-wrap${frameClass} ${escapeAttr(className)}" style="width:${size}px;height:${size}px;--vav-radius:${radius};"><span class="vav-clip">${innerHtml}</span>${statusHtml}</span>`;
+  return `<span class="vav-wrap relative inline-flex items-center justify-center shrink-0 rounded-[var(--vav-radius,24%)] box-border select-none${frameClass} ${escapeAttr(className)}" style="width:${size}px;height:${size}px;--vav-radius:${radius};"><span class="vav-clip w-full h-full [border-radius:inherit] overflow-hidden relative bg-[#0d0a18] flex items-center justify-center [&>svg]:w-full [&>svg]:h-full [&>svg]:block">${innerHtml}</span>${statusHtml}</span>`;
 }
 
 export function createAvatarNode(rawValue, opts = {}) {

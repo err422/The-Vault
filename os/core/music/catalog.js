@@ -273,6 +273,82 @@ export const PROCEDURAL_BEATS = [
   }
 ];
 
+export const HOLIDAY_RADIO_STATIONS = [
+  {
+    id: 'radio-christmas-lounge',
+    source: 'radio',
+    genre: 'lofi',
+    seasonal: 'december',
+    title: 'Christmas Lounge',
+    artist: 'SomaFM · Warm Holiday Chillout',
+    url: 'https://ice1.somafm.com/christmas-128-mp3',
+    backupUrl: 'https://ice2.somafm.com/christmas-128-mp3',
+    artwork: MUSIC_ARTWORK.lofi,
+    accent: '#f59e0b',
+    isLive: true,
+    duration: 0
+  },
+  {
+    id: 'radio-jolly-soul',
+    source: 'radio',
+    genre: 'jazz',
+    seasonal: 'december',
+    title: 'Jolly Ol\' Soul',
+    artist: 'SomaFM · Classic Warm Holiday Soul & Jazz',
+    url: 'https://ice1.somafm.com/jollysoul-128-mp3',
+    backupUrl: 'https://ice2.somafm.com/jollysoul-128-mp3',
+    artwork: MUSIC_ARTWORK.jazz,
+    accent: '#10b981',
+    isLive: true,
+    duration: 0
+  }
+];
+
+export const HOLIDAY_PROCEDURAL_BEATS = [
+  {
+    id: 'beat-winter-hearth',
+    source: 'beat',
+    seasonal: 'december',
+    title: 'Winter Hearth',
+    artist: 'Vault Studio · 70 BPM Cozy Celesta & Rhodes Lofi',
+    bpm: 70,
+    artwork: MUSIC_ARTWORK.lofi,
+    accent: '#f59e0b',
+    isLive: true,
+    duration: 0,
+    chords: [
+      [174.61, 220.0, 261.63, 329.63, 392.0],
+      [146.83, 174.61, 220.0, 261.63, 329.63],
+      [233.08, 293.66, 349.23, 440.0],
+      [130.81, 164.81, 196.0, 233.08, 293.66]
+    ],
+    bass: [87.31, 73.42, 116.54, 65.41],
+    arp: false,
+    celesta: true
+  },
+  {
+    id: 'beat-snowfall-nocturne',
+    source: 'beat',
+    seasonal: 'december',
+    title: 'Snowfall Nocturne',
+    artist: 'Vault Studio · 66 BPM Fireside Winter Jazz',
+    bpm: 66,
+    artwork: MUSIC_ARTWORK.jazz,
+    accent: '#10b981',
+    isLive: true,
+    duration: 0,
+    chords: [
+      [196.0, 246.94, 293.66, 369.99],
+      [164.81, 196.0, 246.94, 293.66],
+      [130.81, 164.81, 196.0, 246.94],
+      [146.83, 185.0, 220.0, 261.63]
+    ],
+    bass: [98.0, 82.41, 65.41, 73.42],
+    arp: false,
+    celesta: true
+  }
+];
+
 export const STARTER_COLLECTIONS = [
   {
     id: 'starter-lofi',

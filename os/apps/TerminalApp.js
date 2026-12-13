@@ -16,6 +16,15 @@ import appRegistry from '../core/AppRegistry.js';
 import { getChaosChance, setChaosChance, triggerChaos } from '../core/VaultChaos.js';
 import { triggerFullScreenPanic } from '../ui/VaultPanicScreen.js';
 import { VAULTOS_VERSION, VAULTOS_VERSION_LABEL } from '../core/Version.js';
+import settingsManager from '../core/SettingsManager.js';
+import musicEngine from '../core/MusicEngine.js';
+import soundEngine from '../core/SoundEngine.js';
+import holidayManager, {
+  isHolidaySeason,
+  isHolidayEnabled,
+  setHolidayOverride,
+  getChristmasCountdown
+} from '../core/HolidayManager.js';
 
 export const AppManifest = {
   id: 'terminal',
@@ -184,6 +193,16 @@ export const AppManifest = {
               <span style="color:#a855f7;">chaos chance &lt;0-100&gt;</span><span>Set this computer's Easter egg trigger chance</span>
               <span style="color:#a855f7;">chaos status</span><span>Show the current local trigger chance</span>
               <span style="color:#a855f7;">chaos trigger</span><span>Manually launch the celebration</span>
+              ${isHolidaySeason() ? `
+              <span style="color:#fbbf24;">tree</span><span>Print a cozy evergreen holiday tree</span>
+              <span style="color:#fbbf24;">snow</span><span>Trigger a desktop snowfall flurry</span>
+              <span style="color:#fbbf24;">fireplace</span><span>Toggle Cozy Hearth lofi &amp; fireplace</span>
+              <span style="color:#fbbf24;">countdown</span><span>Live countdown to Christmas morning</span>
+              <span style="color:#fbbf24;">sleigh</span><span>Send a starlit sleigh across the desktop</span>
+              <span style="color:#fbbf24;">holiday [mode]</span><span>status | on | off | force | auto</span>
+              ` : `
+              <span style="color:#a855f7;">holiday [mode]</span><span>Inspect or preview December mode (status|auto|force|off)</span>
+              `}
             </div>
           `);
           break;
@@ -363,6 +382,112 @@ export const AppManifest = {
           break;
         }
 
+        case 'holiday': {
+          const sub = (args[0] || 'status').toLowerCase();
+          if (sub === 'status') {
+            const st = holidayManager.getState();
+            println(
+              `Holiday Season: ${st.season ? 'ACTIVE (December)' : 'INACTIVE (outside December)'} | Override: ${st.override} | Visuals: ${st.enabled ? 'ON' : 'OFF'} (Snow: ${st.snow ? 'ON' : 'OFF'}, Lights: ${st.lights ? 'ON' : 'OFF'})`,
+              '#fde68a'
+            );
+            println(`Countdown: ${st.countdown.days}d ${st.countdown.hours}h ${st.countdown.minutes}m ${st.countdown.seconds}s — ${st.countdown.subtitle}`, '#a7f3d0');
+          } else if (sub === 'on') {
+            settingsManager.set('holidayModeEnabled', true);
+            println('Holiday Mode visuals enabled.', '#34d399');
+          } else if (sub === 'off') {
+            if (args[1] === 'override') {
+              setHolidayOverride('off');
+              println('Holiday season override set to OFF (simulating non-December).', '#f59e0b');
+            } else {
+              settingsManager.set('holidayModeEnabled', false);
+              println('Holiday Mode visuals paused. Run "holiday on" to re-enable.', '#f59e0b');
+            }
+          } else if (sub === 'force') {
+            setHolidayOverride('force');
+            settingsManager.set('holidayModeEnabled', true);
+            println('Holiday season preview FORCED ON (works any month for testing). Run "holiday auto" to restore December-only gate.', '#34d399');
+          } else if (sub === 'auto') {
+            setHolidayOverride('auto');
+            println(`Holiday season reset to AUTO (strictly December only). Currently: ${isHolidaySeason() ? 'ACTIVE' : 'DORMANT'}.`, '#bae6fd');
+          } else {
+            println('Usage: holiday [status | on | off | force | auto]', '#ef4444');
+          }
+          break;
+        }
+
+        case 'tree': {
+          if (!isHolidaySeason()) {
+            println('The evergreen tree only sprouts in December (tip: run "holiday force" to preview).', '#94a3b8');
+            break;
+          }
+          soundEngine.playHolidayChime?.(4);
+          printSafeHtml(`
+<pre style="margin:4px 0; font-family:inherit; line-height:1.3;">
+         <span style="color:#fde68a;">*</span>
+        <span style="color:#34d399;">/</span><span style="color:#f87171;">o</span><span style="color:#34d399;">\\</span>
+       <span style="color:#34d399;">/</span><span style="color:#fef3c7;">*</span> <span style="color:#34d399;">*\\</span>
+      <span style="color:#34d399;">/</span> <span style="color:#fbbf24;">o</span> <span style="color:#34d399;">/\\</span><span style="color:#bae6fd;">o</span><span style="color:#34d399;">\\</span>
+     <span style="color:#34d399;">/</span><span style="color:#bae6fd;">*</span> <span style="color:#34d399;">/</span><span style="color:#f87171;">o</span> <span style="color:#34d399;">*</span> <span style="color:#fbbf24;">*</span><span style="color:#34d399;">\\</span>
+    <span style="color:#34d399;">/</span> <span style="color:#fbbf24;">o</span> <span style="color:#34d399;">*</span> <span style="color:#fef3c7;">*</span> <span style="color:#f87171;">o</span> <span style="color:#34d399;">*\\</span>
+   <span style="color:#34d399;">/</span><span style="color:#fef3c7;">*</span> <span style="color:#34d399;">*</span> <span style="color:#bae6fd;">o</span> <span style="color:#34d399;">*</span> <span style="color:#fbbf24;">o</span> <span style="color:#34d399;">*</span> <span style="color:#f87171;">o</span><span style="color:#34d399;">\\</span>
+        <span style="color:#b45309;">[___]</span>
+  <span style="color:#fde68a;">VaultOS Winter Edition</span>
+</pre>
+          `);
+          break;
+        }
+
+        case 'snow': {
+          if (!isHolidayEnabled()) {
+            println('Snowfall daemon is dormant outside December or while Holiday Mode is off.', '#94a3b8');
+            break;
+          }
+          soundEngine.playHolidayChime?.(6);
+          holidayManager.triggerSnowFlurry(1.5);
+          println('  *   .    *      .   *    .    *   .', '#bae6fd');
+          println('    .    *    .    *    .    *     .', '#e0f2fe');
+          println('Fresh snowfall flurry dispatched to the desktop.', '#fde68a');
+          break;
+        }
+
+        case 'fireplace':
+        case 'hearth': {
+          const playing = musicEngine.toggleCozyHearthPreset();
+          soundEngine.playHolidayChime?.(playing ? 3 : 0);
+          println(
+            playing
+              ? 'Cozy Hearth Mode started: Winter Hearth lofi + crackling fireplace active.'
+              : 'Cozy Hearth Mode paused.',
+            playing ? '#fbbf24' : '#94a3b8'
+          );
+          break;
+        }
+
+        case 'sleigh': {
+          if (!isHolidayEnabled()) {
+            println('Sleigh dispatch is only active during December Holiday Mode.', '#94a3b8');
+            break;
+          }
+          soundEngine.playHolidayChime?.(7);
+          holidayManager.triggerSleighFlyby();
+          println('Look up across the desktop sky...', '#fde68a');
+          break;
+        }
+
+        case 'countdown':
+        case 'xmas': {
+          const cd = getChristmasCountdown();
+          const filled = Math.round(cd.progressPct / 5);
+          const bar = '#'.repeat(Math.max(0, Math.min(20, filled))) + '-'.repeat(Math.max(0, 20 - filled));
+          if (cd.isChristmasDay) {
+            println('Merry Christmas from VaultOS!', '#fde68a');
+          } else {
+            println(`Christmas ${cd.year}: ${cd.days}d ${cd.hours}h ${cd.minutes}m ${cd.seconds}s remaining`, '#fde68a');
+          }
+          println(`[${bar}] ${Math.round(cd.progressPct)}% — ${cd.subtitle}`, '#a7f3d0');
+          break;
+        }
+
         case 'neofetch': {
           const user = store.getState('session.displayName') || 'Guest';
           const windows = store.getState('windows');
@@ -379,7 +504,7 @@ export const AppManifest = {
    <span style="color:#c084fc;">  ╚═════╝ ╚══════╝   </span>  <span style="color:#8b5cf6;">Uptime:</span> ${Math.round(performance.now() / 1000)}s
                          <span style="color:#8b5cf6;">Active Windows:</span> ${windowCount}
                          <span style="color:#8b5cf6;">JS Heap:</span> ${escapeHtml(heap)}
-                         <span style="color:#8b5cf6;">Resolution:</span> ${window.innerWidth}x${window.innerHeight}
+                         <span style="color:#8b5cf6;">Resolution:</span> ${window.innerWidth}x${window.innerHeight}${isHolidayEnabled() ? `\n                         <span style="color:#fbbf24;">Season:</span> Cozy December (${escapeHtml(getChristmasCountdown().badge)})` : ''}
             </pre>
           `);
           break;

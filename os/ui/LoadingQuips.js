@@ -16,6 +16,7 @@
  */
 
 import { VAULTOS_VERSION_LABEL } from '../core/Version.js';
+import { isHolidayEnabled } from '../core/HolidayManager.js';
 
 const SETTINGS_STORAGE_KEY = 'vault_os_settings_v1';
 
@@ -487,12 +488,76 @@ export const LOADING_DECKS = {
   ])
 };
 
+export const HOLIDAY_DECKS = {
+  newTab: dedupeDeck([
+    'Warm lights, quiet snow, and at least 14 tabs still open before winter break.',
+    'Untangling 400 feet of warm-white fairy lights in the background.',
+    'Compiling snowballs at 60 frames per second.',
+    'Running on peppermint cocoa and the faint hope of a snow day.',
+    'The fireplace is crackling. Your laptop fan is harmonizing with it.',
+    'Definitely finishing that last assignment before winter break starts.',
+    'Checking the weather forecast for a 0.2-inch miracle.',
+    'All is calm, all is bright, except the 28 tabs waiting in the background.',
+    'Warm mug nearby. Cold glass outside. Clean obsidian inside.',
+    'Wrapped in a blanket, debugging by fairy light.'
+  ]),
+  lock: dedupeDeck([
+    'Step back into the warmth. Your tabs kept the fireplace going.',
+    'Quiet winter evening. Enter your credentials to return.',
+    'Snow is still falling gently behind this lock screen.',
+    'Keeping your workspace cozy and safe from wandering eyes.',
+    'Warm cocoa status: unverified. Desktop status: ready.'
+  ]),
+  boot: dedupeDeck([
+    'fortune: Mounting /dev/northpole ... 24.12 TB of holiday cheer verified.',
+    'fortune: Checking Naughty/Nice ledger ... entry marked "ships clean code".',
+    'fortune: Warning — hot cocoa buffer critically low on /dev/mug0.',
+    'fortune: Untangling /etc/fairy-lights.conf without a single knot.',
+    'fortune: Snowfall daemon calibrated for quiet winter nights.',
+    'fortune: Wishing you zero merge conflicts and a warm December.',
+    'fortune: Sleigh telemetry nominal. Local fireplace crackling softly.'
+  ]),
+  desktop: dedupeDeck([
+    'Quiet snowfall, warm lights, and one calm task at a time.',
+    'Cozy December mode active. Open Winter Lounge in the top bar for Hearth Lofi.',
+    'Unclench your shoulders, grab something warm, and enjoy the quiet.',
+    'Fairy lights up, distractions down. Cozy focus season.',
+    'A calm winter desk makes December nights feel twice as peaceful.',
+    'Warm tungsten glow, crisp snow outside, clean obsidian inside.',
+    'Slow down for a minute. Even the snowflakes are taking their time.'
+  ]),
+  hub: dedupeDeck([
+    'Warming up the winter lounge... cocoa mugs queued.',
+    'Syncing December presence across snowy time zones...',
+    'Checking who is studying and who already clocked out for winter break...',
+    'Hanging virtual fairy lights across the group chat...'
+  ]),
+  browser: dedupeDeck([
+    'Gliding across snowy fiber-optic cables...',
+    'Warming up the renderer by the fireplace...',
+    'Negotiating a very polite winter TLS handshake...'
+  ]),
+  store: dedupeDeck([
+    'Dusting light snow off the Vault App Store shelves...',
+    'Wrapping fresh desktop tools with zero subscription strings attached...'
+  ]),
+  generic: dedupeDeck([
+    'Warming up the hot cocoa buffer...',
+    'Untangling warm-white fairy lights...',
+    'Calibrating gentle snowfall physics...',
+    'Cozying up the VaultOS runtime...'
+  ])
+};
+
 /**
  * Pick a random quip from a named deck without repeating the previous one.
- * Automatically switches to calm professional copy when Serious Mode is enabled.
+ * Automatically switches to calm professional copy when Serious Mode is enabled,
+ * and blends cozy December quips during Holiday Mode.
  */
 export function getLoadingQuip(deck = 'generic', previous = '') {
-  const source = isSeriousMode() ? SERIOUS_DECKS : LOADING_DECKS;
+  const serious = isSeriousMode();
+  const useHoliday = !serious && isHolidayEnabled() && HOLIDAY_DECKS[deck] && Math.random() < 0.72;
+  const source = serious ? SERIOUS_DECKS : (useHoliday ? HOLIDAY_DECKS : LOADING_DECKS);
   const list = source[deck] || source.generic || SERIOUS_DECKS.generic;
   if (!list || list.length === 0) return 'Loading...';
   if (list.length === 1) return list[0];

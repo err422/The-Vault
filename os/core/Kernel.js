@@ -20,6 +20,7 @@ import deviceModeManager from './DeviceModeManager.js';
 import notificationManager from './NotificationManager.js';
 import shortcutManager from './ShortcutManager.js';
 import debugTelemetryHub from './DebugTelemetryHub.js';
+import holidayManager, { isHolidayEnabled, getChristmasCountdown } from './HolidayManager.js';
 import { VAULTOS_VERSION, VAULTOS_VERSION_LABEL } from './Version.js';
 import firebaseSync from '../services/FirebaseSync.js';
 import socialService from '../services/SocialService.js';
@@ -151,6 +152,7 @@ export async function boot() {
   /* ---- Unit 4: Initialize Settings & Shell Form-Factor Engine ---- */
   try {
     await settingsManager.init();
+    holidayManager.init();
     deviceModeManager.init();
     if (safeMode) {
       _applySafeModeRuntime();
@@ -206,6 +208,9 @@ export async function boot() {
       ? 'Starting XFree86 3.3.6 VGA16 Fallback Display Server:'
       : 'Starting XFree86 3.3.6 Display Server (SVGA):'
   );
+  if (!safeMode && isHolidayEnabled()) {
+    bootScreenUi.logSysVinit('OK', 'Mounting /dev/northpole (WinterFS) & fairy-light daemon:');
+  }
 
   const bootMs = Math.round(performance.now() - t0);
   bootScreenUi.logKernel(`INIT: Entering runlevel ${safeMode ? '1' : '5'} — boot completed in ${bootMs}ms.`);
@@ -228,13 +233,19 @@ export async function boot() {
     if (_postUnlockStarted) return;
     _postUnlockStarted = true;
 
+    const holidayActive = !safeMode && isHolidayEnabled();
+    const holidayCd = holidayActive ? getChristmasCountdown() : null;
     notificationManager.notify({
-      title: safeMode ? 'VaultOS Safe Mode Active' : VAULTOS_VERSION_LABEL,
+      title: safeMode
+        ? 'VaultOS Safe Mode Active'
+        : (holidayActive ? `${VAULTOS_VERSION_LABEL} · Winter Edition` : VAULTOS_VERSION_LABEL),
       message: safeMode
         ? 'Running with reduced motion and fallback graphics. Reload to return to normal mode.'
-        : 'System loaded successfully. Press Alt+Space or the Vault icon to launch apps.',
+        : (holidayActive
+            ? `${holidayCd.subtitle}. Click the snowflake in the top bar for Cozy Hearth & Countdown.`
+            : 'System loaded successfully. Press Alt+Space or the Vault icon to launch apps.'),
       type: safeMode ? 'info' : 'success',
-      duration: 3600
+      duration: 4000
     });
 
     if (safeMode) {

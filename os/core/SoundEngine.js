@@ -168,6 +168,18 @@ class SoundEngine {
     }
   }
 
+  /**
+   * Soft warm celesta / glass-bell chime used for interactive December fairy lights
+   * and Winter Lounge controls. Strictly respects sound mute & volume.
+   */
+  playHolidayChime(stepIndex = 0) {
+    const scale = [523.25, 587.33, 659.25, 783.99, 880.0, 987.77, 1174.66, 1318.51];
+    const idx = Math.abs(Math.round(Number(stepIndex) || 0)) % scale.length;
+    const base = scale[idx];
+    this._tone({ freq: base, duration: 0.22, type: 'sine', gain: 0.075 });
+    this._tone({ freq: base * 2, duration: 0.12, type: 'triangle', gain: 0.028, delay: 0.008 });
+  }
+
   /* ---------------------------------------------------------------- */
   /*  Focus Audio Bridge -> Proxies to Global Vault Music Engine      */
   /* ---------------------------------------------------------------- */

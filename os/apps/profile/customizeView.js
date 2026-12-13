@@ -8,7 +8,7 @@ import {
   normalizeAvatarId,
   normalizeAvatarFrame,
 } from '../../ui/IconRegistry.js';
-import { mountAvatarStudio } from '../../ui/AvatarStudio.js';
+import { mountAvatarStudio } from '../../ui/avatar-studio/index.js';
 import { clickSfx, el, createVaultPlusCrown } from './helpers.js';
 import { renderBannerAndPrivacySubTabs } from './customizeSubTabs.js';
 

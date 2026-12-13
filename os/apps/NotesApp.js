@@ -26,7 +26,6 @@ import {
   injectStudyCommonStyles,
   showStudyToast
 } from '../services/StudyExportService.js';
-import './NotesApp.css';
 
 const NOTES_STYLE_ID = 'vault-notes-upgraded-styles';
 
@@ -176,8 +175,8 @@ export const AppManifest = {
 
     containerEl.innerHTML = `
       <div class="vstudy-root notes-root ${paperMode ? 'is-paper' : ''}">
-        <div class="vn-layout">
-          <aside class="vn-sidebar notes-sidebar">
+        <div class="vn-layout flex-1 flex min-h-0 overflow-hidden">
+          <aside class="vn-sidebar notes-sidebar w-[224px] shrink-0 bg-[var(--st-sidebar)] border-r border-solid border-[var(--st-border)] flex flex-col p-[11px] gap-[9px]">
             <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
               <span style="font-family:var(--st-font-display);font-size:14px;font-weight:800;">Vault Notes</span>
               <button type="button" id="notes-new-btn" class="vstudy-btn vstudy-btn--primary" title="Create New Note" style="padding:4px 9px;">+ New</button>
@@ -187,11 +186,11 @@ export const AppManifest = {
               <option value="">+ New from Study Template…</option>
               ${Object.entries(STUDY_TEMPLATES).map(([k, t]) => `<option value="${k}">${t.name}</option>`).join('')}
             </select>
-            <div id="notes-items-list" class="vn-list"></div>
+            <div id="notes-items-list" class="vn-list flex-1 overflow-y-auto flex flex-col gap-[4px]"></div>
           </aside>
 
-          <section class="vn-pane notes-editor-pane">
-            <div class="vn-toolbar">
+          <section class="vn-pane notes-editor-pane flex-1 min-w-0 flex flex-col bg-[var(--st-bg)]">
+            <div class="vn-toolbar flex items-center justify-between gap-[8px] py-[8px] px-[14px] border-b border-solid border-[var(--st-border)] bg-[var(--st-sidebar)] flex-wrap">
               <div style="display:flex;align-items:center;gap:8px;flex:1;min-width:160px;">
                 <button type="button" id="notes-mobile-back" class="notes-mobile-back vstudy-btn">&lsaquo; Notes</button>
                 <input type="text" id="note-title-input" placeholder="Note Title" style="background:transparent;border:none;outline:none;font-family:var(--st-font-display);font-size:15.5px;font-weight:700;color:var(--st-text);flex:1;min-width:0;">
@@ -211,12 +210,12 @@ export const AppManifest = {
               </div>
             </div>
 
-            <div class="vn-work is-split" id="vn-work">
-              <textarea id="note-content-area" class="vn-editor" placeholder="Write in Markdown + LaTeX math ($a^2 + b^2 = c^2$ or $$\\frac{-b \\pm \\sqrt{b^2-4ac}}{2a}$$)"></textarea>
-              <div id="note-preview-pane" class="vn-preview vmd-preview"></div>
+            <div class="vn-work group/work is-split flex-1 min-h-0 grid grid-cols-1 [&.is-split]:grid-cols-2 max-[680px]:[&.is-split]:grid-cols-1 max-[680px]:[&.is-split]:grid-rows-2 overflow-hidden" id="vn-work">
+              <textarea id="note-content-area" class="vn-editor w-full h-full py-[16px] px-[18px] border-0 outline-none resize-none bg-transparent text-[var(--st-text)] [font-family:var(--st-font-mono)] text-[13px] leading-[1.65]" placeholder="Write in Markdown + LaTeX math ($a^2 + b^2 = c^2$ or $$\\frac{-b \\pm \\sqrt{b^2-4ac}}{2a}$$)"></textarea>
+              <div id="note-preview-pane" class="vn-preview vmd-preview h-full overflow-y-auto py-[16px] px-[20px] border-l border-solid border-[var(--st-border)] group-[:not(.is-split)]/work:border-l-0 max-[680px]:border-l-0 max-[680px]:border-t"></div>
             </div>
 
-            <footer class="vn-footer">
+            <footer class="vn-footer flex justify-between items-center py-[5px] px-[14px] border-t border-solid border-[var(--st-border)] bg-[var(--st-sidebar)] text-[11px] text-[var(--st-text-muted)]">
               <span id="note-word-count">0 words, 0 characters</span>
               <span>Markdown + LaTeX ($...$ / $$...$$)</span>
               <span id="note-path-display">/Documents/Notes</span>
@@ -309,16 +308,16 @@ export const AppManifest = {
 
       for (const note of filtered) {
         const el = document.createElement('div');
-        el.className = `vn-item${note.path === currentNotePath ? ' is-active' : ''}`;
+        el.className = `vn-item py-[8px] px-[10px] rounded-[8px] cursor-pointer border border-solid border-transparent bg-[var(--st-surface)] [transition:background_140ms_ease,border-color_140ms_ease] hover:bg-[var(--st-surface-2)] [&.is-active]:border-[var(--st-accent)] [&.is-active]:bg-[var(--st-accent-soft)]${note.path === currentNotePath ? ' is-active' : ''}`;
         const nameClean = note.name.replace(/\.(md|txt)$/, '');
         const dateStr = note.mtime ? new Date(note.mtime).toLocaleDateString() : '';
 
         const titleDiv = document.createElement('div');
-        titleDiv.className = 'vn-item-name';
+        titleDiv.className = 'vn-item-name text-[12.5px] font-bold text-[var(--st-text)] overflow-hidden text-ellipsis whitespace-nowrap';
         titleDiv.textContent = nameClean;
 
         const dateDiv = document.createElement('div');
-        dateDiv.className = 'vn-item-date';
+        dateDiv.className = 'vn-item-date text-[10.5px] text-[var(--st-text-muted)] mt-[2px]';
         dateDiv.textContent = dateStr;
 
         el.append(titleDiv, dateDiv);

@@ -10,7 +10,6 @@
 
 import store from './Store.js';
 import { getUiIconSvg } from '../ui/IconRegistry.js';
-import './DebugTelemetryHub.css';
 
 const MAX_BUS_EVENTS = 250;
 const MAX_ERRORS = 120;
@@ -233,21 +232,32 @@ class DebugTelemetryHub {
       /* Styles imported statically via CSS module */
     }
 
+    const levelBorder = ann.level === 'critical'
+      ? 'border-red-500/65'
+      : ann.level === 'warning'
+      ? 'border-amber-500/55'
+      : 'border-violet-500/45';
+    const levelTag = ann.level === 'critical'
+      ? 'bg-red-500/22 text-red-300'
+      : ann.level === 'warning'
+      ? 'bg-amber-500/22 text-amber-300'
+      : 'bg-violet-500/22 text-purple-300';
+
     const wrap = document.createElement('div');
-    wrap.className = `vbb-wrap vbb-${ann.level}`;
+    wrap.className = `vbb-wrap fixed top-[38px] left-1/2 -translate-x-1/2 z-[9500] max-w-[min(680px,calc(100vw-24px))] flex items-center gap-[10px] py-[9px] pr-3 pl-[14px] rounded-[10px] bg-[rgba(14,15,24,0.94)] border border-solid ${levelBorder} backdrop-blur-[16px] shadow-[0_16px_40px_rgba(0,0,0,0.58)] text-[#f4f4f7] font-sans text-[12.5px]`;
     wrap.setAttribute('role', 'status');
 
     const tag = document.createElement('span');
-    tag.className = 'vbb-tag';
+    tag.className = `vbb-tag font-mono text-[10px] font-bold tracking-[0.06em] uppercase py-[2px] px-[6px] rounded-[5px] shrink-0 ${levelTag}`;
     tag.textContent = ann.level === 'critical' ? 'ALERT' : ann.level === 'warning' ? 'NOTICE' : 'BROADCAST';
 
     const msg = document.createElement('span');
-    msg.className = 'vbb-msg';
+    msg.className = 'vbb-msg flex-1 min-w-0 leading-[1.4] break-words';
     msg.textContent = ann.message;
 
     const closeBtn = document.createElement('button');
     closeBtn.type = 'button';
-    closeBtn.className = 'vbb-close';
+    closeBtn.className = 'vbb-close w-6 h-6 border-0 rounded-[6px] bg-white/[0.06] text-[#b4b6c8] cursor-pointer inline-flex items-center justify-center shrink-0 hover:bg-white/[0.14] hover:text-white';
     closeBtn.setAttribute('aria-label', 'Dismiss announcement');
     closeBtn.innerHTML = getUiIconSvg('x', { size: 12 });
     closeBtn.addEventListener('click', () => {

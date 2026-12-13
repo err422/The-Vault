@@ -12,13 +12,19 @@
 
 import soundEngine from '../core/SoundEngine.js';
 import { renderIconInto } from './IconRegistry.js';
-import './SpotlightTourEngine.css';
 
 const STYLE_ID = 'vault-spotlight-tour-styles';
 
 function injectStyles() {
-  /* Styles imported statically via CSS module */
+  /* Styled with Tailwind utility classes */
 }
+
+const VST_BTN_BASE =
+  'vst-btn py-[8px] px-[14px] min-h-[36px] rounded-[9px] border border-solid text-[12.5px] font-semibold [font-family:inherit] cursor-pointer whitespace-nowrap inline-flex items-center justify-center [transition:background_140ms_ease,filter_140ms_ease,transform_120ms_ease] active:[transform:scale(0.98)] group-[.vst-root--mobile]/vst:min-h-[44px] group-[.vst-root--mobile]/vst:py-0 group-[.vst-root--mobile]/vst:px-[18px] group-[.vst-root--mobile]/vst:text-[13.5px] group-[.vst-root--mobile]/vst:rounded-[11px]';
+const VST_BTN_SEC_CLASS =
+  `${VST_BTN_BASE} border-[var(--vault-border-default,rgba(255,255,255,0.14))] bg-[var(--vault-surface-raised,rgba(255,255,255,0.05))] text-[var(--vault-text-primary,#f4f4f5)] hover:bg-[var(--vault-surface-hover,rgba(255,255,255,0.1))]`;
+const VST_BTN_PRI_CLASS =
+  `${VST_BTN_BASE} vst-btn--primary bg-[var(--vault-accent-primary,#8b5cf6)] border-[var(--vault-accent-primary,#8b5cf6)] text-white hover:[filter:brightness(1.08)]`;
 
 let _activeCleanup = null;
 
@@ -39,16 +45,21 @@ function renderGestureCoach(containerEl, gesture, gestureHint) {
     gesture === 'swipe-down' ? 'vst-gesture-stage--down' :
     gesture === 'swipe-up' ? 'vst-gesture-stage--up' :
     gesture === 'long-press' ? 'vst-gesture-stage--hold' :
-    gesture === 'split-view' ? 'vst-gesture-stage--split' :
+    gesture === 'split-view' ? 'vst-gesture-stage--split gap-[4px]' :
     'vst-gesture-stage--down';
 
+  const puckAnim =
+    gesture === 'swipe-up' ? '[animation:vst-anim-up_1.4s_cubic-bezier(0.16,1,0.3,1)_infinite]' :
+    gesture === 'long-press' ? '[animation:vst-anim-hold_1.6s_ease-in-out_infinite]' :
+    '[animation:vst-anim-down_1.4s_cubic-bezier(0.16,1,0.3,1)_infinite]';
+
   const visualHtml = gesture === 'split-view'
-    ? `<span class="vst-gesture-split-pane"></span><span class="vst-gesture-split-pane"></span>`
-    : `<span class="vst-gesture-puck"></span>`;
+    ? `<span class="vst-gesture-split-pane w-[14px] h-[24px] rounded-[4px] border-[1.5px] border-solid border-[var(--vault-accent-light,#c4b5fd)] bg-[rgba(139,92,246,0.22)]"></span><span class="vst-gesture-split-pane w-[14px] h-[24px] rounded-[4px] border-[1.5px] border-solid border-[var(--vault-accent-light,#c4b5fd)] bg-[rgba(139,92,246,0.22)]"></span>`
+    : `<span class="vst-gesture-puck w-[12px] h-[12px] rounded-full bg-[var(--vault-accent-light,#c4b5fd)] shadow-[0_0_12px_var(--vault-accent-primary,#8b5cf6)] ${puckAnim} motion-reduce:animate-none"></span>`;
 
   containerEl.innerHTML = `
-    <div class="vst-gesture-stage ${stageClass}" aria-hidden="true">${visualHtml}</div>
-    <div class="vst-gesture-copy">${gestureHint || ''}</div>
+    <div class="vst-gesture-stage relative w-[44px] h-[44px] rounded-[10px] bg-[rgba(139,92,246,0.12)] border border-solid border-[rgba(139,92,246,0.28)] flex items-center justify-center shrink-0 overflow-hidden ${stageClass}" aria-hidden="true">${visualHtml}</div>
+    <div class="vst-gesture-copy text-[12px] leading-[1.4] text-[var(--vault-text-primary,#f4f4f5)] font-medium">${gestureHint || ''}</div>
   `;
 }
 
@@ -91,10 +102,10 @@ export function runSpotlightTour({
   const maskId = `vst-mask-${Date.now()}`;
   const root = document.createElement('div');
   root.id = id;
-  root.className = `vst-root${mobileSheet ? ' vst-root--mobile' : ''}`;
+  root.className = `vst-root group/vst fixed inset-0 z-[999995] pointer-events-auto font-sans opacity-0 [&.visible]:opacity-100 transition-opacity duration-[180ms] ease-[cubic-bezier(0.16,1,0.3,1)]${mobileSheet ? ' vst-root--mobile' : ''}`;
 
   root.innerHTML = `
-    <svg class="vst-backdrop-svg" aria-hidden="true">
+    <svg class="vst-backdrop-svg fixed inset-0 w-screen h-screen pointer-events-none" aria-hidden="true">
       <defs>
         <mask id="${maskId}">
           <rect x="0" y="0" width="100%" height="100%" fill="white"/>
@@ -103,26 +114,26 @@ export function runSpotlightTour({
       </defs>
       <rect x="0" y="0" width="100%" height="100%" fill="rgba(5, 5, 11, 0.72)" mask="url(#${maskId})"/>
     </svg>
-    <div class="vst-ring" aria-hidden="true"></div>
-    <section class="vst-card" role="dialog" aria-modal="true" aria-labelledby="${id}-title">
-      <header class="vst-card-head">
-        <span class="vst-meta" id="${id}-meta"></span>
-        <button type="button" class="vst-skip" id="${id}-skip">${skipLabel}</button>
+    <div class="vst-ring fixed rounded-[12px] border-2 border-solid border-[var(--vault-accent-primary,#8b5cf6)] shadow-[0_0_0_4px_var(--vault-accent-soft,rgba(139,92,246,0.24)),0_0_28px_var(--vault-accent-glow,rgba(139,92,246,0.42))] pointer-events-none [transition:top_180ms_cubic-bezier(0.16,1,0.3,1),left_180ms_cubic-bezier(0.16,1,0.3,1),width_180ms_cubic-bezier(0.16,1,0.3,1),height_180ms_cubic-bezier(0.16,1,0.3,1),opacity_150ms_ease]" aria-hidden="true"></div>
+    <section class="vst-card fixed w-[min(384px,calc(100vw-24px))] group-[.vst-root--mobile]/vst:w-[min(440px,calc(100vw-24px))] bg-[var(--vault-popover-bg,rgba(14,14,22,0.96))] [backdrop-filter:blur(var(--vault-glass-blur-heavy,22px))_saturate(1.4)] [-webkit-backdrop-filter:blur(var(--vault-glass-blur-heavy,22px))_saturate(1.4)] border border-solid border-[var(--vault-border-default,rgba(255,255,255,0.14))] rounded-[16px] group-[.vst-root--mobile]/vst:rounded-[20px] shadow-[0_24px_64px_rgba(0,0,0,0.68),0_0_0_1px_var(--vault-border-subtle,rgba(255,255,255,0.04))_inset] text-[var(--vault-text-primary,#f4f4f5)] overflow-hidden [transition:top_180ms_cubic-bezier(0.16,1,0.3,1),left_180ms_cubic-bezier(0.16,1,0.3,1),transform_180ms_cubic-bezier(0.16,1,0.3,1)]" role="dialog" aria-modal="true" aria-labelledby="${id}-title">
+      <header class="vst-card-head flex items-center justify-between gap-[10px] py-[13px] px-[16px] border-b border-solid border-[var(--vault-border-subtle,rgba(255,255,255,0.08))]">
+        <span class="vst-meta flex items-center gap-[6px] text-[12px] font-semibold text-[var(--vault-accent-light,#c4b5fd)] tabular-nums whitespace-nowrap overflow-hidden text-ellipsis" id="${id}-meta"></span>
+        <button type="button" class="vst-skip border-0 bg-transparent text-[var(--vault-text-muted,#a1a1aa)] text-[12.5px] font-semibold [font-family:inherit] py-[6px] px-[10px] min-h-[32px] group-[.vst-root--mobile]/vst:min-h-[44px] group-[.vst-root--mobile]/vst:py-0 group-[.vst-root--mobile]/vst:px-[12px] rounded-[8px] cursor-pointer whitespace-nowrap shrink-0 [transition:background_140ms_ease,color_140ms_ease] hover:bg-[var(--vault-surface-hover,rgba(255,255,255,0.08))] hover:text-[var(--vault-text-primary,#ffffff)]" id="${id}-skip">${skipLabel}</button>
       </header>
-      <div class="vst-card-body">
-        <div class="vst-title-row">
-          <div class="vst-icon-box" id="${id}-icon"></div>
-          <h2 class="vst-title" id="${id}-title"></h2>
+      <div class="vst-card-body p-[16px]">
+        <div class="vst-title-row flex items-center gap-[11px] mb-[9px]">
+          <div class="vst-icon-box w-[36px] h-[36px] rounded-[10px] bg-[var(--vault-accent-soft,rgba(139,92,246,0.16))] border border-solid border-[var(--vault-accent-border,rgba(139,92,246,0.35))] inline-flex items-center justify-center text-[var(--vault-accent-light,#c4b5fd)] shrink-0" id="${id}-icon"></div>
+          <h2 class="vst-title m-0 text-[16px] font-bold tracking-[-0.02em] text-balance text-[var(--vault-text-primary,#ffffff)]" id="${id}-title"></h2>
         </div>
-        <p class="vst-desc" id="${id}-desc"></p>
-        <div class="vst-gesture-box" id="${id}-gesture" style="display:none;"></div>
-        <div class="vst-quip" id="${id}-quip" style="display:none;"></div>
+        <p class="vst-desc m-0 text-[13.5px] leading-[1.55] text-[var(--vault-text-secondary,#c4c4d0)]" id="${id}-desc"></p>
+        <div class="vst-gesture-box mt-[12px] py-[10px] px-[12px] rounded-[11px] bg-[rgba(255,255,255,0.035)] border border-solid border-[var(--vault-border-subtle,rgba(255,255,255,0.08))] flex items-center gap-[12px]" id="${id}-gesture" style="display:none;"></div>
+        <div class="vst-quip mt-[11px] py-[9px] px-[11px] rounded-[9px] bg-[var(--vault-surface-raised,rgba(255,255,255,0.04))] border border-solid border-[var(--vault-border-subtle,rgba(255,255,255,0.07))] text-[12px] leading-[1.45] text-[var(--vault-accent-light,#c4b5fd)]" id="${id}-quip" style="display:none;"></div>
       </div>
-      <footer class="vst-card-foot">
-        <div class="vst-dots" id="${id}-dots" aria-hidden="true"></div>
-        <div class="vst-actions">
-          <button type="button" class="vst-btn" id="${id}-back">Back</button>
-          <button type="button" class="vst-btn vst-btn--primary" id="${id}-next">Next</button>
+      <footer class="vst-card-foot flex items-center justify-between gap-[10px] py-[12px] px-[16px] border-t border-solid border-[var(--vault-border-subtle,rgba(255,255,255,0.08))] bg-[var(--vault-surface-raised,rgba(255,255,255,0.02))]">
+        <div class="vst-dots flex items-center gap-[5px]" id="${id}-dots" aria-hidden="true"></div>
+        <div class="vst-actions flex items-center gap-[8px]">
+          <button type="button" class="${VST_BTN_SEC_CLASS}" id="${id}-back">Back</button>
+          <button type="button" class="${VST_BTN_PRI_CLASS}" id="${id}-next">Next</button>
         </div>
       </footer>
     </section>
@@ -274,7 +285,7 @@ export function runSpotlightTour({
     dotsEl.replaceChildren();
     steps.forEach((_, idx) => {
       const d = document.createElement('span');
-      d.className = `vst-dot${idx === index ? ' active' : ''}`;
+      d.className = `vst-dot w-[6px] h-[6px] rounded-[999px] bg-[var(--vault-border-strong,rgba(255,255,255,0.22))] [transition:width_150ms_ease,background_150ms_ease] [&.active]:w-[18px] [&.active]:bg-[var(--vault-accent-primary,#8b5cf6)]${idx === index ? ' active' : ''}`;
       dotsEl.appendChild(d);
     });
 

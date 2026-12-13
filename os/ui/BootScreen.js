@@ -21,6 +21,7 @@
 
 import { getLoadingQuip } from './LoadingQuips.js';
 import { VAULTOS_VERSION } from '../core/Version.js';
+import { isHolidayEnabled, getChristmasCountdown } from '../core/HolidayManager.js';
 
 const LILO_ENTRIES = [
   {
@@ -61,6 +62,24 @@ const ENERGY_STAR_SVG = `
   <text x="16" y="47" fill="#f4f2f8" font-family="monospace" font-size="16" font-weight="700" letter-spacing="1.5">energy</text>
   <line x1="14" y1="54" x2="142" y2="54" stroke="#6d28d9" stroke-width="1.2"/>
   <text x="16" y="67" fill="#c084fc" font-family="monospace" font-size="9.5" font-weight="700" letter-spacing="0.8">VAULT EPA POLLUTION PREVENTER</text>
+</svg>
+`;
+
+const ENERGY_STAR_WINTER_SVG = `
+<svg class="vb-energy-star" viewBox="0 0 156 80" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Vault Winter Edition BIOS Emblem">
+  <rect x="1.5" y="1.5" width="153" height="77" stroke="#fbbf24" stroke-width="2" fill="#060c0a"/>
+  <rect x="5" y="5" width="146" height="69" stroke="#065f46" stroke-width="1"/>
+  <path d="M18 46 C26 20, 62 14, 96 22 C115 26, 129 36, 138 46" stroke="#34d399" stroke-width="2.2" fill="none"/>
+  <path d="M22 50 C34 31, 66 24, 98 30 C114 33, 126 40, 134 48" stroke="#fbbf24" stroke-width="1.4" fill="none"/>
+  <polygon points="109,13 111.8,20.5 119.5,20.5 113.2,25 115.6,32.5 109,28 102.4,32.5 104.8,25 98.5,20.5 106.2,20.5" fill="#fef3c7"/>
+  <g stroke="#bae6fd" stroke-width="1.15" stroke-linecap="round">
+    <line x1="132" y1="15" x2="132" y2="27"/>
+    <line x1="126.8" y1="18" x2="137.2" y2="24"/>
+    <line x1="137.2" y1="18" x2="126.8" y2="24"/>
+  </g>
+  <text x="16" y="47" fill="#fef3c7" font-family="monospace" font-size="16" font-weight="700" letter-spacing="1.5">winter</text>
+  <line x1="14" y1="54" x2="142" y2="54" stroke="#047857" stroke-width="1.2"/>
+  <text x="16" y="67" fill="#fde68a" font-family="monospace" font-size="8.8" font-weight="700" letter-spacing="0.5">VAULT DECEMBER '99 ALLY</text>
 </svg>
 `;
 
@@ -176,7 +195,7 @@ export class BootScreen {
                   <div class="vb-bios-copy">Copyright (C) 1984-1999, Vault Microsystems Inc.</div>
                   <div class="vb-bios-rev">VAULT-2500 ACPI BIOS Revision 1009-VLT</div>
                 </div>
-                ${ENERGY_STAR_SVG}
+                ${isHolidayEnabled() ? ENERGY_STAR_WINTER_SVG : ENERGY_STAR_SVG}
               </div>
 
               <div class="vb-post-body" id="vb-post-body">
@@ -441,6 +460,14 @@ export class BootScreen {
         `PCI Video Adapter              ... <span class="vb-white">${escapeHtml(hw.gpuRenderer)}</span>`,
         `Modem / Com3 (IRQ 4)           ... <span class="vb-white">${hw.online ? 'USRobotics 56K Voice V.90 Ready' : 'No Dialtone (Offline Mode)'}</span>`
       ];
+
+      if (isHolidayEnabled()) {
+        const cd = getChristmasCountdown();
+        deviceLines.push(
+          `North Pole Co-Processor (IRQ12)... <span class="vb-ok">VAULT-NP99 SLEIGH MATH UNIT (12.25 MHz)</span>`,
+          `Thermal Sensor (Hearth0)       ... <span class="vb-white">72F Cozy · ${escapeHtml(cd.subtitle)}</span>`
+        );
+      }
 
       if (this.els.postDevices) {
         this.els.postDevices.innerHTML = '';
@@ -727,7 +754,7 @@ export class BootScreen {
       `hda: VAULT-VFS VIRTUAL IDE DISK, ${escapeHtml(hw.storageText)}`,
       `PPP: version 2.3.7 (demand dialling) · ttyS2 at 0x03e8 (irq = 4) is a 16550A`,
       `<span class="vb-purple-bright">INIT: version 2.78 booting${safeMode ? ' into runlevel 1 (Safe Mode)' : ' into runlevel 5 (XFree86 Multiuser)'}</span>`,
-      `<span class="vb-white">Welcome to <span class="vb-purple-bright">VaultOS Linux ${VAULTOS_VERSION}</span> (Dial-Up Release)</span>`
+      `<span class="vb-white">Welcome to <span class="vb-purple-bright">VaultOS Linux ${VAULTOS_VERSION}</span> (${isHolidayEnabled() && !safeMode ? 'Cozy December Release' : 'Dial-Up Release'})</span>`
     ];
 
     for (const html of kernelLines) {

@@ -272,7 +272,7 @@ export function _resetLayout() {
 function _createIcon(def) {
   const spec = _getSizeSpec();
   const el = document.createElement('div');
-  el.className = 'vault-desktop-icon';
+  el.className = 'vault-desktop-icon absolute flex flex-col items-center justify-center gap-[4px] box-border rounded-[10px] border-[1.5px] border-solid border-transparent cursor-grab select-none touch-none [transition:left_150ms_cubic-bezier(0.2,1,0.3,1),top_150ms_cubic-bezier(0.2,1,0.3,1),background_150ms,border-color_150ms,box-shadow_150ms] hover:bg-[var(--vault-accent-soft,rgba(139,92,246,0.14))] [&.selected]:bg-[var(--vault-accent-soft,rgba(139,92,246,0.22))] [&.selected]:border-[var(--vault-accent-border,rgba(139,92,246,0.52))] [&.dragging]:cursor-grabbing [&.dragging]:z-[50] [&.dragging]:opacity-[0.94] [&.dragging]:[transform:scale(1.04)] [&.dragging]:bg-[var(--vault-accent-soft,rgba(139,92,246,0.26))] [&.dragging]:border-[var(--vault-accent-primary,#8b5cf6)] [&.dragging]:shadow-[0_12px_28px_rgba(0,0,0,0.45)] [&.dragging]:[transition:background_150ms,border-color_150ms,box-shadow_150ms,transform_150ms]';
   el.dataset.appId = def.appId;
   el.setAttribute('role', 'button');
   el.setAttribute('aria-label', def.label);
@@ -289,7 +289,9 @@ function _createIcon(def) {
   const glyph = document.createElement('div');
   const iconKey = def.icon || def.appId;
   const isCustomTile = !def.url && !def.vfsPath && isAppIconKey(iconKey);
-  glyph.className = isCustomTile ? 'vault-desktop-icon__glyph' : 'vault-desktop-icon__glyph vault-desktop-icon__glyph--surface';
+  glyph.className = isCustomTile
+    ? 'vault-desktop-icon__glyph flex items-center justify-center rounded-[14px] [filter:drop-shadow(0_4px_10px_rgba(0,0,0,0.4))] pointer-events-none'
+    : 'vault-desktop-icon__glyph vault-desktop-icon__glyph--surface flex items-center justify-center rounded-[14px] [filter:drop-shadow(0_4px_10px_rgba(0,0,0,0.4))] pointer-events-none bg-[linear-gradient(155deg,rgba(36,30,56,0.94),rgba(16,14,26,0.96))] border border-solid border-[rgba(255,255,255,0.16)] shadow-[inset_0_1px_0_rgba(255,255,255,0.14),0_6px_14px_rgba(0,0,0,0.4)] text-[var(--vault-accent-secondary,#c4b5fd)]';
   glyph.style.width = `${isCustomTile ? spec.glyphBox : spec.tileSize}px`;
   glyph.style.height = `${isCustomTile ? spec.glyphBox : spec.tileSize}px`;
   renderIconInto(glyph, iconKey, {
@@ -298,7 +300,7 @@ function _createIcon(def) {
   });
 
   const label = document.createElement('div');
-  label.className = 'vault-desktop-icon__label';
+  label.className = 'vault-desktop-icon__label text-[#f4f4f7] text-center overflow-hidden text-ellipsis whitespace-nowrap [text-shadow:0_1px_4px_rgba(0,0,0,0.8)] pointer-events-none font-sans font-medium [[data-theme="light"]_&]:text-[#161622] [[data-theme="light"]_&]:[text-shadow:0_1px_3px_rgba(255,255,255,0.9)]';
   label.style.fontSize = `${spec.fontSize}px`;
   label.style.maxWidth = `${spec.iconW - 6}px`;
   label.textContent = def.label;

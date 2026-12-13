@@ -17,7 +17,33 @@ import socialService, {
 } from '../services/SocialService.js';
 import activityTracker from '../services/ActivityTracker.js';
 import { createAvatarEl, createCrownEl, createUiIconEl } from './IconRegistry.js';
-import './NowPlayingPopover.css';
+
+const VNP_CLS = {
+  trigger: 'vnp-trigger inline-flex items-center gap-[6px] h-[22px] px-2 rounded-[5px] border border-solid border-white/10 bg-white/[0.05] text-[#f3f0fa] text-[11.5px] font-semibold cursor-pointer whitespace-nowrap tabular-nums transition-[background,border-color] duration-[140ms] hover:bg-white/[0.12] hover:border-white/20 [&.open]:bg-white/[0.12] [&.open]:border-white/20',
+  dot: 'vnp-dot w-[6px] h-[6px] rounded-full flex-none',
+  popover: 'vnp-popover fixed top-[38px] right-3 w-[320px] max-w-[calc(100vw-24px)] max-h-[min(490px,calc(100vh-70px))] flex flex-col bg-[rgba(17,13,30,0.97)] border border-solid border-white/[0.12] rounded-[11px] shadow-[0_18px_44px_rgba(0,0,0,0.55)] text-[#f3f0fa] font-sans text-[12.5px] z-[9500] overflow-hidden backdrop-blur-[18px]',
+  head: 'vnp-head py-3 px-[14px] border-b border-solid border-white/[0.08] flex flex-col gap-2',
+  headTop: 'vnp-head-top flex items-center justify-between gap-2',
+  me: 'vnp-me flex items-center gap-2 min-w-0 font-semibold',
+  seg: 'vnp-seg inline-flex bg-white/[0.06] rounded-[6px] p-[2px] gap-[2px]',
+  segBtn: 'vnp-seg-btn border-0 bg-transparent text-[#9a91b8] text-[11px] font-semibold py-[3px] px-[7px] rounded-[4px] cursor-pointer [&.active]:bg-white/[0.14] [&.active]:text-white',
+  myAct: 'vnp-my-act text-[11.5px] text-[#9a91b8] whitespace-nowrap overflow-hidden text-ellipsis',
+  scroll: 'vnp-scroll flex-1 overflow-y-auto',
+  secLabel: 'vnp-sec-label pt-2 px-[14px] pb-1 text-[10.5px] font-bold uppercase tracking-[0.05em] text-[#7c729b]',
+  row: 'vnp-row flex items-center justify-between gap-2 py-2 px-[14px] border-b border-solid border-white/[0.05] last:border-b-0 hover:bg-white/[0.03]',
+  rowLeft: 'vnp-row-left flex items-center gap-[9px] min-w-0 flex-1',
+  av: 'vnp-av w-7 h-7 rounded-[7px] bg-white/[0.05] flex items-center justify-center overflow-visible flex-none',
+  info: 'vnp-info min-w-0 flex-1',
+  name: 'vnp-name flex items-center gap-[5px] font-semibold text-[12px] whitespace-nowrap overflow-hidden text-ellipsis',
+  sub: 'vnp-sub text-[11px] text-[#9a91b8] whitespace-nowrap overflow-hidden text-ellipsis tabular-nums',
+  actions: 'vnp-actions flex items-center gap-1 flex-none',
+  btn: 'vnp-btn inline-flex items-center justify-center gap-1 h-6 px-2 rounded-[5px] border border-solid border-white/[0.14] bg-white/[0.06] text-[#f3f0fa] text-[11px] font-semibold cursor-pointer enabled:hover:bg-white/[0.13] disabled:opacity-45 disabled:cursor-not-allowed',
+  btnJoin: 'vnp-btn join inline-flex items-center justify-center gap-1 h-6 px-2 rounded-[5px] border border-solid border-[rgba(22,163,74,0.5)] bg-[rgba(22,163,74,0.2)] text-[#86efac] text-[11px] font-semibold cursor-pointer hover:bg-[rgba(22,163,74,0.3)]',
+  btnPrimary: 'vnp-btn primary inline-flex items-center justify-center gap-1 h-6 px-2 rounded-[5px] border border-solid border-transparent bg-[#8b5cf6] text-white text-[11px] font-semibold cursor-pointer hover:bg-[#7c3aed]',
+  empty: 'vnp-empty py-4 px-[14px] text-center text-[#8a81a8] text-[11.5px] leading-[1.45]',
+  foot: 'vnp-foot py-[9px] px-3 border-t border-solid border-white/[0.08] flex gap-[6px]',
+  footBtn: 'vnp-foot-btn inline-flex items-center justify-center gap-[6px] flex-1 h-7 rounded-[6px] border border-solid border-white/[0.12] bg-white/[0.05] text-[#f3f0fa] text-[11.5px] font-semibold cursor-pointer hover:bg-white/[0.11]'
+};
 
 const STYLE_ID = 'vault-nowplaying-styles';
 
@@ -36,7 +62,7 @@ export function mountNowPlayingTrigger(rightTrayEl, insertBeforeEl = null) {
   if (!rightTrayEl) return () => {};
   injectStyles();
 
-  const trigger = el('button', 'vnp-trigger');
+  const trigger = el('button', VNP_CLS.trigger);
   trigger.type = 'button';
   trigger.setAttribute('aria-haspopup', 'dialog');
   trigger.setAttribute('aria-expanded', 'false');
@@ -56,13 +82,13 @@ export function mountNowPlayingTrigger(rightTrayEl, insertBeforeEl = null) {
   const renderTrigger = () => {
     trigger.replaceChildren();
     const onCount = socialSnap.onlineFriendsCount;
-    const dot = el('span', `vnp-dot ${onCount > 0 ? 'on' : 'off'}`);
+    const dot = el('span', `${VNP_CLS.dot} ${onCount > 0 ? 'on bg-[#16a34a]' : 'off bg-[#64748b]'}`);
     const label = !socialSnap.isLoggedIn
       ? 'Friends'
       : (onCount > 0 ? `${onCount} online` : 'Friends');
     trigger.append(dot, el('span', '', label));
     if (socialSnap.unreadCount > 0) {
-      const alertDot = el('span', 'vnp-dot alert');
+      const alertDot = el('span', `${VNP_CLS.dot} alert bg-[#f59e0b]`);
       alertDot.title = `${socialSnap.unreadCount} pending requests or nudges`;
       trigger.appendChild(alertDot);
     }
@@ -81,7 +107,7 @@ export function mountNowPlayingTrigger(rightTrayEl, insertBeforeEl = null) {
   const renderPopover = () => {
     if (!isOpen) return;
     if (!popoverEl) {
-      popoverEl = el('div', 'vnp-popover');
+      popoverEl = el('div', VNP_CLS.popover);
       popoverEl.setAttribute('role', 'dialog');
       popoverEl.setAttribute('aria-label', 'Friends and Live Activity');
       document.body.appendChild(popoverEl);
@@ -89,24 +115,20 @@ export function mountNowPlayingTrigger(rightTrayEl, insertBeforeEl = null) {
     popoverEl.replaceChildren();
 
     if (!socialSnap.isLoggedIn) {
-      const empty = el('div', 'vnp-empty');
-      empty.appendChild(el('div', 'vnp-name', 'Friends & Live Activity'));
-      const sub = el('div', 'vnp-sub', 'Sign in to add friends by @username, see what they are browsing, and join with one click.');
-      sub.style.whiteSpace = 'normal';
-      sub.style.marginTop = '6px';
+      const empty = el('div', VNP_CLS.empty);
+      empty.appendChild(el('div', `${VNP_CLS.name} justify-center`, 'Friends & Live Activity'));
+      const sub = el('div', `${VNP_CLS.sub} !whitespace-normal mt-[6px]`, 'Sign in to add friends by @username, see what they are browsing, and join with one click.');
       empty.appendChild(sub);
       popoverEl.appendChild(empty);
 
-      const foot = el('div', 'vnp-foot');
-      const signBtn = el('button', 'vnp-foot-btn', 'Sign In');
+      const foot = el('div', VNP_CLS.foot);
+      const signBtn = el('button', `${VNP_CLS.footBtn} !bg-[#8b5cf6] !border-transparent hover:!bg-[#7c3aed]`, 'Sign In');
       signBtn.type = 'button';
-      signBtn.style.background = '#8b5cf6';
-      signBtn.style.borderColor = 'transparent';
       signBtn.addEventListener('click', () => {
         closePopover();
         window.authSystem?.showModal?.();
       });
-      const openBtn = el('button', 'vnp-foot-btn', 'Local Stats');
+      const openBtn = el('button', VNP_CLS.footBtn, 'Local Stats');
       openBtn.type = 'button';
       openBtn.addEventListener('click', () => {
         closePopover();
@@ -121,16 +143,12 @@ export function mountNowPlayingTrigger(rightTrayEl, insertBeforeEl = null) {
     const isHidden = me?.privacy?.showNowPlaying === 'hidden';
 
     // Header: Me + Online / Appear Offline toggle
-    const head = el('div', 'vnp-head');
-    const headTop = el('div', 'vnp-head-top');
-    const meBox = el('div', 'vnp-me');
+    const head = el('div', VNP_CLS.head);
+    const headTop = el('div', VNP_CLS.headTop);
+    const meBox = el('div', VNP_CLS.me);
     const myAct = activitySnap.activeActivity;
     const myStatus = isHidden ? 'offline' : (myAct ? 'playing' : 'online');
-    const meAv = el('div', 'vnp-av');
-    meAv.style.width = '24px';
-    meAv.style.height = '24px';
-    meAv.style.borderRadius = '6px';
-    meAv.style.background = 'transparent';
+    const meAv = el('div', `${VNP_CLS.av} !w-6 !h-6 !rounded-[6px] !bg-transparent`);
     meAv.appendChild(createAvatarEl(me?.avatar || 'av_cipher', {
       size: 24,
       frame: me?.avatarFrame || 'none',
@@ -138,11 +156,11 @@ export function mountNowPlayingTrigger(rightTrayEl, insertBeforeEl = null) {
     }));
     meBox.append(meAv, el('span', '', `@${me?.username || 'user'}`));
 
-    const seg = el('div', 'vnp-seg');
-    const onBtn = el('button', `vnp-seg-btn${!isHidden ? ' active' : ''}`, 'Online');
+    const seg = el('div', VNP_CLS.seg);
+    const onBtn = el('button', `${VNP_CLS.segBtn}${!isHidden ? ' active' : ''}`, 'Online');
     onBtn.type = 'button';
     onBtn.addEventListener('click', () => socialService.setAppearOffline(false));
-    const offBtn = el('button', `vnp-seg-btn${isHidden ? ' active' : ''}`, 'Offline');
+    const offBtn = el('button', `${VNP_CLS.segBtn}${isHidden ? ' active' : ''}`, 'Offline');
     offBtn.type = 'button';
     offBtn.addEventListener('click', () => socialService.setAppearOffline(true));
     seg.append(onBtn, offBtn);
@@ -151,31 +169,31 @@ export function mountNowPlayingTrigger(rightTrayEl, insertBeforeEl = null) {
     const actText = isHidden
       ? 'Appearing Offline — activity hidden from friends'
       : (myAct ? `${myAct.type === 'game' ? 'Using' : 'Browsing'} ${myAct.title}` : 'Online · Open an app or site to share activity');
-    head.append(headTop, el('div', 'vnp-my-act', actText));
+    head.append(headTop, el('div', VNP_CLS.myAct, actText));
     popoverEl.appendChild(head);
 
     // Scroll body
-    const scroll = el('div', 'vnp-scroll');
+    const scroll = el('div', VNP_CLS.scroll);
 
     // Pending requests & nudges
     if (socialSnap.incomingRequests.length > 0 || socialSnap.nudges.length > 0) {
-      scroll.appendChild(el('div', 'vnp-sec-label', 'Pending Requests & Nudges'));
+      scroll.appendChild(el('div', VNP_CLS.secLabel, 'Pending Requests & Nudges'));
 
       for (const req of socialSnap.incomingRequests.slice(0, 4)) {
-        const row = el('div', 'vnp-row');
-        const left = el('div', 'vnp-row-left');
-        const reqAv = el('div', 'vnp-av');
+        const row = el('div', VNP_CLS.row);
+        const left = el('div', VNP_CLS.rowLeft);
+        const reqAv = el('div', VNP_CLS.av);
         reqAv.appendChild(createAvatarEl(req.fromAvatar || 'av_cipher', { size: 28 }));
         left.appendChild(reqAv);
-        const info = el('div', 'vnp-info');
-        info.append(el('div', 'vnp-name', `@${req.fromUsername}`), el('div', 'vnp-sub', 'Friend request'));
+        const info = el('div', VNP_CLS.info);
+        info.append(el('div', VNP_CLS.name, `@${req.fromUsername}`), el('div', VNP_CLS.sub, 'Friend request'));
         left.appendChild(info);
 
-        const acts = el('div', 'vnp-actions');
-        const acc = el('button', 'vnp-btn primary', 'Accept');
+        const acts = el('div', VNP_CLS.actions);
+        const acc = el('button', VNP_CLS.btnPrimary, 'Accept');
         acc.type = 'button';
         acc.addEventListener('click', () => socialService.acceptFriendRequest(req.fromUid));
-        const dec = el('button', 'vnp-btn', '×');
+        const dec = el('button', VNP_CLS.btn, '×');
         dec.type = 'button';
         dec.title = 'Decline';
         dec.addEventListener('click', () => socialService.declineFriendRequest(req.fromUid));
@@ -185,24 +203,24 @@ export function mountNowPlayingTrigger(rightTrayEl, insertBeforeEl = null) {
       }
 
       for (const n of socialSnap.nudges.slice(0, 4)) {
-        const row = el('div', 'vnp-row');
-        const left = el('div', 'vnp-row-left');
-        const nAv = el('div', 'vnp-av');
+        const row = el('div', VNP_CLS.row);
+        const left = el('div', VNP_CLS.rowLeft);
+        const nAv = el('div', VNP_CLS.av);
         nAv.appendChild(createUiIconEl(n.type === 'invite' ? 'sparkles' : 'wave', {
           size: 15,
           color: n.type === 'invite' ? '#c084fc' : '#a78bfa'
         }));
         left.appendChild(nAv);
-        const info = el('div', 'vnp-info');
+        const info = el('div', VNP_CLS.info);
         info.append(
-          el('div', 'vnp-name', `@${n.fromUsername}`),
-          el('div', 'vnp-sub', n.type === 'invite' ? `Invite: ${n.title || 'App'}` : 'Waved at you!')
+          el('div', VNP_CLS.name, `@${n.fromUsername}`),
+          el('div', VNP_CLS.sub, n.type === 'invite' ? `Invite: ${n.title || 'App'}` : 'Waved at you!')
         );
         left.appendChild(info);
 
-        const acts = el('div', 'vnp-actions');
+        const acts = el('div', VNP_CLS.actions);
         if (n.type === 'invite' && isSafeHttpUrl(n.url)) {
-          const jBtn = el('button', 'vnp-btn join', 'Join');
+          const jBtn = el('button', VNP_CLS.btnJoin, 'Join');
           jBtn.type = 'button';
           jBtn.addEventListener('click', () => {
             socialService.joinActivityUrl(n.url, n.title || 'App', 'game');
@@ -211,7 +229,7 @@ export function mountNowPlayingTrigger(rightTrayEl, insertBeforeEl = null) {
           });
           acts.appendChild(jBtn);
         }
-        const dis = el('button', 'vnp-btn', '×');
+        const dis = el('button', VNP_CLS.btn, '×');
         dis.type = 'button';
         dis.title = 'Dismiss';
         dis.addEventListener('click', () => socialService.dismissNudge(n.id));
@@ -222,31 +240,29 @@ export function mountNowPlayingTrigger(rightTrayEl, insertBeforeEl = null) {
     }
 
     // Friends Live Activity
-    scroll.appendChild(el('div', 'vnp-sec-label', `Live Activity (${socialSnap.onlineFriendsCount} online)`));
+    scroll.appendChild(el('div', VNP_CLS.secLabel, `Live Activity (${socialSnap.onlineFriendsCount} online)`));
 
     if (socialSnap.onlineFriends.length === 0) {
-      scroll.appendChild(el('div', 'vnp-empty', socialSnap.friendsList.length === 0
+      scroll.appendChild(el('div', VNP_CLS.empty, socialSnap.friendsList.length === 0
         ? 'No friends added yet. Open Profile & Friends to add friends by @username.'
         : 'No friends online right now.'));
     } else {
       for (const f of socialSnap.onlineFriends.slice(0, 8)) {
-        const row = el('div', 'vnp-row');
-        const left = el('div', 'vnp-row-left');
-        left.style.cursor = 'pointer';
+        const row = el('div', VNP_CLS.row);
+        const left = el('div', `${VNP_CLS.rowLeft} cursor-pointer`);
         left.addEventListener('click', () => {
           closePopover();
           AppRegistry.launch('profile', { tab: 'profile', inspectUid: f.uid });
         });
-        const fAv = el('div', 'vnp-av');
-        fAv.style.background = 'transparent';
+        const fAv = el('div', `${VNP_CLS.av} !bg-transparent`);
         fAv.appendChild(createAvatarEl(f.profile?.avatar || 'av_cipher', {
           size: 28,
           frame: f.profile?.avatarFrame || 'none',
           status: f.presence?.state === 'playing' ? 'playing' : 'online'
         }));
         left.appendChild(fAv);
-        const info = el('div', 'vnp-info');
-        const nameEl = el('div', 'vnp-name');
+        const info = el('div', VNP_CLS.info);
+        const nameEl = el('div', VNP_CLS.name);
         nameEl.appendChild(el('span', '', `@${f.profile?.username}`));
         if (f.isVaultPlus) {
           const crown = createCrownEl({ size: 12 });
@@ -260,12 +276,12 @@ export function mountNowPlayingTrigger(rightTrayEl, insertBeforeEl = null) {
           const elap = formatElapsed(f.presence.startedAt);
           sub = `${f.presence.state === 'playing' ? 'Using' : 'Browsing'} ${f.presence.title}${elap ? ` · ${elap}` : ''}`;
         }
-        info.appendChild(el('div', 'vnp-sub', sub));
+        info.appendChild(el('div', VNP_CLS.sub, sub));
         left.appendChild(info);
 
-        const acts = el('div', 'vnp-actions');
+        const acts = el('div', VNP_CLS.actions);
         if (f.presence?.url && isSafeHttpUrl(f.presence.url)) {
-          const jBtn = el('button', 'vnp-btn join', 'Join');
+          const jBtn = el('button', VNP_CLS.btnJoin, 'Join');
           jBtn.type = 'button';
           jBtn.addEventListener('click', (e) => {
             e.stopPropagation();
@@ -275,7 +291,7 @@ export function mountNowPlayingTrigger(rightTrayEl, insertBeforeEl = null) {
           acts.appendChild(jBtn);
         }
         const cd = socialService.getNudgeCooldownRemaining(f.uid);
-        const wBtn = el('button', 'vnp-btn');
+        const wBtn = el('button', VNP_CLS.btn);
         wBtn.type = 'button';
         if (cd > 0) {
           wBtn.textContent = `${cd}s`;
@@ -304,14 +320,14 @@ export function mountNowPlayingTrigger(rightTrayEl, insertBeforeEl = null) {
     popoverEl.appendChild(scroll);
 
     // Footer
-    const foot = el('div', 'vnp-foot');
-    const openProfileBtn = el('button', 'vnp-foot-btn', 'Open Profile & Friends');
+    const foot = el('div', VNP_CLS.foot);
+    const openProfileBtn = el('button', VNP_CLS.footBtn, 'Open Profile & Friends');
     openProfileBtn.type = 'button';
     openProfileBtn.addEventListener('click', () => {
       closePopover();
       AppRegistry.launch('profile', { tab: 'friends' });
     });
-    const lbBtn = el('button', 'vnp-foot-btn');
+    const lbBtn = el('button', VNP_CLS.footBtn);
     lbBtn.type = 'button';
     lbBtn.append(createUiIconEl('trophy', { size: 13 }), el('span', '', 'Leaderboard'));
     lbBtn.addEventListener('click', () => {

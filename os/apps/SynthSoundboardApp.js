@@ -8,7 +8,13 @@
  * ============================================================================
  */
 
-import './SynthSoundboardApp.css';
+const VSYN_WAVE_BTN_CLASS =
+  'py-[4px] px-[10px] rounded-[6px] border-0 bg-transparent text-[#9e9eb2] text-[11px] font-semibold cursor-pointer [&.active]:bg-[var(--vault-accent-primary,#8b5cf6)] [&.active]:text-white';
+const VSYN_PAD_CLASS =
+  'vsyn-pad relative py-[12px] px-[11px] rounded-[10px] border border-solid border-[rgba(255,255,255,0.09)] bg-[rgba(20,20,30,0.88)] text-[#f4f4f7] text-left cursor-pointer [transition:transform_90ms_cubic-bezier(0.16,1,0.3,1),border-color_140ms,background_140ms] select-none hover:border-[rgba(255,255,255,0.22)] hover:bg-[rgba(28,28,42,0.94)] active:[transform:scale(0.96)] active:border-[var(--pad-col,#8b5cf6)] active:bg-[rgba(139,92,246,0.22)] [&.firing]:[transform:scale(0.96)] [&.firing]:border-[var(--pad-col,#8b5cf6)] [&.firing]:bg-[rgba(139,92,246,0.22)]';
+const VSYN_KEY_BASE_CLASS =
+  'vsyn-key flex-1 rounded-[7px] border border-solid border-[rgba(255,255,255,0.10)] text-[10.5px] font-semibold flex items-end justify-center pb-[8px] cursor-pointer [transition:transform_80ms,background_100ms] select-none active:[transform:translateY(2px)] active:bg-[var(--vault-accent-primary,#8b5cf6)] active:text-white [&.firing]:[transform:translateY(2px)] [&.firing]:bg-[var(--vault-accent-primary,#8b5cf6)] [&.firing]:text-white';
+
 const PADS = [
   { id: 'airhorn',  label: 'Airhorn',      sub: 'Classic blast',     key: '1', color: '#ef4444' },
   { id: 'boom',     label: 'Vine Boom',    sub: 'Dramatic sub thud', key: '2', color: '#8b5cf6' },
@@ -226,16 +232,16 @@ export const AppManifest = {
     };
 
     containerEl.innerHTML = `
-      <div class="vsyn-root">
-        <div class="vsyn-head">
+      <div class="vsyn-root flex flex-col h-full bg-[#0a0a10] text-[#f4f4f7] font-sans overflow-y-auto py-[16px] px-[18px] gap-[14px] box-border">
+        <div class="vsyn-head flex items-center justify-between gap-[12px] flex-wrap">
           <div>
             <div style="font-size:15px;font-weight:700;letter-spacing:-0.015em;">Synth &amp; Soundboard</div>
             <div style="font-size:11.5px;color:#8f8fa3;">Tap pads or press keyboard shortcuts (1-4, Q-R, A-F, Z-V)</div>
           </div>
-          <div class="vsyn-controls">
-            <div class="vsyn-seg" id="vsyn-wave-seg">
+          <div class="vsyn-controls flex items-center gap-[12px] flex-wrap text-[11.5px] text-[#9e9eb2]">
+            <div class="vsyn-seg inline-flex p-[2px] rounded-[8px] bg-[rgba(255,255,255,0.04)] border border-solid border-[rgba(255,255,255,0.08)]" id="vsyn-wave-seg">
               ${['sine', 'triangle', 'sawtooth', 'square'].map(w => `
-                <button type="button" data-wave="${w}" class="${waveform === w ? 'active' : ''}">${w[0].toUpperCase() + w.slice(1)}</button>
+                <button type="button" data-wave="${w}" class="${VSYN_WAVE_BTN_CLASS} ${waveform === w ? 'active' : ''}">${w[0].toUpperCase() + w.slice(1)}</button>
               `).join('')}
             </div>
             <label style="display:inline-flex;align-items:center;gap:6px;">
@@ -249,25 +255,25 @@ export const AppManifest = {
           </div>
         </div>
 
-        <canvas id="vsyn-scope" class="vsyn-scope" width="620" height="54"></canvas>
+        <canvas id="vsyn-scope" class="vsyn-scope w-full h-[54px] rounded-[10px] bg-[rgba(14,14,22,0.92)] border border-solid border-[rgba(255,255,255,0.08)] block" width="620" height="54"></canvas>
 
-        <div class="vsyn-grid">
+        <div class="vsyn-grid grid grid-cols-4 max-[560px]:grid-cols-2 gap-[8px]">
           ${PADS.map(p => `
-            <button type="button" class="vsyn-pad" data-pad="${p.id}" style="--pad-col:${p.color};">
-              <div class="vsyn-pad-top">
-                <span class="vsyn-pad-name">${p.label}</span>
-                <span class="vsyn-pad-key">${p.key}</span>
+            <button type="button" class="${VSYN_PAD_CLASS}" data-pad="${p.id}" style="--pad-col:${p.color};">
+              <div class="vsyn-pad-top flex items-center justify-between gap-[6px]">
+                <span class="vsyn-pad-name text-[12.5px] font-[650]">${p.label}</span>
+                <span class="vsyn-pad-key font-mono text-[10px] text-[#8f8fa3]">${p.key}</span>
               </div>
-              <div class="vsyn-pad-sub">${p.sub}</div>
+              <div class="vsyn-pad-sub text-[10.5px] text-[#8f8fa3] mt-[3px]">${p.sub}</div>
             </button>
           `).join('')}
         </div>
 
         <div>
           <div style="font-size:11.5px;font-weight:600;color:#8f8fa3;margin-bottom:6px;">Mini Poly Synth (C4 – C5)</div>
-          <div class="vsyn-keys">
+          <div class="vsyn-keys flex gap-[4px] h-[82px] items-stretch">
             ${SYNTH_NOTES.map(n => `
-              <button type="button" class="vsyn-key ${n.sharp ? 'sharp' : ''}" data-freq="${n.freq}">${n.note}</button>
+              <button type="button" class="${VSYN_KEY_BASE_CLASS} ${n.sharp ? 'sharp bg-[rgba(10,10,16,0.96)] text-[#8f8fa3] h-[68%]' : 'bg-[rgba(26,26,38,0.92)] text-[#d4d4e0]'}" data-freq="${n.freq}">${n.note}</button>
             `).join('')}
           </div>
         </div>

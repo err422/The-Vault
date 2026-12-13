@@ -22,7 +22,13 @@ import { createBridgeSession } from '../core/WebBridgeClient.js';
 import shortcutManager, { mountFocusEscapeStrip } from '../core/ShortcutManager.js';
 import { getUiIconSvg, renderIconInto } from '../ui/IconRegistry.js';
 import { getLoadingQuip } from '../ui/LoadingQuips.js';
-import './WebAppHost.css';
+
+const WAH_BTN_CLASS =
+  'wah-btn h-[24px] px-[8px] rounded-[6px] border border-solid border-transparent bg-transparent text-[#a4a4b8] text-[11px] font-semibold inline-flex items-center gap-[5px] cursor-pointer [transition:background_120ms_ease,color_120ms_ease,border-color_120ms_ease] hover:bg-[rgba(255,255,255,0.08)] hover:text-[#f8fafc] [&.wah-btn--active]:bg-[rgba(139,92,246,0.16)] [&.wah-btn--active]:border-[rgba(139,92,246,0.35)] [&.wah-btn--active]:text-[#d8b4fe]';
+const WAH_ICON_BTN_CLASS =
+  'wah-btn wah-btn--icon h-[24px] w-[26px] p-0 justify-center rounded-[6px] border border-solid border-transparent bg-transparent text-[#a4a4b8] text-[11px] font-semibold inline-flex items-center gap-[5px] cursor-pointer [transition:background_120ms_ease,color_120ms_ease,border-color_120ms_ease] hover:bg-[rgba(255,255,255,0.08)] hover:text-[#f8fafc]';
+const WAH_FALLBACK_BTN_CLASS =
+  'wah-fallback-btn h-[30px] px-[12px] rounded-[7px] border border-solid border-[rgba(255,255,255,0.14)] bg-[rgba(255,255,255,0.07)] text-[#f4f4f7] text-[12px] font-semibold cursor-pointer hover:bg-[rgba(255,255,255,0.14)]';
 
 const FRAME_ALLOW =
   'autoplay; clipboard-write; encrypted-media; picture-in-picture; fullscreen; gamepad';
@@ -93,110 +99,110 @@ export function createStandaloneWebAppManifest(config) {
 
       containerEl.innerHTML = '';
       const root = document.createElement('div');
-      root.className = 'wah-root';
+      root.className = 'wah-root h-full w-full flex flex-col bg-[#08080c] text-[#f4f4f7] font-sans overflow-hidden';
       containerEl.appendChild(root);
 
       // Slim 36px chrome bar
       const bar = document.createElement('div');
-      bar.className = 'wah-bar';
+      bar.className = 'wah-bar h-[36px] px-[10px] bg-[#101018] border-b border-solid border-[rgba(255,255,255,0.08)] flex items-center justify-between gap-[10px] shrink-0 select-none';
 
       const brand = document.createElement('div');
-      brand.className = 'wah-brand';
+      brand.className = 'wah-brand flex items-center gap-[8px] min-w-0 overflow-hidden';
 
       const brandIcon = document.createElement('span');
-      brandIcon.className = 'wah-brand-icon';
+      brandIcon.className = 'wah-brand-icon w-[18px] h-[18px] shrink-0 inline-flex items-center justify-center';
       renderIconInto(brandIcon, icon, { size: 18 });
 
       const brandName = document.createElement('span');
-      brandName.className = 'wah-brand-name';
+      brandName.className = 'wah-brand-name text-[12px] font-semibold text-[#f4f4f7] whitespace-nowrap overflow-hidden text-ellipsis';
       brandName.textContent = name;
 
       const brandHost = document.createElement('span');
-      brandHost.className = 'wah-brand-host';
+      brandHost.className = 'wah-brand-host text-[11px] text-[#7c7c92] whitespace-nowrap overflow-hidden text-ellipsis';
       brandHost.textContent = _formatHost(targetUrl);
 
       brand.append(brandIcon, brandName, brandHost);
 
       const actions = document.createElement('div');
-      actions.className = 'wah-actions';
+      actions.className = 'wah-actions flex items-center gap-[4px] shrink-0';
 
       const homeBtn = document.createElement('button');
       homeBtn.type = 'button';
-      homeBtn.className = 'wah-btn wah-btn--icon';
+      homeBtn.className = WAH_ICON_BTN_CLASS;
       homeBtn.title = 'Return to app home';
       homeBtn.innerHTML = getUiIconSvg('home', { size: 13 });
 
       const reloadBtn = document.createElement('button');
       reloadBtn.type = 'button';
-      reloadBtn.className = 'wah-btn wah-btn--icon';
+      reloadBtn.className = WAH_ICON_BTN_CLASS;
       reloadBtn.title = 'Reload';
       reloadBtn.innerHTML = getUiIconSvg('refresh', { size: 13 });
 
       const modeBtn = document.createElement('button');
       modeBtn.type = 'button';
-      modeBtn.className = 'wah-btn';
+      modeBtn.className = WAH_BTN_CLASS;
       modeBtn.title = 'Toggle Compatibility View vs Direct Frame';
 
       const nodeBtn = document.createElement('button');
       nodeBtn.type = 'button';
-      nodeBtn.className = 'wah-btn';
+      nodeBtn.className = WAH_BTN_CLASS;
       nodeBtn.title = 'Switch between Primary and Secondary web servers';
 
       const openBrowserBtn = document.createElement('button');
       openBrowserBtn.type = 'button';
-      openBrowserBtn.className = 'wah-btn wah-btn--icon';
+      openBrowserBtn.className = WAH_ICON_BTN_CLASS;
       openBrowserBtn.title = 'Open in Vault Browser';
       openBrowserBtn.innerHTML = getUiIconSvg('external-link', { size: 13 });
 
       const fsBtn = document.createElement('button');
       fsBtn.type = 'button';
-      fsBtn.className = 'wah-btn wah-btn--icon';
+      fsBtn.className = WAH_ICON_BTN_CLASS;
       fsBtn.title = 'Fullscreen';
       fsBtn.innerHTML = getUiIconSvg('maximize', { size: 13 });
 
       const sep = document.createElement('span');
-      sep.className = 'wah-sep';
+      sep.className = 'wah-sep w-[1px] h-[16px] bg-[rgba(255,255,255,0.09)] mx-[2px]';
 
       actions.append(homeBtn, reloadBtn, sep, modeBtn, nodeBtn, openBrowserBtn, fsBtn);
       bar.append(brand, actions);
 
       // Stage + Iframe + Loader
       const stage = document.createElement('div');
-      stage.className = 'wah-stage';
+      stage.className = 'wah-stage relative flex-1 min-h-0 bg-[#060609]';
 
       const iframe = document.createElement('iframe');
-      iframe.className = 'wah-iframe';
+      iframe.className = 'wah-iframe absolute inset-0 w-full h-full border-0 bg-[#060609]';
       iframe.setAttribute('allow', FRAME_ALLOW);
       iframe.setAttribute('allowfullscreen', 'true');
       iframe.setAttribute('referrerpolicy', 'no-referrer');
 
       const loader = document.createElement('div');
-      loader.className = 'wah-loader';
+      loader.className = 'wah-loader absolute inset-0 z-[4] flex flex-col items-center justify-center gap-[14px] p-[24px] text-center [background:radial-gradient(circle_at_50%_35%,rgba(28,28,42,0.96),rgba(8,8,12,0.98))] transition-opacity duration-[220ms] ease-in-out [&.is-hidden]:opacity-0 [&.is-hidden]:pointer-events-none';
       const ring = document.createElement('div');
-      ring.className = 'wah-loader-ring';
+      ring.className = 'wah-loader-ring w-[30px] h-[30px] rounded-full border-[2.5px] border-solid border-[rgba(255,255,255,0.12)] border-t-[var(--vault-accent-primary,#8b5cf6)] [animation:spin_0.8s_linear_infinite]';
       const loaderTitle = document.createElement('div');
-      loaderTitle.className = 'wah-loader-title';
+      loaderTitle.className = 'wah-loader-title text-[14px] font-semibold text-[#f4f4f7]';
       loaderTitle.textContent = `Launching ${name}...`;
       const loaderQuip = document.createElement('div');
-      loaderQuip.className = 'wah-loader-quip';
+      loaderQuip.className = 'wah-loader-quip max-w-[380px] text-[12px] leading-[1.5] text-[#8f8fa3]';
       loaderQuip.textContent = getLoadingQuip(isGame ? 'games' : 'browser');
 
       const fallbackWrap = document.createElement('div');
-      fallbackWrap.className = 'wah-loader-fallback';
+      fallbackWrap.className = 'wah-loader-fallback hidden [&.is-visible]:flex items-center gap-[8px] mt-[6px] flex-wrap justify-center';
       const switchNodeFallback = document.createElement('button');
       switchNodeFallback.type = 'button';
-      switchNodeFallback.className = 'wah-fallback-btn';
+      switchNodeFallback.className = WAH_FALLBACK_BTN_CLASS;
       switchNodeFallback.textContent = 'Switch Web Server';
       if (lockedToSecondary) {
         switchNodeFallback.style.display = 'none';
       }
       const directFallback = document.createElement('button');
       directFallback.type = 'button';
-      directFallback.className = 'wah-fallback-btn';
+      directFallback.className = WAH_FALLBACK_BTN_CLASS;
       directFallback.textContent = 'Try Direct View';
       const dismissFallback = document.createElement('button');
       dismissFallback.type = 'button';
-      dismissFallback.className = 'wah-fallback-btn';
+      dismissFallback.className = WAH_FALLBACK_BTN_CLASS;
       dismissFallback.textContent = 'Show Page';
       fallbackWrap.append(switchNodeFallback, directFallback, dismissFallback);
 

@@ -43,10 +43,24 @@ class WindowManager {
           return;
         }
         const fullBounds = this.getWorkArea(true, true);
+        const workArea = this.getWorkArea();
+        const maxW = Math.max(280, workArea.width - 16);
+        const maxH = Math.max(220, workArea.height - 16);
         for (const win of this.getAllWindows()) {
-          if (win && win.state === 'maximized') {
+          if (!win) continue;
+          if (win.state === 'maximized') {
             store.setState(`windows.${win.instanceId}.bounds`, { ...fullBounds });
             this._frames.get(win.instanceId)?.updateBounds(fullBounds, false);
+          } else if (win.state === 'normal' && win.bounds) {
+            const nextW = Math.min(win.bounds.width, maxW);
+            const nextH = Math.min(win.bounds.height, maxH);
+            const nextX = Math.max(workArea.x, Math.min(win.bounds.x, workArea.x + workArea.width - nextW));
+            const nextY = Math.max(workArea.y, Math.min(win.bounds.y, workArea.y + workArea.height - nextH));
+            if (nextW !== win.bounds.width || nextH !== win.bounds.height || nextX !== win.bounds.x || nextY !== win.bounds.y) {
+              const clamped = { x: nextX, y: nextY, width: nextW, height: nextH };
+              store.setState(`windows.${win.instanceId}.bounds`, clamped);
+              this._frames.get(win.instanceId)?.updateBounds(clamped, false);
+            }
           }
         }
       };

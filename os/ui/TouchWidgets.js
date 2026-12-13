@@ -21,6 +21,7 @@ import soundEngine from '../core/SoundEngine.js';
 import { createUiIconEl } from './IconRegistry.js';
 import widgetEngine, { WIDGET_SIZE_DIMS } from './WidgetEngine.js';
 import widgetGallerySheet from './WidgetGallerySheet.js';
+import { isHolidaySeason } from '../core/HolidayManager.js';
 
 const LONG_PRESS_MS = 480;
 const LONG_PRESS_MOVE_PX = 9;
@@ -119,7 +120,11 @@ export class TouchWidgetDeck {
 
   _getWidgets() {
     const list = settingsManager.get(this._getStorageKey());
-    return Array.isArray(list) ? list : _clone(this._getDefaults());
+    const raw = Array.isArray(list) ? list : _clone(this._getDefaults());
+    if (!isHolidaySeason()) {
+      return raw.filter((w) => w?.type !== 'christmas-countdown');
+    }
+    return raw;
   }
 
   _saveWidgets(nextList) {

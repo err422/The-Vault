@@ -29,7 +29,6 @@ import setupWizard from './SetupWizard.js';
 import { showMobileSetupCards } from './MobileOnboarding.js';
 import { runSpotlightTour, cancelActiveSpotlightTour } from './SpotlightTourEngine.js';
 import { getUiIconSvg } from './IconRegistry.js';
-import './OnboardingEngine.css';
 
 const DISCORD_INVITE_URL = 'https://discord.gg/Gd3UAGHhn';
 const FINISH_STYLE_ID = 'vault-onboarding-finish-styles';
@@ -434,47 +433,48 @@ class OnboardingEngine {
 
     const overlay = document.createElement('div');
     overlay.id = 'vault-onboarding-finish';
+    overlay.className = 'fixed inset-0 z-[999996] flex items-center justify-center pt-[max(18px,env(safe-area-inset-top,18px))] px-[16px] pb-[max(18px,env(safe-area-inset-bottom,18px))] bg-[rgba(6,6,12,0.56)] backdrop-blur-[8px] font-sans text-[var(--vault-text-primary,#f4f4f7)] [&_*,&]:box-border';
     overlay.innerHTML = `
-      <section class="vof-card" role="dialog" aria-modal="true" aria-labelledby="vof-title">
-        <div class="vof-body">
-          <div class="vof-meta">${VAULTOS_VERSION_LABEL} · ${deviceLabel}</div>
-          <div class="vof-head-row">
-            <span class="vof-check">${getUiIconSvg('check', { size: 20 })}</span>
-            <h2 class="vof-title" id="vof-title">You're all set</h2>
+      <section class="vof-card w-[min(460px,100%)] rounded-[20px] border border-solid border-[var(--vault-border-default,rgba(255,255,255,0.14))] bg-[var(--vault-popover-bg,rgba(14,14,22,0.96))] shadow-[0_28px_80px_rgba(0,0,0,0.72)] overflow-hidden [animation:vault-vof-in_180ms_cubic-bezier(0.16,1,0.3,1)]" role="dialog" aria-modal="true" aria-labelledby="vof-title">
+        <div class="vof-body pt-[22px] px-[22px] pb-[18px]">
+          <div class="vof-meta text-[12px] font-semibold text-[var(--vault-accent-light,#c4b5fd)] mb-[10px] tabular-nums">${VAULTOS_VERSION_LABEL} · ${deviceLabel}</div>
+          <div class="vof-head-row flex items-center gap-[12px] mb-[10px]">
+            <span class="vof-check w-[40px] h-[40px] rounded-[12px] bg-[rgba(74,222,128,0.14)] border border-solid border-[rgba(74,222,128,0.34)] text-[#4ade80] inline-flex items-center justify-center shrink-0">${getUiIconSvg('check', { size: 20 })}</span>
+            <h2 class="vof-title m-0 text-[20px] font-bold tracking-[-0.02em] text-balance text-white" id="vof-title">You're all set</h2>
           </div>
-          <p class="vof-sub">${subtitle}</p>
-          <div class="vof-quip">${quip}</div>
+          <p class="vof-sub mt-0 mx-0 mb-[14px] text-[13.5px] leading-[1.5] text-[var(--vault-text-secondary,#b8b8cc)]">${subtitle}</p>
+          <div class="vof-quip mt-0 mx-0 mb-[14px] py-[9px] px-[12px] rounded-[10px] bg-[rgba(255,255,255,0.04)] border border-solid border-[var(--vault-border-subtle,rgba(255,255,255,0.08))] text-[12px] leading-[1.45] text-[var(--vault-accent-light,#c4b5fd)]">${quip}</div>
 
           ${isGuest ? `
-            <div class="vof-panel vof-panel--sync">
-              <div class="vof-panel-left">
-                <span class="vof-panel-ico vof-panel-ico--sync">${getUiIconSvg('user', { size: 17 })}</span>
+            <div class="vof-panel vof-panel--sync flex items-center justify-between gap-[12px] py-[12px] px-[13px] rounded-[12px] mb-[10px] bg-[rgba(139,92,246,0.13)] border border-solid border-[rgba(139,92,246,0.3)]">
+              <div class="vof-panel-left flex items-center gap-[10px] min-w-0">
+                <span class="vof-panel-ico vof-panel-ico--sync w-[34px] h-[34px] rounded-[9px] inline-flex items-center justify-center shrink-0 bg-[rgba(139,92,246,0.24)] text-[#ddd6fe]">${getUiIconSvg('user', { size: 17 })}</span>
                 <div>
-                  <div class="vof-panel-title">Sync across devices &amp; URLs</div>
-                  <div class="vof-panel-desc">Create a free account to save themes, apps, and study decks to Firebase.</div>
+                  <div class="vof-panel-title text-[13px] font-bold text-white">Sync across devices &amp; URLs</div>
+                  <div class="vof-panel-desc text-[11.5px] leading-[1.38] text-[var(--vault-text-secondary,#b8b8cc)] mt-[2px]">Create a free account to save themes, apps, and study decks to Firebase.</div>
                 </div>
               </div>
-              <button type="button" id="vof-signin-btn" class="vof-mini-btn vof-mini-btn--sync">Sign In</button>
+              <button type="button" id="vof-signin-btn" class="vof-mini-btn vof-mini-btn--sync min-h-[38px] px-[13px] rounded-[9px] border border-solid border-[rgba(255,255,255,0.18)] bg-[rgba(255,255,255,0.12)] text-white text-[12px] font-[650] [font-family:inherit] cursor-pointer whitespace-nowrap no-underline inline-flex items-center gap-[6px] shrink-0 hover:bg-[rgba(255,255,255,0.2)]">Sign In</button>
             </div>
           ` : ''}
 
-          <div class="vof-panel vof-panel--discord">
-            <div class="vof-panel-left">
-              <span class="vof-panel-ico vof-panel-ico--discord">${getUiIconSvg('discord', { size: 17 })}</span>
+          <div class="vof-panel vof-panel--discord flex items-center justify-between gap-[12px] py-[12px] px-[13px] rounded-[12px] mb-[10px] bg-[linear-gradient(135deg,rgba(88,101,242,0.16),rgba(139,92,246,0.1))] border border-solid border-[rgba(129,140,248,0.32)]">
+            <div class="vof-panel-left flex items-center gap-[10px] min-w-0">
+              <span class="vof-panel-ico vof-panel-ico--discord w-[34px] h-[34px] rounded-[9px] inline-flex items-center justify-center shrink-0 bg-[#5865F2] text-white">${getUiIconSvg('discord', { size: 17 })}</span>
               <div>
-                <div class="vof-panel-title">Join The Web Vault Discord</div>
-                <div class="vof-panel-desc">New mirror links, updates, app requests &amp; community chat.</div>
+                <div class="vof-panel-title text-[13px] font-bold text-white">Join The Web Vault Discord</div>
+                <div class="vof-panel-desc text-[11.5px] leading-[1.38] text-[var(--vault-text-secondary,#b8b8cc)] mt-[2px]">New mirror links, updates, app requests &amp; community chat.</div>
               </div>
             </div>
-            <a class="vof-mini-btn vof-mini-btn--discord" href="${DISCORD_INVITE_URL}" target="_blank" rel="noopener noreferrer">
+            <a class="vof-mini-btn vof-mini-btn--discord min-h-[38px] px-[13px] rounded-[9px] border-0 bg-[#5865F2] text-white text-[12px] font-[650] [font-family:inherit] cursor-pointer whitespace-nowrap no-underline inline-flex items-center gap-[6px] shrink-0 hover:bg-[#4752c4]" href="${DISCORD_INVITE_URL}" target="_blank" rel="noopener noreferrer">
               ${getUiIconSvg('discord', { size: 13 })}
               <span>Join</span>
             </a>
           </div>
         </div>
 
-        <footer class="vof-foot">
-          <button type="button" id="vof-enter-btn" class="vof-primary-btn">
+        <footer class="vof-foot pt-[14px] px-[22px] pb-[18px] border-t border-solid border-[var(--vault-border-subtle,rgba(255,255,255,0.08))] bg-[rgba(255,255,255,0.02)]">
+          <button type="button" id="vof-enter-btn" class="vof-primary-btn w-full min-h-[46px] rounded-[12px] border-0 bg-[var(--vault-accent-primary,#8b5cf6)] text-white text-[14px] font-bold [font-family:inherit] cursor-pointer [transition:filter_140ms_ease,transform_120ms_ease] hover:[filter:brightness(1.08)] active:[transform:scale(0.99)]">
             ${isGuest ? 'Continue as Guest' : 'Enter VaultOS'}
           </button>
         </footer>

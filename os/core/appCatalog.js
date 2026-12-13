@@ -77,7 +77,7 @@ export const CORE_APP_MANIFESTS = [
         }
       ]
     },
-    () => import('../apps/BrowserApp.js')
+    () => import('../apps/browser/index.js')
   ),
 
   createLazyManifest(
@@ -91,7 +91,7 @@ export const CORE_APP_MANIFESTS = [
       defaultSize: { width: 1020, height: 660 },
       minSize: { width: 540, height: 400 }
     },
-    () => import('../apps/GamesApp.js')
+    () => import('../apps/games/index.js')
   ),
 
   createLazyManifest(
@@ -105,7 +105,7 @@ export const CORE_APP_MANIFESTS = [
       minSize: { width: 640, height: 440 },
       singleton: true
     },
-    () => import('../apps/UgsHubApp.js')
+    () => import('../apps/ugs-hub/index.js')
   ),
 
   createLazyManifest(
@@ -183,7 +183,7 @@ export const CORE_APP_MANIFESTS = [
         }
       ]
     },
-    () => import('../apps/SettingsApp.js')
+    () => import('../apps/settings/index.js')
   ),
 
   createLazyManifest(
@@ -242,7 +242,7 @@ export const CORE_APP_MANIFESTS = [
       defaultSize: { width: 1060, height: 680 },
       minSize: { width: 420, height: 520 }
     },
-    () => import('../apps/VaultMathApp.js')
+    () => import('../apps/math/app/index.js')
   ),
 
   createLazyManifest(
@@ -275,7 +275,7 @@ export const CORE_APP_MANIFESTS = [
       minSize: { width: 580, height: 460 },
       singleton: true
     },
-    () => import('../apps/AppStoreApp.js')
+    () => import('../apps/app-store/index.js')
   ),
 
   createLazyManifest(
@@ -289,7 +289,7 @@ export const CORE_APP_MANIFESTS = [
       defaultSize: { width: 980, height: 680 },
       minSize: { width: 760, height: 520 }
     },
-    () => import('../apps/ProfileApp.js')
+    () => import('../apps/profile/index.js')
   ),
 
   createLazyManifest(
@@ -332,7 +332,7 @@ export const CORE_APP_MANIFESTS = [
       minSize: { width: 340, height: 420 },
       singleton: true
     },
-    () => import('../apps/MusicApp.js')
+    () => import('../apps/music/index.js')
   ),
 
   createLazyManifest(
@@ -347,7 +347,7 @@ export const CORE_APP_MANIFESTS = [
       defaultSize: { width: 920, height: 620 },
       minSize: { width: 420, height: 360 }
     },
-    () => import('../apps/DebugApp.js')
+    () => import('../apps/debug/index.js')
   )
 ];
 
@@ -414,7 +414,7 @@ const MINI_APP_LIST = [
       defaultSize: { width: 920, height: 620 },
       minSize: { width: 580, height: 420 }
     },
-    () => import('../apps/VaultCardsApp.js')
+    () => import('../apps/vault-cards/index.js')
   ),
   createLazyManifest(
     {

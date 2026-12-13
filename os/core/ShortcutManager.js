@@ -19,7 +19,6 @@ import windowManager from './WindowManager.js';
 import workspaceManager from './WorkspaceManager.js';
 import appRegistry from './AppRegistry.js';
 import soundEngine from './SoundEngine.js';
-import './ShortcutManager.css';
 
 export const SHORTCUT_DEFINITIONS = [
   // System & Navigation
@@ -648,16 +647,19 @@ export function mountFocusEscapeStrip(stageEl, { label = 'VaultOS Focus' } = {})
   _injectEscapeStripStyles();
 
   const zone = document.createElement('div');
-  zone.className = 'vfes-zone';
+  zone.className = 'vfes-zone group absolute top-0 left-1/2 -translate-x-1/2 w-[min(380px,86%)] h-[10px] z-[25] flex justify-center items-start pointer-events-auto';
   zone.setAttribute('aria-label', `${label} shortcut escape strip`);
 
   const bar = document.createElement('div');
-  bar.className = 'vfes-bar';
+  bar.className = 'vfes-bar inline-flex items-center gap-1 h-[26px] px-2 rounded-b-[10px] bg-[rgba(12,13,20,0.92)] border border-solid border-white/[0.14] border-t-0 backdrop-blur-[14px] shadow-[0_10px_26px_rgba(0,0,0,0.52)] -translate-y-[22px] opacity-25 transition-[transform,opacity] duration-150 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:translate-y-0 group-hover:opacity-100 group-focus-within:translate-y-0 group-focus-within:opacity-100 group-[.is-open]:translate-y-0 group-[.is-open]:opacity-100';
 
-  const makeBtn = (text, title, onClick, extraClass = '') => {
+  const makeBtn = (text, title, onClick, isPanic = false) => {
     const b = document.createElement('button');
     b.type = 'button';
-    b.className = `vfes-btn ${extraClass}`.trim();
+    const tone = isPanic
+      ? 'bg-red-500/[0.18] text-red-300 hover:bg-red-500/45 hover:text-white'
+      : 'bg-white/[0.06] text-[rgba(244,244,247,0.88)] hover:bg-[rgba(var(--vault-accent-rgb,139,92,246),0.32)] hover:text-white';
+    b.className = `vfes-btn h-5 px-[7px] border-0 rounded-[5px] font-sans text-[10.5px] font-semibold cursor-pointer whitespace-nowrap transition-colors duration-120 ${tone}`;
     b.textContent = text;
     b.title = title;
     b.addEventListener('click', (e) => {
@@ -688,7 +690,7 @@ export function mountFocusEscapeStrip(stageEl, { label = 'VaultOS Focus' } = {})
     bar.append(
       makeBtn('Quick Switch', 'Trigger Quick Switch immediately', () => {
         settingsManager.triggerQuickSwitch();
-      }, 'vfes-btn--panic')
+      }, true)
     );
   }
 
