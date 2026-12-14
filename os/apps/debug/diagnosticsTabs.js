@@ -6,14 +6,14 @@ import deviceModeManager from '../../core/DeviceModeManager.js';
 import debugTelemetryHub from '../../core/DebugTelemetryHub.js';
 import soundEngine from '../../core/SoundEngine.js';
 import { BRIDGE_CHANNEL, getDefaultWebOrigin, getWebOriginLabel, isSecondaryOriginLocked } from '../../core/WebEndpoints.js';
-import { _fmtTime, drawFpsCanvas, makePanel, makeBtn, makeKv } from './helpers.js';
+import { VDBG, _fmtTime, drawFpsCanvas, makePanel, makeBtn, makeKv } from './helpers.js';
 
 export function renderBusTab(ctx) {
   const { main, state, renderMain } = ctx;
       const ctrls = document.createElement('div');
-      ctrls.className = 'vdbg-controls';
+      ctrls.className = VDBG.controls;
       const filterIn = document.createElement('input');
-      filterIn.className = 'vdbg-input';
+      filterIn.className = VDBG.input;
       filterIn.placeholder = 'Filter events...';
       filterIn.value = state.busFilter;
       filterIn.addEventListener('input', () => {
@@ -32,7 +32,7 @@ export function renderBusTab(ctx) {
 
       const busPanel = makePanel('Live OS Event Bus', ctrls);
       const busList = document.createElement('div');
-      busList.className = 'vdbg-log-list';
+      busList.className = VDBG.logList;
 
       const populateBusList = () => {
         busList.replaceChildren();
@@ -49,12 +49,12 @@ export function renderBusTab(ctx) {
         }
         for (const item of items.slice(0, 120)) {
           const row = document.createElement('div');
-          row.className = 'vdbg-log-row';
+          row.className = VDBG.logRow;
           const ts = document.createElement('span');
-          ts.className = 'vdbg-ts';
+          ts.className = VDBG.ts;
           ts.textContent = _fmtTime(item.ts);
           const ev = document.createElement('span');
-          ev.className = 'vdbg-ev';
+          ev.className = VDBG.ev;
           ev.textContent = item.event;
           const pay = document.createElement('span');
           pay.textContent = item.preview;
@@ -66,12 +66,12 @@ export function renderBusTab(ctx) {
       busPanel.appendChild(busList);
 
       const grid2 = document.createElement('div');
-      grid2.className = 'vdbg-grid-2';
+      grid2.className = VDBG.grid2;
 
       // Store State Snapshot
       const storePanel = makePanel('Store State Snapshot', makeBtn('Refresh', () => renderMain()));
       const storePre = document.createElement('pre');
-      storePre.className = 'vdbg-pre';
+      storePre.className = VDBG.pre;
       try {
         storePre.textContent = JSON.stringify(store.snapshot(), null, 2);
       } catch {
@@ -85,7 +85,7 @@ export function renderBusTab(ctx) {
         renderMain();
       }));
       const errList = document.createElement('div');
-      errList.className = 'vdbg-log-list';
+      errList.className = VDBG.logList;
       const errs = debugTelemetryHub.getErrors();
       if (!errs.length) {
         const ok = document.createElement('div');
@@ -95,12 +95,12 @@ export function renderBusTab(ctx) {
       } else {
         for (const err of errs) {
           const row = document.createElement('div');
-          row.className = 'vdbg-log-row';
+          row.className = VDBG.logRow;
           const ts = document.createElement('span');
-          ts.className = 'vdbg-ts';
+          ts.className = VDBG.ts;
           ts.textContent = _fmtTime(err.ts);
           const type = document.createElement('span');
-          type.className = 'vdbg-err';
+          type.className = VDBG.err;
           type.textContent = err.type.toUpperCase();
           const msg = document.createElement('span');
           msg.textContent = `${err.message}${err.source ? ' (' + err.source + ')' : ''}`;
@@ -117,15 +117,15 @@ export function renderBusTab(ctx) {
 export function renderPerfTab(ctx) {
   const { main, state, renderMain } = ctx;
       const grid4 = document.createElement('div');
-      grid4.className = 'vdbg-grid-4';
+      grid4.className = VDBG.grid4;
 
       const makeMetricCard = (title, val, sub) => {
         const c = makePanel(title);
         const v = document.createElement('div');
-        v.className = 'vdbg-metric-val';
+        v.className = VDBG.metricVal;
         v.textContent = val;
         const s = document.createElement('div');
-        s.className = 'vdbg-metric-sub';
+        s.className = VDBG.metricSub;
         s.textContent = sub;
         c.append(v, s);
         return { card: c, valEl: v };
@@ -147,7 +147,7 @@ export function renderPerfTab(ctx) {
 
       const chartPanel = makePanel('Real-Time FPS Profiler (0 – 90 FPS)', makeBtn('Refresh DOM Count', () => renderMain()));
       const canvas = document.createElement('canvas');
-      canvas.className = 'vdbg-canvas';
+      canvas.className = VDBG.canvas;
       state.activeFpsCanvas = canvas;
       chartPanel.appendChild(canvas);
 
@@ -168,7 +168,7 @@ export function renderPerfTab(ctx) {
 export function renderNetworkTab(ctx) {
   const { main, state, renderMain } = ctx;
       const grid2 = document.createElement('div');
-      grid2.className = 'vdbg-grid-2';
+      grid2.className = VDBG.grid2;
 
       const proxyPanel = makePanel('Proxy Bridge & Transport');
       const curOrigin = getDefaultWebOrigin();
@@ -199,7 +199,7 @@ export function renderNetworkTab(ctx) {
         renderMain();
       }));
       const list = document.createElement('div');
-      list.className = 'vdbg-log-list';
+      list.className = VDBG.logList;
       const pkts = debugTelemetryHub.getPackets();
       if (!pkts.length) {
         const empty = document.createElement('div');
@@ -209,12 +209,12 @@ export function renderNetworkTab(ctx) {
       } else {
         for (const pkt of pkts.slice(0, 80)) {
           const row = document.createElement('div');
-          row.className = 'vdbg-log-row';
+          row.className = VDBG.logRow;
           const ts = document.createElement('span');
-          ts.className = 'vdbg-ts';
+          ts.className = VDBG.ts;
           ts.textContent = _fmtTime(pkt.ts);
           const st = document.createElement('span');
-          st.className = 'vdbg-ev';
+          st.className = VDBG.ev;
           st.textContent = `${pkt.dir.toUpperCase()} ${pkt.step}`;
           const sum = document.createElement('span');
           sum.textContent = `${pkt.origin} ${pkt.summary}`;

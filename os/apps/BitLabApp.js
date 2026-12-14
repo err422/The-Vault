@@ -16,14 +16,15 @@ import {
   showStudyToast
 } from '../services/StudyExportService.js';
 import soundEngine from '../core/SoundEngine.js';
-import './BitLabApp.css';
 
 const STYLE_ID = 'vault-bitlab-styles';
 
 function injectStyles() {
   injectStudyCommonStyles();
-  /* Styles imported statically via CSS module */
 }
+
+const BL_BIT_BTN_CLASS = 'bl-bit-btn py-[12px] px-[4px] rounded-[10px] border-[1.5px] border-solid border-[var(--st-border-strong)] bg-[var(--st-surface)] text-[var(--st-text-2)] cursor-pointer flex flex-col items-center gap-[4px] [font-family:var(--st-font-mono)] [transition:background_120ms_ease,border-color_120ms_ease,transform_100ms_ease] [&.is-on]:bg-[var(--st-accent-soft)] [&.is-on]:border-[var(--st-accent)] [&.is-on]:text-[var(--st-accent)] [&_strong]:text-[20px] [&_strong]:leading-none [&_span]:text-[10px] [&_span]:opacity-[0.78]';
+const BL_TT_CLASS = 'bl-tt w-full border-collapse [font-family:var(--st-font-mono)] text-[12.5px] text-center [&_th]:border [&_th]:border-solid [&_th]:border-[var(--st-border)] [&_th]:p-[7px] [&_th]:bg-[var(--st-surface-2)] [&_th]:text-[var(--st-text-2)] [&_td]:border [&_td]:border-solid [&_td]:border-[var(--st-border)] [&_td]:p-[7px] [&_tr.is-hit]:bg-[var(--st-accent-soft)] [&_tr.is-hit]:font-extrabold [&_tr.is-hit]:text-[var(--st-accent)]';
 
 const GATES = {
   AND:  { expr: 'A · B',      desc: 'Outputs 1 only when BOTH A and B are 1.', fn: (a, b) => (a & b) },
@@ -86,10 +87,10 @@ export const AppManifest = {
             </div>
           </div>
 
-          <div class="bl-bit-row">
+          <div class="bl-bit-row grid grid-cols-8 gap-[7px]">
             ${[7, 6, 5, 4, 3, 2, 1, 0].map((bit) => {
               const isOn = Boolean((clamped8 >> bit) & 1);
-              return `<button type="button" class="bl-bit-btn ${isOn ? 'is-on' : ''}" data-bit="${bit}">
+              return `<button type="button" class="${BL_BIT_BTN_CLASS} ${isOn ? 'is-on' : ''}" data-bit="${bit}">
                 <span>2^${bit} (${1 << bit})</span>
                 <strong>${isOn ? '1' : '0'}</strong>
                 <span>${bit === 7 ? 'MSB' : bit === 0 ? 'LSB' : `b${bit}`}</span>
@@ -177,9 +178,9 @@ export const AppManifest = {
             <div style="font-weight:700;">Printable ASCII Reference (32–126)</div>
             <input type="text" id="bl-ascii-filter" class="vstudy-input" value="${escapeHtml(asciiFilter)}" placeholder="Filter char, dec, or hex..." style="max-width:210px;">
           </div>
-          <div class="bl-ascii-grid">
+          <div class="bl-ascii-grid grid grid-cols-[repeat(auto-fill,minmax(74px,1fr))] gap-[6px] max-h-[250px] overflow-y-auto">
             ${chart.map((c) => `
-              <div class="bl-ascii-cell">
+              <div class="bl-ascii-cell py-[7px] px-[4px] rounded-[8px] border border-solid border-[var(--st-border)] bg-[var(--st-surface)] text-center [font-family:var(--st-font-mono)]">
                 <div style="font-size:16px;font-weight:800;color:var(--st-text);">${escapeHtml(c.ch)}</div>
                 <div style="font-size:10px;color:var(--st-text-2);">${c.code} · 0x${c.hex}</div>
               </div>
@@ -206,7 +207,7 @@ export const AppManifest = {
           `).join('')}
         </div>
 
-        <div class="bl-two-zone">
+        <div class="bl-two-zone grid grid-cols-[1.35fr_1fr] gap-[14px] items-start max-[720px]:grid-cols-1">
           <section class="vstudy-card" style="display:flex;flex-direction:column;gap:12px;">
             <div style="display:flex;justify-content:space-between;align-items:center;">
               <div>
@@ -266,14 +267,14 @@ export const AppManifest = {
           <section class="vstudy-card">
             <div style="font-weight:700;margin-bottom:8px;">Live Truth Table</div>
             ${gate.unary ? `
-              <table class="bl-tt">
+              <table class="${BL_TT_CLASS}">
                 <thead><tr><th>A</th><th>NOT A</th></tr></thead>
                 <tbody>
                   ${[0, 1].map((a) => `<tr class="${a === inA ? 'is-hit' : ''}"><td>${a}</td><td>${gate.fn(a)}</td></tr>`).join('')}
                 </tbody>
               </table>
             ` : gate.halfAdder ? `
-              <table class="bl-tt">
+              <table class="${BL_TT_CLASS}">
                 <thead><tr><th>A</th><th>B</th><th>Sum (S)</th><th>Carry (C)</th></tr></thead>
                 <tbody>
                   ${[[0, 0], [0, 1], [1, 0], [1, 1]].map(([a, b]) => {
@@ -283,7 +284,7 @@ export const AppManifest = {
                 </tbody>
               </table>
             ` : `
-              <table class="bl-tt">
+              <table class="${BL_TT_CLASS}">
                 <thead><tr><th>A</th><th>B</th><th>${gateType}</th></tr></thead>
                 <tbody>
                   ${[[0, 0], [0, 1], [1, 0], [1, 1]].map(([a, b]) =>
@@ -313,7 +314,7 @@ export const AppManifest = {
             <button type="button" class="vstudy-btn vstudy-btn--paper ${paperMode ? 'is-on' : ''}" id="bl-paper-btn">${paperMode ? 'Paper: On' : 'Paper'}</button>
           </div>
         </header>
-        <main class="bl-body">
+        <main class="bl-body flex-1 overflow-y-auto py-[16px] px-[20px] flex flex-col gap-[14px]">
           ${tab === 'bases' ? renderBasesTab() : tab === 'ascii' ? renderAsciiTab() : renderGatesTab()}
         </main>
       `;

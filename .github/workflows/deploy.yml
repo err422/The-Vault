@@ -2,7 +2,9 @@ name: Deploy VaultOS to GitHub Pages
 
 on:
   push:
-    branches: [Main]
+    branches:
+      - Main
+      - main
   workflow_dispatch:
 
 permissions:
@@ -18,25 +20,28 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout
+      - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Set up Bun
-        uses: oven-sh/setup-bun@v2
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
 
       - name: Install dependencies
-        run: bun install --frozen-lockfile
+        run: npm ci
 
-      - name: Build VaultOS
-        run: bun run build
+      - name: Lint & test VaultOS
+        run: npm run lint && node --test tests/core-architecture.test.mjs
 
-      - name: Configure Pages
-        uses: actions/configure-pages@v5
+      - name: Build production bundle
+        run: npm run build
 
-      - name: Upload built site
+      - name: Upload GitHub Pages artifact
         uses: actions/upload-pages-artifact@v3
         with:
-          path: ./dist
+          path: dist
 
   deploy:
     environment:

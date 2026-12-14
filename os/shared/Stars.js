@@ -56,7 +56,7 @@ function scheduleNextShootingStar() {
 }
 
 export function triggerShootingStar() {
-  if (!container || document.hidden || !config.enabled || !config.shootingStars || isMotionPaused()) return;
+  if (!container || document.hidden || document.body.classList.contains('os-window-maximized') || !config.enabled || !config.shootingStars || isMotionPaused()) return;
   const streak = document.createElement('span');
   streak.className = `vault-shooting-star${config.matchAccent ? ' vault-shooting-star--accent' : ''}`;
 

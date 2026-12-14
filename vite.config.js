@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
+import tailwindcss from '@tailwindcss/vite';
 
 const ROOT_DIR = path.dirname(fileURLToPath(import.meta.url));
 
@@ -14,7 +15,8 @@ const STATIC_COPY_ENTRIES = [
   'terms.html',
   'drive.html',
   'Ads.txt',
-  'sw.js'
+  'CNAME',
+  '_headers'
 ];
 
 function vaultStaticAssetsPlugin() {
@@ -34,6 +36,9 @@ function vaultStaticAssetsPlugin() {
           filter: (source) => !path.basename(source).startsWith('.')
         });
       }
+
+      // Prevent GitHub Pages Jekyll processing on built assets
+      fs.writeFileSync(path.join(outDir, '.nojekyll'), '');
     }
   };
 }
@@ -42,7 +47,7 @@ export default defineConfig({
   root: ROOT_DIR,
   publicDir: false,
   base: './',
-  plugins: [vaultStaticAssetsPlugin()],
+  plugins: [tailwindcss(), vaultStaticAssetsPlugin()],
   server: {
     hmr: false
   },

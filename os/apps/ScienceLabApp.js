@@ -23,14 +23,16 @@ import {
   balanceChemicalEquation
 } from './science/ChemistryEngine.js';
 import soundEngine from '../core/SoundEngine.js';
-import './ScienceLabApp.css';
 
 const STYLE_ID = 'vault-sciencelab-styles';
 
 function injectStyles() {
   injectStudyCommonStyles();
-  /* Styles imported statically via CSS module */
 }
+
+const SL_TWO_ZONE_CLASS = 'sl-two-zone grid grid-cols-[1.55fr_1fr] gap-[14px] items-start max-[820px]:grid-cols-1';
+const SL_EL_CLASS = 'sl-el border border-solid border-[var(--st-border)] border-t-[3px] border-t-[var(--el-col,#8b5cf6)] rounded-[6px] bg-[var(--st-surface)] text-[var(--st-text)] py-[4px] px-[2px] cursor-pointer flex flex-col items-center justify-center [font-family:inherit] min-h-[46px] [transition:transform_110ms_ease,border-color_140ms_ease,background_140ms_ease] hover:[transform:scale(1.08)] hover:z-[2] hover:border-[var(--el-col)] hover:bg-[var(--st-surface-2)] [&.is-active]:bg-[var(--st-accent-soft)] [&.is-active]:border-[var(--st-accent)] [&.is-active]:border-t-[var(--st-accent)] [&.is-active]:shadow-[0_0_0_1px_var(--st-accent)] [&.is-dim]:opacity-[0.22]';
+const SL_BIO_NODE_CLASS = 'sl-bio-node cursor-pointer [transition:opacity_140ms_ease,filter_140ms_ease] hover:[filter:brightness(1.18)]';
 
 // ── Kinematics 5-Variable Solver ────────────────────────────────────────────
 
@@ -217,26 +219,26 @@ export const AppManifest = {
           </div>
         </div>
 
-        <div class="sl-ptable-wrap vstudy-card" style="padding:10px;">
-          <div class="sl-ptable">
+        <div class="sl-ptable-wrap vstudy-card overflow-x-auto pb-[4px]" style="padding:10px;">
+          <div class="sl-ptable grid grid-cols-[repeat(18,minmax(36px,1fr))] gap-[3px] min-w-[690px]">
             ${ELEMENTS.map((e) => {
               const cat = ELEMENT_CATEGORIES[e.category];
               const matchCat = categoryFilter === 'all' || e.category === categoryFilter;
               const matchQ = !q || e.name.toLowerCase().includes(q) || e.symbol.toLowerCase() === q || String(e.z) === q;
               const dim = !(matchCat && matchQ);
-              return `<button type="button" class="sl-el ${e.z === selectedZ ? 'is-active' : ''} ${dim ? 'is-dim' : ''}"
+              return `<button type="button" class="${SL_EL_CLASS} ${e.z === selectedZ ? 'is-active' : ''} ${dim ? 'is-dim' : ''}"
                 data-el-z="${e.z}"
                 style="grid-row:${e.row};grid-column:${e.col};--el-col:${cat?.color || '#8b5cf6'};"
                 title="${escapeHtml(e.name)} (${e.mass})">
-                <span class="sl-el-z">${e.z}</span>
-                <span class="sl-el-sym">${e.symbol}</span>
-                <span class="sl-el-mass">${Number(e.mass).toFixed(e.mass < 10 ? 2 : 1)}</span>
+                <span class="sl-el-z text-[9px] text-[var(--st-text-muted)] leading-none tabular-nums">${e.z}</span>
+                <span class="sl-el-sym [font-family:var(--st-font-display)] text-[13px] font-extrabold leading-[1.2]">${e.symbol}</span>
+                <span class="sl-el-mass text-[8px] text-[var(--st-text-2)] leading-none">${Number(e.mass).toFixed(e.mass < 10 ? 2 : 1)}</span>
               </button>`;
             }).join('')}
           </div>
         </div>
 
-        <div class="sl-two-zone">
+        <div class="${SL_TWO_ZONE_CLASS}">
           <section class="vstudy-card" style="display:flex;flex-direction:column;gap:10px;">
             <div style="display:flex;align-items:center;gap:14px;">
               <div style="width:64px;height:64px;border-radius:12px;background:var(--st-accent-soft);border:2px solid ${activeCat.color};display:flex;flex-direction:column;align-items:center;justify-content:center;flex-shrink:0;">
@@ -378,7 +380,7 @@ export const AppManifest = {
       const totalP = circV * totalI;
 
       return `
-        <div class="sl-two-zone">
+        <div class="${SL_TWO_ZONE_CLASS}">
           <section class="vstudy-card" style="display:flex;flex-direction:column;gap:12px;">
             <div style="display:flex;justify-content:space-between;align-items:center;">
               <div>
@@ -500,7 +502,7 @@ export const AppManifest = {
       const stage = MITOSIS_STAGES.find((s) => s.id === activeMitosis) || MITOSIS_STAGES[0];
 
       return `
-        <div class="sl-two-zone">
+        <div class="${SL_TWO_ZONE_CLASS}">
           <section class="vstudy-card" style="display:flex;flex-direction:column;gap:12px;">
             <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
               <div style="font-weight:700;font-size:15px;">Interactive Biology Reference Diagrams</div>
@@ -512,28 +514,28 @@ export const AppManifest = {
 
             ${bioDiagram === 'cell' ? `
               <svg viewBox="0 0 420 230" style="width:100%;height:auto;background:var(--st-input-bg);border-radius:12px;border:1px solid var(--st-border);">
-                <ellipse class="sl-bio-node" data-org="membrane" cx="210" cy="115" rx="188" ry="98" fill="rgba(236,72,153,0.08)" stroke="#ec4899" stroke-width="${activeOrganelle === 'membrane' ? 4 : 2}"/>
-                <circle class="sl-bio-node" data-org="nucleus" cx="155" cy="112" r="46" fill="rgba(139,92,246,0.26)" stroke="#8b5cf6" stroke-width="${activeOrganelle === 'nucleus' ? 4 : 2}"/>
+                <ellipse class="${SL_BIO_NODE_CLASS}" data-org="membrane" cx="210" cy="115" rx="188" ry="98" fill="rgba(236,72,153,0.08)" stroke="#ec4899" stroke-width="${activeOrganelle === 'membrane' ? 4 : 2}"/>
+                <circle class="${SL_BIO_NODE_CLASS}" data-org="nucleus" cx="155" cy="112" r="46" fill="rgba(139,92,246,0.26)" stroke="#8b5cf6" stroke-width="${activeOrganelle === 'nucleus' ? 4 : 2}"/>
                 <circle cx="155" cy="112" r="14" fill="#8b5cf6" opacity="0.7" pointer-events="none"/>
                 <text x="155" y="116" text-anchor="middle" fill="#fff" font-size="10" font-weight="700" pointer-events="none">Nucleus</text>
 
-                <g class="sl-bio-node" data-org="mito">
+                <g class="${SL_BIO_NODE_CLASS}" data-org="mito">
                   <ellipse cx="290" cy="78" rx="34" ry="18" fill="rgba(249,115,22,0.25)" stroke="#f97316" stroke-width="${activeOrganelle === 'mito' ? 3.5 : 2}"/>
                   <path d="M266 78 q8 -8 16 0 t16 0 t16 0" fill="none" stroke="#f97316" stroke-width="1.8"/>
                   <text x="290" y="108" text-anchor="middle" fill="var(--st-text-2)" font-size="9.5" font-weight="600">Mitochondrion</text>
                 </g>
 
-                <g class="sl-bio-node" data-org="er">
+                <g class="${SL_BIO_NODE_CLASS}" data-org="er">
                   <path d="M98 72 q-24 22 0 44 q-24 22 0 42" fill="none" stroke="#0ea5e9" stroke-width="${activeOrganelle === 'er' ? 5 : 3.2}" stroke-linecap="round"/>
                   <text x="72" y="176" text-anchor="middle" fill="var(--st-text-2)" font-size="9.5" font-weight="600">ER</text>
                 </g>
 
-                <g class="sl-bio-node" data-org="golgi">
+                <g class="${SL_BIO_NODE_CLASS}" data-org="golgi">
                   <path d="M250 148 q30 -12 60 0 M255 158 q25 -10 50 0 M260 168 q20 -8 40 0" fill="none" stroke="#10b981" stroke-width="${activeOrganelle === 'golgi' ? 4.5 : 3}" stroke-linecap="round"/>
                   <text x="280" y="186" text-anchor="middle" fill="var(--st-text-2)" font-size="9.5" font-weight="600">Golgi</text>
                 </g>
 
-                <g class="sl-bio-node" data-org="ribo">
+                <g class="${SL_BIO_NODE_CLASS}" data-org="ribo">
                   <circle cx="222" cy="76" r="5" fill="#eab308"/>
                   <circle cx="235" cy="90" r="5" fill="#eab308"/>
                   <circle cx="226" cy="112" r="5" fill="#eab308"/>
@@ -581,7 +583,7 @@ export const AppManifest = {
             </div>
 
             ${!(g1 && g2) ? `<div class="vstudy-badge vstudy-badge--warn">▲ Enter ${isDi ? '4 letters (e.g. AaBb)' : '2 letters (e.g. Aa)'} for each parent.</div>` : `
-              <table class="sl-punnett-table">
+              <table class="sl-punnett-table w-full border-collapse text-center [font-family:var(--st-font-mono)] [&_th]:border [&_th]:border-solid [&_th]:border-[var(--st-border-strong)] [&_th]:py-[10px] [&_th]:px-[6px] [&_th]:bg-[var(--st-accent-soft)] [&_th]:text-[var(--st-accent)] [&_th]:font-extrabold [&_td]:border [&_td]:border-solid [&_td]:border-[var(--st-border-strong)] [&_td]:py-[10px] [&_td]:px-[6px]">
                 <thead>
                   <tr><th>×</th>${g2.map((g) => `<th>${escapeHtml(g)}</th>`).join('')}</tr>
                 </thead>
@@ -626,7 +628,7 @@ export const AppManifest = {
             <button type="button" class="vstudy-btn vstudy-btn--paper ${paperMode ? 'is-on' : ''}" id="sl-paper-btn">${paperMode ? 'Paper: On' : 'Paper'}</button>
           </div>
         </header>
-        <main class="sl-body">
+        <main class="sl-body flex-1 overflow-y-auto py-[16px] px-[18px] flex flex-col gap-[14px]">
           ${tab === 'periodic' ? renderPeriodicTab() : tab === 'chem' ? renderChemTab() : tab === 'physics' ? renderPhysicsTab() : renderBioTab()}
         </main>
       `;

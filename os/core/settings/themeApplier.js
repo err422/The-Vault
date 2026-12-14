@@ -158,10 +158,10 @@ class _Mixin {
         /* Styles imported statically via CSS module */
       }
       pillEl = document.createElement('div');
-      pillEl.className = 'vault-fs-esc-pill';
+      pillEl.className = 'vault-fs-esc-pill fixed top-[44px] left-1/2 [transform:translateX(-50%)_translateY(-8px)] z-[2147483600] flex flex-col gap-[6px] min-w-[210px] py-[9px] px-[14px] rounded-[12px] bg-[rgba(12,12,20,0.92)] border border-solid border-[rgba(255,255,255,0.16)] text-[#f8fafc] font-sans text-[12px] font-semibold shadow-[0_12px_32px_rgba(0,0,0,0.55)] backdrop-blur-[16px] opacity-0 pointer-events-none transition-[opacity,transform] duration-[120ms] ease-in-out [&.visible]:opacity-100 [&.visible]:[transform:translateX(-50%)_translateY(0)]';
       pillEl.innerHTML = `
         <span>Hold Esc to exit fullscreen</span>
-        <div class="vault-fs-esc-pill__track"><div class="vault-fs-esc-pill__fill"></div></div>
+        <div class="vault-fs-esc-pill__track h-[4px] rounded-[999px] bg-[rgba(255,255,255,0.16)] overflow-hidden"><div class="vault-fs-esc-pill__fill h-full w-0 rounded-[999px] bg-[var(--vault-accent-primary,#8b5cf6)]"></div></div>
       `;
       document.body.appendChild(pillEl);
       return pillEl;

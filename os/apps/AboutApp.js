@@ -7,7 +7,12 @@
 
 import { getAppIconSvg, getUiIconSvg } from '../ui/IconRegistry.js';
 import { VAULTOS_VERSION, VAULTOS_VERSION_LABEL, VAULTOS_RELEASE_DATE } from '../core/Version.js';
-import './AboutApp.css';
+
+const VABOUT_TAB_CLASS =
+  'vabout-tab py-[6px] px-[12px] border-0 rounded-[6px] text-[12px] font-semibold cursor-pointer whitespace-nowrap bg-transparent text-[#a79bc8] [transition:background_140ms_ease,color_140ms_ease] [&.is-active]:bg-[rgba(139,92,246,0.32)] [&.is-active]:text-white';
+const VABOUT_LEGAL_HEADING_CLASS = 'vabout-legal-heading font-bold text-[#f5f3ff] mb-[3px]';
+const VABOUT_BADGE_BASE =
+  'vabout-badge inline-block shrink-0 mt-[2px] py-[2px] px-[7px] border border-solid rounded-[4px] text-[9px] font-[750] tracking-[0.06em]';
 
 export const AppManifest = {
   id: 'about',
@@ -52,89 +57,89 @@ export const AppManifest = {
     ];
 
     const badgeClasses = {
-      NEW: 'vabout-badge--new',
-      FIX: 'vabout-badge--fix',
-      IMPROVED: 'vabout-badge--improved',
-      REMOVED: 'vabout-badge--removed',
-      NOTICE: 'vabout-badge--notice'
+      NEW: 'vabout-badge--new bg-[#153d2a] text-[#4ade80] border-[rgba(74,222,128,0.38)]',
+      FIX: 'vabout-badge--fix bg-[#3d1a1a] text-[#f87171] border-[rgba(248,113,113,0.38)]',
+      IMPROVED: 'vabout-badge--improved bg-[#172d43] text-[#60a5fa] border-[rgba(96,165,250,0.38)]',
+      REMOVED: 'vabout-badge--removed bg-[#352313] text-[#fb923c] border-[rgba(251,146,60,0.38)]',
+      NOTICE: 'vabout-badge--notice bg-[#343014] text-[#fff176] border-[rgba(255,241,118,0.38)]'
     };
 
     let activeTab = context?.launchOptions?.tab === 'legal' ? 'legal' : 'whats-new';
 
     containerEl.innerHTML = `
-      <div class="vabout-root">
-        <header class="vabout-header">
-          <div class="vabout-brand">
-            <div class="vabout-brand-icon">${getAppIconSvg('about', { size: 36, variant: 'tile' })}</div>
+      <div class="vabout-root h-full flex flex-col overflow-hidden bg-[linear-gradient(145deg,#100b1a,#090611)] text-[#e8e0f0] font-sans">
+        <header class="vabout-header pt-[16px] px-[20px] pb-[12px] border-b border-solid border-[rgba(168,85,247,0.18)] [background:radial-gradient(ellipse_at_top_left,rgba(139,92,246,0.16),transparent_70%)] flex items-center justify-between gap-[12px] flex-wrap">
+          <div class="vabout-brand flex items-center gap-[12px]">
+            <div class="vabout-brand-icon flex items-center justify-center">${getAppIconSvg('about', { size: 36, variant: 'tile' })}</div>
             <div>
-              <h2 id="about-window-heading" class="vabout-heading">What's New</h2>
-              <span class="vabout-version">${VAULTOS_VERSION_LABEL} · ${VAULTOS_RELEASE_DATE}</span>
+              <h2 id="about-window-heading" class="vabout-heading m-0 text-white text-[18px] tracking-[-0.02em]">What's New</h2>
+              <span class="vabout-version block mt-[3px] text-[11px] text-[#9c8bb9] tabular-nums">${VAULTOS_VERSION_LABEL} · ${VAULTOS_RELEASE_DATE}</span>
             </div>
           </div>
-          <div role="tablist" aria-label="About sections" class="vabout-tabs">
-            <button id="about-tab-whatsnew" type="button" role="tab" class="vabout-tab">What's New</button>
-            <button id="about-tab-legal" type="button" role="tab" class="vabout-tab">Terms &amp; Privacy</button>
+          <div role="tablist" aria-label="About sections" class="vabout-tabs flex gap-[4px] p-[3px] rounded-[8px] bg-[rgba(255,255,255,0.04)] border border-solid border-[rgba(168,85,247,0.2)]">
+            <button id="about-tab-whatsnew" type="button" role="tab" class="${VABOUT_TAB_CLASS}">What's New</button>
+            <button id="about-tab-legal" type="button" role="tab" class="${VABOUT_TAB_CLASS}">Terms &amp; Privacy</button>
           </div>
         </header>
 
-        <main class="vabout-main">
-          <div id="about-panel-whatsnew" class="vabout-panel">
-            <div class="vabout-discord-card">
-              <div class="vabout-discord-left">
-                <div class="vabout-discord-icon">${getUiIconSvg('discord', { size: 18 })}</div>
+        <main class="vabout-main flex-1 overflow-auto py-[16px] px-[20px]">
+          <div id="about-panel-whatsnew" class="vabout-panel [&.is-hidden]:hidden">
+            <div class="vabout-discord-card flex items-center justify-between gap-[12px] flex-wrap py-[12px] px-[14px] mb-[14px] rounded-[10px] bg-[linear-gradient(135deg,rgba(88,101,242,0.18),rgba(139,92,246,0.12))] border border-solid border-[rgba(129,140,248,0.34)]">
+              <div class="vabout-discord-left flex items-center gap-[11px] min-w-0">
+                <div class="vabout-discord-icon w-[34px] h-[34px] rounded-[9px] bg-[rgba(88,101,242,0.28)] border border-solid border-[rgba(129,140,248,0.45)] text-[#e0e7ff] flex items-center justify-center shrink-0">${getUiIconSvg('discord', { size: 18 })}</div>
                 <div>
-                  <div class="vabout-discord-title">Join the Official Web Vault Discord</div>
-                  <div class="vabout-discord-sub">Updates, app requests, support, and community chat.</div>
+                  <div class="vabout-discord-title text-[13px] font-bold text-white">Join the Official Web Vault Discord</div>
+                  <div class="vabout-discord-sub text-[11.5px] text-[#c7c2e2] mt-[1px]">Updates, app requests, support, and community chat.</div>
                 </div>
               </div>
-              <a href="https://discord.gg/Gd3UAGHhn" target="_blank" rel="noopener noreferrer" class="vabout-discord-cta">${getUiIconSvg('discord', { size: 14 })}<span>Join Server</span></a>
+              <a href="https://discord.gg/Gd3UAGHhn" target="_blank" rel="noopener noreferrer" class="vabout-discord-cta inline-flex items-center gap-[6px] py-[7px] px-[14px] rounded-[8px] bg-[#5865f2] text-white text-[12px] font-[650] no-underline whitespace-nowrap">${getUiIconSvg('discord', { size: 14 })}<span>Join Server</span></a>
             </div>
-            <ul id="whats-new-entry-list" class="vabout-list"></ul>
-            <div class="vabout-section-label">Earlier in VaultOS 2.5</div>
-            <ul id="whats-new-earlier-list" class="vabout-list vabout-list--earlier"></ul>
+            <ul id="whats-new-entry-list" class="vabout-list list-none p-0 m-0 flex flex-col gap-[10px]"></ul>
+            <div class="vabout-section-label mt-[18px] mb-[10px] pt-[14px] border-t border-solid border-[rgba(168,85,247,0.16)] text-[11px] font-bold tracking-[0.08em] uppercase text-[#9c8bb9]">Earlier in VaultOS 2.5</div>
+            <ul id="whats-new-earlier-list" class="vabout-list vabout-list--earlier list-none p-0 m-0 flex flex-col gap-[9px] opacity-[0.86]"></ul>
           </div>
 
-          <div id="about-panel-legal" class="vabout-panel vabout-legal is-hidden">
-            <div class="vabout-legal-summary">
-              <div class="vabout-legal-summary-title">Privacy &amp; Data Summary (Updated Dec 2026)</div>
+          <div id="about-panel-legal" class="vabout-panel vabout-legal [&.is-hidden]:hidden text-[13px] leading-[1.6] text-[#d5cde2] is-hidden">
+            <div class="vabout-legal-summary py-[12px] px-[14px] rounded-[10px] bg-[rgba(139,92,246,0.08)] border border-solid border-[rgba(168,85,247,0.22)] mb-[14px]">
+              <div class="vabout-legal-summary-title font-bold text-white mb-[4px]">Privacy &amp; Data Summary (Updated Dec 2026)</div>
               <div>Guest sessions stay strictly in your browser (localStorage &amp; IndexedDB). Optional accounts sync only your username, email, profile, friends, activity/presence (controlled by your privacy toggles), preferences, study decks/notes/grades, and bell schedules via Google Firebase. Shared study codes expire automatically after 24 hours.</div>
             </div>
 
-            <div class="vabout-legal-sections">
+            <div class="vabout-legal-sections flex flex-col gap-[12px]">
               <div>
-                <div class="vabout-legal-heading">1. Local Storage &amp; Hardware Diagnostics</div>
+                <div class="${VABOUT_LEGAL_HEADING_CLASS}">1. Local Storage &amp; Hardware Diagnostics</div>
                 <div>Virtual files, desktop shortcuts, and guest preferences remain on your device. Hardware info shown during BIOS POST and CMOS Setup is read strictly in-memory and never sent to any server.</div>
               </div>
 
               <div>
-                <div class="vabout-legal-heading">2. Analytics, Ads &amp; Third-Party Content</div>
+                <div class="${VABOUT_LEGAL_HEADING_CLASS}">2. Analytics, Ads &amp; Third-Party Content</div>
                 <div>We use cookieless Cloudflare Web Analytics and an anonymous global visit counter. Non-Vault+ users may see a window-close Adsterra smart link; no tracking ad scripts are injected. Websites loaded in Vault Browser and third-party web apps follow their own external privacy policies.</div>
               </div>
 
               <div>
-                <div class="vabout-legal-heading">3. Acceptable Use &amp; Network Rules</div>
+                <div class="${VABOUT_LEGAL_HEADING_CLASS}">3. Acceptable Use &amp; Network Rules</div>
                 <div>You are solely responsible for following applicable laws and any school or network acceptable-use rules. Harassment, impersonation, service abuse, or illegal activity may result in account removal.</div>
               </div>
 
               <div>
-                <div class="vabout-legal-heading">4. Privacy Controls, Under-13 &amp; Data Deletion</div>
-                <div>Adjust visibility anytime in Profile Privacy Settings, clear local data via Settings &rarr; Factory Reset, or email <a href="mailto:ashur.nichols@gmail.com" class="vabout-link">ashur.nichols@gmail.com</a> to request full account deletion, data export, parent/guardian removal, or DMCA takedowns.</div>
+                <div class="${VABOUT_LEGAL_HEADING_CLASS}">4. Privacy Controls, Under-13 &amp; Data Deletion</div>
+                <div>Adjust visibility anytime in Profile Privacy Settings, clear local data via Settings &rarr; Factory Reset, or email <a href="mailto:ashur.nichols@gmail.com" class="vabout-link text-[#c4b5fd]">ashur.nichols@gmail.com</a> to request full account deletion, data export, parent/guardian removal, or DMCA takedowns.</div>
               </div>
 
               <div>
-                <div class="vabout-legal-heading">5. Disclaimer &amp; Liability</div>
+                <div class="${VABOUT_LEGAL_HEADING_CLASS}">5. Disclaimer &amp; Liability</div>
                 <div>The Web Vault and VaultOS are provided "AS IS" without warranties of uptime or persistence. We are not liable for third-party sites or web apps, data cleared by your browser, or third-party network policy violations.</div>
               </div>
             </div>
           </div>
         </main>
 
-        <footer class="vabout-footer">
-          <div class="vabout-footer-links">
-            <a href="terms.html" target="_blank" rel="noopener noreferrer" class="vabout-footer-terms">Open full Terms &amp; Privacy page</a>
-            <a href="https://discord.gg/Gd3UAGHhn" target="_blank" rel="noopener noreferrer" class="vabout-footer-discord">${getUiIconSvg('discord', { size: 13 })}<span>Join Discord</span></a>
+        <footer class="vabout-footer py-[12px] px-[20px] border-t border-solid border-[rgba(168,85,247,0.14)] flex items-center justify-between gap-[12px] flex-wrap">
+          <div class="vabout-footer-links flex items-center gap-[14px] flex-wrap">
+            <a href="terms.html" target="_blank" rel="noopener noreferrer" class="vabout-footer-terms text-[12px] text-[#c4b5fd] underline underline-offset-[3px]">Open full Terms &amp; Privacy page</a>
+            <a href="https://discord.gg/Gd3UAGHhn" target="_blank" rel="noopener noreferrer" class="vabout-footer-discord inline-flex items-center gap-[5px] text-[12px] text-[#a5b4fc] no-underline font-semibold">${getUiIconSvg('discord', { size: 13 })}<span>Join Discord</span></a>
           </div>
-          <button id="whats-new-got-it" type="button" class="vabout-close-btn">Close</button>
+          <button id="whats-new-got-it" type="button" class="vabout-close-btn py-[8px] px-[18px] bg-[rgba(139,92,246,0.16)] text-[#eee7ff] border border-solid border-[rgba(168,85,247,0.35)] rounded-[8px] text-[12px] font-[650] cursor-pointer">Close</button>
         </footer>
       </div>
     `;
@@ -143,10 +148,10 @@ export const AppManifest = {
       if (!targetEl) return;
       for (const entry of items) {
         const item = document.createElement('li');
-        item.className = 'vabout-entry';
+        item.className = 'vabout-entry flex items-start gap-[10px] text-[13px] leading-[1.5] text-[#d5cde2]';
         const badge = document.createElement('span');
         badge.textContent = entry.label;
-        badge.className = `vabout-badge ${badgeClasses[entry.label] || ''}`.trim();
+        badge.className = `${VABOUT_BADGE_BASE} ${badgeClasses[entry.label] || 'bg-[#2a2a2a] text-[#aaaaaa] border-[#444444]'}`.trim();
         const text = document.createElement('span');
         text.textContent = entry.text;
         item.append(badge, text);

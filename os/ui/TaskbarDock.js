@@ -26,7 +26,6 @@ import WindowManager from '../core/WindowManager.js';
 import workspaceManager from '../core/WorkspaceManager.js';
 import { showContextMenu } from './ContextMenu.js';
 import { renderIconInto, createUiIconEl } from './IconRegistry.js';
-import './TaskbarDock.css';
 
 const PINNED_IDS = ['file-explorer', 'browser', 'games', 'ugs-hub', 'profile', 'terminal', 'notes', 'vault-math', 'settings', 'vault-hub'];
 const REMOVED_APP_IDS = new Set(['bell', 'lounge']);
@@ -61,8 +60,13 @@ function _getDockPosition() {
   return (pos === 'left' || pos === 'right') ? pos : 'bottom';
 }
 
+const DOCK_SECTION_CLASS = 'vault-dock__section flex items-center gap-[5px] px-[3px]';
+const DOCK_SEP_CLASS = 'vault-dock__sep w-[1px] h-[28px] bg-[var(--vault-border-default,rgba(255,255,255,0.12))] mx-[5px] shrink-0';
+const DOCK_ICON_CLASS =
+  'vault-dock__icon group/icon relative w-[var(--vault-dock-icon-size,42px)] h-[var(--vault-dock-icon-size,42px)] flex items-center justify-center rounded-[11px] cursor-pointer transition-[transform,background] duration-[150ms] ease-[cubic-bezier(0.16,1,0.3,1)] hover:bg-[var(--vault-surface-hover,rgba(255,255,255,0.08))] group-[.magnify]/dock:hover:[transform:scale(1.18)_translateY(-6px)] group-[.magnify]/dock:active:[transform:scale(1.04)_translateY(-2px)] group-[:not(.magnify)]/dock:active:[transform:scale(0.95)] after:content-[attr(data-tooltip)] after:absolute after:bottom-[calc(100%+10px)] after:left-1/2 after:[transform:translateX(-50%)_translateY(3px)] after:py-[4px] after:px-[10px] after:rounded-[7px] after:bg-[var(--vault-popover-bg,rgba(15,15,22,0.96))] after:border after:border-solid after:border-[var(--vault-border-default,rgba(255,255,255,0.12))] after:shadow-[var(--vault-shadow-md,0_8px_20px_rgba(0,0,0,0.5))] after:text-[var(--vault-text-primary,#f4f4f7)] after:font-sans after:text-[11.5px] after:font-medium after:whitespace-nowrap after:opacity-0 after:pointer-events-none after:transition-[opacity,transform] after:duration-[150ms] after:ease-[cubic-bezier(0.16,1,0.3,1)] hover:after:opacity-100 hover:after:[transform:translateX(-50%)_translateY(0)]';
+
 function _injectStyles() {
-  /* Styles imported statically via CSS module */
+  /* Styled with Tailwind utility classes */
 }
 
 function _hasVisibleWindows() {
@@ -117,14 +121,14 @@ function _peekBriefly(ms = 1100) {
 function _createDockIcon(appId, isPinned) {
   const app = AppRegistry.getApp(appId);
   const el = document.createElement('div');
-  el.className = 'vault-dock__icon';
+  el.className = DOCK_ICON_CLASS;
   el.dataset.appId = appId;
   el.dataset.tooltip = app?.name || appId;
   const tileSize = Math.max(28, _getIconPx() - 6);
   renderIconInto(el, app?.icon || appId, { size: tileSize, variant: 'tile' });
 
   const dot = document.createElement('div');
-  dot.className = 'vault-dock__dot';
+  dot.className = 'vault-dock__dot absolute bottom-[-3px] left-1/2 [transform:translateX(-50%)] w-[4px] h-[4px] rounded-full bg-[var(--vault-accent-secondary,#a78bfa)] shadow-[0_0_8px_var(--vault-accent-glow-strong,rgba(139,92,246,0.7))] opacity-0 transition-[opacity,width] duration-[150ms] ease-[cubic-bezier(0.16,1,0.3,1)] group-[.running]/icon:opacity-100 group-[.focused]/icon:w-[14px] group-[.focused]/icon:rounded-[999px] group-[.focused]/icon:bg-[var(--vault-accent-primary,#8b5cf6)]';
   el.appendChild(dot);
 
   _refreshRunningState(el, appId);
@@ -294,10 +298,10 @@ export function init() {
   _injectStyles();
 
   _hotzone = document.createElement('div');
-  _hotzone.className = 'vault-dock-hotzone';
+  _hotzone.className = 'vault-dock-hotzone group/hotzone fixed inset-x-0 bottom-0 h-[14px] z-[938] flex items-end justify-center pb-[4px] pointer-events-auto [&.disabled]:pointer-events-none [&.disabled]:opacity-0';
   _hotzone.setAttribute('aria-hidden', 'true');
   _hintBar = document.createElement('div');
-  _hintBar.className = 'vault-dock-hint';
+  _hintBar.className = 'vault-dock-hint w-[64px] h-[4px] rounded-[999px] bg-[var(--vault-border-default,rgba(255,255,255,0.22))] shadow-[0_1px_6px_rgba(0,0,0,0.4)] opacity-[0.72] transition-[opacity,width,background] duration-[150ms] ease-[cubic-bezier(0.16,1,0.3,1)] pointer-events-none group-hover/hotzone:w-[88px] group-hover/hotzone:bg-[var(--vault-accent-primary,#8b5cf6)] [body.os-window-maximized_.vault-dock-hotzone:not(.dock-visible)_&]:opacity-[0.28] group-[.dock-visible]/hotzone:opacity-0';
   _hotzone.appendChild(_hintBar);
 
   _hotzone.addEventListener('pointerenter', () => {
@@ -312,7 +316,7 @@ export function init() {
   _hotzone.addEventListener('pointerdown', () => _peekBriefly(2500));
 
   _dock = document.createElement('div');
-  _dock.className = 'vault-dock';
+  _dock.className = 'vault-dock group/dock fixed bottom-[10px] left-1/2 [transform:translate3d(-50%,calc(100%+26px),0)] opacity-0 pointer-events-none z-[940] flex items-center gap-0 py-[8px] px-[9px] bg-[var(--vault-dock-bg,rgba(14,14,21,0.86))] [backdrop-filter:var(--vault-glass-blur-heavy,blur(22px)_saturate(145%))] [-webkit-backdrop-filter:var(--vault-glass-blur-heavy,blur(22px)_saturate(145%))] border border-solid border-[var(--vault-border-default,rgba(255,255,255,0.11))] rounded-[16px] shadow-[var(--vault-shadow-dock,0_14px_36px_rgba(0,0,0,0.62))] select-none will-change-[transform,opacity] transition-[transform,opacity] duration-[150ms] ease-[cubic-bezier(0.16,1,0.3,1)] [&.revealed]:[transform:translate3d(-50%,0,0)] [&.revealed]:opacity-100 [&.revealed]:pointer-events-auto';
 
   _dock.addEventListener('pointerenter', () => {
     _pointerOverDock = true;
@@ -327,10 +331,10 @@ export function init() {
 
   // System controls section at far left: Start Launcher + Task View Virtual Desktops Switcher
   const sysContainer = document.createElement('div');
-  sysContainer.className = 'vault-dock__section vault-dock__sys-section';
+  sysContainer.className = `${DOCK_SECTION_CLASS} vault-dock__sys-section`;
 
   const launcherIcon = document.createElement('div');
-  launcherIcon.className = 'vault-dock__icon vault-dock__sys-btn';
+  launcherIcon.className = `${DOCK_ICON_CLASS} vault-dock__sys-btn`;
   launcherIcon.dataset.tooltip = 'Start Launcher (Alt+Space)';
   launcherIcon.setAttribute('role', 'button');
   launcherIcon.setAttribute('aria-label', 'Start Launcher');
@@ -341,12 +345,12 @@ export function init() {
   });
 
   const taskViewIcon = document.createElement('div');
-  taskViewIcon.className = 'vault-dock__icon vault-dock__sys-btn';
+  taskViewIcon.className = `${DOCK_ICON_CLASS} vault-dock__sys-btn`;
   taskViewIcon.dataset.tooltip = 'Task View & Desktops (F3)';
   taskViewIcon.setAttribute('role', 'button');
   taskViewIcon.setAttribute('aria-label', 'Task View and Virtual Desktops');
   const tvInner = document.createElement('div');
-  tvInner.style.cssText = 'width:32px;height:32px;border-radius:9px;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,0.07);border:1px solid rgba(255,255,255,0.14);color:var(--vault-text-primary,#f4f4f7);';
+  tvInner.className = 'w-[32px] h-[32px] rounded-[9px] flex items-center justify-center bg-[rgba(255,255,255,0.07)] border border-solid border-[rgba(255,255,255,0.14)] text-[var(--vault-text-primary,#f4f4f7)]';
   tvInner.appendChild(createUiIconEl('layers', { size: 17 }));
   taskViewIcon.appendChild(tvInner);
   taskViewIcon.addEventListener('click', () => {
@@ -380,14 +384,14 @@ export function init() {
   sysContainer.append(launcherIcon, taskViewIcon);
 
   const sysSep = document.createElement('div');
-  sysSep.className = 'vault-dock__sep vault-dock__sys-sep';
+  sysSep.className = `${DOCK_SEP_CLASS} vault-dock__sys-sep`;
 
   _pinnedContainer = document.createElement('div');
-  _pinnedContainer.className = 'vault-dock__section';
+  _pinnedContainer.className = DOCK_SECTION_CLASS;
   const sep = document.createElement('div');
-  sep.className = 'vault-dock__sep vault-dock__run-sep';
+  sep.className = `${DOCK_SEP_CLASS} vault-dock__run-sep`;
   _runningContainer = document.createElement('div');
-  _runningContainer.className = 'vault-dock__section';
+  _runningContainer.className = DOCK_SECTION_CLASS;
 
   _dock.append(sysContainer, sysSep, _pinnedContainer, sep, _runningContainer);
   document.body.append(_hotzone, _dock);

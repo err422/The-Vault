@@ -8,6 +8,8 @@ import {
   RADIO_GENRES,
   RADIO_STATIONS,
   PROCEDURAL_BEATS,
+  HOLIDAY_RADIO_STATIONS,
+  HOLIDAY_PROCEDURAL_BEATS,
   STARTER_COLLECTIONS
 } from './catalog.js';
 import { parseExternalMusicUrl, parseCustomRadioUrl } from './urlParsers.js';
@@ -24,6 +26,8 @@ export {
   RADIO_GENRES,
   RADIO_STATIONS,
   PROCEDURAL_BEATS,
+  HOLIDAY_RADIO_STATIONS,
+  HOLIDAY_PROCEDURAL_BEATS,
   STARTER_COLLECTIONS,
   parseExternalMusicUrl,
   parseCustomRadioUrl

@@ -24,7 +24,6 @@ import Store from '../core/Store.js';
 import AppRegistry from '../core/AppRegistry.js';
 import settingsManager from '../core/SettingsManager.js';
 import { renderIconInto, createUiIconEl, getUiIconSvg } from './IconRegistry.js';
-import './StartLauncher.css';
 
 const STUDY_HIDDEN_APP_IDS = new Set(['games', 'ugs-hub']);
 
@@ -43,20 +42,25 @@ const PINNED_IDS = ['file-explorer', 'browser', 'games', 'ugs-hub', 'profile', '
 
 // ── Styles ─────────────────────────────────────────────────────────
 function _injectStyles() {
-  /* Styles imported statically via CSS module */
+  /* Styled with Tailwind utility classes */
 }
+
+const LAUNCHER_KBD_CLASS =
+  'vault-launcher__kbd font-mono text-[10px] py-[2px] px-[6px] rounded-[5px] border border-solid border-[rgba(255,255,255,0.10)] bg-[rgba(255,255,255,0.04)] text-[#8c8ca0] shrink-0';
+const LAUNCHER_FOOTER_BTN_CLASS =
+  'vault-launcher__footer-btn inline-flex items-center gap-[5px] py-[6px] px-[12px] rounded-[7px] text-[12px] font-medium cursor-pointer no-underline border border-solid border-[rgba(255,255,255,0.08)] bg-[rgba(255,255,255,0.04)] text-[#c8c8d8] transition-[background,border-color,color] duration-[150ms] ease-[cubic-bezier(0.16,1,0.3,1)] hover:bg-[rgba(139,92,246,0.18)] hover:border-[rgba(139,92,246,0.38)] hover:text-white';
 
 // ── Helpers ────────────────────────────────────────────────────────
 function _createAppTile(app) {
   const el = document.createElement('div');
-  el.className = 'vault-launcher__app';
+  el.className = 'vault-launcher__app flex flex-col items-center gap-[6px] py-[10px] px-[6px] rounded-[10px] border border-solid border-transparent cursor-pointer transition-[background,border-color,transform] duration-[150ms] ease-[cubic-bezier(0.16,1,0.3,1)] hover:bg-[rgba(255,255,255,0.06)] hover:border-[rgba(255,255,255,0.08)] hover:[transform:translateY(-1px)]';
 
   const ico = document.createElement('span');
-  ico.className = 'vault-launcher__app-icon';
+  ico.className = 'vault-launcher__app-icon leading-none';
   renderIconInto(ico, app.icon || app.id, { size: 36, variant: 'tile' });
 
   const name = document.createElement('span');
-  name.className = 'vault-launcher__app-name';
+  name.className = 'vault-launcher__app-name text-[11.5px] font-medium text-[#d4d4e0] text-center max-w-[84px] overflow-hidden text-ellipsis whitespace-nowrap';
   name.textContent = app.name;
 
   el.appendChild(ico);
@@ -71,21 +75,23 @@ function _createAppTile(app) {
 
 function _createAppRow(app, highlightFirst) {
   const el = document.createElement('div');
-  el.className = 'vault-launcher__all-item' + (highlightFirst ? ' top-match' : '');
+  el.className =
+    'vault-launcher__all-item flex items-center gap-[11px] py-[8px] px-[10px] rounded-[9px] border border-solid border-transparent cursor-pointer transition-[background,border-color] duration-[150ms] ease-[cubic-bezier(0.16,1,0.3,1)] hover:bg-[rgba(139,92,246,0.14)] hover:border-[rgba(139,92,246,0.28)] [&.top-match]:bg-[rgba(139,92,246,0.14)] [&.top-match]:border-[rgba(139,92,246,0.28)]' +
+    (highlightFirst ? ' top-match' : '');
 
   const ico = document.createElement('span');
   ico.className = 'vault-launcher__all-icon';
   renderIconInto(ico, app.icon || app.id, { size: 24, variant: 'tile' });
 
   const info = document.createElement('div');
-  info.className = 'vault-launcher__all-info';
+  info.className = 'vault-launcher__all-info flex-1 flex items-center justify-between gap-[8px] min-w-0';
 
   const name = document.createElement('span');
-  name.className = 'vault-launcher__all-name';
+  name.className = 'vault-launcher__all-name text-[13px] font-medium text-[#f4f4f7]';
   name.textContent = app.name;
 
   const cat = document.createElement('span');
-  cat.className = 'vault-launcher__app-cat';
+  cat.className = 'vault-launcher__app-cat text-[11px] text-[#78788a] font-medium';
   cat.textContent = app.category || '';
 
   info.appendChild(name);
@@ -139,7 +145,7 @@ function _renderApps(filter = '') {
 
   if (sorted.length === 0) {
     const empty = document.createElement('div');
-    empty.className = 'vault-launcher__empty';
+    empty.className = 'vault-launcher__empty py-[28px] px-[12px] text-center text-[#78788a] text-[12.5px]';
     empty.textContent = `No apps matched "${filter.trim()}". Maybe you need to build it next!`;
     _allAppsList.appendChild(empty);
     return;
@@ -183,26 +189,27 @@ export function init() {
 
   // Overlay
   _overlay = document.createElement('div');
-  _overlay.className = 'vault-launcher-overlay';
+  _overlay.className = 'vault-launcher-overlay group fixed inset-0 z-[960] hidden [&.open]:flex items-center justify-center bg-[rgba(4,4,8,0.52)] backdrop-blur-[8px] opacity-0 [&.visible]:opacity-100 transition-opacity duration-[150ms] ease-[cubic-bezier(0.16,1,0.3,1)]';
   _overlay.addEventListener('pointerdown', (e) => {
     if (e.target === _overlay) close();
   });
 
   // Panel
   _panel = document.createElement('div');
-  _panel.className = 'vault-launcher';
+  _panel.className = 'vault-launcher w-[520px] max-w-[94vw] max-h-[min(620px,84vh)] flex flex-col bg-[rgba(13,13,20,0.94)] [backdrop-filter:blur(26px)_saturate(150%)] [-webkit-backdrop-filter:blur(26px)_saturate(150%)] border border-solid border-[rgba(255,255,255,0.11)] rounded-[16px] shadow-[0_28px_72px_rgba(0,0,0,0.72),0_0_0_1px_rgba(139,92,246,0.18),inset_0_1px_0_rgba(255,255,255,0.08)] overflow-hidden [transform:translateY(10px)_scale(0.97)] opacity-0 group-[.visible]:[transform:translateY(0)_scale(1)] group-[.visible]:opacity-100 transition-[transform,opacity] duration-[150ms] ease-[cubic-bezier(0.16,1,0.3,1)] font-sans text-[#f4f4f7]';
   _panel.addEventListener('pointerdown', (e) => e.stopPropagation());
 
   // Search
   const searchWrap = document.createElement('div');
-  searchWrap.className = 'vault-launcher__search';
+  searchWrap.className = 'vault-launcher__search py-[14px] px-[16px] border-b border-solid border-[rgba(255,255,255,0.07)] flex items-center gap-[10px] bg-[rgba(255,255,255,0.02)]';
 
   const searchIco = document.createElement('span');
-  searchIco.className = 'vault-launcher__search-ico';
+  searchIco.className = 'vault-launcher__search-ico inline-flex text-[#78788a] shrink-0';
   searchIco.appendChild(createUiIconEl('search', { size: 16 }));
 
   _searchInput = document.createElement('input');
   _searchInput.type = 'text';
+  _searchInput.className = 'flex-1 border-0 bg-transparent text-[#f4f4f7] text-[14.5px] font-medium outline-none placeholder:text-[#78788a] placeholder:font-normal';
   _searchInput.placeholder = 'Search VaultOS apps...';
   _searchInput.addEventListener('input', () => _renderApps(_searchInput.value));
   _searchInput.addEventListener('keydown', (e) => {
@@ -214,42 +221,42 @@ export function init() {
   });
 
   const escHint = document.createElement('span');
-  escHint.className = 'vault-launcher__kbd';
+  escHint.className = LAUNCHER_KBD_CLASS;
   escHint.textContent = 'ESC';
 
   searchWrap.append(searchIco, _searchInput, escHint);
 
   // Pinned section
   _pinnedSection = document.createElement('div');
-  _pinnedSection.className = 'vault-launcher__section';
+  _pinnedSection.className = 'vault-launcher__section pt-[12px] px-[16px] pb-[6px]';
   const pinnedHeading = document.createElement('div');
-  pinnedHeading.className = 'vault-launcher__heading';
+  pinnedHeading.className = 'vault-launcher__heading text-[10.5px] font-semibold uppercase tracking-[0.08em] text-[#78788a] mb-[8px]';
   pinnedHeading.textContent = 'Pinned';
   _pinnedGrid = document.createElement('div');
-  _pinnedGrid.className = 'vault-launcher__pinned';
+  _pinnedGrid.className = 'vault-launcher__pinned grid grid-cols-4 gap-[6px]';
   _pinnedSection.appendChild(pinnedHeading);
   _pinnedSection.appendChild(_pinnedGrid);
 
   // All apps section
   const allSection = document.createElement('div');
-  allSection.className = 'vault-launcher__section';
+  allSection.className = 'vault-launcher__section pt-[12px] px-[16px] pb-[6px]';
   const allHeading = document.createElement('div');
-  allHeading.className = 'vault-launcher__heading';
+  allHeading.className = 'vault-launcher__heading text-[10.5px] font-semibold uppercase tracking-[0.08em] text-[#78788a] mb-[8px]';
   allHeading.textContent = 'All Applications';
   allSection.appendChild(allHeading);
 
   _allAppsList = document.createElement('div');
-  _allAppsList.className = 'vault-launcher__all';
+  _allAppsList.className = 'vault-launcher__all flex-1 overflow-y-auto pt-[4px] px-[12px] pb-[10px] [scrollbar-width:thin] [scrollbar-color:rgba(255,255,255,0.14)_transparent]';
 
   // Footer
   const footer = document.createElement('div');
-  footer.className = 'vault-launcher__footer';
+  footer.className = 'vault-launcher__footer flex justify-between items-center gap-[8px] py-[10px] px-[14px] border-t border-solid border-[rgba(255,255,255,0.07)] bg-[rgba(0,0,0,0.22)]';
 
   const leftBtns = document.createElement('div');
-  leftBtns.className = 'vault-launcher__footer-group';
+  leftBtns.className = 'vault-launcher__footer-group flex gap-[6px]';
 
   const btnSignIn = document.createElement('button');
-  btnSignIn.className = 'vault-launcher__footer-btn';
+  btnSignIn.className = LAUNCHER_FOOTER_BTN_CLASS;
   btnSignIn.textContent = window.AuthCore?.currentUser ? 'Account' : 'Sign In';
   btnSignIn.addEventListener('click', () => {
     if (window.AuthUI) window.AuthUI.showModal();
@@ -257,7 +264,7 @@ export function init() {
   });
 
   const btnAbout = document.createElement('button');
-  btnAbout.className = 'vault-launcher__footer-btn';
+  btnAbout.className = LAUNCHER_FOOTER_BTN_CLASS;
   btnAbout.textContent = "What's New";
   btnAbout.addEventListener('click', () => {
     AppRegistry.launch('about');
@@ -265,7 +272,7 @@ export function init() {
   });
 
   const btnSettings = document.createElement('button');
-  btnSettings.className = 'vault-launcher__footer-btn';
+  btnSettings.className = LAUNCHER_FOOTER_BTN_CLASS;
   btnSettings.textContent = 'Settings';
   btnSettings.addEventListener('click', () => {
     AppRegistry.launch('settings');
@@ -273,7 +280,7 @@ export function init() {
   });
 
   const linkDiscord = document.createElement('a');
-  linkDiscord.className = 'vault-launcher__footer-btn vault-launcher__footer-btn--discord';
+  linkDiscord.className = 'vault-launcher__footer-btn vault-launcher__footer-btn--discord inline-flex items-center gap-[5px] py-[6px] px-[12px] rounded-[7px] text-[12px] font-medium cursor-pointer no-underline border border-solid border-[rgba(88,101,242,0.36)] bg-[rgba(88,101,242,0.14)] text-[#c7d2fe] transition-[background,border-color,color] duration-[150ms] ease-[cubic-bezier(0.16,1,0.3,1)] hover:bg-[rgba(88,101,242,0.30)] hover:border-[rgba(129,140,248,0.58)] hover:text-white';
   linkDiscord.href = 'https://discord.gg/Gd3UAGHhn';
   linkDiscord.target = '_blank';
   linkDiscord.rel = 'noopener noreferrer';
@@ -283,7 +290,7 @@ export function init() {
   leftBtns.append(btnSignIn, btnAbout, btnSettings, linkDiscord);
 
   const chordHint = document.createElement('span');
-  chordHint.className = 'vault-launcher__kbd';
+  chordHint.className = LAUNCHER_KBD_CLASS;
   chordHint.textContent = 'Alt + Space';
 
   footer.append(leftBtns, chordHint);

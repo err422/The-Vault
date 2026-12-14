@@ -18,6 +18,7 @@
 import soundEngine from '../core/SoundEngine.js';
 import { createUiIconEl } from './IconRegistry.js';
 import widgetEngine, { WIDGET_CATALOG, WIDGET_SIZE_DIMS } from './WidgetEngine.js';
+import { isHolidaySeason } from '../core/HolidayManager.js';
 
 const SIZES = ['sm', 'md', 'lg'];
 const CATEGORIES = ['All', 'Live & Social', 'Study & Productivity'];
@@ -460,10 +461,15 @@ class WidgetGallerySheet {
       featSection.appendChild(el('div', 'vwg-section-label', 'Live Previews'));
 
       const featGrid = el('div', 'vwg-featured-grid');
-      const featuredSpecs = [
-        { type: 'clock', size: 'sm' },
-        { type: 'pomodoro', size: 'sm' }
-      ];
+      const featuredSpecs = isHolidaySeason()
+        ? [
+            { type: 'christmas-countdown', size: 'sm' },
+            { type: 'clock', size: 'sm' }
+          ]
+        : [
+            { type: 'clock', size: 'sm' },
+            { type: 'pomodoro', size: 'sm' }
+          ];
       for (const f of featuredSpecs) {
         const spec = WIDGET_CATALOG.find((w) => w.type === f.type);
         if (!spec) continue;
@@ -490,6 +496,7 @@ class WidgetGallerySheet {
     }
 
     const filtered = WIDGET_CATALOG.filter((w) => {
+      if (w.seasonal === 'december' && !isHolidaySeason()) return false;
       if (this._activeCategory !== 'All' && w.category !== this._activeCategory) return false;
       if (!q) return true;
       return (

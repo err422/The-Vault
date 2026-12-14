@@ -9,9 +9,18 @@
  */
 
 import { getUiIconSvg } from '../ui/IconRegistry.js';
-import './FocusPomodoroApp.css';
 
 const STORAGE_KEY = 'vault_focus_pomodoro_v1';
+const VPOMO_TAB_CLASS =
+  'vpomo-tab py-[6px] px-[13px] rounded-[7px] border-0 bg-transparent text-[#9e9eb2] text-[12px] font-semibold cursor-pointer whitespace-nowrap [transition:background_150ms_cubic-bezier(0.16,1,0.3,1),color_150ms] hover:text-[#f4f4f7] [&.active]:bg-[var(--vault-accent-primary,#8b5cf6)] [&.active]:text-white';
+const VPOMO_ADJ_BTN_CLASS =
+  'vpomo-adj-btn w-[24px] h-[24px] rounded-[6px] border border-solid border-[rgba(255,255,255,0.10)] bg-[rgba(255,255,255,0.04)] text-[#d4d4e0] text-[13px] font-semibold cursor-pointer inline-flex items-center justify-center transition-[background,border-color] duration-[140ms] hover:bg-[rgba(255,255,255,0.10)] hover:border-[rgba(255,255,255,0.22)]';
+const VPOMO_BTN_CLASS =
+  'vpomo-btn inline-flex items-center justify-center gap-[7px] py-[9px] px-[18px] rounded-[9px] border border-solid border-[rgba(255,255,255,0.10)] bg-[rgba(255,255,255,0.05)] text-[#f4f4f7] text-[13px] font-semibold cursor-pointer whitespace-nowrap [transition:transform_120ms,background_150ms,border-color_150ms] hover:bg-[rgba(255,255,255,0.10)] active:[transform:scale(0.97)]';
+const VPOMO_BTN_PRIMARY_CLASS =
+  'vpomo-btn vpomo-btn--primary inline-flex items-center justify-center gap-[7px] py-[9px] px-[18px] rounded-[9px] border border-solid border-[var(--vault-accent-primary,#8b5cf6)] bg-[var(--vault-accent-primary,#8b5cf6)] text-white min-w-[124px] text-[13px] font-semibold cursor-pointer whitespace-nowrap [transition:transform_120ms,background_150ms,border-color_150ms] hover:[filter:brightness(1.08)] active:[transform:scale(0.97)]';
+const VPOMO_SOUND_CARD_CLASS =
+  'vpomo-sound-card text-left py-[10px] px-[11px] rounded-[9px] border border-solid border-[rgba(255,255,255,0.08)] bg-[rgba(20,20,30,0.85)] text-[#f4f4f7] cursor-pointer [transition:border-color_150ms,background_150ms,transform_140ms] hover:border-[rgba(255,255,255,0.22)] hover:[transform:translateY(-1px)] [&.active]:border-[var(--vault-accent-primary,#8b5cf6)] [&.active]:bg-[var(--vault-accent-soft,rgba(139,92,246,0.16))]';
 
 const MODES = {
   focus: { label: 'Focus', defaultMin: 25, accent: '#f59e0b' },
@@ -300,60 +309,60 @@ export const AppManifest = {
       const accent = MODES[activeMode].accent;
 
       containerEl.innerHTML = `
-        <div class="vpomo-root">
-          <div class="vpomo-top">
-            <div class="vpomo-tabs" role="tablist">
+        <div class="vpomo-root flex flex-col h-full bg-[#0a0a10] text-[#f4f4f7] font-sans overflow-y-auto py-[20px] px-[22px] gap-[20px] box-border">
+          <div class="vpomo-top flex items-center justify-between gap-[12px] flex-wrap">
+            <div class="vpomo-tabs inline-flex p-[3px] rounded-[10px] bg-[rgba(255,255,255,0.04)] border border-solid border-[rgba(255,255,255,0.08)] gap-[2px]" role="tablist">
               ${Object.entries(MODES).map(([id, m]) => `
-                <button type="button" class="vpomo-tab ${activeMode === id ? 'active' : ''}" data-mode="${id}">${m.label}</button>
+                <button type="button" class="${VPOMO_TAB_CLASS} ${activeMode === id ? 'active' : ''}" data-mode="${id}">${m.label}</button>
               `).join('')}
             </div>
-            <div class="vpomo-streak">Completed today · <strong id="vpomo-streak-num">${persisted.completed}</strong></div>
+            <div class="vpomo-streak text-[12px] text-[#9e9eb2] tabular-nums [&_strong]:text-[#f4f4f7] [&_strong]:font-[650]">Completed today · <strong id="vpomo-streak-num">${persisted.completed}</strong></div>
           </div>
 
-          <div class="vpomo-stage">
-            <div class="vpomo-ring-wrap">
-              <svg class="vpomo-ring-svg" viewBox="0 0 216 216" width="216" height="216" aria-hidden="true">
+          <div class="vpomo-stage flex flex-col items-center justify-center gap-[18px] pt-[12px] pb-[4px]">
+            <div class="vpomo-ring-wrap relative w-[216px] h-[216px] flex items-center justify-center">
+              <svg class="vpomo-ring-svg absolute inset-0 [transform:rotate(-90deg)]" viewBox="0 0 216 216" width="216" height="216" aria-hidden="true">
                 <circle cx="108" cy="108" r="96" fill="none" stroke="rgba(255,255,255,0.07)" stroke-width="7"/>
                 <circle id="vpomo-arc" cx="108" cy="108" r="96" fill="none" stroke="${accent}" stroke-width="7" stroke-linecap="round"
                   stroke-dasharray="${C.toFixed(2)}" stroke-dashoffset="${(C * (1 - progress)).toFixed(2)}" style="transition:stroke-dashoffset 280ms ease;"/>
               </svg>
-              <div class="vpomo-time-inner">
-                <div id="vpomo-time-val" class="vpomo-time">${formatMMSS(remainingSec)}</div>
-                <div class="vpomo-mode-label">${MODES[activeMode].label}</div>
-                <div class="vpomo-adjust">
-                  <button type="button" class="vpomo-adj-btn" id="vpomo-minus" title="Decrease duration" ${running ? 'disabled' : ''}>-</button>
+              <div class="vpomo-time-inner relative z-[1] text-center flex flex-col items-center gap-[4px]">
+                <div id="vpomo-time-val" class="vpomo-time text-[46px] font-bold tracking-[-0.03em] tabular-nums leading-none text-[#f8fafc]">${formatMMSS(remainingSec)}</div>
+                <div class="vpomo-mode-label text-[12px] text-[#9e9eb2] font-medium">${MODES[activeMode].label}</div>
+                <div class="vpomo-adjust inline-flex items-center gap-[8px] mt-[2px]">
+                  <button type="button" class="${VPOMO_ADJ_BTN_CLASS}" id="vpomo-minus" title="Decrease duration" ${running ? 'disabled' : ''}>-</button>
                   <span style="font-size:11px;color:#8f8fa3;font-variant-numeric:tabular-nums;">${getModeMinutes(activeMode)} min</span>
-                  <button type="button" class="vpomo-adj-btn" id="vpomo-plus" title="Increase duration" ${running ? 'disabled' : ''}>+</button>
+                  <button type="button" class="${VPOMO_ADJ_BTN_CLASS}" id="vpomo-plus" title="Increase duration" ${running ? 'disabled' : ''}>+</button>
                 </div>
               </div>
             </div>
 
-            <div class="vpomo-controls">
-              <button type="button" class="vpomo-btn vpomo-btn--primary" id="vpomo-toggle">
+            <div class="vpomo-controls flex items-center gap-[10px]">
+              <button type="button" class="${VPOMO_BTN_PRIMARY_CLASS}" id="vpomo-toggle">
                 ${running ? 'Pause' : 'Start Focus'}
               </button>
-              <button type="button" class="vpomo-btn" id="vpomo-reset" title="Reset timer">
+              <button type="button" class="${VPOMO_BTN_CLASS}" id="vpomo-reset" title="Reset timer">
                 ${getUiIconSvg('refresh', { size: 14 })}<span>Reset</span>
               </button>
             </div>
           </div>
 
-          <div class="vpomo-divider"></div>
+          <div class="vpomo-divider h-[1px] bg-[rgba(255,255,255,0.07)] w-full"></div>
 
           <div>
-            <div class="vpomo-sound-head">
-              <div class="vpomo-sound-title">Ambient Soundscape</div>
-              <label class="vpomo-vol">
+            <div class="vpomo-sound-head flex items-center justify-between gap-[12px] mb-[10px]">
+              <div class="vpomo-sound-title text-[13px] font-[650] text-[#f4f4f7]">Ambient Soundscape</div>
+              <label class="vpomo-vol flex items-center gap-[8px] text-[11.5px] text-[#9e9eb2] tabular-nums">
                 ${getUiIconSvg(persisted.volume === 0 ? 'volume-x' : 'volume', { size: 13 })}
-                <input type="range" id="vpomo-vol" min="0" max="100" value="${persisted.volume}">
+                <input type="range" id="vpomo-vol" class="w-[96px] [accent-color:var(--vault-accent-primary,#8b5cf6)] cursor-pointer" min="0" max="100" value="${persisted.volume}">
                 <span id="vpomo-vol-txt">${persisted.volume}%</span>
               </label>
             </div>
-            <div class="vpomo-sound-grid">
+            <div class="vpomo-sound-grid grid grid-cols-[repeat(auto-fill,minmax(112px,1fr))] gap-[8px]">
               ${SOUNDSCAPES.map(sc => `
-                <button type="button" class="vpomo-sound-card ${soundMode === sc.id ? 'active' : ''}" data-sound="${sc.id}">
-                  <div class="vpomo-sound-name">${sc.label}</div>
-                  <div class="vpomo-sound-desc">${sc.desc}</div>
+                <button type="button" class="${VPOMO_SOUND_CARD_CLASS} ${soundMode === sc.id ? 'active' : ''}" data-sound="${sc.id}">
+                  <div class="vpomo-sound-name text-[12px] font-semibold text-[#f4f4f7]">${sc.label}</div>
+                  <div class="vpomo-sound-desc text-[10.5px] text-[#8f8fa3] mt-[2px] leading-[1.3]">${sc.desc}</div>
                 </button>
               `).join('')}
             </div>

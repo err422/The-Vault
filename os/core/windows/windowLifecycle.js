@@ -12,15 +12,26 @@ class _Mixin {
     const instanceId = `win_${appId}_${++idCounter}`;
     const workArea = this.getWorkArea();
 
-    const defaultWidth = options.bounds?.width ?? 800;
-    const defaultHeight = options.bounds?.height ?? 600;
+    const rawWidth = options.bounds?.width ?? 800;
+    const rawHeight = options.bounds?.height ?? 600;
+    const maxAvailW = Math.max(280, workArea.width - 24);
+    const maxAvailH = Math.max(240, workArea.height - 20);
 
-    // Centre the window in the work area with a small cascade offset
-    const cascadeOffset = (idCounter % 10) * 24;
-    const defaultX = options.bounds?.x
-      ?? Math.max(workArea.x, Math.round((workArea.width - defaultWidth) / 2) + cascadeOffset);
-    const defaultY = options.bounds?.y
-      ?? Math.max(workArea.y, Math.round((workArea.height - defaultHeight) / 2) + cascadeOffset);
+    const minWidth = Math.min(options.minSize?.width ?? 320, maxAvailW);
+    const minHeight = Math.min(options.minSize?.height ?? 240, maxAvailH);
+    const defaultWidth = Math.max(minWidth, Math.min(rawWidth, maxAvailW));
+    const defaultHeight = Math.max(minHeight, Math.min(rawHeight, maxAvailH));
+
+    // Centre the window in the work area with a small cascade offset, clamped inside viewport
+    const cascadeOffset = (idCounter % 8) * 20;
+    const maxX = Math.max(workArea.x, workArea.x + workArea.width - defaultWidth - 8);
+    const maxY = Math.max(workArea.y, workArea.y + workArea.height - defaultHeight - 8);
+    const rawX = options.bounds?.x
+      ?? (workArea.x + Math.round((workArea.width - defaultWidth) / 2) + cascadeOffset);
+    const rawY = options.bounds?.y
+      ?? (workArea.y + Math.round((workArea.height - defaultHeight) / 2) + cascadeOffset);
+    const defaultX = Math.max(workArea.x, Math.min(rawX, maxX));
+    const defaultY = Math.max(workArea.y, Math.min(rawY, maxY));
 
     // If launching an app while viewing a dedicated Fullscreen Space on Desktop,
     // place the new window on the user's active Desktop and switch there smoothly.
@@ -46,8 +57,8 @@ class _Mixin {
       },
       restoreBounds: null,
       minSize: {
-        width: options.minSize?.width ?? 320,
-        height: options.minSize?.height ?? 240,
+        width: minWidth,
+        height: minHeight,
       },
       state: 'normal',
       snapZone: null,

@@ -6,7 +6,6 @@ import {
   showStudyToast,
   escapeHtml,
 } from '../../services/StudyExportService.js';
-import './VaultCardsApp.css';
 import {
   deckMasteryPct,
   shuffleArr,
@@ -199,7 +198,7 @@ export const AppManifest = {
                 ['match', 'Match'],
                 ['written', 'Written'],
                 ['manage', 'Manage']
-              ].map(([id, lbl]) => `<button type="button" class="vstudy-tab ${state.mode === id ? 'is-active' : ''}" data-state.mode="${id}">${lbl}</button>`).join('')}
+              ].map(([id, lbl]) => `<button type="button" class="vstudy-tab ${state.mode === id ? 'is-active' : ''}" data-mode="${id}">${lbl}</button>`).join('')}
             </div>
           </div>
           <div class="vstudy-actions">
@@ -211,29 +210,29 @@ export const AppManifest = {
           </div>
         </header>
 
-        <div class="vc-layout">
-          <aside class="vc-sidebar">
+        <div class="vc-layout flex-1 flex min-h-0 overflow-hidden max-[720px]:flex-col">
+          <aside class="vc-sidebar w-[236px] shrink-0 bg-[var(--st-sidebar)] border-r border-solid border-[var(--st-border)] flex flex-col p-[12px] gap-[10px] overflow-hidden max-[720px]:w-full max-[720px]:max-h-[155px] max-[720px]:border-r-0 max-[720px]:border-b">
             <div style="display:flex;justify-content:space-between;align-items:center;">
               <span style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:var(--st-text-muted);">Decks (${state.studyData.flashcardDecks.length})</span>
               <button type="button" class="vstudy-btn vstudy-btn--primary" id="vc-new-deck-btn" style="padding:4px 9px;font-size:11.5px;">+ New</button>
             </div>
-            <div class="vc-deck-list">
+            <div class="vc-deck-list flex-1 overflow-y-auto flex flex-col gap-[6px]">
               ${state.studyData.flashcardDecks.map((d) => {
                 const m = deckMasteryPct(d);
-                return `<button type="button" class="vc-deck-item ${d.id === deck?.id ? 'is-active' : ''}" data-deck-id="${escapeHtml(d.id)}">
-                  <div class="vc-deck-title">${escapeHtml(d.title)}</div>
-                  <div class="vc-deck-meta"><span>${d.cards.length} cards</span><span>${m}% mastered</span></div>
-                  <div class="vc-bar"><span style="width:${m}%;"></span></div>
+                return `<button type="button" class="vc-deck-item text-left w-full py-[10px] px-[11px] rounded-[10px] border border-solid border-[var(--st-border)] bg-[var(--st-surface)] text-[var(--st-text)] cursor-pointer [font-family:inherit] flex flex-col gap-[4px] [transition:border-color_140ms_ease,background_140ms_ease] hover:bg-[var(--st-surface-2)] [&.is-active]:border-[var(--st-accent)] [&.is-active]:bg-[var(--st-accent-soft)] ${d.id === deck?.id ? 'is-active' : ''}" data-deck-id="${escapeHtml(d.id)}">
+                  <div class="vc-deck-title font-bold text-[13px] overflow-hidden text-ellipsis whitespace-nowrap">${escapeHtml(d.title)}</div>
+                  <div class="vc-deck-meta flex justify-between text-[11px] text-[var(--st-text-2)]"><span>${d.cards.length} cards</span><span>${m}% mastered</span></div>
+                  <div class="vc-bar h-[4px] rounded-[99px] bg-[var(--st-border)] overflow-hidden [&>span]:block [&>span]:h-full [&>span]:bg-[var(--st-ok)] [&>span]:[transition:width_220ms_ease]"><span style="width:${m}%;"></span></div>
                 </button>`;
               }).join('')}
             </div>
           </aside>
-          <main class="vc-main">${renderMainBody(ctx, deck)}</main>
+          <main class="vc-main flex-1 min-w-0 overflow-y-auto py-[18px] px-[20px] flex flex-col gap-[14px]">${renderMainBody(ctx, deck)}</main>
         </div>
       `;
 
       // Bind topbar controls
-      root.querySelectorAll('[data-state.mode]').forEach((btn) => {
+      root.querySelectorAll('[data-mode]').forEach((btn) => {
         btn.addEventListener('click', () => {
           stopMatchTimer();
           state.mode = btn.dataset.mode;
@@ -308,7 +307,7 @@ export const AppManifest = {
         });
       });
 
-      root.querySelectorAll('[data-go-state.mode]').forEach((btn) => {
+      root.querySelectorAll('[data-go-mode]').forEach((btn) => {
         btn.addEventListener('click', () => {
           state.mode = btn.dataset.goMode;
           render();

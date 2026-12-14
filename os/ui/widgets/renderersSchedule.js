@@ -23,8 +23,118 @@ import { createAvatarEl, createUiIconEl } from '../IconRegistry.js';
 import { getLoadingQuip } from '../LoadingQuips.js';
 
 import { WIDGET_SIZE_DIMS, WIDGET_CATALOG, el, _clone, _getGreetingForHour, _getActiveDisplayName } from './catalog.js';
+import holidayManager, { getChristmasCountdown } from '../../core/HolidayManager.js';
 
 class _Mixin {
+  _renderChristmasCountdown(body, size, isPreview) {
+    const cd = getChristmasCountdown();
+    const pad = (n) => String(n).padStart(2, '0');
+    const hearthPlaying = Boolean(musicEngine.isCozyHearthActive?.());
+
+    body.replaceChildren();
+
+    const head = el('div', 'vdw-xmas-head');
+    const kicker = el('span', 'vdw-xmas-kicker');
+    kicker.append(createUiIconEl('snowflake', { size: 12 }), document.createTextNode('Christmas'));
+    head.append(kicker, el('span', 'vdw-xmas-badge', cd.badge));
+    body.appendChild(head);
+
+    if (cd.isChristmasDay) {
+      body.appendChild(el('div', 'vdw-xmas-merry', 'Merry Christmas'));
+      body.appendChild(el('div', 'vdw-xmas-sub', cd.subtitle));
+    } else if (size === 'sm') {
+      const hero = el('div', 'vdw-xmas-hero');
+      hero.append(
+        el('span', 'vdw-xmas-big-num', String(cd.days)),
+        el('span', 'vdw-xmas-big-lbl', cd.days === 1 ? 'day left' : 'days left')
+      );
+      body.appendChild(hero);
+
+      const grid = el('div', 'vdw-xmas-grid vdw-xmas-grid--sm');
+      for (const u of [
+        { v: pad(cd.hours), l: 'Hr' },
+        { v: pad(cd.minutes), l: 'Min' },
+        { v: pad(cd.seconds), l: 'Sec' }
+      ]) {
+        const cell = el('div', 'vdw-xmas-cell');
+        cell.append(el('span', 'vdw-xmas-cell-val', u.v), el('span', 'vdw-xmas-cell-lbl', u.l));
+        grid.appendChild(cell);
+      }
+      body.appendChild(grid);
+    } else {
+      if (size === 'lg') {
+        const hero = el('div', 'vdw-xmas-hero');
+        hero.append(
+          el('span', 'vdw-xmas-big-num', String(cd.days)),
+          el('span', 'vdw-xmas-big-lbl', cd.days === 1 ? 'night until Dec 25' : 'nights until Dec 25')
+        );
+        body.appendChild(hero);
+      }
+
+      const grid = el('div', 'vdw-xmas-grid');
+      for (const u of [
+        { v: String(cd.days), l: 'Days' },
+        { v: pad(cd.hours), l: 'Hrs' },
+        { v: pad(cd.minutes), l: 'Min' },
+        { v: pad(cd.seconds), l: 'Sec' }
+      ]) {
+        const cell = el('div', 'vdw-xmas-cell');
+        cell.append(el('span', 'vdw-xmas-cell-val', u.v), el('span', 'vdw-xmas-cell-lbl', u.l));
+        grid.appendChild(cell);
+      }
+      body.appendChild(grid);
+
+      if (size === 'lg') {
+        body.appendChild(el('div', 'vdw-xmas-sub', cd.subtitle));
+      }
+    }
+
+    const foot = el('div', 'vdw-xmas-foot');
+    const footRow = el('div', 'vdw-xmas-foot-row');
+    footRow.append(
+      el('span', '', size === 'sm' ? 'Dec 1 → 25' : cd.subtitle),
+      el('span', '', `${Math.round(cd.progressPct)}%`)
+    );
+    const track = el('div', 'vh-progress-track');
+    const fill = el('div', 'vh-progress-fill');
+    fill.style.width = `${cd.progressPct}%`;
+    track.appendChild(fill);
+    foot.append(footRow, track);
+
+    if (size !== 'sm' && !isPreview) {
+      const ctaRow = el('div', 'vdw-xmas-cta-row');
+      const hearthBtn = el('button', 'vdw-xmas-mini-btn');
+      hearthBtn.type = 'button';
+      hearthBtn.append(
+        createUiIconEl('flame', { size: 12 }),
+        document.createTextNode(hearthPlaying ? 'Pause Hearth' : 'Cozy Hearth')
+      );
+      hearthBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const playing = musicEngine.toggleCozyHearthPreset?.();
+        soundEngine.playHolidayChime?.(playing ? 4 : 1);
+        this._renderChristmasCountdown(body, size, false);
+      });
+
+      const flurryBtn = el('button', 'vdw-xmas-mini-btn');
+      flurryBtn.type = 'button';
+      flurryBtn.append(
+        createUiIconEl('snowflake', { size: 12 }),
+        document.createTextNode('Flurry')
+      );
+      flurryBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        soundEngine.playHolidayChime?.(6);
+        holidayManager.triggerSnowFlurry(1.25);
+      });
+
+      ctaRow.append(hearthBtn, flurryBtn);
+      foot.appendChild(ctaRow);
+    }
+
+    body.appendChild(foot);
+  }
+
   _renderCountdown(id, body, size, isPreview) {
     const data = this.getWidgetData();
     const cfg = data.countdown || { title: 'Next Milestone', targetIso: '' };

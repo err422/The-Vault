@@ -335,6 +335,11 @@ export const DEFAULT_SETTINGS = {
   seriousMode: false,
   studyMode: false,
 
+  // Cozy December Holiday Edition (auto-gated to December only)
+  holidayModeEnabled: true,
+  holidaySnowEnabled: true,
+  holidayLightsEnabled: true,
+
   // Workspace & Focus
   tabAppearancePreset: 'none',
   tabAppearanceTitle: '',

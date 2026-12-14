@@ -3,7 +3,7 @@ import workspaceManager from '../../core/WorkspaceManager.js';
 import virtualFS from '../../core/VirtualFS.js';
 import shortcutManager from '../../core/ShortcutManager.js';
 import soundEngine from '../../core/SoundEngine.js';
-import { _fmtTime, makePanel, makeBtn, makeKv } from './helpers.js';
+import { VDBG, _fmtTime, makePanel, makeBtn, makeKv } from './helpers.js';
 
 export function renderStorageTab(ctx) {
   const { main, state, renderMain } = ctx;
@@ -12,7 +12,7 @@ export function renderStorageTab(ctx) {
       const lsWrap = document.createElement('div');
       lsWrap.style.cssText = 'max-height:220px;overflow:auto;';
       const table = document.createElement('table');
-      table.className = 'vdbg-table';
+      table.className = VDBG.table;
       const thead = document.createElement('thead');
       thead.innerHTML = '<tr><th>Key</th><th>Size</th><th>Preview</th><th>Action</th></tr>';
       const tbody = document.createElement('tbody');
@@ -40,7 +40,7 @@ export function renderStorageTab(ctx) {
 
       // IndexedDB & VFS
       const grid2 = document.createElement('div');
-      grid2.className = 'vdbg-grid-2';
+      grid2.className = VDBG.grid2;
 
       const idbPanel = makePanel('IndexedDB Databases');
       const idbBody = document.createElement('div');
@@ -70,10 +70,10 @@ export function renderStorageTab(ctx) {
         renderMain();
       }));
       const vfsList = document.createElement('div');
-      vfsList.className = 'vdbg-log-list';
+      vfsList.className = VDBG.logList;
       vfsList.style.maxHeight = '170px';
       const vfsPreview = document.createElement('pre');
-      vfsPreview.className = 'vdbg-pre';
+      vfsPreview.className = VDBG.pre;
       vfsPreview.style.maxHeight = '120px';
       vfsPreview.textContent = state.selectedVfsPreview || 'Click a file in VirtualFS to preview its contents.';
 
@@ -129,7 +129,7 @@ export function renderWindowsTab(ctx) {
   const { main, renderMain } = ctx;
       const winPanel = makePanel('Live Window Z-Index & Workspace Inspector', makeBtn('Refresh', () => renderMain()));
       const table = document.createElement('table');
-      table.className = 'vdbg-table';
+      table.className = VDBG.table;
       const thead = document.createElement('thead');
       thead.innerHTML = '<tr><th>Instance</th><th>App</th><th>Space</th><th>State</th><th>Z</th><th>Actions</th></tr>';
       const tbody = document.createElement('tbody');
@@ -145,7 +145,7 @@ export function renderWindowsTab(ctx) {
         }
         const actTd = document.createElement('td');
         const actRow = document.createElement('div');
-        actRow.className = 'vdbg-controls';
+        actRow.className = VDBG.controls;
         actRow.append(
           makeBtn('Focus', () => { windowManager.focusWindow(w.instanceId); renderMain(); }),
           w.workspaceId !== activeWs
@@ -163,7 +163,7 @@ export function renderWindowsTab(ctx) {
       // Shortcut Tester
       const keyPanel = makePanel('Shortcut Tester & Recent Triggers');
       const testBtns = document.createElement('div');
-      testBtns.className = 'vdbg-controls';
+      testBtns.className = VDBG.controls;
       for (const def of shortcutManager.getDefinitions().slice(0, 8)) {
         testBtns.appendChild(makeBtn(`${def.label} (${def.combo})`, () => {
           shortcutManager.executeAction(def.id, { source: 'debug-tester' });
@@ -171,7 +171,7 @@ export function renderWindowsTab(ctx) {
         }));
       }
       const trigList = document.createElement('div');
-      trigList.className = 'vdbg-log-list';
+      trigList.className = VDBG.logList;
       const triggers = shortcutManager.getRecentTriggers();
       if (!triggers.length) {
         const empty = document.createElement('div');
@@ -181,12 +181,12 @@ export function renderWindowsTab(ctx) {
       } else {
         for (const t of triggers) {
           const row = document.createElement('div');
-          row.className = 'vdbg-log-row';
+          row.className = VDBG.logRow;
           const ts = document.createElement('span');
-          ts.className = 'vdbg-ts';
+          ts.className = VDBG.ts;
           ts.textContent = _fmtTime(t.ts);
           const act = document.createElement('span');
-          act.className = 'vdbg-ev';
+          act.className = VDBG.ev;
           act.textContent = t.actionId;
           const det = document.createElement('span');
           det.textContent = `${t.combo}  [source: ${t.source}]`;

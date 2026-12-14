@@ -253,7 +253,7 @@ export function _createGreetingHeader() {
 export function _createVaultPlusPromo() {
   const promo = document.createElement('button');
   promo.type = 'button';
-  promo.className = 'vault-plus-promo';
+  promo.className = 'vault-plus-promo absolute right-[22px] bottom-[84px] z-[25] flex flex-col gap-[8px] w-[min(310px,calc(100%-32px))] box-border py-[15px] px-[16px] border border-solid border-[var(--vault-accent-border,rgba(168,85,247,0.45))] rounded-[14px] bg-[var(--vault-popover-bg,rgba(18,16,28,0.94))] text-[var(--vault-text-primary,#f4f4f7)] text-left [font:inherit] shadow-[var(--vault-shadow-lg,0_14px_38px_rgba(0,0,0,0.42))] [backdrop-filter:var(--vault-glass-blur,blur(16px))] [-webkit-backdrop-filter:var(--vault-glass-blur,blur(16px))] cursor-pointer transition-[transform,border-color] duration-[150ms] ease-in-out hover:[transform:translateY(-2px)] hover:border-[var(--vault-accent-primary,#8b5cf6)]';
   const syncPromoVisibility = () => {
     promo.style.display = window.VaultAds?.canShowAds?.() === true ? 'flex' : 'none';
   };
@@ -261,15 +261,15 @@ export function _createVaultPlusPromo() {
   window.addEventListener('vaultMembershipChanged', syncPromoVisibility);
   promo.setAttribute('aria-label', 'Learn about Vault+ and browse ad-free');
   promo.innerHTML = `
-    <span class="vault-plus-promo__top">
-      <span style="display:inline-flex;align-items:center;gap:6px;">${getCrownSvg({ size: 13 })}<span>THE WEB VAULT</span></span>
+    <span class="vault-plus-promo__top flex items-center justify-between gap-[10px] text-[11px] font-bold tracking-[0.08em] uppercase text-[var(--vault-accent-secondary,#a78bfa)]">
+      <span class="inline-flex items-center gap-[6px]">${getCrownSvg({ size: 13 })}<span>THE WEB VAULT</span></span>
       <span>VAULT+</span>
     </span>
-    <span class="vault-plus-promo__title">Tired of ads?</span>
-    <span class="vault-plus-promo__description">Support The Web Vault and enjoy an ad-free experience with Vault+.</span>
-    <span class="vault-plus-promo__cta">
+    <span class="vault-plus-promo__title text-[16px] leading-[1.2] font-bold">Tired of ads?</span>
+    <span class="vault-plus-promo__description text-[var(--vault-text-secondary,#b5b5c4)] text-[11.5px] leading-[1.45]">Support The Web Vault and enjoy an ad-free experience with Vault+.</span>
+    <span class="vault-plus-promo__cta flex items-center justify-between gap-[8px] mt-[2px] py-[8px] px-[10px] rounded-[8px] [background:var(--vault-accent-gradient,linear-gradient(110deg,#7c3aed,#8b5cf6))] text-white text-[11.5px] font-bold">
       <span>Explore Vault+ membership</span>
-      <span aria-hidden="true" style="display:inline-flex;align-items:center;">${getUiIconSvg('arrow-up-right', { size: 14 })}</span>
+      <span aria-hidden="true" class="inline-flex items-center">${getUiIconSvg('arrow-up-right', { size: 14 })}</span>
     </span>
   `;
   promo.addEventListener('click', (event) => {

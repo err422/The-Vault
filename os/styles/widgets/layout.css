@@ -90,10 +90,16 @@
 /* ── Desktop Widgets Surface Layer (Shared Grid with Desktop Icons) ────── */
 .vault-desktop-widgets {
   position: absolute;
-  inset: var(--vault-menubar-height, 32px) 0 var(--vault-taskbar-height, 14px) 0;
+  inset: var(--vault-menubar-height, 32px) 0 max(var(--vault-taskbar-height, 0px), 78px) 0;
   z-index: 14;
   pointer-events: none;
   overflow: hidden;
+}
+[data-dock-position="left"] .vault-desktop-widgets {
+  inset: var(--vault-menubar-height, 32px) 0 14px 78px;
+}
+[data-dock-position="right"] .vault-desktop-widgets {
+  inset: var(--vault-menubar-height, 32px) 78px 14px 0;
 }
 
 /* macOS Sonoma-style soft dimming when app windows are open */

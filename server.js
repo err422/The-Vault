@@ -48,13 +48,12 @@ async function startServer() {
     next();
   });
 
-  // Force immediate revalidation of the self-unregistering Service Worker.
-  app.get('/sw.js', (req, res, next) => {
-    res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
-    next();
-  });
-
   if (IS_PROD && fs.existsSync(DIST_DIR)) {
+    app.use('/assets', express.static(path.join(DIST_DIR, 'assets'), {
+      dotfiles: 'ignore',
+      maxAge: '1y',
+      immutable: true
+    }));
     app.use(express.static(DIST_DIR, {
       dotfiles: 'ignore',
       index: 'index.html',
@@ -106,7 +105,7 @@ async function startServer() {
       }
     });
 
-    // Fallback static serving for Ads.txt, sw.js, and legacy paths in dev.
+    // Fallback static serving for Ads.txt and legacy paths in dev.
     app.use(express.static(ROOT_DIR, {
       dotfiles: 'ignore',
       index: false

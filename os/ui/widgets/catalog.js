@@ -95,6 +95,15 @@ export const WIDGET_CATALOG = [
     desc: 'Clean month grid with today highlight and month navigation.',
     icon: 'calendar',
     defaultSize: 'sm'
+  },
+  {
+    type: 'christmas-countdown',
+    category: 'Live & Social',
+    seasonal: 'december',
+    name: 'Christmas Countdown',
+    desc: 'Cozy December countdown to Christmas morning with progress bar & Cozy Hearth audio.',
+    icon: 'snowflake',
+    defaultSize: 'md'
   }
 ];
 

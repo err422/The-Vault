@@ -97,9 +97,11 @@
   background: var(--vault-accent-primary, #8b5cf6);
 }
 
-/* Static (twinkle off) or Reduced Motion pause */
+/* Static (twinkle off), Reduced Motion, or obscured behind maximized window */
 .vault-stars--static .vault-star,
 .vault-stars--static .vault-shooting-star,
+body.os-window-maximized .vault-star,
+body.os-window-maximized .vault-shooting-star,
 [data-reduced-motion="true"] .vault-star,
 [data-reduced-motion="true"] .vault-shooting-star {
   animation: none !important;

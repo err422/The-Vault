@@ -114,6 +114,12 @@ class AmbientWallpaperEngine {
     this._unsubs.push(Store.on('shell:modeChanged', () => {
       this._syncLoop();
     }));
+    this._unsubs.push(Store.on('window:stateChanged', () => {
+      this._syncLoop();
+    }));
+    this._unsubs.push(Store.on('window:closed', () => {
+      this._syncLoop();
+    }));
 
     this._handleResize();
     this._readFromSettings();
@@ -221,6 +227,7 @@ class AmbientWallpaperEngine {
       this._scene !== 'none' &&
       !this._reducedMotion &&
       !document.hidden &&
+      !document.body.classList.contains('os-window-maximized') &&
       _isDesktopShell() &&
       Boolean(this._canvas) &&
       !this._glLost

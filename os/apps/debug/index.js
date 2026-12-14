@@ -4,8 +4,7 @@ import debugTelemetryHub from '../../core/DebugTelemetryHub.js';
 import soundEngine from '../../core/SoundEngine.js';
 import { VAULTOS_VERSION } from '../../core/Version.js';
 import { getUiIconSvg } from '../../ui/IconRegistry.js';
-import './DebugApp.css';
-import { _verifyLiveAdmin, drawFpsCanvas } from './helpers.js';
+import { VDBG, _verifyLiveAdmin, drawFpsCanvas } from './helpers.js';
 import { renderBusTab, renderPerfTab, renderNetworkTab } from './diagnosticsTabs.js';
 import { renderStorageTab, renderWindowsTab } from './systemTabs.js';
 import { renderAdminTab } from './adminTab.js';
@@ -42,44 +41,44 @@ export const AppManifest = {
     };
 
     const root = document.createElement('div');
-    root.className = 'vdbg-root';
+    root.className = 'vdbg-root h-full w-full flex flex-col bg-[#07080d] text-[#e4e6f0] font-sans overflow-hidden';
 
     const topbar = document.createElement('div');
-    topbar.className = 'vdbg-topbar';
+    topbar.className = 'vdbg-topbar box-border h-[44px] px-[14px] flex items-center justify-between gap-[12px] bg-[#0c0e16] border-b border-solid border-[rgba(255,255,255,0.08)] shrink-0';
 
     const brand = document.createElement('div');
-    brand.className = 'vdbg-brand';
+    brand.className = 'vdbg-brand flex items-center gap-[9px] min-w-0';
     const icoSpan = document.createElement('span');
     icoSpan.style.cssText = 'display:inline-flex;color:#a78bfa;';
     icoSpan.innerHTML = getUiIconSvg('terminal', { size: 16 });
     const titleSpan = document.createElement('span');
-    titleSpan.className = 'vdbg-brand-title';
+    titleSpan.className = 'vdbg-brand-title text-[13px] font-bold tracking-[-0.01em] text-[#f4f5fa] whitespace-nowrap';
     titleSpan.textContent = 'Vault Debug Console';
     const verSpan = document.createElement('span');
-    verSpan.className = 'vdbg-brand-ver';
+    verSpan.className = 'vdbg-brand-ver font-mono text-[11px] text-[#8b8fa8] tabular-nums';
     verSpan.textContent = `v${VAULTOS_VERSION}`;
     brand.append(icoSpan, titleSpan, verSpan);
 
     const topMeta = document.createElement('div');
-    topMeta.className = 'vdbg-top-meta';
+    topMeta.className = 'vdbg-top-meta flex items-center gap-[8px] shrink-0';
     const modeBadge = document.createElement('span');
-    modeBadge.className = 'vdbg-badge';
+    modeBadge.className = VDBG.badge;
     modeBadge.textContent = `${deviceModeManager.getMode().toUpperCase()} MODE`;
     const roleBadge = document.createElement('span');
-    roleBadge.className = 'vdbg-badge';
+    roleBadge.className = VDBG.badge;
     roleBadge.textContent = 'STANDARD';
     topMeta.append(modeBadge, roleBadge);
 
     topbar.append(brand, topMeta);
 
     const body = document.createElement('div');
-    body.className = 'vdbg-body';
+    body.className = 'vdbg-body flex-1 min-h-0 flex max-[720px]:flex-col overflow-hidden';
 
     const nav = document.createElement('aside');
-    nav.className = 'vdbg-nav';
+    nav.className = 'vdbg-nav box-border w-[176px] shrink-0 bg-[#0a0b12] border-r border-solid border-[rgba(255,255,255,0.07)] py-[10px] px-[8px] flex flex-col gap-[4px] overflow-y-auto max-[720px]:w-full max-[720px]:flex-row max-[720px]:overflow-x-auto max-[720px]:border-r-0 max-[720px]:border-b max-[720px]:border-[rgba(255,255,255,0.08)] max-[720px]:py-[6px] max-[720px]:px-[8px]';
 
     const main = document.createElement('main');
-    main.className = 'vdbg-main';
+    main.className = 'vdbg-main flex-1 min-w-0 overflow-y-auto pt-[16px] px-[18px] pb-[24px] flex flex-col gap-[14px]';
 
     body.append(nav, main);
     root.append(topbar, body);
@@ -102,7 +101,12 @@ export const AppManifest = {
       for (const t of items) {
         const btn = document.createElement('button');
         btn.type = 'button';
-        btn.className = `vdbg-nav-btn ${t.admin ? 'vdbg-nav-btn--admin' : ''} ${state.activeTab === t.id ? 'active' : ''}`.trim();
+        const isActive = state.activeTab === t.id;
+        const navBase = 'vdbg-nav-btn w-full max-[720px]:w-auto max-[720px]:whitespace-nowrap flex items-center gap-[8px] py-[8px] px-[10px] border border-solid border-transparent rounded-[7px] bg-transparent [font-family:inherit] text-[12px] font-semibold cursor-pointer text-left [transition:background_120ms_ease,color_120ms_ease,border-color_120ms_ease] hover:bg-[rgba(255,255,255,0.05)] hover:text-[#f4f5fa]';
+        const navTheme = t.admin
+          ? `vdbg-nav-btn--admin mt-[8px] border-t-[rgba(255,255,255,0.07)] pt-[10px] max-[720px]:mt-0 max-[720px]:border-t-transparent max-[720px]:pt-[8px] text-[#fcd34d] [&.active]:bg-[rgba(245,158,11,0.16)] [&.active]:border-[rgba(245,158,11,0.42)] [&.active]:text-[#fef08a]`
+          : `text-[#9397b0] [&.active]:bg-[rgba(var(--vault-accent-rgb,139,92,246),0.16)] [&.active]:border-[rgba(var(--vault-accent-rgb,139,92,246),0.36)] [&.active]:text-white`;
+        btn.className = `${navBase} ${navTheme} ${isActive ? 'active' : ''}`.trim();
         const ic = document.createElement('span');
         ic.style.display = 'inline-flex';
         ic.innerHTML = getUiIconSvg(t.icon, { size: 14 });
@@ -158,7 +162,7 @@ export const AppManifest = {
       state.adminUid = uid;
       if (isAdmin) {
         roleBadge.textContent = 'ADMIN VERIFIED';
-        roleBadge.className = 'vdbg-badge vdbg-badge--admin';
+        roleBadge.className = VDBG.badgeAdmin;
         // Preload current System/latestVersion
         try {
           window.database?.ref('System/latestVersion').once('value').then((s) => {

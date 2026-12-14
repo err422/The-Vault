@@ -12,7 +12,6 @@
  */
 
 import { SNAP_ZONE_LABELS } from './SnapOverlay.js';
-import './SnapLayoutPicker.css';
 
 const STYLE_ID = 'vault-snap-picker-styles';
 
@@ -97,26 +96,26 @@ class SnapLayoutPicker {
     injectStyles();
 
     const pop = document.createElement('div');
-    pop.className = 'vsl-popover';
+    pop.className = 'vsl-popover fixed z-[985] w-[248px] p-[10px] rounded-[10px] bg-vault-popover [backdrop-filter:var(--vault-glass-blur-heavy,blur(22px)_saturate(145%))] border border-solid border-[var(--vault-window-border-focused,rgba(255,255,255,0.16))] shadow-[0_18px_46px_rgba(0,0,0,0.62),0_4px_12px_rgba(0,0,0,0.36),inset_0_1px_0_var(--vault-window-bevel-focused,rgba(255,255,255,0.14))] [[data-theme="light"]_&]:shadow-[0_16px_40px_rgba(15,18,34,0.16),0_3px_10px_rgba(15,18,34,0.08),inset_0_1px_0_rgba(255,255,255,0.95)] text-vault-text font-sans opacity-0 -translate-y-1 scale-[0.97] pointer-events-none transition-[opacity,transform] duration-150 ease-[cubic-bezier(0.16,1,0.3,1)] select-none [&.visible]:opacity-100 [&.visible]:translate-y-0 [&.visible]:scale-100 [&.visible]:pointer-events-auto';
     pop.setAttribute('role', 'menu');
     pop.setAttribute('aria-label', 'Snap Layout Picker');
 
     const header = document.createElement('div');
-    header.className = 'vsl-header';
+    header.className = 'vsl-header flex items-center justify-between mb-2 px-[2px] text-[11px] font-semibold text-vault-text-secondary tracking-[-0.01em]';
     const title = document.createElement('span');
     title.textContent = 'Snap Layout';
     const readout = document.createElement('span');
-    readout.className = 'vsl-zone-readout';
+    readout.className = 'vsl-zone-readout font-medium text-vault-text-muted whitespace-nowrap overflow-hidden text-ellipsis max-w-[130px] text-right';
     readout.textContent = 'Choose zone';
     header.append(title, readout);
     this._readout = readout;
 
     const grid = document.createElement('div');
-    grid.className = 'vsl-grid';
+    grid.className = 'vsl-grid grid grid-cols-3 gap-[7px]';
 
     for (const group of LAYOUT_GROUPS) {
       const box = document.createElement('div');
-      box.className = 'vsl-layout';
+      box.className = 'vsl-layout grid gap-[3px] h-[44px] p-1 rounded-[7px] bg-white/[0.03] [[data-theme="light"]_&]:bg-[rgba(15,18,34,0.035)] border border-solid border-vault-border-subtle';
       box.style.gridTemplateColumns = group.cols;
       box.style.gridTemplateRows = group.rows;
       box.title = group.name;
@@ -124,7 +123,7 @@ class SnapLayoutPicker {
       for (const cellDef of group.cells) {
         const btn = document.createElement('button');
         btn.type = 'button';
-        btn.className = 'vsl-cell';
+        btn.className = 'vsl-cell border border-solid border-[var(--vault-border-default,rgba(255,255,255,0.14))] rounded-[3.5px] bg-white/[0.07] [[data-theme="light"]_&]:bg-[rgba(15,18,34,0.09)] [[data-theme="light"]_&]:border-[rgba(15,18,34,0.15)] cursor-pointer p-0 transition-[background,border-color,transform] duration-[110ms] ease-[cubic-bezier(0.16,1,0.3,1)] hover:bg-vault-accent hover:border-vault-accent-light focus-visible:bg-vault-accent focus-visible:border-vault-accent-light focus-visible:outline-none active:scale-[0.94]';
         btn.dataset.zone = cellDef.zone;
         const label = SNAP_ZONE_LABELS[cellDef.zone] || cellDef.zone;
         btn.setAttribute('aria-label', label);

@@ -1,6 +1,5 @@
 import store from '../Store.js';
 import soundEngine from '../SoundEngine.js';
-import '../SettingsManager.css';
 import { THEMES, WALLPAPER_CATEGORIES, WALLPAPERS, AMBIENT_WALLPAPERS } from './wallpapers.js';
 import {
   DEFAULT_DOCK_PINNED_APPS,
@@ -145,6 +144,9 @@ class SettingsManager {
     else if (key === 'bgVisualizerReactShaders') nextValue = Boolean(value);
     else if (key === 'seriousMode') nextValue = Boolean(value);
     else if (key === 'studyMode') nextValue = Boolean(value);
+    else if (key === 'holidayModeEnabled') nextValue = Boolean(value);
+    else if (key === 'holidaySnowEnabled') nextValue = Boolean(value);
+    else if (key === 'holidayLightsEnabled') nextValue = Boolean(value);
     else if (key === 'holdEscToExitFullscreen') nextValue = Boolean(value);
     else if (key === 'customAccentHex') nextValue = sanitizeHexColor(value, this._settings.customAccentHex);
     else if (key === 'quickSwitchUrl') nextValue = sanitizeHttpUrl(value, 'https://classroom.google.com');

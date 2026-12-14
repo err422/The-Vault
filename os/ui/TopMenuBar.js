@@ -20,8 +20,8 @@ import workspaceManager from '../core/WorkspaceManager.js';
 import { showContextMenu } from './ContextMenu.js';
 import { mountNowPlayingTrigger } from './NowPlayingPopover.js';
 import { mountMusicTrigger } from './MusicMenuPopover.js';
+import { mountHolidayTrigger } from './HolidayAtmosphere.js';
 import { createAppIconEl, createUiIconEl } from './IconRegistry.js';
-import './TopMenuBar.css';
 
 let _bar = null;
 let _menuArea = null;
@@ -32,12 +32,20 @@ let _clockInterval = null;
 let _unsubs = [];
 let _nowPlayingCleanup = null;
 let _musicMenuCleanup = null;
+let _holidayTriggerCleanup = null;
 let _peekHideTimer = 0;
 let _pointerOverBar = false;
 let _docPointerMoveHandler = null;
 
+const TOPBAR_ACTIVE_APP_CLASS =
+  'vault-topbar__active-app py-[3px] px-[8px] rounded-[5px] font-semibold tracking-[-0.01em] text-[var(--vault-text-primary,#f4f4f7)] whitespace-nowrap';
+const TOPBAR_MENU_ITEM_CLASS =
+  'vault-topbar__menu-item py-[3px] px-[9px] rounded-[5px] cursor-pointer font-medium text-[var(--vault-text-secondary,rgba(244,244,247,0.78))] transition-[background,color] duration-[150ms] hover:bg-[var(--vault-surface-hover,rgba(255,255,255,0.09))] hover:text-[var(--vault-text-primary,#ffffff)] max-[1200px]:px-[6px] max-[820px]:hidden';
+const TOPBAR_BELL_CLASS =
+  'vault-topbar__bell inline-flex items-center justify-center w-[24px] h-[24px] rounded-[6px] cursor-pointer text-[var(--vault-text-secondary,rgba(244,244,247,0.74))] transition-[color,background] duration-[150ms] hover:text-[var(--vault-text-primary,#ffffff)] hover:bg-[var(--vault-surface-hover,rgba(255,255,255,0.09))] [&.dnd-active]:text-[var(--vault-accent-primary,#8b5cf6)] [&.dnd-active]:bg-[var(--vault-surface-hover,rgba(255,255,255,0.09))] [&.is-active]:text-[var(--vault-accent-primary,#8b5cf6)] [&.is-active]:bg-[var(--vault-surface-hover,rgba(255,255,255,0.09))]';
+
 function _injectStyles() {
-  /* Styles imported statically via CSS module */
+  /* Styled with Tailwind utility classes */
 }
 
 function _updateClock() {
@@ -96,7 +104,7 @@ function _updateMenus(data) {
   const win = data?.instanceId ? WindowManager.getWindow(data.instanceId) : data;
   if (!win?.appId) {
     const desktopTag = document.createElement('span');
-    desktopTag.className = 'vault-topbar__active-app';
+    desktopTag.className = TOPBAR_ACTIVE_APP_CLASS;
     desktopTag.textContent = 'VaultOS';
     _menuArea.appendChild(desktopTag);
     return;
@@ -105,7 +113,7 @@ function _updateMenus(data) {
   if (!app) return;
 
   const appName = document.createElement('span');
-  appName.className = 'vault-topbar__active-app';
+  appName.className = TOPBAR_ACTIVE_APP_CLASS;
   appName.textContent = win.incognito
     ? `${app.name || win.appId} (Incognito)`
     : (app.name || win.appId);
@@ -114,7 +122,7 @@ function _updateMenus(data) {
   if (!app.menus) return;
   for (const menu of app.menus) {
     const btn = document.createElement('div');
-    btn.className = 'vault-topbar__menu-item';
+    btn.className = TOPBAR_MENU_ITEM_CLASS;
     btn.textContent = menu.label || '';
     btn.addEventListener('click', () => {
       if (!menu.items) return;
@@ -145,13 +153,13 @@ export function init() {
   _injectStyles();
 
   _bar = document.createElement('div');
-  _bar.className = 'vault-topbar';
+  _bar.className = 'vault-topbar fixed top-0 inset-x-0 h-[var(--vault-menubar-height,32px)] z-[950] flex items-center justify-between gap-[8px] px-[10px] bg-[var(--vault-topbar-bg,rgba(10,10,16,0.84))] [backdrop-filter:var(--vault-glass-blur,blur(18px)_saturate(140%))] [-webkit-backdrop-filter:var(--vault-glass-blur,blur(18px)_saturate(140%))] border-b border-solid border-[var(--vault-border-subtle,rgba(255,255,255,0.08))] shadow-[var(--vault-shadow-menubar,0_1px_0_rgba(0,0,0,0.25))] font-sans text-[12.5px] text-[var(--vault-text-primary,#f4f4f7)] select-none [transform:translate3d(0,0,0)] opacity-100 will-change-[transform,opacity] [transition:transform_180ms_cubic-bezier(0.16,1,0.3,1),opacity_160ms_cubic-bezier(0.16,1,0.3,1)] max-[1200px]:px-[8px] max-[1200px]:gap-[6px]';
 
   _menuArea = document.createElement('div');
-  _menuArea.className = 'vault-topbar__left';
+  _menuArea.className = 'vault-topbar__left flex items-center gap-[2px] h-full min-w-0 overflow-hidden flex-auto';
 
   const logo = document.createElement('div');
-  logo.className = 'vault-topbar__logo';
+  logo.className = 'vault-topbar__logo flex items-center justify-center w-[28px] h-[24px] mr-[2px] cursor-pointer rounded-[6px] text-[var(--vault-accent-secondary,#a78bfa)] [transition:background_150ms_cubic-bezier(0.16,1,0.3,1),color_150ms,transform_150ms] hover:bg-[var(--vault-surface-hover,rgba(255,255,255,0.08))] hover:text-[var(--vault-text-primary,#ffffff)] active:[transform:scale(0.94)]';
   logo.appendChild(createAppIconEl('vault-logo', { size: 18, variant: 'glyph' }));
   logo.title = 'Vault Launcher (Alt+Space)';
   logo.addEventListener('click', () => {
@@ -161,10 +169,10 @@ export function init() {
   _menuArea.appendChild(logo);
 
   const right = document.createElement('div');
-  right.className = 'vault-topbar__right';
+  right.className = 'vault-topbar__right flex items-center gap-[5px] h-full pr-[2px] shrink-0 max-[1200px]:gap-[3px]';
 
   _bellEl = document.createElement('span');
-  _bellEl.className = 'vault-topbar__bell';
+  _bellEl.className = TOPBAR_BELL_CLASS;
   _bellEl.appendChild(createUiIconEl('bell', { size: 14 }));
   _bellEl.title = 'Notifications';
   _bellEl.setAttribute('aria-label', 'Notifications');
@@ -174,7 +182,7 @@ export function init() {
   });
 
   const controlCenter = document.createElement('span');
-  controlCenter.className = 'vault-topbar__bell vault-topbar__control-center-trigger';
+  controlCenter.className = `${TOPBAR_BELL_CLASS} vault-topbar__control-center-trigger`;
   controlCenter.appendChild(createUiIconEl('sliders', { size: 14 }));
   controlCenter.title = 'Control Center';
   controlCenter.setAttribute('aria-label', 'Control Center');
@@ -184,7 +192,7 @@ export function init() {
   });
 
   const lockBtn = document.createElement('span');
-  lockBtn.className = 'vault-topbar__bell vault-topbar__lock-trigger';
+  lockBtn.className = `${TOPBAR_BELL_CLASS} vault-topbar__lock-trigger`;
   lockBtn.appendChild(createUiIconEl('lock', { size: 13.5 }));
   lockBtn.title = 'Lock Screen (Alt+L)';
   lockBtn.setAttribute('aria-label', 'Lock Screen');
@@ -195,8 +203,7 @@ export function init() {
   });
 
   _userEl = document.createElement('span');
-  _userEl.className = 'vault-topbar__user';
-  _userEl.style.cursor = 'pointer';
+  _userEl.className = 'vault-topbar__user text-[12px] font-medium text-[var(--vault-text-secondary,rgba(244,244,247,0.78))] max-w-[118px] py-[3px] px-[8px] rounded-[5px] overflow-hidden text-ellipsis whitespace-nowrap cursor-pointer transition-[background,color] duration-[150ms] hover:bg-[var(--vault-surface-hover,rgba(255,255,255,0.08))] hover:text-[var(--vault-text-primary,#ffffff)] max-[1200px]:max-w-[84px] max-[1200px]:px-[5px] max-[980px]:hidden';
   _userEl.title = 'Open Profile & Friends';
   _userEl.addEventListener('click', () => {
     soundEngine.playClick();
@@ -210,13 +217,13 @@ export function init() {
   });
 
   const divider = document.createElement('span');
-  divider.className = 'vault-topbar__divider';
+  divider.className = 'vault-topbar__divider w-[1px] h-[13px] bg-[var(--vault-border-default,rgba(255,255,255,0.12))] mx-[3px] max-[980px]:hidden';
 
   _clockEl = document.createElement('span');
-  _clockEl.className = 'vault-topbar__clock';
+  _clockEl.className = 'vault-topbar__clock tabular-nums text-[var(--vault-text-primary,rgba(244,244,247,0.9))] text-[12px] font-medium py-[3px] px-[6px] rounded-[5px] tracking-[-0.01em] whitespace-nowrap max-[980px]:text-[11.5px] max-[980px]:px-[4px]';
 
   const wsBtn = document.createElement('span');
-  wsBtn.className = 'vault-topbar__ws-btn';
+  wsBtn.className = 'vault-topbar__ws-btn inline-flex items-center gap-[5px] h-[22px] max-w-[152px] px-[8px] rounded-[6px] cursor-pointer text-[11px] font-semibold text-[var(--vault-text-secondary,rgba(244,244,247,0.82))] bg-[rgba(255,255,255,0.04)] border border-solid border-[rgba(255,255,255,0.08)] transition-[background,color,border-color] duration-[150ms] whitespace-nowrap overflow-hidden hover:text-[var(--vault-text-primary,#ffffff)] hover:bg-[var(--vault-surface-hover,rgba(255,255,255,0.10))] hover:border-[rgba(255,255,255,0.16)] [&.is-space]:text-[#7dd3fc] [&.is-space]:bg-[rgba(56,189,248,0.12)] [&.is-space]:border-[rgba(56,189,248,0.34)] [&.is-active]:text-white [&.is-active]:border-[rgba(var(--vault-accent-rgb,139,92,246),0.72)] [&.is-active]:bg-[rgba(var(--vault-accent-rgb,139,92,246),0.22)] max-[1200px]:max-w-[112px] max-[1200px]:px-[6px]';
   wsBtn.setAttribute('role', 'button');
   wsBtn.setAttribute('tabindex', '0');
   const syncWsBtn = () => {
@@ -225,13 +232,13 @@ export function init() {
     const isSpace = active?.type === 'space';
     wsBtn.classList.toggle('is-space', isSpace);
     const lbl = document.createElement('span');
-    lbl.className = 'vault-topbar__ws-label';
+    lbl.className = 'vault-topbar__ws-label overflow-hidden text-ellipsis whitespace-nowrap max-[980px]:hidden';
     lbl.textContent = isSpace ? `Space: ${active.name}` : (active?.name || 'Desktop 1');
     const nodes = [createUiIconEl(isSpace ? 'maximize-2' : 'layers', { size: 12 }), lbl];
     if (total > 1) {
       const idx = workspaceManager.getAllWorkspaces().findIndex((w) => w.id === active?.id) + 1;
       const cnt = document.createElement('span');
-      cnt.className = 'vault-topbar__ws-count';
+      cnt.className = 'vault-topbar__ws-count text-[10px] opacity-[0.72] tabular-nums shrink-0';
       cnt.textContent = `${idx}/${total}`;
       nodes.push(cnt);
     }
@@ -292,7 +299,7 @@ export function init() {
   }));
 
   const missionBtn = document.createElement('span');
-  missionBtn.className = 'vault-topbar__bell vault-topbar__mission-trigger';
+  missionBtn.className = `${TOPBAR_BELL_CLASS} vault-topbar__mission-trigger`;
   missionBtn.appendChild(createUiIconEl('layout', { size: 14 }));
   missionBtn.title = 'Task View & Virtual Desktops (F3 / Alt+M)';
   missionBtn.setAttribute('aria-label', 'Task View');
@@ -305,7 +312,7 @@ export function init() {
   }));
 
   const studyBtn = document.createElement('span');
-  studyBtn.className = 'vault-topbar__study-btn';
+  studyBtn.className = 'vault-topbar__study-btn inline-flex items-center gap-[5px] h-[22px] px-[8px] rounded-[6px] cursor-pointer text-[11px] font-semibold text-[var(--vault-text-secondary,rgba(244,244,247,0.78))] transition-[background,color,border-color] duration-[150ms] border border-solid border-transparent hover:text-[var(--vault-text-primary,#ffffff)] hover:bg-[var(--vault-surface-hover,rgba(255,255,255,0.09))] [&.is-active]:text-[#6ee7b7] [&.is-active]:bg-[rgba(16,185,129,0.16)] [&.is-active]:border-[rgba(16,185,129,0.42)] max-[980px]:px-[6px]';
   studyBtn.setAttribute('role', 'button');
   studyBtn.setAttribute('tabindex', '0');
   const syncStudyBtn = () => {
@@ -332,6 +339,7 @@ export function init() {
   syncStudyBtn();
 
   right.appendChild(studyBtn);
+  _holidayTriggerCleanup = mountHolidayTrigger(right);
   right.appendChild(wsBtn);
   right.appendChild(missionBtn);
   right.appendChild(_bellEl);
@@ -435,6 +443,10 @@ export function destroy() {
   if (_musicMenuCleanup) {
     _musicMenuCleanup();
     _musicMenuCleanup = null;
+  }
+  if (_holidayTriggerCleanup) {
+    _holidayTriggerCleanup();
+    _holidayTriggerCleanup = null;
   }
   for (const u of _unsubs) u();
   _unsubs = [];

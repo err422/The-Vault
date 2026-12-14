@@ -26,6 +26,7 @@ import { renderIconInto, isAppIconKey, getCrownSvg, getUiIconSvg } from '../Icon
 import ambientWallpaperEngine from '../AmbientWallpaperEngine.js';
 import liveWallpaperEngine from '../LiveWallpaperEngine.js';
 import backgroundVisualizerEngine from '../BackgroundVisualizerEngine.js';
+import holidayAtmosphere from '../HolidayAtmosphere.js';
 import desktopWidgets from '../DesktopWidgets.js';
 import { getLoadingQuip } from '../LoadingQuips.js';
 import {
@@ -40,7 +41,6 @@ import {
   isWidgetOccupiedAt,
   doesPixelBoxHitWidget
 } from '../DesktopGrid.js';
-import './Desktop.css';
 
 import { dState, _loadCustomShortcuts } from './state.js';
 import {
@@ -118,9 +118,9 @@ export function init(mountTarget) {
   }
 
   dState._root = document.createElement('div');
-  dState._root.className = 'vault-desktop';
+  dState._root.className = 'vault-desktop fixed inset-0 overflow-hidden z-0 bg-[#06060b] [background-image:var(--vault-wallpaper,linear-gradient(135deg,#090910_0%,#181628_50%,#07070c_100%))] bg-cover bg-center bg-no-repeat after:content-[""] after:absolute after:inset-0 after:z-[1] after:pointer-events-none after:bg-[rgba(0,0,0,var(--vault-wallpaper-dim,0))] after:transition-[background] after:duration-[140ms] after:ease-in-out';
   dState._iconGrid = document.createElement('div');
-  dState._iconGrid.className = 'vault-desktop-icons';
+  dState._iconGrid.className = 'vault-desktop-icons absolute top-[var(--vault-menubar-height,32px)] right-0 bottom-[max(var(--vault-taskbar-height,0px),78px)] left-0 z-[3] overflow-hidden [[data-dock-position="left"]_&]:left-[78px] [[data-dock-position="left"]_&]:bottom-[14px] [[data-dock-position="right"]_&]:right-[78px] [[data-dock-position="right"]_&]:bottom-[14px]';
   dState._root.appendChild(dState._iconGrid);
   // Desktop Vault+ promo card temporarily disabled until Vault+ setup is finalized
   // dState._root.appendChild(_createVaultPlusPromo());
@@ -130,6 +130,7 @@ export function init(mountTarget) {
   ambientWallpaperEngine.mount(dState._root);
   liveWallpaperEngine.mount(dState._root);
   backgroundVisualizerEngine.mount(dState._root);
+  holidayAtmosphere.mountDesktop(dState._root);
   dState._root.appendChild(_createGreetingHeader());
   desktopWidgets.init(dState._root);
   // Immediately push current SettingsManager starfield knobs now that stars are mounted!

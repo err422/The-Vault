@@ -1,0 +1,875 @@
+/* ============================================================================
+ *  holiday.css — VaultOS Cozy December Holiday Edition
+ * ============================================================================
+ *  Strictly activates only when HolidayManager sets `data-holiday-active="true"`
+ *  (December-gated). Designed to complement VaultOS's obsidian glass aesthetic:
+ *    - Depth-layered falling snow canvas
+ *    - Interactive warm tungsten & pine-jewel fairy lights under TopMenuBar
+ *    - Whisper-thin crystalline frost shimmer along the Taskbar Dock
+ *    - Winter Lounge top-bar popover (Countdown + Cozy Hearth Mode + Toggles)
+ *    - Christmas Countdown Desktop & Touch Widget styling
+ *    - Rare peaceful midnight sleigh silhouette across the upper wallpaper sky
+ * ============================================================================ */
+
+/* ── 1. Desktop Falling Snow Canvas ─────────────────────────────────────── */
+.vault-holiday-snow-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 4;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 600ms ease;
+}
+
+[data-holiday-snow="true"] .vault-holiday-snow-canvas.is-running {
+  opacity: 1;
+}
+
+[data-shell-mode="phone"] .vault-holiday-snow-canvas,
+[data-shell-mode="tablet"] .vault-holiday-snow-canvas,
+[data-reduced-motion="true"] .vault-holiday-snow-canvas,
+.vault-safe-mode .vault-holiday-snow-canvas {
+  display: none !important;
+}
+
+/* ── 2. Delicate Fairy String Lights under TopMenuBar ───────────────────── */
+.vault-holiday-lights {
+  position: fixed;
+  top: var(--vault-menubar-height, 32px);
+  left: 0;
+  right: 0;
+  height: 36px;
+  z-index: 940;
+  pointer-events: none;
+  overflow: visible;
+  opacity: 0;
+  transform: translate3d(0, -10px, 0);
+  transition: opacity 320ms ease, transform 240ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+[data-holiday-lights="true"] .vault-holiday-lights.is-visible {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+}
+
+/* Tuck cleanly out of the way when a window is maximized or on touch shells / lock screen */
+body.os-window-maximized .vault-holiday-lights,
+body.auth-gated .vault-holiday-lights,
+[data-shell-mode="phone"] .vault-holiday-lights,
+[data-shell-mode="tablet"] .vault-holiday-lights,
+.vault-safe-mode .vault-holiday-lights {
+  opacity: 0 !important;
+  transform: translate3d(0, -14px, 0) !important;
+  pointer-events: none !important;
+}
+
+body.os-window-maximized .vault-holiday-lights .vh-bulb-hit {
+  pointer-events: none !important;
+}
+
+.vh-lights-wire {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 34px;
+  display: block;
+  pointer-events: none;
+}
+
+.vh-lights-wire path {
+  fill: none;
+  stroke: rgba(148, 163, 184, 0.24);
+  stroke-width: 1.15;
+  stroke-linecap: round;
+}
+
+[data-theme="light"] .vh-lights-wire path {
+  stroke: rgba(51, 65, 85, 0.3);
+}
+
+.vh-bulbs-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.vh-bulb-wrap {
+  position: absolute;
+  top: 0;
+  width: 22px;
+  height: 26px;
+  margin-left: -11px;
+  transform-origin: 50% 0%;
+  pointer-events: none;
+  will-change: transform;
+}
+
+.vh-bulb-wrap.is-swaying {
+  animation: vh-bulb-sway 1.15s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes vh-bulb-sway {
+  0%   { transform: rotate(0deg); }
+  16%  { transform: rotate(var(--sway-dir, 14deg)); }
+  36%  { transform: rotate(calc(var(--sway-dir, 14deg) * -0.68)); }
+  58%  { transform: rotate(calc(var(--sway-dir, 14deg) * 0.36)); }
+  78%  { transform: rotate(calc(var(--sway-dir, 14deg) * -0.14)); }
+  100% { transform: rotate(0deg); }
+}
+
+.vh-bulb-hit {
+  position: absolute;
+  top: 0;
+  left: 3px;
+  width: 16px;
+  height: 22px;
+  border: none;
+  background: transparent;
+  padding: 0;
+  cursor: pointer;
+  pointer-events: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  outline: none;
+}
+
+.vh-bulb-cap {
+  width: 4px;
+  height: 4px;
+  border-radius: 1px 1px 0 0;
+  background: rgba(203, 213, 225, 0.42);
+  flex-shrink: 0;
+}
+
+.vh-bulb-glass {
+  width: 6.5px;
+  height: 9.5px;
+  border-radius: 45% 45% 50% 50%;
+  background: var(--bulb-color, #fbbf24);
+  box-shadow:
+    0 0 6px var(--bulb-glow, rgba(251, 191, 36, 0.72)),
+    0 0 14px var(--bulb-halo, rgba(251, 191, 36, 0.28)),
+    inset 0 -2px 3px rgba(0, 0, 0, 0.22),
+    inset 1px 1px 2px rgba(255, 255, 255, 0.75);
+  opacity: 0.88;
+  animation: vh-bulb-breathe var(--twinkle-dur, 3.8s) ease-in-out var(--twinkle-delay, 0s) infinite;
+  transition: transform 140ms ease, filter 140ms ease;
+}
+
+.vh-bulb-hit:hover .vh-bulb-glass,
+.vh-bulb-hit:focus-visible .vh-bulb-glass {
+  transform: scale(1.28);
+  filter: brightness(1.3);
+  opacity: 1;
+}
+
+@keyframes vh-bulb-breathe {
+  0%, 100% {
+    opacity: 0.92;
+    filter: brightness(1.04);
+  }
+  50% {
+    opacity: 0.56;
+    filter: brightness(0.82);
+  }
+}
+
+[data-reduced-motion="true"] .vh-bulb-glass,
+[data-reduced-motion="true"] .vh-bulb-wrap.is-swaying {
+  animation: none !important;
+  opacity: 0.85;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vh-bulb-glass,
+  .vh-bulb-wrap.is-swaying {
+    animation: none !important;
+  }
+}
+
+/* ── 3. Whisper-Thin Frosted Shimmer on Taskbar Dock ────────────────────── */
+[data-holiday-active="true"] .vault-dock {
+  border-top-color: rgba(224, 242, 254, 0.22) !important;
+  box-shadow:
+    0 -1px 0 rgba(255, 255, 255, 0.14) inset,
+    0 14px 40px rgba(0, 0, 0, 0.45),
+    0 0 24px rgba(251, 191, 36, 0.05);
+}
+
+[data-holiday-active="true"] .vault-topbar {
+  border-bottom-color: rgba(251, 191, 36, 0.14);
+}
+
+/* ── 4. Top Menu Bar Snowflake Trigger ──────────────────────────────────── */
+.vault-topbar__holiday-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  height: 22px;
+  padding: 0 7px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 11px;
+  font-weight: 600;
+  color: #fde68a;
+  background: rgba(251, 191, 36, 0.08);
+  border: 1px solid rgba(251, 191, 36, 0.22);
+  transition: background 150ms ease, border-color 150ms ease, color 150ms ease, transform 150ms ease;
+  white-space: nowrap;
+}
+
+.vault-topbar__holiday-btn:hover {
+  background: rgba(251, 191, 36, 0.16);
+  border-color: rgba(251, 191, 36, 0.42);
+  color: #fffbeb;
+}
+
+.vault-topbar__holiday-btn.is-active {
+  background: rgba(16, 185, 129, 0.18);
+  border-color: rgba(52, 211, 153, 0.45);
+  color: #d1fae5;
+}
+
+.vault-topbar__holiday-btn.is-muted {
+  color: var(--vault-text-muted, rgba(244, 244, 247, 0.55));
+  background: transparent;
+  border-color: transparent;
+}
+
+.vault-topbar__holiday-btn.is-muted:hover {
+  color: var(--vault-text-primary, #ffffff);
+  background: var(--vault-surface-hover, rgba(255, 255, 255, 0.09));
+}
+
+.vault-topbar__holiday-days {
+  font-variant-numeric: tabular-nums;
+  font-size: 10.5px;
+  letter-spacing: -0.01em;
+}
+
+@media (max-width: 1080px) {
+  .vault-topbar__holiday-days {
+    display: none;
+  }
+  .vault-topbar__holiday-btn {
+    padding: 0 5px;
+  }
+}
+
+[data-theme="light"] .vault-topbar__holiday-btn {
+  color: #92400e;
+  background: rgba(217, 119, 6, 0.1);
+  border-color: rgba(217, 119, 6, 0.26);
+}
+
+/* ── 5. Winter Lounge Popover ───────────────────────────────────────────── */
+.vault-holiday-popover {
+  position: fixed;
+  top: 38px;
+  right: 12px;
+  width: 332px;
+  background:
+    radial-gradient(ellipse at 18% 0%, rgba(16, 185, 129, 0.14) 0%, transparent 56%),
+    radial-gradient(ellipse at 86% 6%, rgba(251, 191, 36, 0.12) 0%, transparent 52%),
+    rgba(11, 13, 20, 0.97);
+  backdrop-filter: blur(var(--vault-glass-blur-heavy, 22px)) saturate(1.45);
+  -webkit-backdrop-filter: blur(var(--vault-glass-blur-heavy, 22px)) saturate(1.45);
+  border: 1px solid rgba(251, 191, 36, 0.22);
+  border-radius: 15px;
+  box-shadow:
+    0 24px 56px rgba(0, 0, 0, 0.56),
+    0 0 0 1px rgba(255, 255, 255, 0.05) inset;
+  z-index: 9972;
+  padding: 14px;
+  color: var(--vault-text-primary, #f5f3ff);
+  font-family: var(--vault-font-sans, system-ui, sans-serif);
+  display: none;
+  flex-direction: column;
+  gap: 11px;
+  user-select: none;
+  animation: vh-pop-in 150ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.vault-holiday-popover.open {
+  display: flex;
+}
+
+@keyframes vh-pop-in {
+  from { opacity: 0; transform: translateY(-6px) scale(0.97); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.vh-pop-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.vh-pop-brand {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: #fde68a;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.vh-pop-badge {
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(16, 185, 129, 0.16);
+  border: 1px solid rgba(52, 211, 153, 0.34);
+  color: #a7f3d0;
+  letter-spacing: 0.03em;
+}
+
+/* Countdown Hero inside Popover */
+.vh-pop-countdown {
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 12px;
+  padding: 11px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.vh-pop-cd-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+
+.vh-pop-cd-cell {
+  background: rgba(0, 0, 0, 0.24);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 8px;
+  padding: 7px 4px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+
+.vh-pop-cd-val {
+  font-size: 18px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.05;
+  color: #fef3c7;
+}
+
+.vh-pop-cd-lbl {
+  font-size: 9.5px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--vault-text-muted, #94a3b8);
+}
+
+.vh-pop-cd-sub {
+  font-size: 11px;
+  color: var(--vault-text-secondary, #cbd5e1);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.vh-progress-track {
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+}
+
+.vh-progress-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #10b981 0%, #fbbf24 65%, #f87171 100%);
+  transition: width 400ms ease;
+}
+
+/* Cozy Hearth Mode Action Card */
+.vh-hearth-btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 11px;
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.14) 0%, rgba(185, 28, 28, 0.12) 100%);
+  border: 1px solid rgba(251, 191, 36, 0.28);
+  color: #fef3c7;
+  cursor: pointer;
+  text-align: left;
+  transition: background 150ms ease, border-color 150ms ease, transform 140ms ease;
+}
+
+.vh-hearth-btn:hover {
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.22) 0%, rgba(185, 28, 28, 0.18) 100%);
+  border-color: rgba(251, 191, 36, 0.48);
+}
+
+.vh-hearth-btn:active {
+  transform: scale(0.985);
+}
+
+.vh-hearth-btn.is-playing {
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.28) 0%, rgba(234, 88, 12, 0.22) 100%);
+  border-color: rgba(251, 191, 36, 0.62);
+  box-shadow: 0 0 18px rgba(245, 158, 11, 0.18);
+}
+
+.vh-hearth-left {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+}
+
+.vh-hearth-icon {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  background: rgba(251, 191, 36, 0.16);
+  color: #fbbf24;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.vh-hearth-title {
+  font-size: 12px;
+  font-weight: 700;
+  display: block;
+  color: #fffbeb;
+}
+
+.vh-hearth-sub {
+  font-size: 10px;
+  color: rgba(254, 243, 199, 0.72);
+  display: block;
+}
+
+.vh-hearth-pill {
+  font-size: 10px;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: rgba(251, 191, 36, 0.18);
+  color: #fde68a;
+  flex-shrink: 0;
+}
+
+/* Toggle Grid inside Popover */
+.vh-toggle-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 7px;
+}
+
+.vh-tile-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 9px 6px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  color: var(--vault-text-secondary, #a1a1aa);
+  cursor: pointer;
+  transition: background 140ms ease, border-color 140ms ease, color 140ms ease, transform 140ms ease;
+}
+
+.vh-tile-btn:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: #ffffff;
+}
+
+.vh-tile-btn:active {
+  transform: scale(0.96);
+}
+
+.vh-tile-btn.active {
+  background: rgba(16, 185, 129, 0.18);
+  border-color: rgba(52, 211, 153, 0.44);
+  color: #ecfdf5;
+}
+
+.vh-tile-btn__lbl {
+  font-size: 10.5px;
+  font-weight: 600;
+}
+
+.vh-tile-btn__sub {
+  font-size: 9px;
+  opacity: 0.72;
+}
+
+.vh-pop-actions {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.vh-action-btn {
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 7px 9px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  color: var(--vault-text-primary, #f4f4f7);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 140ms ease, border-color 140ms ease;
+}
+
+.vh-action-btn:hover {
+  background: rgba(255, 255, 255, 0.1);
+  border-color: rgba(255, 255, 255, 0.18);
+}
+
+/* Light theme polish for Winter Lounge popover */
+[data-theme="light"] .vault-holiday-popover {
+  background:
+    radial-gradient(ellipse at 18% 0%, rgba(16, 185, 129, 0.12) 0%, transparent 56%),
+    radial-gradient(ellipse at 86% 6%, rgba(245, 158, 11, 0.12) 0%, transparent 52%),
+    rgba(255, 255, 255, 0.94);
+  color: #0f172a;
+  border-color: rgba(217, 119, 6, 0.25);
+}
+
+[data-theme="light"] .vh-pop-brand {
+  color: #92400e;
+}
+
+[data-theme="light"] .vh-pop-cd-val {
+  color: #92400e;
+}
+
+[data-theme="light"] .vh-pop-countdown,
+[data-theme="light"] .vh-pop-cd-cell,
+[data-theme="light"] .vh-tile-btn,
+[data-theme="light"] .vh-action-btn {
+  background: rgba(15, 23, 42, 0.04);
+  border-color: rgba(15, 23, 42, 0.1);
+  color: #1e293b;
+}
+
+[data-theme="light"] .vh-hearth-btn {
+  color: #78350f;
+}
+
+[data-theme="light"] .vh-hearth-title {
+  color: #78350f;
+}
+
+[data-theme="light"] .vh-hearth-sub {
+  color: #92400e;
+}
+
+/* ── 6. QuickSettings Holiday Bar ───────────────────────────────────────── */
+.vault-qs-holiday-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  padding: 9px 12px;
+  border-radius: 10px;
+  background: var(--vault-surface-raised, rgba(255, 255, 255, 0.04));
+  border: 1px solid var(--vault-border-subtle, rgba(255, 255, 255, 0.08));
+  color: var(--vault-text-primary, #f8fafc);
+  cursor: pointer;
+  text-align: left;
+  transition: background 140ms ease, border-color 140ms ease;
+}
+
+.vault-qs-holiday-bar:hover {
+  background: var(--vault-surface-hover, rgba(255, 255, 255, 0.08));
+}
+
+.vault-qs-holiday-bar.active {
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.16) 0%, rgba(251, 191, 36, 0.14) 100%);
+  border-color: rgba(251, 191, 36, 0.42);
+}
+
+.vault-qs-holiday-bar.active .vault-qs-study-state {
+  background: rgba(251, 191, 36, 0.24);
+  color: #fde68a;
+}
+
+/* ── 7. Christmas Countdown Widget (`vdw-type--christmas-countdown`) ────── */
+.vdw-type--christmas-countdown {
+  background:
+    radial-gradient(ellipse at 16% 8%, rgba(16, 185, 129, 0.24) 0%, transparent 56%),
+    radial-gradient(ellipse at 88% 92%, rgba(245, 158, 11, 0.20) 0%, transparent 58%),
+    linear-gradient(155deg, rgba(12, 20, 22, 0.86) 0%, rgba(13, 13, 20, 0.90) 100%) !important;
+  border-color: rgba(251, 191, 36, 0.26) !important;
+  box-shadow:
+    0 14px 32px rgba(0, 0, 0, 0.4),
+    inset 0 1px 0 rgba(254, 243, 199, 0.14);
+}
+
+[data-theme="light"] .vdw-type--christmas-countdown {
+  background:
+    radial-gradient(ellipse at 16% 8%, rgba(16, 185, 129, 0.16) 0%, transparent 58%),
+    radial-gradient(ellipse at 88% 92%, rgba(245, 158, 11, 0.16) 0%, transparent 58%),
+    rgba(255, 252, 246, 0.88) !important;
+  border-color: rgba(217, 119, 6, 0.28) !important;
+}
+
+.vdw-xmas-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.vdw-xmas-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #fde68a;
+}
+
+[data-theme="light"] .vdw-xmas-kicker {
+  color: #b45309;
+}
+
+.vdw-xmas-badge {
+  font-size: 9.5px;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: rgba(16, 185, 129, 0.2);
+  border: 1px solid rgba(52, 211, 153, 0.35);
+  color: #a7f3d0;
+}
+
+[data-theme="light"] .vdw-xmas-badge {
+  background: rgba(16, 185, 129, 0.14);
+  color: #047857;
+}
+
+.vdw-xmas-hero {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  margin-top: 2px;
+}
+
+.vdw-xmas-big-num {
+  font-size: 36px;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+  background: linear-gradient(135deg, #fffbeb 0%, #fde68a 58%, #fbbf24 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+[data-theme="light"] .vdw-xmas-big-num {
+  background: linear-gradient(135deg, #78350f 0%, #b45309 65%, #d97706 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.vdw-xmas-big-lbl {
+  font-size: 12px;
+  font-weight: 600;
+  color: rgba(254, 243, 199, 0.8);
+}
+
+[data-theme="light"] .vdw-xmas-big-lbl {
+  color: #78350f;
+}
+
+.vdw-xmas-merry {
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: #fef3c7;
+  line-height: 1.15;
+}
+
+[data-theme="light"] .vdw-xmas-merry {
+  color: #92400e;
+}
+
+.vdw-xmas-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.vdw-xmas-grid--sm {
+  grid-template-columns: repeat(3, 1fr);
+  gap: 5px;
+}
+
+.vdw-xmas-cell {
+  background: rgba(0, 0, 0, 0.24);
+  border: 1px solid rgba(254, 243, 199, 0.1);
+  border-radius: 9px;
+  padding: 6px 4px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+}
+
+[data-theme="light"] .vdw-xmas-cell {
+  background: rgba(120, 53, 15, 0.06);
+  border-color: rgba(120, 53, 15, 0.12);
+}
+
+.vdw-xmas-cell-val {
+  font-size: 17px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: #fffbeb;
+  line-height: 1.1;
+}
+
+[data-theme="light"] .vdw-xmas-cell-val {
+  color: #78350f;
+}
+
+.vdw-xmas-cell-lbl {
+  font-size: 9px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: rgba(226, 232, 240, 0.65);
+}
+
+[data-theme="light"] .vdw-xmas-cell-lbl {
+  color: rgba(120, 53, 15, 0.68);
+}
+
+.vdw-xmas-sub {
+  font-size: 11px;
+  color: rgba(226, 232, 240, 0.78);
+  line-height: 1.3;
+}
+
+[data-theme="light"] .vdw-xmas-sub {
+  color: #475569;
+}
+
+.vdw-xmas-foot {
+  margin-top: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.vdw-xmas-foot-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 10px;
+  color: rgba(254, 243, 199, 0.68);
+}
+
+[data-theme="light"] .vdw-xmas-foot-row {
+  color: #92400e;
+}
+
+.vdw-xmas-cta-row {
+  display: flex;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.vdw-xmas-mini-btn {
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  border: 1px solid rgba(251, 191, 36, 0.28);
+  background: rgba(251, 191, 36, 0.12);
+  color: #fef3c7;
+  font-size: 10.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 140ms ease, border-color 140ms ease;
+}
+
+.vdw-xmas-mini-btn:hover {
+  background: rgba(251, 191, 36, 0.22);
+  border-color: rgba(251, 191, 36, 0.5);
+}
+
+[data-theme="light"] .vdw-xmas-mini-btn {
+  color: #78350f;
+  background: rgba(217, 119, 6, 0.12);
+}
+
+/* ── 8. Rare Peaceful Starlit Sleigh Silhouette ─────────────────────────── */
+.vault-holiday-sleigh {
+  position: absolute;
+  top: 74px;
+  left: -180px;
+  z-index: 8;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  pointer-events: auto;
+  color: rgba(254, 243, 199, 0.88);
+  filter: drop-shadow(0 0 10px rgba(251, 191, 36, 0.55));
+  opacity: 0;
+  will-change: transform, opacity;
+}
+
+.vault-holiday-sleigh.is-flying {
+  animation: vh-sleigh-glide 15s linear forwards;
+}
+
+@keyframes vh-sleigh-glide {
+  0%   { opacity: 0; transform: translate3d(0, 12px, 0) rotate(-3deg); }
+  8%   { opacity: 0.92; }
+  50%  { transform: translate3d(calc(50vw + 90px), -14px, 0) rotate(1.5deg); }
+  92%  { opacity: 0.92; }
+  100% { opacity: 0; transform: translate3d(calc(100vw + 240px), 6px, 0) rotate(-2deg); }
+}
+
+[data-reduced-motion="true"] .vault-holiday-sleigh,
+[data-shell-mode="phone"] .vault-holiday-sleigh,
+[data-shell-mode="tablet"] .vault-holiday-sleigh {
+  display: none !important;
+}

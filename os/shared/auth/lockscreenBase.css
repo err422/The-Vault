@@ -1,4 +1,3 @@
-style.textContent = `
 body.auth-gated { overflow: hidden; }
 /* Keep #vault-desktop wallpaper (+ stars/ambient backdrop) crisp and unblurred,
    while cleanly hiding all desktop chrome, icons, widgets, and windows. */

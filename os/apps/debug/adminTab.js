@@ -5,6 +5,7 @@ import appRegistry from '../../core/AppRegistry.js';
 import soundEngine from '../../core/SoundEngine.js';
 import onboardingEngine from '../../ui/OnboardingEngine.js';
 import { getChaosChance, setChaosChance, triggerChaos } from '../../core/VaultChaos.js';
+import holidayManager, { getHolidayOverride, setHolidayOverride } from '../../core/HolidayManager.js';
 import {
   PRIMARY_WEB_ORIGIN,
   SECONDARY_WEB_ORIGIN,
@@ -13,7 +14,7 @@ import {
   saveDefaultWebOrigin,
 } from '../../core/WebEndpoints.js';
 import { VAULTOS_VERSION } from '../../core/Version.js';
-import { _buildSanitizedBundle, _fmtTime, makePanel, makeBtn } from './helpers.js';
+import { VDBG, _buildSanitizedBundle, _fmtTime, makePanel, makeBtn } from './helpers.js';
 
 export function renderAdminTab(ctx) {
   const { main, state, renderMain } = ctx;
@@ -27,27 +28,27 @@ export function renderAdminTab(ctx) {
       }
 
       const statusBanner = document.createElement('div');
-      statusBanner.className = `vdbg-status ${state.adminStatusIsErr ? 'is-err' : ''}`.trim();
+      statusBanner.className = `${VDBG.status} ${state.adminStatusIsErr ? 'is-err' : ''}`.trim();
       statusBanner.textContent = state.adminStatusText;
 
       const setAdminStatus = (msg, isErr = false) => {
         state.adminStatusText = msg;
         state.adminStatusIsErr = isErr;
-        statusBanner.className = `vdbg-status ${isErr ? 'is-err' : ''}`.trim();
+        statusBanner.className = `${VDBG.status} ${isErr ? 'is-err' : ''}`.trim();
         statusBanner.textContent = msg;
       };
 
       const grid2 = document.createElement('div');
-      grid2.className = 'vdbg-grid-2';
+      grid2.className = VDBG.grid2;
 
       // 1. Live RTDB User & Membership Lookup
       const lookupPanel = makePanel('Live Firebase User & Membership Lookup', makeBtn('Vault+ Admin', () => {
         if (appRegistry.hasApp('vault-plus-admin')) appRegistry.launch('vault-plus-admin');
       }, 'vdbg-btn--amber'));
       const lookupRow = document.createElement('div');
-      lookupRow.className = 'vdbg-controls';
+      lookupRow.className = VDBG.controls;
       const lookupIn = document.createElement('input');
-      lookupIn.className = 'vdbg-input';
+      lookupIn.className = VDBG.input;
       lookupIn.style.flex = '1';
       lookupIn.placeholder = 'Enter @username or Firebase UID...';
       const lookupBtn = makeBtn('Inspect User', async () => {
@@ -88,7 +89,7 @@ export function renderAdminTab(ctx) {
       }, 'vdbg-btn--primary');
       lookupRow.append(lookupIn, lookupBtn);
       const lookupPre = document.createElement('pre');
-      lookupPre.className = 'vdbg-pre';
+      lookupPre.className = VDBG.pre;
       lookupPre.style.maxHeight = '160px';
       lookupPre.textContent = state.adminLookupResult || 'Search any username or UID to inspect Firebase user & Vault+ membership flags.';
       lookupPanel.append(lookupRow, lookupPre);
@@ -96,15 +97,15 @@ export function renderAdminTab(ctx) {
       // 2. Global Broadcast & System Version Control
       const sysPanel = makePanel('Global Broadcast & System Version');
       const annRow = document.createElement('div');
-      annRow.className = 'vdbg-controls';
+      annRow.className = VDBG.controls;
       const annInput = document.createElement('input');
-      annInput.className = 'vdbg-input';
+      annInput.className = VDBG.input;
       annInput.style.flex = '1';
       annInput.maxLength = 260;
       annInput.placeholder = 'Global broadcast banner message...';
       annInput.value = debugTelemetryHub.getActiveAnnouncement()?.message || '';
       const annLevel = document.createElement('select');
-      annLevel.className = 'vdbg-select';
+      annLevel.className = VDBG.select;
       for (const lv of ['info', 'warning', 'critical']) {
         const opt = document.createElement('option');
         opt.value = lv;
@@ -140,9 +141,9 @@ export function renderAdminTab(ctx) {
       annRow.append(annInput, annLevel, postAnnBtn, clearAnnBtn);
 
       const verRow = document.createElement('div');
-      verRow.className = 'vdbg-controls';
+      verRow.className = VDBG.controls;
       const verInput = document.createElement('input');
-      verInput.className = 'vdbg-input';
+      verInput.className = VDBG.input;
       verInput.placeholder = 'System/latestVersion (e.g. 3.9.0)';
       verInput.value = state.adminLatestVersionVal;
       const setVerBtn = makeBtn('Update System/latestVersion', async () => {
@@ -167,7 +168,7 @@ export function renderAdminTab(ctx) {
       // 3. Proxy Origin Switcher, Chaos, Flags & Export
       const opsPanel = makePanel('Proxy Origin, Feature Flags, Chaos & Diagnostics Export');
       const opsRow1 = document.createElement('div');
-      opsRow1.className = 'vdbg-controls';
+      opsRow1.className = VDBG.controls;
       opsRow1.append(
         makeBtn(`Use Primary (${new URL(PRIMARY_WEB_ORIGIN).hostname})`, () => {
           saveDefaultWebOrigin(PRIMARY_WEB_ORIGIN);
@@ -193,7 +194,7 @@ export function renderAdminTab(ctx) {
       );
 
       const opsRow2 = document.createElement('div');
-      opsRow2.className = 'vdbg-controls';
+      opsRow2.className = VDBG.controls;
       opsRow2.append(
         makeBtn('Trigger VaultChaos', () => {
           triggerChaos();
@@ -212,6 +213,18 @@ export function renderAdminTab(ctx) {
           setAdminStatus(`Show Debug Console icon on Desktop & Home set to ${next ? 'ON' : 'OFF'}.`);
           renderMain();
         }),
+        makeBtn(`Holiday Gate: ${getHolidayOverride().toUpperCase()} -> Cycle`, () => {
+          const cur = getHolidayOverride();
+          const next = cur === 'auto' ? 'force' : cur === 'force' ? 'off' : 'auto';
+          setHolidayOverride(next);
+          setAdminStatus(`Holiday seasonal gate set to ${next.toUpperCase()} (${holidayManager.getState().season ? 'active' : 'dormant'}).`);
+          renderMain();
+        }),
+        makeBtn('Trigger Snow & Sleigh', () => {
+          holidayManager.triggerSnowFlurry(1.5);
+          holidayManager.triggerSleighFlyby();
+          setAdminStatus('Triggered holiday snow flurry & sleigh flyby.');
+        }),
         makeBtn('Force Reset Onboarding', async () => {
           try {
             await onboardingEngine.resetAllOnboarding?.();
@@ -226,9 +239,9 @@ export function renderAdminTab(ctx) {
 
       // 4. Raw Bridge Packet Inspector
       const pktCtrls = document.createElement('div');
-      pktCtrls.className = 'vdbg-controls';
+      pktCtrls.className = VDBG.controls;
       const pktIn = document.createElement('input');
-      pktIn.className = 'vdbg-input';
+      pktIn.className = VDBG.input;
       pktIn.placeholder = 'Filter step/origin...';
       pktIn.value = state.packetFilter;
       pktIn.addEventListener('input', () => {
@@ -242,7 +255,7 @@ export function renderAdminTab(ctx) {
       );
       const rawPanel = makePanel('Raw Bridge Packet Inspector', pktCtrls);
       const rawList = document.createElement('div');
-      rawList.className = 'vdbg-log-list';
+      rawList.className = VDBG.logList;
       const populateRawPackets = () => {
         rawList.replaceChildren();
         const q = state.packetFilter.trim().toLowerCase();
@@ -258,12 +271,12 @@ export function renderAdminTab(ctx) {
         }
         for (const p of list) {
           const row = document.createElement('div');
-          row.className = 'vdbg-log-row';
+          row.className = VDBG.logRow;
           const ts = document.createElement('span');
-          ts.className = 'vdbg-ts';
+          ts.className = VDBG.ts;
           ts.textContent = _fmtTime(p.ts);
           const ev = document.createElement('span');
-          ev.className = 'vdbg-ev';
+          ev.className = VDBG.ev;
           ev.textContent = `[${p.dir}] ${p.step}`;
           const sum = document.createElement('span');
           sum.textContent = `${p.instanceId ? p.instanceId + ' ' : ''}${p.summary}`;

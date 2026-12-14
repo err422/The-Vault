@@ -16,6 +16,7 @@ import windowManager from '../../../core/WindowManager.js';
 import { createUiIconEl } from '../../IconRegistry.js';
 import widgetEngine, { WIDGET_SIZE_DIMS, WIDGET_CATALOG } from '../../WidgetEngine.js';
 import widgetGallerySheet from '../../WidgetGallerySheet.js';
+import { isHolidaySeason } from '../../../core/HolidayManager.js';
 import {
   getGridMetrics,
   getWidgetSpan,
@@ -105,6 +106,13 @@ class DesktopWidgetsController {
       }
     }));
 
+    this._unsubs.push(Store.on('holiday:changed', () => {
+      this._renderAllWidgets();
+      if (this._editMode && widgetGallerySheet.isOpen()) {
+        widgetGallerySheet.refreshCounts();
+      }
+    }));
+
     this._unsubs.push(widgetEngine.subscribe((types) => {
       if (!_isDesktopShell() || document.hidden) return;
       for (const type of types) {
@@ -132,7 +140,11 @@ class DesktopWidgetsController {
 
   _getWidgets() {
     const list = settingsManager.get('desktopWidgets');
-    return Array.isArray(list) ? list : _clone(DEFAULT_DESKTOP_WIDGETS);
+    const raw = Array.isArray(list) ? list : _clone(DEFAULT_DESKTOP_WIDGETS);
+    if (!isHolidaySeason()) {
+      return raw.filter((w) => w?.type !== 'christmas-countdown');
+    }
+    return raw;
   }
 
   _saveWidgets(nextList) {

@@ -311,6 +311,10 @@ const MusicApp = {
           render();
         }
         else if (act === 'toggle-ambient') musicEngine.toggleAmbientChannel();
+        else if (act === 'toggle-cozy-hearth') {
+          musicEngine.toggleCozyHearthPreset();
+          render();
+        }
         else if (act === 'toggle-bg-viz') {
           const next = !settingsManager.get('bgVisualizerEnabled');
           settingsManager.set('bgVisualizerEnabled', next);

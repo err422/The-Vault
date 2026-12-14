@@ -13,7 +13,7 @@ import {
 } from '../../core/WebEndpoints.js';
 import activityTracker from '../../services/ActivityTracker.js';
 import shortcutManager, { mountFocusEscapeStrip } from '../../core/ShortcutManager.js';
-import { mountBellExtension } from '../../ui/BellExtension.js';
+import { mountBellExtension } from '../../ui/bell-extension/index.js';
 import { mountBrowserDevTools } from '../../ui/BrowserDevTools.js';
 import { getAppIconSvg, getUiIconSvg, createUiIconEl } from '../../ui/IconRegistry.js';
 import './styles/index.css';
@@ -594,7 +594,10 @@ export const AppManifest = {
       delete containerEl.__vaultBellCleanup;
     }
     const frames = containerEl.querySelectorAll('iframe');
-    frames.forEach(f => f.remove());
+    frames.forEach(f => {
+      try { f.src = 'about:blank'; } catch {}
+      f.remove();
+    });
   }
 };
 
