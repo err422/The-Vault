@@ -14,7 +14,9 @@ const STATIC_COPY_ENTRIES = [
   'ugs.html',
   'terms.html',
   'drive.html',
-  'Ads.txt'
+  'Ads.txt',
+  'CNAME',
+  '_headers'
 ];
 
 function vaultStaticAssetsPlugin() {
@@ -34,6 +36,9 @@ function vaultStaticAssetsPlugin() {
           filter: (source) => !path.basename(source).startsWith('.')
         });
       }
+
+      // Prevent GitHub Pages Jekyll processing on built assets
+      fs.writeFileSync(path.join(outDir, '.nojekyll'), '');
     }
   };
 }
