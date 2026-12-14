@@ -93,11 +93,17 @@ export function applyLockVisualPrefs(overlay, prefs) {
   }
 }
 
-export function renderLockBellCard(hostEl, prefs, now = new Date()) {
+export function renderLockBellCard(hostEl, prefs, now = new Date(), { onPrefsChange = null } = {}) {
   if (!hostEl) return;
   if (!prefs.lockShowBell) {
     hostEl.style.display = 'none';
     hostEl.replaceChildren();
+    return;
+  }
+
+  // Avoid clobbering the day-override <select> while the user has it open
+  const activeEl = document.activeElement;
+  if (activeEl && hostEl.contains(activeEl) && activeEl.tagName === 'SELECT') {
     return;
   }
 
@@ -125,10 +131,19 @@ export function renderLockBellCard(hostEl, prefs, now = new Date()) {
   }
 
   if (mode === 'mini' && Array.isArray(ev.periods) && ev.periods.length > 0) {
-    const startIdx = ev.activePeriodIndex >= 0
-      ? ev.activePeriodIndex
-      : Math.max(0, ev.periods.findIndex((p) => p.endAt > now));
-    const slice = ev.periods.slice(startIdx, startIdx + 3);
+    let slice;
+    if (ev.activePeriodIndex >= 0) {
+      const start = Math.max(0, Math.min(ev.activePeriodIndex, ev.periods.length - 3));
+      slice = ev.periods.slice(start, start + 3);
+    } else {
+      const nextIdx = ev.periods.findIndex((p) => p.endAt > now);
+      if (nextIdx >= 0) {
+        slice = ev.periods.slice(nextIdx, nextIdx + 3);
+      } else {
+        // End of day: show the last 3 periods
+        slice = ev.periods.slice(-3);
+      }
+    }
     if (slice.length) {
       extraHtml += `
         <div class="mt-2 pt-1.5 border-0 border-t border-solid border-white/10 flex flex-col gap-1">
@@ -180,16 +195,16 @@ export function renderLockBellCard(hostEl, prefs, now = new Date()) {
 
   hostEl.querySelector('#vdesk-bell-cycle')?.addEventListener('click', (e) => {
     e.stopPropagation();
-    const order = ['countdown', 'upnext', 'mini'];
-    const nextDetail = order[(order.indexOf(mode) + 1) % order.length];
+    const nextDetail = mode === 'mini' ? 'upnext' : 'mini';
     const updated = saveLockPrefs({ lockBellDetail: nextDetail });
-    renderLockBellCard(hostEl, updated, new Date());
+    if (typeof onPrefsChange === 'function') onPrefsChange(updated);
+    else renderLockBellCard(hostEl, updated, new Date(), { onPrefsChange });
   });
 
   hostEl.querySelector('#vdesk-bell-day-sel')?.addEventListener('change', (e) => {
     e.stopPropagation();
     saveDayOverride(e.target.value);
-    renderLockBellCard(hostEl, prefs, new Date());
+    renderLockBellCard(hostEl, prefs, new Date(), { onPrefsChange });
   });
 }
 

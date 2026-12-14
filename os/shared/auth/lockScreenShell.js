@@ -21,6 +21,7 @@ import {
 import { renderStage } from './lockScreenStage.js';
 import {
   readLockPrefs,
+  saveLockPrefs,
   applyLockVisualPrefs,
   renderLockBellCard,
   renderLockNowPlaying,
@@ -329,6 +330,13 @@ function bindShellInteractions(overlay, isTouchLock, initialSoundOn, state) {
   const bellCardHost = overlay.querySelector('#vdesk-bell-card');
   const nowPlayingHost = overlay.querySelector('#vdesk-now-playing');
 
+  const syncLockPrefs = (nextPrefs) => {
+    lockPrefs = nextPrefs;
+    applyLockVisualPrefs(overlay, lockPrefs);
+    renderLockBellCard(bellCardHost, lockPrefs, new Date(), { onPrefsChange: syncLockPrefs });
+    renderLockNowPlaying(nowPlayingHost, lockPrefs);
+  };
+
   const updateClock = () => {
     const timeEl = document.getElementById('vdesk-time');
     const dateEl = document.getElementById('vdesk-date');
@@ -347,21 +355,25 @@ function bindShellInteractions(overlay, isTouchLock, initialSoundOn, state) {
         day: 'numeric'
       });
     }
-    renderLockBellCard(bellCardHost, lockPrefs, now);
+    renderLockBellCard(bellCardHost, lockPrefs, now, { onPrefsChange: syncLockPrefs });
     renderLockNowPlaying(nowPlayingHost, lockPrefs);
   };
   updateClock();
   state.clockTimer = ticker.onSecond(updateClock);
 
+  const onBellOutsideClick = (e) => {
+    if (lockPrefs.lockBellDetail !== 'mini') return;
+    if (bellCardHost?.contains(e.target)) return;
+    if (e.target.closest('#vdesk-customize-popover, #vdesk-customize-btn')) return;
+    syncLockPrefs(saveLockPrefs({ lockBellDetail: 'upnext' }));
+  };
+  overlay.addEventListener('click', onBellOutsideClick);
+  state.runtimeCleanups.push(() => overlay.removeEventListener('click', onBellOutsideClick));
+
   const customizeCleanup = mountLockCustomizePopover(
     overlay,
     overlay.querySelector('#vdesk-customize-btn'),
-    (nextPrefs) => {
-      lockPrefs = nextPrefs;
-      applyLockVisualPrefs(overlay, lockPrefs);
-      renderLockBellCard(bellCardHost, lockPrefs, new Date());
-      renderLockNowPlaying(nowPlayingHost, lockPrefs);
-    }
+    syncLockPrefs
   );
   state.runtimeCleanups.push(customizeCleanup);
 
