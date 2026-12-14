@@ -66,9 +66,10 @@ export function bindAppearanceHandlers(ctx) {
         }
         const prevSnapshot = {
           wallpaper: settingsManager.get('wallpaper'),
-          customWallpaperUrl: settingsManager.get('customWallpaperUrl') || ''
+          customWallpaperUrl: settingsManager.get('customWallpaperUrl') || '',
+          customWallpaperEnabled: Boolean(settingsManager.get('customWallpaperEnabled'))
         };
-        settingsManager.setMany({ wallpaper: wpId, customWallpaperUrl: '' });
+        settingsManager.setMany({ wallpaper: wpId, customWallpaperUrl: '', customWallpaperEnabled: false });
         soundEngine.playClick();
 
         const winEl = rootEl.closest('.vault-window');
@@ -118,7 +119,7 @@ export function bindAppearanceHandlers(ctx) {
       });
 
       const selectWallpaperTile = (wpId) => {
-        settingsManager.setMany({ wallpaper: wpId, customWallpaperUrl: '' });
+        settingsManager.setMany({ wallpaper: wpId, customWallpaperUrl: '', customWallpaperEnabled: false });
         const wp = WALLPAPERS.find(w => w.id === wpId);
         const currentAccent = settingsManager.get('accent');
         if (wp && wp.suggestedAccent && wp.suggestedAccent !== currentAccent) {
@@ -222,7 +223,7 @@ export function bindAppearanceHandlers(ctx) {
           return;
         }
         state.suggestedAccentPrompt = null;
-        settingsManager.set('customWallpaperUrl', safe);
+        settingsManager.setMany({ customWallpaperUrl: safe, customWallpaperEnabled: false });
         soundEngine.playClick();
         render();
       });
@@ -351,6 +352,35 @@ export function bindAppearanceHandlers(ctx) {
         const v = Number(e.target.value);
         if (scaleVal) scaleVal.textContent = `${v}%`;
         settingsManager.set('uiScale', v);
+      });
+
+      // Seasonal & Holiday Edition bindings
+      mainEl.querySelector('#vset-holiday-mode')?.addEventListener('change', (e) => {
+        settingsManager.set('holidayModeEnabled', e.target.checked);
+        soundEngine.playToggle(e.target.checked);
+        render();
+      });
+
+      mainEl.querySelector('#vset-holiday-snow')?.addEventListener('change', (e) => {
+        const checked = e.target.checked;
+        if (checked && settingsManager.get('holidayModeEnabled') === false) {
+          settingsManager.setMany({ holidayModeEnabled: true, holidaySnowEnabled: true });
+        } else {
+          settingsManager.set('holidaySnowEnabled', checked);
+        }
+        soundEngine.playToggle(checked);
+        render();
+      });
+
+      mainEl.querySelector('#vset-holiday-lights')?.addEventListener('change', (e) => {
+        const checked = e.target.checked;
+        if (checked && settingsManager.get('holidayModeEnabled') === false) {
+          settingsManager.setMany({ holidayModeEnabled: true, holidayLightsEnabled: true });
+        } else {
+          settingsManager.set('holidayLightsEnabled', checked);
+        }
+        soundEngine.playToggle(checked);
+        render();
       });
 
   return { bindToggle };

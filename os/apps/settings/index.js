@@ -360,6 +360,10 @@ export const AppManifest = {
       if (state.activeSection === 'appearance') render();
     });
 
+    const unsubHoliday = store.on('holiday:changed', () => {
+      if (state.activeSection === 'appearance' || state.searchQuery.trim()) render();
+    });
+
     render({ resetScroll: true });
 
     return () => {
@@ -378,6 +382,7 @@ export const AppManifest = {
       unsubSession?.();
       unsubShellMode?.();
       unsubVideoErr?.();
+      unsubHoliday?.();
     };
   }
 };

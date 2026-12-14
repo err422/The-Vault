@@ -10,10 +10,12 @@ import settingsManager from '../core/SettingsManager.js';
 import soundEngine from '../core/SoundEngine.js';
 import notificationManager from '../core/NotificationManager.js';
 import windowManager from '../core/WindowManager.js';
+import Store from '../core/Store.js';
 import { createScope } from '../core/Scope.js';
 import customWallpaperEngine from '../ui/wallpapers/studio/CustomWallpaperEngine.js';
 import {
   STUDIO_ENGINES,
+  TOPO_STYLES,
   THREE_SCENES,
   MESH_STYLES,
   PARTICLE_MODES,
@@ -23,6 +25,7 @@ import {
   STARTER_RECIPES,
   DEFAULT_STUDIO_RECIPE,
   normalizeStudioRecipe,
+  sanitizeStudioMediaUrl,
   randomizeStudioRecipe,
   encodeRecipeCode,
   decodeRecipeCode,
@@ -65,11 +68,11 @@ function sliderRow(id, label, value, min, max, step, unit = '') {
   return `
     <label class="block space-y-1">
       <div class="flex items-center justify-between text-[12px]">
-        <span class="text-[#d4d4e0]">${esc(label)}</span>
-        <span class="font-mono text-[11px] text-[#9e9eb8]" data-val-for="${id}">${value}${unit}</span>
+        <span class="text-[var(--vault-text-primary,#f4f4f7)]">${esc(label)}</span>
+        <span class="font-mono text-[11px] text-[var(--vault-text-muted,#9e9eb8)]" data-val-for="${id}">${value}${unit}</span>
       </div>
       <input type="range" data-slider="${id}" min="${min}" max="${max}" step="${step}" value="${value}"
-        class="w-full accent-[var(--vault-accent-primary,#8b5cf6)] cursor-pointer h-1.5 bg-white/10 rounded-lg" />
+        class="w-full accent-[var(--vault-accent-primary,#8b5cf6)] cursor-pointer h-1.5 bg-[var(--vault-border-default,rgba(255,255,255,0.12))] rounded-lg" />
     </label>
   `;
 }
@@ -105,13 +108,21 @@ function mount(containerEl, context = {}) {
 
   scope.add(() => window.clearTimeout(saveTimer));
 
-  // Auto-enable when user opens Studio for the first time so they see live changes immediately
-  if (!enabled) {
-    enabled = true;
-    commitLive(true);
-  } else {
+  if (enabled) {
     customWallpaperEngine.previewRecipe(recipe, true);
   }
+
+  scope.add(
+    Store.on('settings:changed', ({ key }) => {
+      if (key === null || key === 'customWallpaperEnabled') {
+        const nextEnabled = Boolean(settingsManager.get('customWallpaperEnabled'));
+        if (nextEnabled !== enabled) {
+          enabled = nextEnabled;
+          render();
+        }
+      }
+    })
+  );
 
   const root = document.createElement('div');
   root.className = CLS.root;
@@ -162,6 +173,20 @@ function mount(containerEl, context = {}) {
           </div>
         </div>
 
+        ${recipe.engine === 'topo' ? `
+          <div class="${CLS.card}">
+            <div class="${CLS.cardTitle}">Topography Style</div>
+            <div class="flex flex-wrap gap-2">
+              ${TOPO_STYLES.map((st) => `
+                <button type="button" data-topo-style="${st.id}" class="${recipe.topoStyle === st.id ? CLS.chipActive : CLS.chip}">
+                  ${esc(st.name)}
+                </button>
+              `).join('')}
+            </div>
+            <p class="text-[11.5px] text-[var(--vault-text-muted,#8f8fa6)] m-0">Tip: Adjust Scale / Zoom for contour density, Colors for valley &amp; ridge lines, and click the desktop for elevation ripples.</p>
+          </div>
+        ` : ''}
+
         ${recipe.engine === 'three' ? `
           <div class="${CLS.card}">
             <div class="${CLS.cardTitle}">3D World Scene (Three.js)</div>
@@ -195,7 +220,7 @@ function mount(containerEl, context = {}) {
               <input type="url" data-media-url value="${esc(recipe.mediaUrl)}" placeholder="https://example.com/loop.mp4 or image.jpg" class="${CLS.input}" />
               <button type="button" data-apply-media class="${CLS.btnPrimary} shrink-0">Apply</button>
             </div>
-            <label class="flex items-center gap-2 text-[12px] text-[#d4d4e0] cursor-pointer pt-1">
+            <label class="flex items-center gap-2 text-[12px] text-[var(--vault-text-primary,#f4f4f7)] cursor-pointer pt-1">
               <input type="checkbox" data-toggle="mediaParallax" ${recipe.mediaParallax ? 'checked' : ''} class="accent-[var(--vault-accent-primary,#8b5cf6)]" />
               <span>Subtle mouse parallax depth</span>
             </label>
@@ -207,12 +232,12 @@ function mount(containerEl, context = {}) {
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             ${sliderRow('motion.speed', 'Speed', recipe.motion.speed, 0.2, 2.5, 0.05, '×')}
             ${sliderRow('motion.intensity', 'Intensity', recipe.motion.intensity, 0.2, 1.5, 0.05, '×')}
-            ${sliderRow('motion.scale', 'Scale / Zoom', recipe.motion.scale, 0.5, 2.0, 0.05, '×')}
+            ${sliderRow('motion.scale', recipe.engine === 'topo' ? 'Contour Density / Zoom' : 'Scale / Zoom', recipe.motion.scale, 0.5, 2.0, 0.05, '×')}
             ${sliderRow('motion.resScale', 'Resolution Scale', recipe.motion.resScale, 0.5, 1.5, 0.1, '×')}
           </div>
-          <div class="flex items-center justify-between pt-1">
-            <span class="text-[12px] text-[#c8c8d8]">Frame Rate Cap (auto-pauses at 0 fps behind maximized windows)</span>
-            <div class="flex gap-1.5">
+          <div class="flex items-center justify-between gap-2 pt-1">
+            <span class="text-[12px] text-[var(--vault-text-secondary,#c8c8d8)]">Frame Rate Cap (auto-pauses at 0 fps behind maximized windows)</span>
+            <div class="flex gap-1.5 shrink-0">
               <button type="button" data-fps="30" class="${recipe.motion.fpsCap === 30 ? CLS.chipActive : CLS.chip}">30 FPS</button>
               <button type="button" data-fps="60" class="${recipe.motion.fpsCap === 60 ? CLS.chipActive : CLS.chip}">60 FPS</button>
             </div>
@@ -222,27 +247,35 @@ function mount(containerEl, context = {}) {
     }
 
     if (activeTab === 'colors') {
+      const colorLabels = recipe.engine === 'topo'
+        ? [
+            ['bg', 'Valley Base'],
+            ['c1', 'Major Lines'],
+            ['c2', 'Minor Lines'],
+            ['c3', 'Silk Glow'],
+          ]
+        : [
+            ['bg', 'Background'],
+            ['c1', 'Primary'],
+            ['c2', 'Secondary'],
+            ['c3', 'Accent'],
+          ];
       return `
         <div class="${CLS.card}">
           <div class="${CLS.cardTitle}">Custom Color Palette</div>
           <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            ${[
-              ['bg', 'Background'],
-              ['c1', 'Primary'],
-              ['c2', 'Secondary'],
-              ['c3', 'Accent'],
-            ].map(([key, label]) => `
-              <label class="flex flex-col gap-1.5 p-2.5 rounded-lg bg-black/30 border border-white/[0.07] cursor-pointer">
-                <span class="text-[11px] text-[#9e9eb8]">${label}</span>
+            ${colorLabels.map(([key, label]) => `
+              <label class="flex flex-col gap-1.5 p-2.5 rounded-lg bg-[var(--vault-surface-sunken,rgba(0,0,0,0.3))] border border-solid border-[var(--vault-border-subtle,rgba(255,255,255,0.08))] cursor-pointer">
+                <span class="text-[11px] text-[var(--vault-text-muted,#9e9eb8)]">${label}</span>
                 <div class="flex items-center gap-2">
                   <input type="color" data-color="${key}" value="${esc(recipe.colors[key])}"
                     class="w-7 h-7 rounded cursor-pointer bg-transparent border-0 p-0" />
-                  <span class="font-mono text-[11px] text-[#e4e4ec]" data-color-hex="${key}">${esc(recipe.colors[key])}</span>
+                  <span class="font-mono text-[11px] text-[var(--vault-text-primary,#e4e4ec)]" data-color-hex="${key}">${esc(recipe.colors[key])}</span>
                 </div>
               </label>
             `).join('')}
           </div>
-          <label class="flex items-center gap-2 text-[12px] text-[#d4d4e0] cursor-pointer pt-1">
+          <label class="flex items-center gap-2 text-[12px] text-[var(--vault-text-primary,#d4d4e0)] cursor-pointer pt-1">
             <input type="checkbox" data-toggle="colors.syncAccent" ${recipe.colors.syncAccent ? 'checked' : ''} class="accent-[var(--vault-accent-primary,#8b5cf6)]" />
             <span>Sync Primary color with VaultOS system accent</span>
           </label>
@@ -255,9 +288,9 @@ function mount(containerEl, context = {}) {
               <button type="button" data-palette="${pal.id}" class="${CLS.chip} flex items-center justify-between gap-2">
                 <span class="truncate">${esc(pal.name)}</span>
                 <span class="flex items-center gap-1 shrink-0">
-                  <span class="w-3 h-3 rounded-full border border-white/20" style="background:${pal.c1}"></span>
-                  <span class="w-3 h-3 rounded-full border border-white/20" style="background:${pal.c2}"></span>
-                  <span class="w-3 h-3 rounded-full border border-white/20" style="background:${pal.c3}"></span>
+                  <span class="w-3 h-3 rounded-full border border-solid border-[var(--vault-border-strong,rgba(255,255,255,0.2))]" style="background:${pal.c1}"></span>
+                  <span class="w-3 h-3 rounded-full border border-solid border-[var(--vault-border-strong,rgba(255,255,255,0.2))]" style="background:${pal.c2}"></span>
+                  <span class="w-3 h-3 rounded-full border border-solid border-[var(--vault-border-strong,rgba(255,255,255,0.2))]" style="background:${pal.c3}"></span>
                 </span>
               </button>
             `).join('')}
@@ -306,10 +339,17 @@ function mount(containerEl, context = {}) {
           </div>
           ${recipe.fx.click === 'glyphs' ? `
             <div class="pt-1 space-y-1">
-              <div class="text-[11px] text-[#9e9eb8]">Custom Symbols / Emojis (space-separated)</div>
+              <div class="text-[11px] text-[var(--vault-text-muted,#9e9eb8)]">Custom Symbols / Emojis (space-separated)</div>
               <input type="text" data-glyphs value="${esc(recipe.fx.glyphs)}" class="${CLS.input}" />
             </div>
           ` : ''}
+          <label class="flex items-start gap-2.5 pt-2 border-0 border-t border-solid border-[var(--vault-border-subtle,rgba(255,255,255,0.08))] text-[12.5px] text-[var(--vault-text-primary,#e4e4ec)] cursor-pointer">
+            <input type="checkbox" data-toggle="fx.shaderClick" ${recipe.fx.shaderClick !== false ? 'checked' : ''} class="mt-0.5 accent-[var(--vault-accent-primary,#8b5cf6)] cursor-pointer" />
+            <span class="flex flex-col">
+              <span class="font-medium">Built-in Shader Click Ripples</span>
+              <span class="text-[11px] text-[var(--vault-text-muted,#8f8fa6)]">Pulse the Topography, Fluid, Mesh, or 3D background directly when you click the desktop.</span>
+            </span>
+          </label>
         </div>
 
         <div class="${CLS.card}">
@@ -344,7 +384,7 @@ function mount(containerEl, context = {}) {
 
         <div class="${CLS.card}">
           <div class="${CLS.cardTitle}">Music & Audio Reactivity</div>
-          <label class="flex items-center gap-2 text-[12.5px] text-[#e4e4ec] cursor-pointer">
+          <label class="flex items-center gap-2 text-[12.5px] text-[var(--vault-text-primary,#e4e4ec)] cursor-pointer">
             <input type="checkbox" data-toggle="audio.enabled" ${recipe.audio.enabled ? 'checked' : ''} class="accent-[var(--vault-accent-primary,#8b5cf6)]" />
             <span>React to Vault Music bass & beat hits in real time</span>
           </label>
@@ -361,9 +401,9 @@ function mount(containerEl, context = {}) {
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
           ${STARTER_RECIPES.map((st, idx) => `
             <button type="button" data-starter="${idx}" class="${CLS.chip} p-2.5 flex flex-col gap-1.5">
-              <div class="h-8 w-full rounded-md border border-white/10" style="background:linear-gradient(135deg, ${st.colors.bg} 0%, ${st.colors.c1} 52%, ${st.colors.c2} 100%)"></div>
+              <div class="h-8 w-full rounded-md border border-solid border-[var(--vault-border-subtle,rgba(255,255,255,0.1))]" style="background:linear-gradient(135deg, ${st.colors.bg} 0%, ${st.colors.c1} 52%, ${st.colors.c2} 100%)"></div>
               <span class="text-[11.5px] font-semibold truncate">${esc(st.name)}</span>
-              <span class="text-[10px] opacity-65 uppercase">${esc(st.engine === 'three' ? st.threeScene : st.engine)}</span>
+              <span class="text-[10px] opacity-65 uppercase">${esc(st.engine === 'three' ? st.threeScene : st.engine === 'topo' ? `topo · ${st.topoStyle}` : st.engine)}</span>
             </button>
           `).join('')}
         </div>
@@ -378,16 +418,16 @@ function mount(containerEl, context = {}) {
         ${savedPresets.length ? `
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
             ${savedPresets.map((p, idx) => `
-              <div class="flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg bg-black/30 border border-white/[0.08]">
-                <button type="button" data-load-preset="${idx}" class="flex items-center gap-2 min-w-0 flex-1 text-left cursor-pointer bg-transparent border-0 p-0 text-white">
-                  <span class="w-4 h-4 rounded-full shrink-0 border border-white/20" style="background:linear-gradient(135deg,${p.colors?.c1 || '#8b5cf6'},${p.colors?.c2 || '#38bdf8'})"></span>
-                  <span class="text-[12px] font-medium truncate text-white">${esc(p.name || 'Custom')}</span>
+              <div class="flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg bg-[var(--vault-surface-sunken,rgba(0,0,0,0.3))] border border-solid border-[var(--vault-border-subtle,rgba(255,255,255,0.08))]">
+                <button type="button" data-load-preset="${idx}" class="flex items-center gap-2 min-w-0 flex-1 text-left cursor-pointer bg-transparent border-0 p-0 text-[var(--vault-text-primary,#f4f4f7)]">
+                  <span class="w-4 h-4 rounded-full shrink-0 border border-solid border-[var(--vault-border-strong,rgba(255,255,255,0.2))]" style="background:linear-gradient(135deg,${p.colors?.c1 || '#8b5cf6'},${p.colors?.c2 || '#38bdf8'})"></span>
+                  <span class="text-[12px] font-medium truncate text-[var(--vault-text-primary,#f4f4f7)]">${esc(p.name || 'Custom')}</span>
                 </button>
-                <button type="button" data-del-preset="${idx}" class="text-[11px] text-rose-400 hover:text-rose-300 px-1.5 cursor-pointer bg-transparent border-0">Delete</button>
+                <button type="button" data-del-preset="${idx}" class="text-[11px] text-rose-500 hover:text-rose-400 px-1.5 cursor-pointer bg-transparent border-0">Delete</button>
               </div>
             `).join('')}
           </div>
-        ` : `<p class="text-[11.5px] text-[#8f8fa6] m-0">No saved presets yet — customize your wallpaper and save it here.</p>`}
+        ` : `<p class="text-[11.5px] text-[var(--vault-text-muted,#8f8fa6)] m-0">No saved presets yet — customize your wallpaper and save it here.</p>`}
       </div>
 
       <div class="${CLS.card}">
@@ -410,9 +450,9 @@ function mount(containerEl, context = {}) {
         <div class="flex items-center gap-2.5">
           <label class="inline-flex items-center gap-2 cursor-pointer">
             <input type="checkbox" data-master-toggle ${enabled ? 'checked' : ''} class="w-4 h-4 accent-[var(--vault-accent-primary,#8b5cf6)] cursor-pointer" />
-            <span class="text-[13px] font-semibold text-white">Studio Active</span>
+            <span class="text-[13px] font-semibold text-[var(--vault-text-primary,#f4f4f7)]">Studio Active</span>
           </label>
-          <span class="text-[11px] px-2 py-0.5 rounded-full bg-white/[0.06] text-[#a6a6bd]">${esc(recipe.engine.toUpperCase())}</span>
+          <span class="text-[11px] px-2 py-0.5 rounded-full bg-[var(--vault-surface-raised,rgba(255,255,255,0.06))] text-[var(--vault-text-secondary,#a6a6bd)] border border-solid border-[var(--vault-border-subtle,rgba(255,255,255,0.08))]">${esc(recipe.engine.toUpperCase())}</span>
         </div>
         <div class="flex items-center gap-1.5">
           <button type="button" data-randomize class="${CLS.btn}">Randomize</button>
@@ -480,6 +520,14 @@ function mount(containerEl, context = {}) {
       render();
       return;
     }
+    if (btn.dataset.topoStyle) {
+      recipe.topoStyle = btn.dataset.topoStyle;
+      enabled = true;
+      soundEngine.playClick();
+      commitLive(true);
+      render();
+      return;
+    }
     if (btn.dataset.threeScene) {
       recipe.threeScene = btn.dataset.threeScene;
       enabled = true;
@@ -504,10 +552,25 @@ function mount(containerEl, context = {}) {
     }
     if (btn.hasAttribute('data-apply-media')) {
       const inp = root.querySelector('[data-media-url]');
-      recipe.mediaUrl = inp ? inp.value.trim() : '';
+      const rawUrl = inp ? inp.value.trim() : '';
+      const safeUrl = sanitizeStudioMediaUrl(rawUrl);
+      if (rawUrl && !safeUrl) {
+        notificationManager.notify({
+          title: 'Invalid Media URL',
+          message: 'Enter a valid http:// or https:// image or video URL without quotes or parentheses.',
+          type: 'warning',
+        });
+        return;
+      }
+      recipe.mediaUrl = safeUrl;
+      if (inp) inp.value = safeUrl;
       enabled = true;
       commitLive(true);
-      notificationManager.notify({ title: 'Wallpaper Studio', message: 'Custom media URL applied.', type: 'success' });
+      notificationManager.notify({
+        title: 'Wallpaper Studio',
+        message: safeUrl ? 'Custom media URL applied.' : 'Custom media URL cleared.',
+        type: 'success',
+      });
       return;
     }
     if (btn.dataset.palette) {
@@ -534,7 +597,9 @@ function mount(containerEl, context = {}) {
       enabled = true;
       soundEngine.playClick();
       commitLive(true);
-      customWallpaperEngine.triggerTestClick();
+      if (recipe.fx.click !== 'none') {
+        customWallpaperEngine.triggerTestClick();
+      }
       render();
       return;
     }
@@ -621,6 +686,11 @@ function mount(containerEl, context = {}) {
         const suffix = badge.textContent.replace(/^-?[\d.]+/, '');
         badge.textContent = `${val}${suffix}`;
       }
+      if (!enabled) {
+        enabled = true;
+        const master = root.querySelector('[data-master-toggle]');
+        if (master) master.checked = true;
+      }
       commitLive(false);
       return;
     }
@@ -629,6 +699,11 @@ function mount(containerEl, context = {}) {
       if (target.dataset.color === 'c1') recipe.colors.syncAccent = false;
       const hexSpan = root.querySelector(`[data-color-hex="${target.dataset.color}"]`);
       if (hexSpan) hexSpan.textContent = target.value;
+      if (!enabled) {
+        enabled = true;
+        const master = root.querySelector('[data-master-toggle]');
+        if (master) master.checked = true;
+      }
       commitLive(false);
       return;
     }
@@ -649,6 +724,7 @@ function mount(containerEl, context = {}) {
     }
     if (target.dataset.toggle) {
       setPath(recipe, target.dataset.toggle, Boolean(target.checked));
+      soundEngine.playToggle(Boolean(target.checked));
       commitLive(true);
       render();
     }
@@ -665,7 +741,7 @@ function mount(containerEl, context = {}) {
 export default {
   id: 'wallpaper-studio',
   name: 'Wallpaper Studio',
-  icon: 'palette',
+  icon: 'wallpaper-studio',
   category: 'Personalization',
   version: '1.0.0',
   singleton: true,

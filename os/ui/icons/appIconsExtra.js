@@ -394,6 +394,47 @@ export const APP_ICON_SPECS_EXTRA = {
       <path d="M9.5 3.5v3M14.5 3.5v3M9.5 17.5v3M14.5 17.5v3M3.5 9.5h3M3.5 14.5h3M17.5 9.5h3M17.5 14.5h3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
       <circle cx="12" cy="12" r="1.6" fill="currentColor"/>
     `
+  },
+
+  // 27. Wallpaper Studio: Dark-glass aurora & topographic wave frame with sparkle prism
+  'wallpaper-studio': {
+    accent: '#8b5cf6',
+    glow: '#22d3ee',
+    tile: () => {
+      const gBorder = uid('vwst');
+      const gWave = uid('vwwv');
+      const gFill = uid('vwfl');
+      return `
+        <defs>
+          <linearGradient id="${gBorder}" x1="10" y1="11" x2="38" y2="37" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#e0e7ff"/>
+            <stop offset="48%" stop-color="#a78bfa"/>
+            <stop offset="100%" stop-color="#22d3ee"/>
+          </linearGradient>
+          <linearGradient id="${gWave}" x1="11" y1="22" x2="37" y2="34" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#38bdf8"/>
+            <stop offset="52%" stop-color="#c084fc"/>
+            <stop offset="100%" stop-color="#f472b6"/>
+          </linearGradient>
+          <linearGradient id="${gFill}" x1="11" y1="12" x2="37" y2="36" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="rgba(139,92,246,0.28)"/>
+            <stop offset="100%" stop-color="rgba(34,211,238,0.16)"/>
+          </linearGradient>
+        </defs>
+        <rect x="10.5" y="11.5" width="27" height="25" rx="5.5" fill="url(#${gFill})" stroke="url(#${gBorder})" stroke-width="1.8"/>
+        <path d="M11.5 29.5c4.2-4.4 8.2-4.6 12.2-1.2 4.1 3.4 8.4 3.2 12.8-2.3" fill="none" stroke="url(#${gWave})" stroke-width="2.1" stroke-linecap="round"/>
+        <path d="M11.5 24.2c4.4-3.8 8.8-3.6 13.1-.4 3.9 2.9 7.8 2.6 11.9-1.8" fill="none" stroke="#c4b5fd" stroke-width="1.35" stroke-linecap="round" opacity="0.72"/>
+        <path d="M11.5 33.4c4.5-2.6 8.8-2.4 13 .4 3.9 2.5 7.7 2.2 12-1" fill="none" stroke="#67e8f9" stroke-width="1.25" stroke-linecap="round" opacity="0.6"/>
+        <path d="M29.5 15.2l.95 2.35 2.35.95-2.35.95-.95 2.35-.95-2.35-2.35-.95 2.35-.95.95-2.35z" fill="#fef3c7"/>
+        <circle cx="17.8" cy="18.2" r="2.1" fill="#38bdf8" opacity="0.88"/>
+      `;
+    },
+    glyph: () => `
+      <rect x="3.5" y="4.5" width="17" height="15" rx="2.6" fill="none" stroke="currentColor" stroke-width="1.75"/>
+      <path d="M4.5 15.2c2.8-2.7 5.5-2.7 8.1-.5 2.4 2 4.9 1.8 6.9-1.2" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round"/>
+      <circle cx="9" cy="9.2" r="1.3" fill="currentColor"/>
+      <path d="M16 7.5l.6 1.4 1.4.6-1.4.6-.6 1.4-.6-1.4-1.4-.6 1.4-.6.6-1.4z" fill="currentColor"/>
+    `
   }
 };
 

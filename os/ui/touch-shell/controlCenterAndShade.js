@@ -32,6 +32,11 @@ import { isSafeHttpUrl } from '../../services/SocialService.js';
 import socialService from '../../services/SocialService.js';
 import { createAppIconEl, createUiIconEl, renderIconInto } from '../IconRegistry.js';
 import { TouchWidgetDeck } from '../TouchWidgets.js';
+import holidayManager, {
+  isHolidaySeason,
+  isHolidayEnabled,
+  getChristmasCountdown
+} from '../../core/HolidayManager.js';
 
 import { PHONE_DOCK_IDS, IPAD_DOCK_PINNED_IDS, HOME_APP_ORDER, el } from './constants.js';
 
@@ -282,7 +287,86 @@ class _Mixin {
     });
     foot.append(lockBtn, setBtn);
 
-    inner.append(head, grid, mediaTile, sliders, modePanel, foot);
+    // Winter Lounge Panel (strictly December / forced holiday preview)
+    let holidayPanel = null;
+    if (isHolidaySeason()) {
+      const enabled = isHolidayEnabled();
+      const snowOn = s.holidaySnowEnabled !== false;
+      const lightsOn = s.holidayLightsEnabled !== false;
+      const hearthPlaying = Boolean(musicEngine.isCozyHearthActive?.());
+      const cd = getChristmasCountdown();
+
+      holidayPanel = el('div', 'vts-cc-panel border border-amber-400/25 bg-[radial-gradient(ellipse_at_15%_0%,rgba(16,185,129,0.16),transparent_58%),radial-gradient(ellipse_at_88%_10%,rgba(251,191,36,0.14),transparent_54%)]');
+      const hTop = el('div', 'flex items-center justify-between gap-2 mb-2');
+      const hTitle = el('span', 'inline-flex items-center gap-1.5 text-[12px] font-bold text-amber-200');
+      hTitle.append(createUiIconEl('snowflake', { size: 14 }), el('span', '', 'Winter Lounge'));
+      const hBadge = el(
+        'span',
+        'text-[10.5px] font-semibold px-2 py-0.5 rounded-full bg-amber-400/15 text-amber-200 border border-amber-300/25',
+        cd.isChristmasDay ? 'Merry Christmas' : `${cd.days}d · ${cd.badge}`
+      );
+      hTop.append(hTitle, hBadge);
+
+      const hBtns = el('div', 'flex flex-wrap gap-1.5');
+      const makeHolidayChip = (label, active, onClick) => {
+        const b = el('button', `vts-chip-btn${active ? ' primary' : ''}`, label);
+        b.type = 'button';
+        b.addEventListener('click', onClick);
+        return b;
+      };
+
+      hBtns.append(
+        makeHolidayChip(enabled ? 'Holiday: On' : 'Holiday: Off', enabled, () => {
+          const next = !(settingsManager.get('holidayModeEnabled') !== false);
+          settingsManager.set('holidayModeEnabled', next);
+          soundEngine.playToggle(next);
+          this._renderControlCenter();
+        }),
+        makeHolidayChip(enabled && snowOn ? 'Snow: On' : 'Snow: Off', enabled && snowOn, () => {
+          const next = !(settingsManager.get('holidaySnowEnabled') !== false);
+          if (next && settingsManager.get('holidayModeEnabled') === false) {
+            settingsManager.setMany({ holidayModeEnabled: true, holidaySnowEnabled: true });
+          } else {
+            settingsManager.set('holidaySnowEnabled', next);
+          }
+          soundEngine.playToggle(next);
+          this._renderControlCenter();
+        }),
+        makeHolidayChip(enabled && lightsOn ? 'Lights: On' : 'Lights: Off', enabled && lightsOn, () => {
+          const next = !(settingsManager.get('holidayLightsEnabled') !== false);
+          if (next && settingsManager.get('holidayModeEnabled') === false) {
+            settingsManager.setMany({ holidayModeEnabled: true, holidayLightsEnabled: true });
+          } else {
+            settingsManager.set('holidayLightsEnabled', next);
+          }
+          soundEngine.playToggle(next);
+          this._renderControlCenter();
+        }),
+        makeHolidayChip(hearthPlaying ? 'Hearth: Playing' : 'Cozy Hearth', hearthPlaying, () => {
+          const next = musicEngine.toggleCozyHearthPreset?.();
+          soundEngine.playHolidayChime?.(next ? 4 : 1);
+          this._renderControlCenter();
+        }),
+        makeHolidayChip('Flurry', false, () => {
+          if (settingsManager.get('holidayModeEnabled') === false) {
+            settingsManager.set('holidayModeEnabled', true);
+          }
+          if (settingsManager.get('holidaySnowEnabled') === false) {
+            settingsManager.set('holidaySnowEnabled', true);
+          }
+          soundEngine.playHolidayChime?.(7);
+          holidayManager.triggerSnowFlurry(1.3);
+        })
+      );
+
+      holidayPanel.append(hTop, hBtns);
+    }
+
+    if (holidayPanel) {
+      inner.append(head, holidayPanel, grid, mediaTile, sliders, modePanel, foot);
+    } else {
+      inner.append(head, grid, mediaTile, sliders, modePanel, foot);
+    }
     this._controlCenterEl.appendChild(inner);
   }
 

@@ -32,6 +32,7 @@ import virtualFS from '../../core/VirtualFS.js';
 import socialService from '../../services/SocialService.js';
 import { createAppIconEl, createUiIconEl, renderIconInto } from '../IconRegistry.js';
 import { TouchWidgetDeck } from '../TouchWidgets.js';
+import { isHolidayEnabled } from '../../core/HolidayManager.js';
 
 import { PHONE_DOCK_IDS, IPAD_DOCK_PINNED_IDS, HOME_APP_ORDER, el } from './constants.js';
 
@@ -182,6 +183,12 @@ class TouchShell {
     const s = settingsManager.getAll();
     const online = navigator.onLine !== false;
     this._statusIconsEl.replaceChildren();
+
+    if (isHolidayEnabled()) {
+      const snow = el('span', 'vts-status-glyph text-amber-200');
+      snow.appendChild(createUiIconEl('snowflake', { size: 12 }));
+      this._statusIconsEl.appendChild(snow);
+    }
 
     if (s.dndEnabled) {
       const dnd = el('span', 'vts-status-glyph');

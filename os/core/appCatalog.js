@@ -339,7 +339,7 @@ export const CORE_APP_MANIFESTS = [
     {
       id: 'wallpaper-studio',
       name: 'Wallpaper Studio',
-      icon: 'palette',
+      icon: 'wallpaper-studio',
       category: 'Personalization',
       version: '1.0.0',
       singleton: true,

@@ -9,12 +9,13 @@
 import Store from '../../../core/Store.js';
 import settingsManager from '../../../core/SettingsManager.js';
 import musicEngine from '../../../core/MusicEngine.js';
-import { DEFAULT_STUDIO_RECIPE, normalizeStudioRecipe } from './recipe.js';
+import { DEFAULT_STUDIO_RECIPE, normalizeStudioRecipe, sanitizeStudioMediaUrl } from './recipe.js';
 import { ParticlesAndFxLayer } from './particlesAndFx.js';
 
 const ENGINE_LOADERS = {
   mesh: () => import('./engines/meshEngine.js').then((m) => m.createMeshEngine),
   fluid: () => import('./engines/fluidEngine.js').then((m) => m.createFluidEngine),
+  topo: () => import('./engines/topoEngine.js').then((m) => m.createTopoEngine),
   three: () => import('./engines/threeEngine.js').then((m) => m.createThreeEngine),
 };
 
@@ -42,6 +43,8 @@ class CustomWallpaperEngine {
     this._lastDraw = 0;
     this._width = 1;
     this._height = 1;
+    this._lastResScale = 1;
+    this._bodyObserver = null;
     this._px = 0.5;
     this._py = 0.5;
     this._unsubs = [];
@@ -132,6 +135,14 @@ class CustomWallpaperEngine {
       this._syncLoop();
     }));
 
+    if (typeof MutationObserver !== 'undefined') {
+      this._bodyObserver = new MutationObserver(() => this._syncLoop());
+      this._bodyObserver.observe(document.body, {
+        attributes: true,
+        attributeFilter: ['class'],
+      });
+    }
+
     this._handleResize();
     this._readFromSettings();
   }
@@ -149,7 +160,9 @@ class CustomWallpaperEngine {
     const x = this._width * (0.3 + Math.random() * 0.4);
     const y = this._height * (0.3 + Math.random() * 0.4);
     this._fxLayer?.onPointerDown(x, y, this._recipe);
-    this._activeEngine?.onPointerDown?.(x / this._width, y / this._height, this._recipe);
+    if (this._recipe.fx.shaderClick !== false) {
+      this._activeEngine?.onPointerDown?.(x / this._width, y / this._height, this._recipe);
+    }
     this._syncLoop();
   }
 
@@ -191,6 +204,10 @@ class CustomWallpaperEngine {
 
     this._applyPostFx();
     this._syncBaseEngine();
+    const nextResScale = this._recipe?.motion?.resScale || 1;
+    if (nextResScale !== this._lastResScale) {
+      this._handleResize();
+    }
     this._syncLoop();
   }
 
@@ -278,9 +295,10 @@ class CustomWallpaperEngine {
   }
 
   _syncMediaElement() {
-    const url = this._recipe.mediaUrl;
+    const url = sanitizeStudioMediaUrl(this._recipe.mediaUrl);
     if (!url) {
       if (this._mediaEl) {
+        try { this._mediaEl.pause?.(); } catch {}
         this._mediaEl.remove();
         this._mediaEl = null;
       }
@@ -311,7 +329,7 @@ class CustomWallpaperEngine {
       const img = document.createElement('div');
       img.dataset.src = url;
       img.className = 'w-[106%] h-[106%] -ml-[3%] -mt-[3%] bg-cover bg-center transition-transform duration-150 ease-out';
-      img.style.backgroundImage = `url("${url.replace(/"/g, '\\"')}")`;
+      img.style.backgroundImage = `url("${url}")`;
       this._baseHost.appendChild(img);
       this._mediaEl = img;
     }
@@ -320,7 +338,8 @@ class CustomWallpaperEngine {
   _shouldPause() {
     if (!this._enabled) return true;
     if (document.hidden) return true;
-    if (document.body.classList.contains('os-window-maximized')) return true;
+    const isLocked = document.body.classList.contains('auth-gated');
+    if (document.body.classList.contains('os-window-maximized') && !isLocked) return true;
     if (settingsManager.get('reducedMotion') || settingsManager.get('potatoMode')) return true;
     return false;
   }
@@ -330,7 +349,9 @@ class CustomWallpaperEngine {
     const rect = this._host.getBoundingClientRect();
     this._width = Math.max(1, Math.round(rect.width || window.innerWidth));
     this._height = Math.max(1, Math.round(rect.height || window.innerHeight));
-    const dpr = Math.min(2, (window.devicePixelRatio || 1) * (this._recipe?.motion?.resScale || 1));
+    const resScale = this._recipe?.motion?.resScale || 1;
+    this._lastResScale = resScale;
+    const dpr = Math.min(2, (window.devicePixelRatio || 1) * resScale);
     this._fxLayer?.resize(this._width, this._height, dpr);
     this._activeEngine?.resize?.(this._width, this._height, dpr);
   }
@@ -359,7 +380,10 @@ class CustomWallpaperEngine {
       return;
     }
     this._fxLayer?.onPointerDown(e.clientX, e.clientY, this._recipe);
-    this._activeEngine?.onPointerDown?.(e.clientX / Math.max(1, this._width), e.clientY / Math.max(1, this._height), this._recipe);
+    if (this._recipe.fx.shaderClick !== false) {
+      this._activeEngine?.onPointerDown?.(e.clientX / Math.max(1, this._width), e.clientY / Math.max(1, this._height), this._recipe);
+    }
+    this._syncLoop();
   }
 
   _syncLoop() {
@@ -410,12 +434,18 @@ class CustomWallpaperEngine {
     this._activeEngine?.step?.(dt, this._recipe, audio);
     this._fxLayer?.step(dt, this._recipe, audio);
 
-    this._raf = requestAnimationFrame(this._tick);
+    if (Boolean(this._activeEngine) || this._fxLayer?.hasActiveFx(this._recipe)) {
+      this._raf = requestAnimationFrame(this._tick);
+    }
   }
 
   destroy() {
     this._stopLoop();
     this._disposeBaseEngine();
+    if (this._bodyObserver) {
+      this._bodyObserver.disconnect();
+      this._bodyObserver = null;
+    }
     for (const u of this._unsubs) {
       try { u(); } catch {}
     }

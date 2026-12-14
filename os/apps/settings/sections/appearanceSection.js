@@ -9,6 +9,7 @@ import settingsManager, {
 } from '../../../core/SettingsManager.js';
 import { BG_VISUALIZER_STYLES, BG_VISUALIZER_COLOR_MODES } from '../../../ui/BackgroundVisualizerEngine.js';
 import musicEngine from '../../../core/MusicEngine.js';
+import { isHolidaySeason, getChristmasCountdown } from '../../../core/HolidayManager.js';
 import { getUiIconSvg } from '../../../ui/IconRegistry.js';
 import { escapeHtml, renderSwitch, VSET_CLS } from '../constants.js';
 
@@ -63,7 +64,7 @@ export function buildAppearanceSection(s, state) {
               <div class="${VSET_CLS.row}">
                 <div class="${VSET_CLS.rowInfo}">
                   <div class="${VSET_CLS.rowTitle}">Custom Background Creator ${s.customWallpaperEnabled ? '<span class="ml-1.5 text-[10.5px] font-semibold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300">Active</span>' : ''}</div>
-                  <div class="${VSET_CLS.rowDesc}">Build custom Fluid, Mesh, or Three.js 3D desktops with custom colors, particles, click FX, audio reactivity, and share codes.</div>
+                  <div class="${VSET_CLS.rowDesc}">Build custom Fluid, Mesh, Topography, or Three.js 3D desktops with custom colors, particles, click FX, audio reactivity, and share codes.</div>
                 </div>
                 <div class="${VSET_CLS.rowCtrl}">
                   <button type="button" id="vset-open-wallpaper-studio" class="${VSET_CLS.btnPrimary}">Open Studio</button>
@@ -277,7 +278,7 @@ export function buildAppearanceSection(s, state) {
                       <div class="${VSET_CLS.rowTitle}">Color Palette</div>
                       <div class="${VSET_CLS.rowDesc}">Match your OS accent, pull from the active track artwork, or use studio monochrome or prism hues.</div>
                     </div>
-                    <div class="vset-seg" role="group" aria-label="Visualizer Color Mode">
+                    <div class="${VSET_CLS.segmented}" role="group" aria-label="Visualizer Color Mode">
                       ${BG_VISUALIZER_COLOR_MODES.map((cm) => `
                         <button type="button" class="${VSET_CLS.segBtn} ${bgVizColor === cm.id ? 'active' : ''}" data-bg-viz-color="${cm.id}">${cm.label}</button>
                       `).join('')}
@@ -442,5 +443,46 @@ export function buildAppearanceSection(s, state) {
               </div>
             </div>
           </div>
+
+          ${(() => {
+            const inSeason = isHolidaySeason();
+            const cd = getChristmasCountdown();
+            const holidayMaster = s.holidayModeEnabled !== false;
+            const holidaySnow = s.holidaySnowEnabled !== false;
+            const holidayLights = s.holidayLightsEnabled !== false;
+            const statusPill = inSeason
+              ? (holidayMaster
+                ? `<span class="ml-1.5 text-[10.5px] font-semibold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300">Active · ${escapeHtml(cd.badge)}</span>`
+                : `<span class="ml-1.5 text-[10.5px] font-semibold px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300">Paused</span>`)
+              : `<span class="ml-1.5 text-[10.5px] font-semibold px-2 py-0.5 rounded-full bg-sky-500/15 text-sky-300">Auto-activates in December</span>`;
+            return `
+              <div class="${VSET_CLS.group}" data-search="holiday christmas december winter snow snowfall fairy lights festive seasonal lounge">
+                <div class="${VSET_CLS.groupLabel}">Seasonal &amp; Holiday Edition</div>
+                <div class="${VSET_CLS.panel}">
+                  <div class="${VSET_CLS.row}">
+                    <div class="${VSET_CLS.rowInfo}">
+                      <div class="${VSET_CLS.rowTitle}">December Holiday Edition ${statusPill}</div>
+                      <div class="${VSET_CLS.rowDesc}">Enables the Winter Lounge, frosted seasonal accents, and December atmosphere automatically during December (or preview mode).</div>
+                    </div>
+                    ${renderSwitch('vset-holiday-mode', holidayMaster, 'December Holiday Edition')}
+                  </div>
+                  <div class="${VSET_CLS.row}">
+                    <div class="${VSET_CLS.rowInfo}">
+                      <div class="${VSET_CLS.rowTitle}">Animated Desktop Snowfall</div>
+                      <div class="${VSET_CLS.rowDesc}">Gentle depth-layered snow drifting behind windows with mouse breeze. Auto-pauses in Potato Mode or Reduced Motion.</div>
+                    </div>
+                    ${renderSwitch('vset-holiday-snow', holidaySnow, 'Animated Desktop Snowfall')}
+                  </div>
+                  <div class="${VSET_CLS.row}">
+                    <div class="${VSET_CLS.rowInfo}">
+                      <div class="${VSET_CLS.rowTitle}">Top-Bar Fairy String Lights</div>
+                      <div class="${VSET_CLS.rowDesc}">Delicate interactive fairy lights draped along the top menu bar with soft pendulum sway and celesta chimes.</div>
+                    </div>
+                    ${renderSwitch('vset-holiday-lights', holidayLights, 'Top-Bar Fairy String Lights')}
+                  </div>
+                </div>
+              </div>
+            `;
+          })()}
         `;
 }

@@ -403,6 +403,9 @@ body.auth-gated > *:not(#auth-required-overlay):not(#vault-desktop):not(#vault-d
 .vdesk-shake {
   animation: vdesk-shake-kf 320ms cubic-bezier(0.36, 0.07, 0.19, 0.97);
 }
+body.vault-custom-wallpaper-active .vault-live-wallpaper-layer {
+  visibility: hidden !important;
+}
 
 /* ── Starfield & Window Host Layer (live rules extracted from desktop.css) ── */
 .vault-stars {
@@ -5078,8 +5081,6 @@ body.vault-widgets-editing #vault-windows-layer {
   opacity: 1;
 }
 
-[data-shell-mode="phone"] .vault-holiday-snow-canvas,
-[data-shell-mode="tablet"] .vault-holiday-snow-canvas,
 [data-reduced-motion="true"] .vault-holiday-snow-canvas,
 .vault-safe-mode .vault-holiday-snow-canvas {
   display: none !important;
@@ -5105,18 +5106,24 @@ body.vault-widgets-editing #vault-windows-layer {
   transform: translate3d(0, 0, 0);
 }
 
-/* Tuck cleanly out of the way when a window is maximized or on touch shells / lock screen */
-body.os-window-maximized .vault-holiday-lights,
-body.auth-gated .vault-holiday-lights,
 [data-shell-mode="phone"] .vault-holiday-lights,
-[data-shell-mode="tablet"] .vault-holiday-lights,
+[data-shell-mode="tablet"] .vault-holiday-lights {
+  top: var(--vault-touch-status-h, max(var(--vault-phone-status-h, 30px), var(--safe-top, 0px)));
+  z-index: 90;
+}
+
+/* Tuck cleanly out of the way when a window/app is active or on lock screen */
+body.os-window-maximized .vault-holiday-lights,
+body.vault-touch-app-active .vault-holiday-lights,
+body.auth-gated .vault-holiday-lights,
 .vault-safe-mode .vault-holiday-lights {
   opacity: 0 !important;
   transform: translate3d(0, -14px, 0) !important;
   pointer-events: none !important;
 }
 
-body.os-window-maximized .vault-holiday-lights .vh-bulb-hit {
+body.os-window-maximized .vault-holiday-lights .vh-bulb-hit,
+body.vault-touch-app-active .vault-holiday-lights .vh-bulb-hit {
   pointer-events: none !important;
 }
 
@@ -5242,13 +5249,14 @@ body.os-window-maximized .vault-holiday-lights .vh-bulb-hit {
   }
 }
 
-/* ── 3. Whisper-Thin Frosted Shimmer on Taskbar Dock ────────────────────── */
-[data-holiday-active="true"] .vault-dock {
-  border-top-color: rgba(224, 242, 254, 0.22) !important;
+/* ── 3. Whisper-Thin Frosted Shimmer on Taskbar & Mobile Dock ───────────── */
+[data-holiday-active="true"] .vault-dock,
+[data-holiday-active="true"] .vts-dock {
+  border-top-color: rgba(224, 242, 254, 0.24) !important;
   box-shadow:
     0 -1px 0 rgba(255, 255, 255, 0.14) inset,
     0 14px 40px rgba(0, 0, 0, 0.45),
-    0 0 24px rgba(251, 191, 36, 0.05);
+    0 0 24px rgba(251, 191, 36, 0.06);
 }
 
 [data-holiday-active="true"] .vault-topbar {
@@ -5920,8 +5928,7 @@ body.os-window-maximized .vault-holiday-lights .vh-bulb-hit {
 }
 
 [data-reduced-motion="true"] .vault-holiday-sleigh,
-[data-shell-mode="phone"] .vault-holiday-sleigh,
-[data-shell-mode="tablet"] .vault-holiday-sleigh {
+body.vault-touch-app-active .vault-holiday-sleigh {
   display: none !important;
 }
 

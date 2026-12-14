@@ -1,6 +1,6 @@
-# The Web Vault (VaultOS 4.0.0)
+# The Web Vault (VaultOS 4.1.0)
 
-> A modular browser-based desktop environment, offline-ready study suite, and web workspace built with Vite, ES modules, and CSS.
+> A modular browser-based desktop environment, offline-ready study suite, and web workspace built with Vite, ES modules, and Tailwind CSS.
 
 ---
 

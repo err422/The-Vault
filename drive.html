@@ -703,24 +703,15 @@
       };
 
       const STYLESHEETS = [
-        'os/styles/tokens.css',
-        'os/styles/desktop.css',
-        'os/styles/window.css',
-        'os/styles/shell.css',
-        'os/styles/apps.css',
-        'os/styles/touch-shell.css',
-        'os/styles/desktop-widgets.css',
-        'os/styles/boot.css'
+        'os/styles/tokens.css'
       ];
 
-      const SHARED_SCRIPTS = [
-        'JS/Shared/FirebaseConfig.js',
-        'JS/Shared/VisitTracker.js',
-        'JS/Shared/AuthCore.js',
-        'JS/Shared/VaultAds.js',
-        'JS/Shared/AuthUI.js',
-        'JS/Shared/Stars.js'
-      ];
+      const IMPORT_MAP_JSON = JSON.stringify({
+        imports: {
+          three: 'https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js',
+          'three/addons/': 'https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/'
+        }
+      }, null, 2);
 
       function readPrefs() {
         try {
@@ -778,9 +769,6 @@
         const tabPreset = TAB_PRESETS[prefs.tabStyle] || TAB_PRESETS.none;
         const styleLinks = STYLESHEETS
           .map((path) => `  <link rel="stylesheet" href="${cdnBase}/${path}">`)
-          .join('\n');
-        const sharedScripts = SHARED_SCRIPTS
-          .map((path) => `  <script src="${cdnBase}/${path}"><\/script>`)
           .join('\n');
 
         const bootShim = `
@@ -893,6 +881,9 @@
   <base href="${cdnBase}/">
   <title>${escapeHtml(tabPreset.title)}</title>
   <link rel="icon" type="image/svg+xml" href="${tabPreset.icon}">
+  <script type="importmap">
+${IMPORT_MAP_JSON}
+  <\/script>
 ${styleLinks}
   <style id="vault-drive-lite-style">
     /* Password-first Drive mode: hide Google sign-in button on embedded hosts. */
@@ -924,8 +915,6 @@ ${styleLinks}
   <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"><\/script>
   <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"><\/script>
   <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-database-compat.js"><\/script>
-
-${sharedScripts}
 
   <script>
     (function () {
@@ -1014,6 +1003,8 @@ ${sharedScripts}
         }
       });
 
+      window.__vaultPatchDriveAuthFlow = patchAuthFlow;
+
       if (document.readyState === 'loading') {
         document.addEventListener('DOMContentLoaded', patchAuthFlow, { once: true });
       } else {
@@ -1027,13 +1018,41 @@ ${sharedScripts}
       localStorage.removeItem('vault_view_mode');
     } catch (_) {}
 
-    const kernelUrl = ${JSON.stringify(cdnBase + '/os/core/Kernel.js')};
+    const cdnBase = ${JSON.stringify(cdnBase)};
+    const tailwindCssUrl = cdnBase + '/os/styles/tailwind.css';
+    const sharedBootUrl = cdnBase + '/os/shared/bootShared.js';
+    const kernelUrl = cdnBase + '/os/core/Kernel.js';
     const retryDelays = [400, 1000];
 
-    async function loadKernel() {
+    async function loadTailwindBrowserRuntime() {
+      try {
+        const res = await fetch(tailwindCssUrl);
+        if (res.ok) {
+          const rawCss = await res.text();
+          // @tailwindcss/browser@4 injects core theme/utilities itself; strip bundler-only sub-imports.
+          const cleanedCss = rawCss.replace(/@import\s+["']tailwindcss(?:\/[^"']*)?["'][^;]*;/g, '');
+          const styleEl = document.createElement('style');
+          styleEl.setAttribute('type', 'text/tailwindcss');
+          styleEl.textContent = cleanedCss;
+          document.head.appendChild(styleEl);
+        }
+      } catch (err) {
+        console.warn('[VaultOS Drive] Could not fetch tailwind.css:', err);
+      }
+
+      await new Promise((resolve) => {
+        const twScript = document.createElement('script');
+        twScript.src = 'https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4';
+        twScript.onload = resolve;
+        twScript.onerror = resolve;
+        document.head.appendChild(twScript);
+      });
+    }
+
+    async function importWithRetry(url) {
       let lastErr = null;
       for (let attempt = 0; attempt <= retryDelays.length; attempt++) {
-        const target = attempt === 0 ? kernelUrl : kernelUrl + '?retry=' + attempt + '&t=' + Date.now();
+        const target = attempt === 0 ? url : url + '?retry=' + attempt + '&t=' + Date.now();
         try {
           return await import(target);
         } catch (err) {
@@ -1045,14 +1064,20 @@ ${sharedScripts}
       throw lastErr;
     }
 
-    loadKernel()
-      .then(async ({ boot }) => {
-        if (document.readyState === 'loading') {
-          document.addEventListener('DOMContentLoaded', () => boot(), { once: true });
-        } else {
-          await boot();
-        }
-      })
+    (async () => {
+      await loadTailwindBrowserRuntime();
+      const { bootSharedServices } = await importWithRetry(sharedBootUrl);
+      bootSharedServices();
+      if (typeof window.__vaultPatchDriveAuthFlow === 'function') {
+        window.__vaultPatchDriveAuthFlow();
+      }
+      const { boot } = await importWithRetry(kernelUrl);
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', () => boot(), { once: true });
+      } else {
+        await boot();
+      }
+    })()
       .catch((error) => {
         console.error('[VaultOS Drive] Startup failed:', error);
         const terminal = document.getElementById('boot-terminal-output');

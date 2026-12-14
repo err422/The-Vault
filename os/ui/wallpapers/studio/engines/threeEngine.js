@@ -13,6 +13,7 @@ export function createThreeEngine(hostEl, initialRecipe) {
     alpha: false,
     powerPreference: 'low-power',
   });
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.setPixelRatio(Math.min(1.5, window.devicePixelRatio || 1));
   renderer.domElement.className = 'w-full h-full block';
   hostEl.appendChild(renderer.domElement);
@@ -30,14 +31,27 @@ export function createThreeEngine(hostEl, initialRecipe) {
   let sx = 0.5;
   let sy = 0.5;
   let pulseBoost = 0;
+  const _tmpC1 = new THREE.Color();
+  const _tmpC2 = new THREE.Color();
+  const _tmpC3 = new THREE.Color();
 
   const disposeGroup = () => {
     if (!sceneGroup) return;
+    const disposedGeos = new Set();
+    const disposedMats = new Set();
     sceneGroup.traverse((obj) => {
-      if (obj.geometry) obj.geometry.dispose();
+      if (obj.geometry && !disposedGeos.has(obj.geometry)) {
+        disposedGeos.add(obj.geometry);
+        obj.geometry.dispose();
+      }
       if (obj.material) {
-        if (Array.isArray(obj.material)) obj.material.forEach((m) => m.dispose());
-        else obj.material.dispose();
+        const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+        for (const m of mats) {
+          if (m && !disposedMats.has(m)) {
+            disposedMats.add(m);
+            m.dispose();
+          }
+        }
       }
     });
     scene.remove(sceneGroup);
@@ -100,11 +114,11 @@ export function createThreeEngine(hostEl, initialRecipe) {
       camera.lookAt(0, 0, -20);
       scene.fog = new THREE.FogExp2(bgColor, 0.032);
 
+      const sharedRingGeo = new THREE.TorusGeometry(3.6, 0.035, 6, 6);
       const rings = [];
       for (let i = 0; i < 24; i++) {
-        const g = new THREE.TorusGeometry(3.6, 0.035, 6, 6);
         const m = new THREE.MeshBasicMaterial({ color: i % 2 === 0 ? c1 : c2, transparent: true, opacity: 0.8 });
-        const ring = new THREE.Mesh(g, m);
+        const ring = new THREE.Mesh(sharedRingGeo, m);
         ring.position.z = -i * 2.1;
         ring.rotation.z = i * 0.18;
         sceneGroup.add(ring);
@@ -184,7 +198,7 @@ export function createThreeEngine(hostEl, initialRecipe) {
         new THREE.TetrahedronGeometry(0.65, 0),
       ];
       for (let i = 0; i < 42; i++) {
-        const g = geos[i % geos.length].clone();
+        const g = geos[i % geos.length];
         const m = new THREE.MeshBasicMaterial({
           color: i % 3 === 0 ? c1 : i % 3 === 1 ? c2 : c3,
           wireframe: i % 2 === 0,
@@ -209,7 +223,6 @@ export function createThreeEngine(hostEl, initialRecipe) {
           ry: (Math.random() - 0.5) * 1.4,
         });
       }
-      geos.forEach((g) => g.dispose());
 
       sceneUpdater = (time, r, bass) => {
         const sc = r.motion.scale * (1 + bass * 0.25 + pulseBoost * 0.18);
@@ -258,7 +271,23 @@ export function createThreeEngine(hostEl, initialRecipe) {
       const points = new THREE.Points(geo, mat);
       sceneGroup.add(points);
 
+      let lastPaletteKey = `${recipe.colors.c1}|${recipe.colors.c2}|${recipe.colors.c3}`;
+      const colorAttr = geo.attributes.color;
+
       sceneUpdater = (time, r, bass, dt) => {
+        const palKey = `${r.colors.c1}|${r.colors.c2}|${r.colors.c3}`;
+        if (palKey !== lastPaletteKey) {
+          lastPaletteKey = palKey;
+          _tmpC1.set(r.colors.c1);
+          _tmpC2.set(r.colors.c2);
+          _tmpC3.set(r.colors.c3);
+          const nextPal = [_tmpC1, _tmpC2, _tmpC3];
+          for (let i = 0; i < count; i++) {
+            const col = nextPal[i % 3];
+            colorAttr.setXYZ(i, col.r, col.g, col.b);
+          }
+          colorAttr.needsUpdate = true;
+        }
         const pos = geo.attributes.position;
         const spd = (10 + bass * 22 + pulseBoost * 16) * r.motion.speed * dt;
         for (let i = 0; i < count; i++) {

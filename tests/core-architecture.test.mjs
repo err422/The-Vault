@@ -14,11 +14,18 @@ import {
 import { formatUgsTitle } from '../os/apps/ugs-hub/titleFormatter.js';
 import { solveExpression } from '../os/apps/math/MathCAS.js';
 import { solveTriangle, computeStatistics, convertUnit } from '../os/apps/math/MathUtilities.js';
+import {
+  sanitizeStudioMediaUrl,
+  normalizeStudioRecipe,
+  encodeRecipeCode,
+  decodeRecipeCode
+} from '../os/ui/wallpapers/studio/recipe.js';
+import { CORE_APP_MANIFESTS, MINI_APP_MANIFESTS } from '../os/core/appCatalog.js';
+import { isAppIconKey } from '../os/ui/IconRegistry.js';
 
-test('VaultOS version follows 3-digit semantic versioning at 4.0.0', () => {
+test('VaultOS version follows 3-digit semantic versioning and consistent label', () => {
   assert.match(VAULTOS_VERSION, /^\d+\.\d+\.\d+$/);
-  assert.equal(VAULTOS_VERSION, '4.0.0');
-  assert.equal(VAULTOS_VERSION_LABEL, 'VaultOS 4.0.0');
+  assert.equal(VAULTOS_VERSION_LABEL, `VaultOS ${VAULTOS_VERSION}`);
 });
 
 test('authValidation enforces username, email, handle, and password strength rules', () => {
@@ -128,4 +135,39 @@ test('architecture invariants: zero createElement("style") in os/ and no legacy 
     }
   }
   assert.deepEqual(offenders, []);
+});
+
+test('Wallpaper Studio recipe supports Topography engine and sanitizes media URLs', () => {
+  assert.equal(sanitizeStudioMediaUrl('https://cdn.example.com/bg.mp4'), 'https://cdn.example.com/bg.mp4');
+  assert.equal(sanitizeStudioMediaUrl('javascript:alert(1)'), '');
+  assert.equal(sanitizeStudioMediaUrl('data:text/html,<script>alert(1)</script>'), '');
+  assert.equal(sanitizeStudioMediaUrl('https://example.com/a)b"c'), '');
+
+  const normalized = normalizeStudioRecipe({
+    engine: 'topo',
+    topoStyle: 'cartography',
+    mediaUrl: 'javascript:evil()'
+  });
+  assert.equal(normalized.engine, 'topo');
+  assert.equal(normalized.topoStyle, 'cartography');
+  assert.equal(normalized.mediaUrl, '');
+  assert.equal(normalized.fx.shaderClick, true);
+
+  const code = encodeRecipeCode({
+    engine: 'topo',
+    topoStyle: 'ridges',
+    mediaUrl: 'https://media.example.com/loop.mp4',
+    fx: { click: 'none', shaderClick: false }
+  });
+  const decoded = decodeRecipeCode(code);
+  assert.equal(decoded.engine, 'topo');
+  assert.equal(decoded.topoStyle, 'ridges');
+  assert.equal(decoded.mediaUrl, 'https://media.example.com/loop.mp4');
+  assert.equal(decoded.fx.shaderClick, false);
+});
+
+test('Every app in appCatalog has a bespoke dark-glass tile icon', () => {
+  const allApps = [...CORE_APP_MANIFESTS, ...MINI_APP_MANIFESTS.values()];
+  const missing = allApps.filter((m) => !isAppIconKey(m.icon)).map((m) => `${m.id} (${m.icon})`);
+  assert.deepEqual(missing, []);
 });

@@ -219,6 +219,10 @@ class _Mixin {
       if (this._controlCenterOpen) this._renderControlCenter();
       if (this._notifShadeOpen) this._renderNotificationShade();
     });
+    store.on('holiday:changed', () => {
+      this._updateStatusIcons();
+      if (this._controlCenterOpen) this._renderControlCenter();
+    });
     const refreshTouchApps = () => {
       this._renderAppGrid();
       this._renderDock();

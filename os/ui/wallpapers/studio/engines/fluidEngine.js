@@ -141,10 +141,35 @@ export function createFluidEngine(hostEl) {
 
   const vs = compile(gl, gl.VERTEX_SHADER, VERT);
   const fs = compile(gl, gl.FRAGMENT_SHADER, FRAG);
-  const prog = gl.createProgram();
+  const prog = vs && fs ? gl.createProgram() : null;
+  if (!prog) {
+    if (vs) gl.deleteShader(vs);
+    if (fs) gl.deleteShader(fs);
+    return {
+      resize() {},
+      step() {},
+      destroy() {
+        try { gl.getExtension('WEBGL_lose_context')?.loseContext(); } catch {}
+        canvas.remove();
+      },
+    };
+  }
   gl.attachShader(prog, vs);
   gl.attachShader(prog, fs);
   gl.linkProgram(prog);
+  if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) {
+    gl.deleteProgram(prog);
+    gl.deleteShader(vs);
+    gl.deleteShader(fs);
+    return {
+      resize() {},
+      step() {},
+      destroy() {
+        try { gl.getExtension('WEBGL_lose_context')?.loseContext(); } catch {}
+        canvas.remove();
+      },
+    };
+  }
 
   const buf = gl.createBuffer();
   gl.bindBuffer(gl.ARRAY_BUFFER, buf);
@@ -250,6 +275,7 @@ export function createFluidEngine(hostEl) {
         gl.deleteProgram(prog);
         gl.deleteShader(vs);
         gl.deleteShader(fs);
+        gl.getExtension('WEBGL_lose_context')?.loseContext();
       } catch {}
       canvas.remove();
     },

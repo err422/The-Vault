@@ -6,10 +6,18 @@
 
 export const STUDIO_ENGINES = [
   { id: 'fluid', name: 'Interactive Fluid', desc: 'Neon smoke & liquid that swirls with your mouse and bass hits' },
+  { id: 'topo', name: 'Topography', desc: '3D normal-lit silk terrain with crisp anti-aliased contour isolines' },
   { id: 'mesh', name: 'Mesh Gradient', desc: 'Silky morphing multi-color aurora blobs & plasma' },
   { id: 'three', name: '3D Worlds (Three.js)', desc: 'Real-time 3D scenes with mouse parallax & audio reactivity' },
   { id: 'media', name: 'Image / Video + FX', desc: 'Any image, GIF, or MP4 URL layered with particles & click FX' },
   { id: 'none', name: 'Overlay Only', desc: 'Keep your normal VaultOS wallpaper and stack particles + click FX' },
+];
+
+export const TOPO_STYLES = [
+  { id: 'silk', name: 'Silk Relief' },
+  { id: 'cartography', name: 'Dense Atlas' },
+  { id: 'ridges', name: 'Neon Ridges' },
+  { id: 'liquid', name: 'Fluid Contours' },
 ];
 
 export const THREE_SCENES = [
@@ -71,7 +79,8 @@ export const STUDIO_PALETTES = [
 export const DEFAULT_STUDIO_RECIPE = {
   v: 1,
   name: 'Neon Obsidian Fluid',
-  engine: 'fluid', // fluid | mesh | three | media | none
+  engine: 'fluid', // fluid | topo | mesh | three | media | none
+  topoStyle: 'silk',
   threeScene: 'cyber-terrain',
   meshStyle: 'blobs',
   mediaUrl: '',
@@ -99,6 +108,7 @@ export const DEFAULT_STUDIO_RECIPE = {
   },
   fx: {
     click: 'shockwave',
+    shaderClick: true,
     cursor: 'stardust',
     glyphs: '✦ ★ ⚡ ◆',
     strength: 1.0, // 0.3..2.0
@@ -118,6 +128,28 @@ export const DEFAULT_STUDIO_RECIPE = {
 };
 
 export const STARTER_RECIPES = [
+  {
+    ...DEFAULT_STUDIO_RECIPE,
+    name: 'Alpine Topography',
+    engine: 'topo',
+    topoStyle: 'silk',
+    colors: { bg: '#050b0e', c1: '#10b981', c2: '#38bdf8', c3: '#a7f3d0', syncAccent: false },
+    motion: { speed: 0.85, intensity: 0.95, scale: 1.0, fpsCap: 60, resScale: 1.0 },
+    particles: { mode: 'fireflies', density: 35, size: 0.9, speed: 0.7, opacity: 0.5 },
+    fx: { click: 'shockwave', cursor: 'spotlight', glyphs: '✦ ◆', strength: 0.9 },
+    post: { grain: 0.04, scanlines: 0, vignette: 0.34, blur: 0, dim: 0, saturate: 112 },
+  },
+  {
+    ...DEFAULT_STUDIO_RECIPE,
+    name: 'Neon Cartography',
+    engine: 'topo',
+    topoStyle: 'ridges',
+    colors: { bg: '#090614', c1: '#a855f7', c2: '#22d3ee', c3: '#f472b6', syncAccent: false },
+    motion: { speed: 1.05, intensity: 1.15, scale: 1.25, fpsCap: 60, resScale: 1.0 },
+    particles: { mode: 'constellations', density: 45, size: 0.9, speed: 0.8, opacity: 0.55 },
+    fx: { click: 'shockwave', cursor: 'stardust', glyphs: '✦ ⚡', strength: 1.0 },
+    post: { grain: 0.05, scanlines: 0, vignette: 0.38, blur: 0, dim: 0, saturate: 118 },
+  },
   {
     ...DEFAULT_STUDIO_RECIPE,
     name: 'Neon Fluid Smoke',
@@ -210,6 +242,25 @@ const clamp = (v, min, max, fallback) => {
 };
 const safeHex = (v, fallback) => (typeof v === 'string' && HEX_RE.test(v.trim()) ? v.trim().toLowerCase() : fallback);
 
+const UNSAFE_CSS_URL_RE = /["'()\\\s\u0000-\u001f\u007f]/;
+
+/**
+ * Validates that a Wallpaper Studio media URL is a clean http:// or https:// URL
+ * without quotes, parentheses, backslashes, or control characters.
+ */
+export function sanitizeStudioMediaUrl(raw) {
+  if (typeof raw !== 'string') return '';
+  const trimmed = raw.trim().slice(0, 1200);
+  if (!trimmed || UNSAFE_CSS_URL_RE.test(trimmed)) return '';
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') return '';
+    return parsed.href;
+  } catch {
+    return '';
+  }
+}
+
 export function normalizeStudioRecipe(raw) {
   const src = raw && typeof raw === 'object' ? raw : {};
   const d = DEFAULT_STUDIO_RECIPE;
@@ -224,9 +275,10 @@ export function normalizeStudioRecipe(raw) {
     v: 1,
     name: String(src.name || d.name).trim().slice(0, 48) || d.name,
     engine: STUDIO_ENGINES.some((e) => e.id === src.engine) ? src.engine : d.engine,
+    topoStyle: TOPO_STYLES.some((s) => s.id === src.topoStyle) ? src.topoStyle : d.topoStyle,
     threeScene: THREE_SCENES.some((s) => s.id === src.threeScene) ? src.threeScene : d.threeScene,
     meshStyle: MESH_STYLES.some((s) => s.id === src.meshStyle) ? src.meshStyle : d.meshStyle,
-    mediaUrl: typeof src.mediaUrl === 'string' ? src.mediaUrl.trim().slice(0, 1200) : '',
+    mediaUrl: sanitizeStudioMediaUrl(src.mediaUrl),
     mediaParallax: src.mediaParallax !== false,
     colors: {
       bg: safeHex(c.bg, d.colors.bg),
@@ -251,6 +303,7 @@ export function normalizeStudioRecipe(raw) {
     },
     fx: {
       click: CLICK_FX_MODES.some((x) => x.id === fx.click) ? fx.click : d.fx.click,
+      shaderClick: fx.shaderClick !== false,
       cursor: CURSOR_FX_MODES.some((x) => x.id === fx.cursor) ? fx.cursor : d.fx.cursor,
       glyphs: String(fx.glyphs || d.fx.glyphs).trim().slice(0, 40) || d.fx.glyphs,
       strength: clamp(fx.strength, 0.3, 2.0, d.fx.strength),
@@ -272,9 +325,10 @@ export function normalizeStudioRecipe(raw) {
 
 export function randomizeStudioRecipe() {
   const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
-  const engines = ['fluid', 'mesh', 'three'];
+  const engines = ['fluid', 'topo', 'mesh', 'three'];
   const pal = pick(STUDIO_PALETTES);
   const engine = pick(engines);
+  const topoStyle = pick(TOPO_STYLES).id;
   const threeScene = pick(THREE_SCENES).id;
   const meshStyle = pick(MESH_STYLES).id;
   const part = pick(PARTICLE_MODES).id;
@@ -284,6 +338,7 @@ export function randomizeStudioRecipe() {
   return normalizeStudioRecipe({
     name: `${pal.name} Remix`,
     engine,
+    topoStyle,
     threeScene,
     meshStyle,
     colors: { bg: pal.bg, c1: pal.c1, c2: pal.c2, c3: pal.c3, syncAccent: false },
