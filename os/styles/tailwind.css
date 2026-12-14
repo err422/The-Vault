@@ -1,0 +1,136 @@
+/**
+ * ============================================================================
+ *  tailwind.css — Tailwind CSS v4 Bridge for VaultOS Design Tokens
+ * ============================================================================
+ *  Loads Tailwind v4 theme + utility layers WITHOUT Preflight reset so every
+ *  existing VaultOS surface keeps 100% identical spacing, typography, and
+ *  theme switching across Dark Obsidian, Light Alabaster, and Midnight AMOLED.
+ *
+ *  All semantic `vault-*` colors use `@theme inline` so utilities like
+ *  `bg-vault-surface`, `text-vault-text`, `border-vault-border-subtle`, and
+ *  `bg-vault-accent` dynamically follow live theme & accent changes.
+ * ============================================================================
+ */
+
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities);
+
+@theme inline {
+  /* Surfaces & Backgrounds */
+  --color-vault-bg: var(--vault-bg-deep);
+  --color-vault-body: var(--vault-bg-body);
+  --color-vault-surface: var(--vault-surface-base);
+  --color-vault-elevated: var(--vault-surface-elevated);
+  --color-vault-active: var(--vault-surface-active);
+  --color-vault-sunken: var(--vault-surface-sunken);
+  --color-vault-hover: var(--vault-surface-hover);
+  --color-vault-window: var(--vault-window-bg);
+  --color-vault-topbar: var(--vault-topbar-bg);
+  --color-vault-dock: var(--vault-dock-bg);
+  --color-vault-popover: var(--vault-popover-bg);
+  --color-vault-input: var(--vault-input-bg);
+  --color-vault-card: var(--vault-card-bg);
+  --color-vault-sidebar: var(--vault-sidebar-bg);
+
+  /* Dynamic Accent Ramp */
+  --color-vault-accent: var(--vault-accent-primary);
+  --color-vault-accent-light: var(--vault-accent-secondary);
+  --color-vault-accent-soft: var(--vault-accent-soft);
+  --color-vault-accent-border: var(--vault-accent-border);
+
+  /* Semantic Status */
+  --color-vault-success: var(--vault-color-success);
+  --color-vault-warning: var(--vault-color-warning);
+  --color-vault-danger: var(--vault-color-danger);
+  --color-vault-info: var(--vault-color-info);
+
+  /* Borders */
+  --color-vault-border: var(--vault-border-default);
+  --color-vault-border-subtle: var(--vault-border-subtle);
+  --color-vault-border-focused: var(--vault-border-focused);
+  --color-vault-border-muted: var(--vault-border-muted);
+
+  /* Typography */
+  --color-vault-text: var(--vault-text-primary);
+  --color-vault-text-secondary: var(--vault-text-secondary);
+  --color-vault-text-muted: var(--vault-text-muted);
+  --color-vault-text-disabled: var(--vault-text-disabled);
+
+  --font-sans: var(--vault-font-sans);
+  --font-display: var(--vault-font-display);
+  --font-mono: var(--vault-font-mono);
+
+  /* Radii & Elevation */
+  --radius-vault-control: var(--vault-radius-control);
+  --radius-vault-panel: var(--vault-radius-panel);
+  --radius-vault-window: var(--vault-radius-window);
+  --shadow-vault-sm: var(--vault-shadow-sm);
+  --shadow-vault-md: var(--vault-shadow-md);
+  --shadow-vault-lg: var(--vault-shadow-lg);
+
+  /* Shared UI Popover & Toast Animations */
+  --animate-vault-ctx-in: vault-ctx-in 120ms ease-out;
+  --animate-vault-qs-in: vault-qs-in 150ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  --animate-vault-toast-in: vault-toast-in 180ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  --animate-vault-toast-out: vault-toast-out 150ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes vault-ctx-in {
+  from { opacity: 0; transform: scale(0.96); }
+  to   { opacity: 1; transform: scale(1); }
+}
+
+@keyframes vault-qs-in {
+  from { opacity: 0; transform: translateY(-6px) scale(0.97); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes vault-toast-in {
+  from { opacity: 0; transform: translateX(30px) scale(0.96); }
+  to   { opacity: 1; transform: translateX(0) scale(1); }
+}
+
+@keyframes vault-toast-out {
+  from { opacity: 1; transform: translateX(0) scale(1); }
+  to   { opacity: 0; transform: translateX(30px) scale(0.95); }
+}
+
+@keyframes vault-vof-in {
+  from { opacity: 0; transform: translateY(10px) scale(0.98); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes vst-anim-down {
+  0% { transform: translateY(-10px); opacity: 0.35; }
+  45% { opacity: 1; }
+  100% { transform: translateY(11px); opacity: 0.2; }
+}
+
+@keyframes vst-anim-up {
+  0% { transform: translateY(11px); opacity: 0.35; }
+  45% { opacity: 1; }
+  100% { transform: translateY(-10px); opacity: 0.2; }
+}
+
+@keyframes vst-anim-hold {
+  0%, 100% { transform: scale(0.9); box-shadow: 0 0 0 0 rgba(139, 92, 246, 0.55); }
+  50% { transform: scale(1.18); box-shadow: 0 0 0 10px rgba(139, 92, 246, 0); }
+}
+
+/* Vault+ Ad-Free Gate */
+body.vault-plus-active #bmc-home-button,
+body.vault-plus-active .vault-plus-promo {
+  display: none !important;
+}
+
+/* Desktop subtle noise dither overlay toggled dynamically by wallpaper engine */
+.vault-desktop--dither::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0.032;
+  mix-blend-mode: soft-light;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
