@@ -14,7 +14,8 @@ import {
   toggleAudioMute,
   readRememberedProfile,
   getAvatarMarkup,
-  detectTouchLockMode
+  detectTouchLockMode,
+  VDESK_CLS
 } from './lockScreenHelpers.js';
 import { renderStage } from './lockScreenStage.js';
 
@@ -91,13 +92,13 @@ export function renderSwitcher(state) {
   nav.innerHTML = items
     .map(
       (item) => `
-      <button type="button" class="vdesk-user-row ${state.activeMode === item.id ? 'active' : ''}" data-switch-mode="${item.id}">
-        <span class="vdesk-user-row-icon">${item.iconHtml}</span>
-        <span class="vdesk-user-row-text">
-          <span class="vdesk-user-row-name">${escapeHtml(item.name)}</span>
-          <span class="vdesk-user-row-sub">${escapeHtml(item.sub)}</span>
+      <button type="button" class="${VDESK_CLS.userRow} ${state.activeMode === item.id ? 'active' : ''}" data-switch-mode="${item.id}">
+        <span class="${VDESK_CLS.userRowIcon}">${item.iconHtml}</span>
+        <span class="${VDESK_CLS.userRowText}">
+          <span class="${VDESK_CLS.userRowName}">${escapeHtml(item.name)}</span>
+          <span class="${VDESK_CLS.userRowSub}">${escapeHtml(item.sub)}</span>
         </span>
-        ${item.forgettable ? '<span class="vdesk-forget-btn" data-forget-profile="1" title="Forget saved profile" role="button" tabindex="0">&times;</span>' : ''}
+        ${item.forgettable ? `<span class="${VDESK_CLS.forgetBtn}" data-forget-profile="1" title="Forget saved profile" role="button" tabindex="0">&times;</span>` : ''}
       </button>
     `
     )
@@ -155,6 +156,7 @@ export function createDesktopShell(initialMode, state) {
 
   const overlay = document.createElement('div');
   overlay.id = 'auth-required-overlay';
+  overlay.className = VDESK_CLS.overlay;
   if (isTouchLock) {
     overlay.classList.add('vdesk-touch-lock', `vdesk-touch-lock--${shellMode}`);
   }
@@ -167,9 +169,9 @@ export function createDesktopShell(initialMode, state) {
       <div class="vdesk-touch-status">
         <span class="vdesk-touch-brand">VaultOS</span>
         <span class="vdesk-touch-status-right">
-          <span class="vdesk-net-dot ${navigator.onLine ? '' : 'offline'}" id="vdesk-net-dot"></span>
+          <span class="${VDESK_CLS.netDot} ${navigator.onLine ? '' : 'offline'}" id="vdesk-net-dot"></span>
           <span id="vdesk-net-text">${navigator.onLine ? 'Online' : 'Offline'}</span>
-          <button type="button" class="vdesk-icon-btn" id="vdesk-audio-btn" title="Toggle UI Sounds" aria-label="Toggle UI Sounds">
+          <button type="button" class="${VDESK_CLS.iconBtn}" id="vdesk-audio-btn" title="Toggle UI Sounds" aria-label="Toggle UI Sounds">
             ${soundOn ? SVGS.volume : SVGS.volumeX}
           </button>
         </span>
@@ -180,13 +182,13 @@ export function createDesktopShell(initialMode, state) {
           <div class="vdesk-touch-lock-glyph" aria-hidden="true">${SVGS.lock}</div>
           <div class="vdesk-touch-lock-date" id="vdesk-date"></div>
           <div class="vdesk-touch-lock-time" id="vdesk-time">00:00</div>
-          <div class="vdesk-quip" id="vdesk-quip" role="button" tabindex="0" title="Click for a fresh quote">${escapeHtml(state.activeQuip)}</div>
+          <div class="${VDESK_CLS.quipTouch}" id="vdesk-quip" role="button" tabindex="0" title="Click for a fresh quote">${escapeHtml(state.activeQuip)}</div>
         </div>
 
-        <div class="vdesk-stage vdesk-touch-stage" id="vdesk-stage"></div>
+        <div class="${VDESK_CLS.stage} vdesk-touch-stage" id="vdesk-stage"></div>
 
         <footer class="vdesk-touch-bottom">
-          <nav class="vdesk-user-switcher vdesk-touch-switcher" id="vdesk-user-switcher" aria-label="User Switcher"></nav>
+          <nav class="${VDESK_CLS.userSwitcher} vdesk-touch-switcher" id="vdesk-user-switcher" aria-label="User Switcher"></nav>
           <div class="vdesk-touch-swipe-hint" id="vdesk-touch-swipe-hint">${initialMode === 'locked' ? 'Swipe up or tap Unlock' : 'Select profile or sign in'}</div>
           <div class="vdesk-touch-lock-handle" aria-hidden="true"></div>
         </footer>
@@ -194,60 +196,60 @@ export function createDesktopShell(initialMode, state) {
     `;
   } else {
     overlay.innerHTML = `
-      <header class="vdesk-topbar">
-        <div class="vdesk-topbar-brand">
+      <header class="${VDESK_CLS.topbar}">
+        <div class="${VDESK_CLS.topbarBrand}">
           ${SVGS.dial}
           <span>${escapeHtml(VAULTOS_VERSION_LABEL.toUpperCase())}</span>
         </div>
-        <div class="vdesk-topbar-right">
-          <span class="vdesk-status-chip vdesk-caps-chip" id="vdesk-caps-badge">CAPS LOCK</span>
-          <span class="vdesk-status-chip" id="vdesk-net-badge">
-            <span class="vdesk-net-dot ${navigator.onLine ? '' : 'offline'}" id="vdesk-net-dot"></span>
+        <div class="${VDESK_CLS.topbarRight}">
+          <span class="${VDESK_CLS.capsChip}" id="vdesk-caps-badge">CAPS LOCK</span>
+          <span class="${VDESK_CLS.statusChip}" id="vdesk-net-badge">
+            <span class="${VDESK_CLS.netDot} ${navigator.onLine ? '' : 'offline'}" id="vdesk-net-dot"></span>
             <span id="vdesk-net-text">${navigator.onLine ? 'Online' : 'Offline'}</span>
           </span>
-          <button type="button" class="vdesk-icon-btn" id="vdesk-audio-btn" title="Toggle UI Sounds" aria-label="Toggle UI Sounds">
+          <button type="button" class="${VDESK_CLS.iconBtn}" id="vdesk-audio-btn" title="Toggle UI Sounds" aria-label="Toggle UI Sounds">
             ${soundOn ? SVGS.volume : SVGS.volumeX}
           </button>
         </div>
       </header>
 
-      <main class="vdesk-center">
-        <div class="vdesk-clock-block">
-          <div class="vdesk-date" id="vdesk-date"></div>
-          <div class="vdesk-time" id="vdesk-time">00:00</div>
-          <div class="vdesk-quip" id="vdesk-quip" role="button" tabindex="0" title="Click for a fresh quote">${escapeHtml(state.activeQuip)}</div>
+      <main class="${VDESK_CLS.center}">
+        <div class="${VDESK_CLS.clockBlock}">
+          <div class="${VDESK_CLS.date}" id="vdesk-date"></div>
+          <div class="${VDESK_CLS.time}" id="vdesk-time">00:00</div>
+          <div class="${VDESK_CLS.quip}" id="vdesk-quip" role="button" tabindex="0" title="Click for a fresh quote">${escapeHtml(state.activeQuip)}</div>
         </div>
-        <div class="vdesk-stage" id="vdesk-stage"></div>
+        <div class="${VDESK_CLS.stage}" id="vdesk-stage"></div>
       </main>
 
-      <footer class="vdesk-bottom">
-        <nav class="vdesk-user-switcher" id="vdesk-user-switcher" aria-label="User Switcher"></nav>
+      <footer class="${VDESK_CLS.bottom}">
+        <nav class="${VDESK_CLS.userSwitcher}" id="vdesk-user-switcher" aria-label="User Switcher"></nav>
 
-        <div class="vdesk-bottom-legal">
+        <div class="${VDESK_CLS.bottomLegal}">
           By signing in you agree to our
           <a href="terms.html" target="_blank" rel="noopener noreferrer">Terms</a> &amp;
           <a href="terms.html#privacy" target="_blank" rel="noopener noreferrer">Privacy</a>
         </div>
 
-        <div class="vdesk-power-wrap">
-          <div class="vdesk-power-menu" id="vdesk-power-menu" role="menu">
-            <button type="button" class="vdesk-power-item" id="vdesk-pwr-restart" role="menuitem">
+        <div class="${VDESK_CLS.powerWrap}">
+          <div class="${VDESK_CLS.powerMenu}" id="vdesk-power-menu" role="menu">
+            <button type="button" class="${VDESK_CLS.powerItem}" id="vdesk-pwr-restart" role="menuitem">
               ${SVGS.refresh}
               <span>Restart VaultOS</span>
             </button>
-            <button type="button" class="vdesk-power-item" id="vdesk-pwr-bios" role="menuitem">
+            <button type="button" class="${VDESK_CLS.powerItem}" id="vdesk-pwr-bios" role="menuitem">
               ${SVGS.terminal}
               <span>Reboot to BIOS / Safe Mode</span>
             </button>
-            <button type="button" class="vdesk-power-item" id="vdesk-pwr-fs" role="menuitem">
+            <button type="button" class="${VDESK_CLS.powerItem}" id="vdesk-pwr-fs" role="menuitem">
               ${SVGS.fullscreen}
               <span id="vdesk-pwr-fs-label">${document.fullscreenElement ? 'Exit Fullscreen' : 'Enter Fullscreen'}</span>
             </button>
           </div>
-          <button type="button" class="vdesk-corner-btn" id="vdesk-fs-btn" title="Toggle Fullscreen" aria-label="Toggle Fullscreen">
+          <button type="button" class="${VDESK_CLS.cornerBtn}" id="vdesk-fs-btn" title="Toggle Fullscreen" aria-label="Toggle Fullscreen">
             ${SVGS.fullscreen}
           </button>
-          <button type="button" class="vdesk-corner-btn" id="vdesk-power-btn" title="Power Options" aria-label="Power Options" aria-expanded="false">
+          <button type="button" class="${VDESK_CLS.cornerBtn}" id="vdesk-power-btn" title="Power Options" aria-label="Power Options" aria-expanded="false">
             ${SVGS.power}
           </button>
         </div>

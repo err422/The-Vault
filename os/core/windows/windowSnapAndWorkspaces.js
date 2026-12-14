@@ -102,15 +102,49 @@ class _Mixin {
    * @param {Object} updates
    */
   updateWindow(instanceId, updates = {}) {
-    if (updates.bounds) {
-      this.updateBounds(instanceId, updates.bounds);
-    }
     if (updates.state) {
       const win = this._getWindow(instanceId);
-      if (win) {
-        store.setState(`windows.${instanceId}.state`, updates.state);
+      if (!win) return;
+
+      const nextBounds = updates.bounds
+        ? {
+            ...win.bounds,
+            ...updates.bounds,
+            width: Math.max(updates.bounds.width ?? win.bounds.width, win.minSize.width),
+            height: Math.max(updates.bounds.height ?? win.bounds.height, win.minSize.height),
+          }
+        : win.bounds;
+
+      const nextState = updates.state;
+      let nextRestoreBounds = win.restoreBounds;
+      if (nextState === 'normal') {
+        nextRestoreBounds = null;
+      } else if ((nextState === 'maximized' || nextState === 'snapped') && !nextRestoreBounds && win.state === 'normal') {
+        nextRestoreBounds = { ...win.bounds };
       }
+
+      const nextSnapZone = updates.snapZone !== undefined
+        ? updates.snapZone
+        : (nextState === 'normal' ? null : win.snapZone);
+
+      store.setState(`windows.${instanceId}`, {
+        ...win,
+        bounds: nextBounds,
+        state: nextState,
+        snapZone: nextSnapZone,
+        restoreBounds: nextRestoreBounds,
+      });
+
       this._syncMaximizedClass();
+      if (updates.bounds) {
+        store.emit('window:boundsChanged', { instanceId, bounds: nextBounds });
+      }
+      this._scheduleSessionSave();
+      return;
+    }
+
+    if (updates.bounds) {
+      this.updateBounds(instanceId, updates.bounds);
     }
   }
 

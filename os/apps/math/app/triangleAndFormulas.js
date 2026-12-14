@@ -1,6 +1,6 @@
 import { formatDecimal } from '../MathParser.js';
 import { solveTriangle, FORMULA_CATALOG } from '../MathUtilities.js';
-import { escapeHtml, copyToClipboard } from './constants.js';
+import { escapeHtml, copyToClipboard, VM_CLS } from './constants.js';
 
 export function createTriangleAndFormulas(ctx) {
   const {
@@ -14,7 +14,7 @@ export function createTriangleAndFormulas(ctx) {
       const mBC = mid(B, C);
       const mAC = mid(A, C);
       return `
-        <div class="vm-tri-svg-wrap">
+        <div class="${VM_CLS.triSvgWrap}">
           <svg viewBox="0 0 280 190" width="280" height="190" aria-label="Solved triangle diagram">
             <polygon points="${A.x},${A.y} ${B.x},${B.y} ${C.x},${C.y}"
               fill="var(--vault-accent-soft, rgba(99,102,241,0.18))"
@@ -41,9 +41,9 @@ export function createTriangleAndFormulas(ctx) {
       const res = solveTriangle(vals, state.angleMode);
       if (!res.ok) {
         triResultEl.innerHTML = `
-          <div class="vm-result-card is-error" style="padding:10px 12px;">
+          <div class="${VM_CLS.resultCard} is-error" style="padding:10px 12px;">
             <div style="color:#fb7185;font-weight:600;font-size:12.5px;">${escapeHtml(res.error)}</div>
-            ${res.quip ? `<div class="vm-quip">${escapeHtml(res.quip)}</div>` : ''}
+            ${res.quip ? `<div class="${VM_CLS.quip}">${escapeHtml(res.quip)}</div>` : ''}
           </div>
         `;
         return;
@@ -52,30 +52,30 @@ export function createTriangleAndFormulas(ctx) {
       triResultEl.innerHTML = `
         <div style="display:flex;flex-direction:column;gap:10px;">
           <div style="display:flex;align-items:center;justify-content:space-between;">
-            <span class="vm-sec-label">${escapeHtml(res.caseType)}</span>
-            <button type="button" class="vm-mini-btn ${state.triStepsOpen ? 'is-active' : ''}" data-act="tri-steps">${state.triStepsOpen ? 'Hide Steps' : 'Show Steps'}</button>
+            <span class="${VM_CLS.secLabel}">${escapeHtml(res.caseType)}</span>
+            <button type="button" class="${VM_CLS.miniBtn} ${state.triStepsOpen ? 'is-active' : ''}" data-act="tri-steps">${state.triStepsOpen ? 'Hide Steps' : 'Show Steps'}</button>
           </div>
           ${res.solutions.map((sol) => `
-            <div class="vm-sub-box" style="gap:8px;padding:10px;">
+            <div class="${VM_CLS.subBox}" style="gap:8px;padding:10px;">
               <div style="display:flex;justify-content:space-between;align-items:center;">
                 <strong>${escapeHtml(sol.label)}</strong>
-                <span class="vm-tiny-note">${escapeHtml(sol.classification)} &middot; Area ${formatDecimal(sol.area, 3)} &middot; P ${formatDecimal(sol.perimeter, 3)}</span>
+                <span class="${VM_CLS.tinyNote}">${escapeHtml(sol.classification)} &middot; Area ${formatDecimal(sol.area, 3)} &middot; P ${formatDecimal(sol.perimeter, 3)}</span>
               </div>
               ${renderTriangleDiagram(sol)}
-              <div class="vm-stats-grid" style="grid-template-columns:repeat(3,1fr);">
-                <div class="vm-stat-cell"><div class="vm-stat-k">Side a</div><div class="vm-stat-v">${formatDecimal(sol.sides.a, 4)}</div></div>
-                <div class="vm-stat-cell"><div class="vm-stat-k">Side b</div><div class="vm-stat-v">${formatDecimal(sol.sides.b, 4)}</div></div>
-                <div class="vm-stat-cell"><div class="vm-stat-k">Side c</div><div class="vm-stat-v">${formatDecimal(sol.sides.c, 4)}</div></div>
-                <div class="vm-stat-cell"><div class="vm-stat-k">Angle A</div><div class="vm-stat-v">${formatDecimal(sol.anglesDeg.A, 2)}&deg;</div></div>
-                <div class="vm-stat-cell"><div class="vm-stat-k">Angle B</div><div class="vm-stat-v">${formatDecimal(sol.anglesDeg.B, 2)}&deg;</div></div>
-                <div class="vm-stat-cell"><div class="vm-stat-k">Angle C</div><div class="vm-stat-v">${formatDecimal(sol.anglesDeg.C, 2)}&deg;</div></div>
+              <div class="${VM_CLS.statsGrid}" style="grid-template-columns:repeat(3,1fr);">
+                <div class="${VM_CLS.statCell}"><div class="${VM_CLS.statK}">Side a</div><div class="${VM_CLS.statV}">${formatDecimal(sol.sides.a, 4)}</div></div>
+                <div class="${VM_CLS.statCell}"><div class="${VM_CLS.statK}">Side b</div><div class="${VM_CLS.statV}">${formatDecimal(sol.sides.b, 4)}</div></div>
+                <div class="${VM_CLS.statCell}"><div class="${VM_CLS.statK}">Side c</div><div class="${VM_CLS.statV}">${formatDecimal(sol.sides.c, 4)}</div></div>
+                <div class="${VM_CLS.statCell}"><div class="${VM_CLS.statK}">Angle A</div><div class="${VM_CLS.statV}">${formatDecimal(sol.anglesDeg.A, 2)}&deg;</div></div>
+                <div class="${VM_CLS.statCell}"><div class="${VM_CLS.statK}">Angle B</div><div class="${VM_CLS.statV}">${formatDecimal(sol.anglesDeg.B, 2)}&deg;</div></div>
+                <div class="${VM_CLS.statCell}"><div class="${VM_CLS.statK}">Angle C</div><div class="${VM_CLS.statV}">${formatDecimal(sol.anglesDeg.C, 2)}&deg;</div></div>
               </div>
               ${state.triStepsOpen ? `
-                <div class="vm-steps-wrap">
+                <div class="${VM_CLS.stepsWrap}">
                   ${sol.steps.map((st, idx) => `
-                    <div class="vm-step-row">
-                      <div class="vm-step-num">${idx + 1}</div>
-                      <div><div class="vm-step-rule">${escapeHtml(st.rule)}</div><div class="vm-step-detail">${escapeHtml(st.detail)}</div></div>
+                    <div class="${VM_CLS.stepRow}">
+                      <div class="${VM_CLS.stepNum}">${idx + 1}</div>
+                      <div><div class="${VM_CLS.stepRule}">${escapeHtml(st.rule)}</div><div class="${VM_CLS.stepDetail}">${escapeHtml(st.detail)}</div></div>
                     </div>
                   `).join('')}
                 </div>
@@ -141,19 +141,19 @@ export function createTriangleAndFormulas(ctx) {
       });
 
       if (!filtered.length) {
-        formulaGridEl.innerHTML = `<div class="vm-tiny-note">No formulas matched "${escapeHtml(state.formulaQuery)}".</div>`;
+        formulaGridEl.innerHTML = `<div class="${VM_CLS.tinyNote}">No formulas matched "${escapeHtml(state.formulaQuery)}".</div>`;
         return;
       }
 
       formulaGridEl.innerHTML = filtered.map((f) => `
-        <article class="vm-formula-card">
-          <div class="vm-formula-cat">${escapeHtml(f.category)}</div>
-          <div class="vm-formula-title">${escapeHtml(f.title)}</div>
-          <div class="vm-formula-expr">${escapeHtml(f.formula)}</div>
-          <div class="vm-formula-note">${escapeHtml(f.note)}</div>
-          <div class="vm-formula-foot">
-            <button type="button" class="vm-mini-btn" data-flatex="${escapeHtml(f.id)}">Copy LaTeX</button>
-            <button type="button" class="vm-mini-btn vm-accent-btn" data-finsert="${escapeHtml(f.id)}">Insert into Solver</button>
+        <article class="${VM_CLS.formulaCard}">
+          <div class="${VM_CLS.formulaCat}">${escapeHtml(f.category)}</div>
+          <div class="${VM_CLS.formulaTitle}">${escapeHtml(f.title)}</div>
+          <div class="${VM_CLS.formulaExpr}">${escapeHtml(f.formula)}</div>
+          <div class="${VM_CLS.formulaNote}">${escapeHtml(f.note)}</div>
+          <div class="${VM_CLS.formulaFoot}">
+            <button type="button" class="${VM_CLS.miniBtn}" data-flatex="${escapeHtml(f.id)}">Copy LaTeX</button>
+            <button type="button" class="${VM_CLS.miniBtnAccent}" data-finsert="${escapeHtml(f.id)}">Insert into Solver</button>
           </div>
         </article>
       `).join('');

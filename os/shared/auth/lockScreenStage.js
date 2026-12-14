@@ -11,7 +11,8 @@ import {
   readRememberedProfile,
   getAvatarMarkup,
   triggerShake,
-  bindPasswordEye
+  bindPasswordEye,
+  VDESK_CLS
 } from './lockScreenHelpers.js';
 
 export async function doGoogleSignIn(btn, feedbackEl, state) {
@@ -78,13 +79,13 @@ function renderLockedStage(stage, remembered, state) {
   const hasFrame = avatarFrame && avatarFrame !== 'none';
 
   stage.innerHTML = `
-    <div class="vdesk-avatar-ring ${hasFrame ? 'vdesk-avatar-ring--framed' : ''}">
-      <div class="vdesk-avatar-inner">${getAvatarMarkup(avatarId, 84, avatarFrame, 'circle')}</div>
+    <div class="${hasFrame ? VDESK_CLS.avatarRingFramed : VDESK_CLS.avatarRing}">
+      <div class="${VDESK_CLS.avatarInner}">${getAvatarMarkup(avatarId, 84, avatarFrame, 'circle')}</div>
     </div>
-    <h1 class="vdesk-user-name">${escapeHtml(displayName)}</h1>
-    <p class="vdesk-user-sub">${escapeHtml(handle)}</p>
-    <div class="vdesk-form-stack">
-      <button type="button" class="vdesk-primary-pill" id="vdesk-unlock-btn">
+    <h1 class="${VDESK_CLS.userName}">${escapeHtml(displayName)}</h1>
+    <p class="${VDESK_CLS.userSub}">${escapeHtml(handle)}</p>
+    <div class="${VDESK_CLS.formStack}">
+      <button type="button" class="${VDESK_CLS.primaryPill}" id="vdesk-unlock-btn">
         ${SVGS.unlock}
         <span>Unlock Desktop</span>
         ${SVGS.arrowRight}
@@ -134,28 +135,28 @@ function renderRememberedStage(stage, remembered, state) {
   const hasRemFrame = remFrame && remFrame !== 'none';
 
   stage.innerHTML = `
-    <div class="vdesk-avatar-ring ${hasRemFrame ? 'vdesk-avatar-ring--framed' : ''}">
-      <div class="vdesk-avatar-inner">${getAvatarMarkup(remembered.avatar, 84, remFrame, 'circle')}</div>
+    <div class="${hasRemFrame ? VDESK_CLS.avatarRingFramed : VDESK_CLS.avatarRing}">
+      <div class="${VDESK_CLS.avatarInner}">${getAvatarMarkup(remembered.avatar, 84, remFrame, 'circle')}</div>
     </div>
-    <h1 class="vdesk-user-name">${escapeHtml(name)}</h1>
-    <p class="vdesk-user-sub">${escapeHtml(sub)}</p>
+    <h1 class="${VDESK_CLS.userName}">${escapeHtml(name)}</h1>
+    <p class="${VDESK_CLS.userSub}">${escapeHtml(sub)}</p>
 
-    <div class="vdesk-form-stack">
-      <div class="vdesk-pill-wrap" id="vdesk-pw-wrap">
-        <input type="password" id="vdesk-pw-input" class="vdesk-pill-input vdesk-pill-input--with-actions" placeholder="Password" autocomplete="current-password">
-        <div class="vdesk-inline-actions">
-          <button type="button" class="vdesk-inline-eye" id="vdesk-pw-eye" aria-label="Show password">${SVGS.eye}</button>
-          <button type="button" class="vdesk-inline-submit" id="vdesk-pw-submit" aria-label="Sign in">${SVGS.arrowRight}</button>
+    <div class="${VDESK_CLS.formStack}">
+      <div class="${VDESK_CLS.pillWrap}" id="vdesk-pw-wrap">
+        <input type="password" id="vdesk-pw-input" class="${VDESK_CLS.pillInputActions}" placeholder="Password" autocomplete="current-password">
+        <div class="${VDESK_CLS.inlineActions}">
+          <button type="button" class="${VDESK_CLS.inlineEye}" id="vdesk-pw-eye" aria-label="Show password">${SVGS.eye}</button>
+          <button type="button" class="${VDESK_CLS.inlineSubmit}" id="vdesk-pw-submit" aria-label="Sign in">${SVGS.arrowRight}</button>
         </div>
       </div>
 
-      <div class="vdesk-feedback" id="vdesk-feedback" role="alert"></div>
+      <div class="${VDESK_CLS.feedback}" id="vdesk-feedback" role="alert"></div>
 
-      <button type="button" class="vdesk-google-pill" id="vdesk-google-btn">
+      <button type="button" class="${VDESK_CLS.googlePill}" id="vdesk-google-btn">
         ${SVGS.google}
         <span>Continue with Google</span>
       </button>
-      <button type="button" class="vdesk-subtle-link" id="vdesk-forgot-btn">Forgot password?</button>
+      <button type="button" class="${VDESK_CLS.subtleLink}" id="vdesk-forgot-btn">Forgot password?</button>
     </div>
   `;
 
@@ -218,14 +219,14 @@ function renderRememberedStage(stage, remembered, state) {
 
 function renderGuestStage(stage, state) {
   stage.innerHTML = `
-    <div class="vdesk-avatar-ring">
-      <div class="vdesk-avatar-inner">${getAvatarMarkup('av_orbit', 84)}</div>
+    <div class="${VDESK_CLS.avatarRing}">
+      <div class="${VDESK_CLS.avatarInner}">${getAvatarMarkup('av_orbit', 84)}</div>
     </div>
-    <h1 class="vdesk-user-name">Guest</h1>
-    <p class="vdesk-user-sub">Local session · stays on this device</p>
+    <h1 class="${VDESK_CLS.userName}">Guest</h1>
+    <p class="${VDESK_CLS.userSub}">Local session · stays on this device</p>
 
-    <div class="vdesk-form-stack">
-      <button type="button" class="vdesk-primary-pill" id="vdesk-guest-enter">
+    <div class="${VDESK_CLS.formStack}">
+      <button type="button" class="${VDESK_CLS.primaryPill}" id="vdesk-guest-enter">
         <span>Enter as Guest</span>
         ${SVGS.arrowRight}
       </button>
@@ -246,52 +247,52 @@ function renderGuestStage(stage, state) {
 
 function renderSignUpStage(stage, state) {
   stage.innerHTML = `
-    <div class="vdesk-avatar-ring">
-      <div class="vdesk-avatar-inner">${getAvatarMarkup('av_nova', 84)}</div>
+    <div class="${VDESK_CLS.avatarRing}">
+      <div class="${VDESK_CLS.avatarInner}">${getAvatarMarkup('av_nova', 84)}</div>
     </div>
-    <h1 class="vdesk-user-name">Create Vault Profile</h1>
-    <p class="vdesk-user-sub">Sync your themes, games, and desktop across devices</p>
+    <h1 class="${VDESK_CLS.userName}">Create Vault Profile</h1>
+    <p class="${VDESK_CLS.userSub}">Sync your themes, games, and desktop across devices</p>
 
-    <div class="vdesk-form-stack">
-      <div class="vdesk-pill-wrap" id="vdesk-su-user-wrap">
-        <input type="text" id="vdesk-su-username" class="vdesk-pill-input" placeholder="Username (3-20 chars)" maxlength="20" autocomplete="username">
-        <span class="vdesk-handle-badge" id="vdesk-su-handle-status"></span>
+    <div class="${VDESK_CLS.formStack}">
+      <div class="${VDESK_CLS.pillWrap}" id="vdesk-su-user-wrap">
+        <input type="text" id="vdesk-su-username" class="${VDESK_CLS.pillInput}" placeholder="Username (3-20 chars)" maxlength="20" autocomplete="username">
+        <span class="${VDESK_CLS.handleBadge}" id="vdesk-su-handle-status"></span>
       </div>
 
-      <div class="vdesk-pill-wrap" id="vdesk-su-email-wrap">
-        <input type="email" id="vdesk-su-email" class="vdesk-pill-input" placeholder="Email address" autocomplete="email">
+      <div class="${VDESK_CLS.pillWrap}" id="vdesk-su-email-wrap">
+        <input type="email" id="vdesk-su-email" class="${VDESK_CLS.pillInput}" placeholder="Email address" autocomplete="email">
       </div>
 
-      <div class="vdesk-pill-wrap" id="vdesk-su-pw-wrap">
-        <input type="password" id="vdesk-su-pw" class="vdesk-pill-input vdesk-pill-input--with-eye" placeholder="Password (min 10 chars)" autocomplete="new-password">
-        <div class="vdesk-inline-actions">
-          <button type="button" class="vdesk-inline-eye" id="vdesk-su-eye" aria-label="Show password">${SVGS.eye}</button>
+      <div class="${VDESK_CLS.pillWrap}" id="vdesk-su-pw-wrap">
+        <input type="password" id="vdesk-su-pw" class="${VDESK_CLS.pillInputEye}" placeholder="Password (min 10 chars)" autocomplete="new-password">
+        <div class="${VDESK_CLS.inlineActions}">
+          <button type="button" class="${VDESK_CLS.inlineEye}" id="vdesk-su-eye" aria-label="Show password">${SVGS.eye}</button>
         </div>
       </div>
 
-      <div class="vdesk-strength-wrap">
-        <div class="vdesk-strength-bars" id="vdesk-su-bars" aria-hidden="true">
-          <div class="vdesk-strength-bar"></div>
-          <div class="vdesk-strength-bar"></div>
-          <div class="vdesk-strength-bar"></div>
-          <div class="vdesk-strength-bar"></div>
+      <div class="${VDESK_CLS.strengthWrap}">
+        <div class="${VDESK_CLS.strengthBars}" id="vdesk-su-bars" aria-hidden="true">
+          <div class="${VDESK_CLS.strengthBar}"></div>
+          <div class="${VDESK_CLS.strengthBar}"></div>
+          <div class="${VDESK_CLS.strengthBar}"></div>
+          <div class="${VDESK_CLS.strengthBar}"></div>
         </div>
-        <div class="vdesk-strength-label" id="vdesk-su-pw-hint">Minimum 10 characters</div>
+        <div class="${VDESK_CLS.strengthLabel}" id="vdesk-su-pw-hint">Minimum 10 characters</div>
       </div>
 
-      <label class="vdesk-tos-row">
+      <label class="${VDESK_CLS.tosRow}">
         <input type="checkbox" id="vdesk-su-tos">
         <span>I agree to the <a href="terms.html" target="_blank" rel="noopener noreferrer">Terms</a> &amp; <a href="terms.html#privacy" target="_blank" rel="noopener noreferrer">Privacy Policy</a></span>
       </label>
 
-      <div class="vdesk-feedback" id="vdesk-feedback" role="alert"></div>
+      <div class="${VDESK_CLS.feedback}" id="vdesk-feedback" role="alert"></div>
 
-      <button type="button" class="vdesk-primary-pill" id="vdesk-su-submit">
+      <button type="button" class="${VDESK_CLS.primaryPill}" id="vdesk-su-submit">
         <span>Create Account</span>
         ${SVGS.arrowRight}
       </button>
 
-      <button type="button" class="vdesk-google-pill" id="vdesk-google-btn">
+      <button type="button" class="${VDESK_CLS.googlePill}" id="vdesk-google-btn">
         ${SVGS.google}
         <span>Continue with Google</span>
       </button>
@@ -314,7 +315,7 @@ function renderSignUpStage(stage, state) {
   userInput?.addEventListener('input', () => {
     if (state.usernameTimer) clearTimeout(state.usernameTimer);
     const val = userInput.value.trim();
-    handleBadge.className = 'vdesk-handle-badge';
+    handleBadge.className = VDESK_CLS.handleBadge;
     if (!val) {
       handleBadge.textContent = '';
       return;
@@ -332,7 +333,7 @@ function renderSignUpStage(stage, state) {
       if (userInput.value.trim() !== val) return;
       if (typeof window.database === 'undefined' || !window.database) {
         handleBadge.textContent = 'Valid';
-        handleBadge.className = 'vdesk-handle-badge ok';
+        handleBadge.className = `${VDESK_CLS.handleBadge} ok`;
         return;
       }
       try {
@@ -340,14 +341,14 @@ function renderSignUpStage(stage, state) {
         if (userInput.value.trim() !== val) return;
         if (snap.exists()) {
           handleBadge.textContent = 'Taken';
-          handleBadge.className = 'vdesk-handle-badge err';
+          handleBadge.className = `${VDESK_CLS.handleBadge} err`;
         } else {
           handleBadge.textContent = 'Available';
-          handleBadge.className = 'vdesk-handle-badge ok';
+          handleBadge.className = `${VDESK_CLS.handleBadge} ok`;
         }
       } catch {
         handleBadge.textContent = 'Valid';
-        handleBadge.className = 'vdesk-handle-badge ok';
+        handleBadge.className = `${VDESK_CLS.handleBadge} ok`;
       }
     }, 320);
   });
@@ -398,32 +399,32 @@ function renderSignUpStage(stage, state) {
 
 function renderEmailSignInStage(stage, state) {
   stage.innerHTML = `
-    <div class="vdesk-avatar-ring">
-      <div class="vdesk-avatar-inner">${getAvatarMarkup('av_cipher', 84)}</div>
+    <div class="${VDESK_CLS.avatarRing}">
+      <div class="${VDESK_CLS.avatarInner}">${getAvatarMarkup('av_cipher', 84)}</div>
     </div>
-    <h1 class="vdesk-user-name">Sign in to VaultOS</h1>
-    <p class="vdesk-user-sub">Sync your desktop, settings, and games</p>
+    <h1 class="${VDESK_CLS.userName}">Sign in to VaultOS</h1>
+    <p class="${VDESK_CLS.userSub}">Sync your desktop, settings, and games</p>
 
-    <div class="vdesk-form-stack">
-      <div class="vdesk-pill-wrap" id="vdesk-email-wrap">
-        <input type="email" id="vdesk-email-input" class="vdesk-pill-input" placeholder="Email address" autocomplete="email">
+    <div class="${VDESK_CLS.formStack}">
+      <div class="${VDESK_CLS.pillWrap}" id="vdesk-email-wrap">
+        <input type="email" id="vdesk-email-input" class="${VDESK_CLS.pillInput}" placeholder="Email address" autocomplete="email">
       </div>
 
-      <div class="vdesk-pill-wrap" id="vdesk-pw-wrap">
-        <input type="password" id="vdesk-pw-input" class="vdesk-pill-input vdesk-pill-input--with-actions" placeholder="Password" autocomplete="current-password">
-        <div class="vdesk-inline-actions">
-          <button type="button" class="vdesk-inline-eye" id="vdesk-pw-eye" aria-label="Show password">${SVGS.eye}</button>
-          <button type="button" class="vdesk-inline-submit" id="vdesk-pw-submit" aria-label="Sign in">${SVGS.arrowRight}</button>
+      <div class="${VDESK_CLS.pillWrap}" id="vdesk-pw-wrap">
+        <input type="password" id="vdesk-pw-input" class="${VDESK_CLS.pillInputActions}" placeholder="Password" autocomplete="current-password">
+        <div class="${VDESK_CLS.inlineActions}">
+          <button type="button" class="${VDESK_CLS.inlineEye}" id="vdesk-pw-eye" aria-label="Show password">${SVGS.eye}</button>
+          <button type="button" class="${VDESK_CLS.inlineSubmit}" id="vdesk-pw-submit" aria-label="Sign in">${SVGS.arrowRight}</button>
         </div>
       </div>
 
-      <div class="vdesk-feedback" id="vdesk-feedback" role="alert"></div>
+      <div class="${VDESK_CLS.feedback}" id="vdesk-feedback" role="alert"></div>
 
-      <button type="button" class="vdesk-google-pill" id="vdesk-google-btn">
+      <button type="button" class="${VDESK_CLS.googlePill}" id="vdesk-google-btn">
         ${SVGS.google}
         <span>Continue with Google</span>
       </button>
-      <button type="button" class="vdesk-subtle-link" id="vdesk-forgot-btn">Forgot password?</button>
+      <button type="button" class="${VDESK_CLS.subtleLink}" id="vdesk-forgot-btn">Forgot password?</button>
     </div>
   `;
 

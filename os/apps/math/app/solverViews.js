@@ -8,6 +8,7 @@ import {
   escapeHtml,
   saveHistory,
   copyToClipboard,
+  VM_CLS,
 } from './constants.js';
 
 export function createSolverViews(ctx) {
@@ -18,7 +19,7 @@ export function createSolverViews(ctx) {
 
     function renderModeStrip() {
       modeStripEl.innerHTML = SOLVER_MODES.map((m) => `
-        <button type="button" class="vm-mode-btn ${state.solverMode === m.id ? 'is-active' : ''}" data-mode="${m.id}">${m.label}</button>
+        <button type="button" class="${VM_CLS.modeBtn} ${state.solverMode === m.id ? 'is-active' : ''}" data-mode="${m.id}">${m.label}</button>
       `).join('');
       modeStripEl.querySelectorAll('.vm-mode-btn').forEach((b) => {
         b.addEventListener('click', () => {
@@ -36,27 +37,27 @@ export function createSolverViews(ctx) {
         suboptsEl.style.display = '';
         suboptsEl.innerHTML = `
           <label>Order
-            <select class="vm-small-in" data-opt="derivOrder">
+            <select class="${VM_CLS.smallIn}" data-opt="derivOrder">
               <option value="1" ${state.derivOrder === 1 ? 'selected' : ''}>1st (f')</option>
               <option value="2" ${state.derivOrder === 2 ? 'selected' : ''}>2nd (f'')</option>
               <option value="3" ${state.derivOrder === 3 ? 'selected' : ''}>3rd (f''')</option>
               <option value="4" ${state.derivOrder === 4 ? 'selected' : ''}>4th</option>
             </select>
           </label>
-          <label>With respect to <input type="text" class="vm-small-in" style="width:44px;" data-opt="derivVar" value="${escapeHtml(state.derivVar)}" /></label>
+          <label>With respect to <input type="text" class="${VM_CLS.smallIn}" style="width:44px;" data-opt="derivVar" value="${escapeHtml(state.derivVar)}" /></label>
         `;
       } else if (m === 'integral') {
         suboptsEl.style.display = '';
         suboptsEl.innerHTML = `
-          <label>Lower a <input type="text" class="vm-small-in" data-opt="intLower" value="${escapeHtml(state.intLower)}" placeholder="blank = +C" /></label>
-          <label>Upper b <input type="text" class="vm-small-in" data-opt="intUpper" value="${escapeHtml(state.intUpper)}" placeholder="blank = +C" /></label>
+          <label>Lower a <input type="text" class="${VM_CLS.smallIn}" data-opt="intLower" value="${escapeHtml(state.intLower)}" placeholder="blank = +C" /></label>
+          <label>Upper b <input type="text" class="${VM_CLS.smallIn}" data-opt="intUpper" value="${escapeHtml(state.intUpper)}" placeholder="blank = +C" /></label>
         `;
       } else if (m === 'limit') {
         suboptsEl.style.display = '';
         suboptsEl.innerHTML = `
-          <label>x &rarr; <input type="text" class="vm-small-in" data-opt="limitTarget" value="${escapeHtml(state.limitTarget)}" placeholder="0, inf, -inf" /></label>
+          <label>x &rarr; <input type="text" class="${VM_CLS.smallIn}" data-opt="limitTarget" value="${escapeHtml(state.limitTarget)}" placeholder="0, inf, -inf" /></label>
           <label>Direction
-            <select class="vm-small-in" style="width:105px;" data-opt="limitDir">
+            <select class="${VM_CLS.smallIn}" style="width:105px;" data-opt="limitDir">
               <option value="both" ${state.limitDir === 'both' ? 'selected' : ''}>Two-sided</option>
               <option value="left" ${state.limitDir === 'left' ? 'selected' : ''}>Left (-)</option>
               <option value="right" ${state.limitDir === 'right' ? 'selected' : ''}>Right (+)</option>
@@ -66,14 +67,14 @@ export function createSolverViews(ctx) {
       } else if (m === 'analyze') {
         suboptsEl.style.display = '';
         suboptsEl.innerHTML = `
-          <label>Tangent point x&#8320; <input type="text" class="vm-small-in" data-opt="tangentX" value="${escapeHtml(state.tangentX)}" /></label>
+          <label>Tangent point x&#8320; <input type="text" class="${VM_CLS.smallIn}" data-opt="tangentX" value="${escapeHtml(state.tangentX)}" /></label>
           <span>Computes tangent line, critical points &amp; inflection points.</span>
         `;
       } else if (m === 'taylor') {
         suboptsEl.style.display = '';
         suboptsEl.innerHTML = `
-          <label>Center a <input type="text" class="vm-small-in" data-opt="taylorCenter" value="${escapeHtml(state.taylorCenter)}" /></label>
-          <label>Degree N <input type="number" min="1" max="10" class="vm-small-in" style="width:58px;" data-opt="taylorDegree" value="${state.taylorDegree}" /></label>
+          <label>Center a <input type="text" class="${VM_CLS.smallIn}" data-opt="taylorCenter" value="${escapeHtml(state.taylorCenter)}" /></label>
+          <label>Degree N <input type="number" min="1" max="10" class="${VM_CLS.smallIn}" style="width:58px;" data-opt="taylorDegree" value="${state.taylorDegree}" /></label>
         `;
       } else {
         suboptsEl.style.display = 'none';
@@ -143,11 +144,11 @@ export function createSolverViews(ctx) {
     function renderEmptySolverState() {
       const quip = CLASS_CLOWN_QUIPS[Math.floor(Math.random() * CLASS_CLOWN_QUIPS.length)];
       resultMountEl.innerHTML = `
-        <div class="vm-empty-card">
-          <div class="vm-quip">${escapeHtml(quip)}</div>
-          <div class="vm-sec-label">Quick Starter Problems</div>
-          <div class="vm-examples-grid">
-            ${STARTER_EXAMPLES.map((ex, i) => `<button type="button" class="vm-mini-btn" data-ex-idx="${i}">${escapeHtml(ex.label)}</button>`).join('')}
+        <div class="${VM_CLS.emptyCard}">
+          <div class="${VM_CLS.quip}">${escapeHtml(quip)}</div>
+          <div class="${VM_CLS.secLabel}">Quick Starter Problems</div>
+          <div class="${VM_CLS.examplesGrid}">
+            ${STARTER_EXAMPLES.map((ex, i) => `<button type="button" class="${VM_CLS.miniBtn}" data-ex-idx="${i}">${escapeHtml(ex.label)}</button>`).join('')}
           </div>
         </div>
       `;
@@ -169,12 +170,12 @@ export function createSolverViews(ctx) {
 
       if (!res.ok) {
         resultMountEl.innerHTML = `
-          <div class="vm-result-card is-error">
-            <div class="vm-result-head">
-              <span class="vm-result-title">Could Not Solve That Yet</span>
+          <div class="${VM_CLS.resultCard} is-error">
+            <div class="${VM_CLS.resultHead}">
+              <span class="${VM_CLS.resultTitle}">Could Not Solve That Yet</span>
             </div>
-            <div class="vm-answer-value" style="font-size:14.5px;color:#fb7185;">${escapeHtml(res.error)}</div>
-            ${res.quip ? `<div class="vm-quip">${escapeHtml(res.quip)}</div>` : ''}
+            <div class="${VM_CLS.answerValue}" style="font-size:14.5px;color:#fb7185;">${escapeHtml(res.error)}</div>
+            ${res.quip ? `<div class="${VM_CLS.quip}">${escapeHtml(res.quip)}</div>` : ''}
           </div>
         `;
         return;
@@ -186,36 +187,36 @@ export function createSolverViews(ctx) {
       const steps = Array.isArray(res.steps) ? res.steps : [];
 
       resultMountEl.innerHTML = `
-        <div class="vm-result-card">
-          <div class="vm-result-head">
-            <span class="vm-result-title">${escapeHtml(res.title || 'Solution')}</span>
-            <div class="vm-result-actions">
+        <div class="${VM_CLS.resultCard}">
+          <div class="${VM_CLS.resultHead}">
+            <span class="${VM_CLS.resultTitle}">${escapeHtml(res.title || 'Solution')}</span>
+            <div class="${VM_CLS.resultActions}">
               ${hasBothForms ? `
-                <div class="vm-seg">
+                <div class="${VM_CLS.seg}">
                   <button type="button" data-fmt="exact" class="${showExact ? 'is-active' : ''}">Exact</button>
                   <button type="button" data-fmt="decimal" class="${!showExact ? 'is-active' : ''}">Decimal</button>
                 </div>
               ` : ''}
-              <button type="button" class="vm-mini-btn" data-act="copy-text">Copy Text</button>
-              <button type="button" class="vm-mini-btn" data-act="copy-latex">Copy LaTeX</button>
-              ${res.plotSpec ? `<button type="button" class="vm-mini-btn vm-accent-btn" data-act="plot-res">Plot on Graph</button>` : ''}
-              ${steps.length ? `<button type="button" class="vm-mini-btn ${state.stepsOpen ? 'is-active' : ''}" data-act="toggle-steps">${state.stepsOpen ? 'Hide Steps' : `Show Steps (${steps.length})`}</button>` : ''}
+              <button type="button" class="${VM_CLS.miniBtn}" data-act="copy-text">Copy Text</button>
+              <button type="button" class="${VM_CLS.miniBtn}" data-act="copy-latex">Copy LaTeX</button>
+              ${res.plotSpec ? `<button type="button" class="${VM_CLS.miniBtnAccent}" data-act="plot-res">Plot on Graph</button>` : ''}
+              ${steps.length ? `<button type="button" class="${VM_CLS.miniBtn} ${state.stepsOpen ? 'is-active' : ''}" data-act="toggle-steps">${state.stepsOpen ? 'Hide Steps' : `Show Steps (${steps.length})`}</button>` : ''}
             </div>
           </div>
 
-          <div class="vm-answer-value">${escapeHtml(displayVal)}</div>
+          <div class="${VM_CLS.answerValue}">${escapeHtml(displayVal)}</div>
 
-          ${res.quip ? `<div class="vm-quip">${escapeHtml(res.quip)}</div>` : ''}
-          ${res.hints && res.hints.length ? `<div class="vm-tiny-note">Auto-understood: ${escapeHtml(res.hints.join(' \u00B7 '))}</div>` : ''}
+          ${res.quip ? `<div class="${VM_CLS.quip}">${escapeHtml(res.quip)}</div>` : ''}
+          ${res.hints && res.hints.length ? `<div class="${VM_CLS.tinyNote}">Auto-understood: ${escapeHtml(res.hints.join(' \u00B7 '))}</div>` : ''}
 
           ${state.stepsOpen && steps.length ? `
-            <div class="vm-steps-wrap">
+            <div class="${VM_CLS.stepsWrap}">
               ${steps.map((st, idx) => `
-                <div class="vm-step-row">
-                  <div class="vm-step-num">${idx + 1}</div>
+                <div class="${VM_CLS.stepRow}">
+                  <div class="${VM_CLS.stepNum}">${idx + 1}</div>
                   <div>
-                    <div class="vm-step-rule">${escapeHtml(st.rule)}</div>
-                    <div class="vm-step-detail">${escapeHtml(st.detail)}</div>
+                    <div class="${VM_CLS.stepRule}">${escapeHtml(st.rule)}</div>
+                    <div class="${VM_CLS.stepDetail}">${escapeHtml(st.detail)}</div>
                   </div>
                 </div>
               `).join('')}
@@ -352,7 +353,7 @@ export function createSolverViews(ctx) {
       const keys = KEYPAD_GROUPS[state.keypadTab] || KEYPAD_GROUPS.algebra;
       keypadGridEl.style.display = state.keypadOpen ? '' : 'none';
       keypadGridEl.innerHTML = keys.map((k, idx) => `
-        <button type="button" class="vm-key-btn" data-kidx="${idx}">${escapeHtml(k.label)}</button>
+        <button type="button" class="${VM_CLS.keyBtn}" data-kidx="${idx}">${escapeHtml(k.label)}</button>
       `).join('');
       keypadGridEl.querySelectorAll('.vm-key-btn').forEach((b) => {
         b.addEventListener('click', () => {
@@ -402,17 +403,17 @@ export function createSolverViews(ctx) {
         ...state.history.filter((h) => !h.pinned)
       ];
       if (!sorted.length) {
-        historyListEl.innerHTML = `<div class="vm-tiny-note" style="padding:12px 6px;">Solved problems will appear here. Pin important homework steps to keep them at the top.</div>`;
+        historyListEl.innerHTML = `<div class="${VM_CLS.tinyNote}" style="padding:12px 6px;">Solved problems will appear here. Pin important homework steps to keep them at the top.</div>`;
         return;
       }
       historyListEl.innerHTML = sorted.map((h) => `
-        <div class="vm-hist-item ${h.pinned ? 'is-pinned' : ''}" data-hid="${escapeHtml(h.id)}">
-          <div class="vm-hist-top">
-            <span class="vm-hist-meta">${escapeHtml(h.mode)}</span>
-            <button type="button" class="vm-pin-btn ${h.pinned ? 'is-pinned' : ''}" data-act="pin" title="${h.pinned ? 'Unpin' : 'Pin'}">${h.pinned ? 'Pinned' : 'Pin'}</button>
+        <div class="${VM_CLS.histItem} ${h.pinned ? 'is-pinned' : ''}" data-hid="${escapeHtml(h.id)}">
+          <div class="${VM_CLS.histTop}">
+            <span class="${VM_CLS.histMeta}">${escapeHtml(h.mode)}</span>
+            <button type="button" class="${VM_CLS.pinBtn} ${h.pinned ? 'is-pinned' : ''}" data-act="pin" title="${h.pinned ? 'Unpin' : 'Pin'}">${h.pinned ? 'Pinned' : 'Pin'}</button>
           </div>
-          <div class="vm-hist-expr">${escapeHtml(h.expr)}</div>
-          <div class="vm-hist-ans">${escapeHtml(h.answer)}</div>
+          <div class="${VM_CLS.histExpr}">${escapeHtml(h.expr)}</div>
+          <div class="${VM_CLS.histAns}">${escapeHtml(h.answer)}</div>
         </div>
       `).join('');
 

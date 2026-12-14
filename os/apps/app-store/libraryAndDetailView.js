@@ -3,7 +3,7 @@ import appPackageManager from '../../core/AppPackageManager.js';
 import soundEngine from '../../core/SoundEngine.js';
 import notificationManager from '../../core/NotificationManager.js';
 import { getUiIconSvg, renderIconInto } from '../../ui/IconRegistry.js';
-import { _renderStarsHtml } from './constants.js';
+import { _renderStarsHtml, AS_CLS } from './constants.js';
 
 export function createLibraryAndDetailViews(ctx) {
   const {
@@ -18,23 +18,23 @@ export function createLibraryAndDetailViews(ctx) {
         .filter(Boolean);
 
       const head = document.createElement('div');
-      head.className = 'vas-page-head';
+      head.className = AS_CLS.pageHead;
       head.innerHTML = `
         <div>
-          <div class="vas-page-kicker">Installed Packages</div>
-          <h1 class="vas-page-title">Library</h1>
-          <p class="vas-page-sub" style="font-variant-numeric:tabular-nums;">${items.length} installed · ${runningIds.size} running · Only App Store and Settings are protected.</p>
+          <div class="${AS_CLS.pageKicker}">Installed Packages</div>
+          <h1 class="${AS_CLS.pageTitle}">Library</h1>
+          <p class="${AS_CLS.pageSub}" style="font-variant-numeric:tabular-nums;">${items.length} installed · ${runningIds.size} running · Only App Store and Settings are protected.</p>
         </div>
       `;
       wrap.appendChild(head);
 
       const filters = ['All', 'Running', 'Originals', 'Web Apps', 'Custom', 'Activity Hub', 'System'];
       const tabs = document.createElement('div');
-      tabs.className = 'vas-tabs';
+      tabs.className = AS_CLS.tabs;
       for (const f of filters) {
         const t = document.createElement('button');
         t.type = 'button';
-        t.className = 'vas-tab' + (state.libraryFilter === f ? ' is-active' : '');
+        t.className = AS_CLS.tab + (state.libraryFilter === f ? ' is-active' : '');
         t.textContent = f;
         t.addEventListener('click', () => {
           soundEngine.playClick();
@@ -58,26 +58,26 @@ export function createLibraryAndDetailViews(ctx) {
 
       if (!filtered.length) {
         const empty = document.createElement('div');
-        empty.className = 'vas-empty-state';
+        empty.className = AS_CLS.emptyState;
         empty.textContent = 'No installed apps in this category yet.';
         wrap.appendChild(empty);
         return;
       }
 
       const list = document.createElement('div');
-      list.className = 'vas-lib-list';
+      list.className = AS_CLS.libList;
 
       for (const item of filtered) {
         const row = document.createElement('div');
-        row.className = 'vas-lib-row';
+        row.className = AS_CLS.libRow;
 
         const ico = document.createElement('div');
-        ico.className = 'vas-lib-icon';
+        ico.className = AS_CLS.libIcon;
         renderIconInto(ico, item.id, { size: 38 });
         ico.addEventListener('click', () => openDetail(item));
 
         const info = document.createElement('div');
-        info.className = 'vas-lib-info';
+        info.className = AS_CLS.libInfo;
         info.addEventListener('click', () => openDetail(item));
         const isRunning = runningIds.has(item.id);
         const typeLabel =
@@ -86,19 +86,19 @@ export function createLibraryAndDetailViews(ctx) {
           item.section === 'custom-web' ? 'Custom Web App' :
           item.section === 'game' ? 'Installed Game' : 'Built-In';
         info.innerHTML = `
-          <div class="vas-lib-name">
+          <div class="${AS_CLS.libName}">
             <span>${item.name}</span>
-            ${isRunning ? '<span class="vas-running-dot" title="Currently running"></span>' : ''}
+            ${isRunning ? `<span class="${AS_CLS.runningDot}" title="Currently running"></span>` : ''}
           </div>
-          <div class="vas-lib-meta">${typeLabel} · ${item.category} · ${item.size || '1.0 MB'}</div>
+          <div class="${AS_CLS.libMeta}">${typeLabel} · ${item.category} · ${item.size || '1.0 MB'}</div>
         `;
 
         const acts = document.createElement('div');
-        acts.className = 'vas-lib-actions';
+        acts.className = AS_CLS.libActions;
 
         const openBtn = document.createElement('button');
         openBtn.type = 'button';
-        openBtn.className = 'vas-btn vas-btn--open vas-btn--sm';
+        openBtn.className = `${AS_CLS.btn} vas-btn--open vas-btn--sm`;
         openBtn.textContent = isRunning ? 'Focus' : 'Open';
         openBtn.addEventListener('click', () => {
           soundEngine.playClick();
@@ -107,7 +107,7 @@ export function createLibraryAndDetailViews(ctx) {
 
         const dockBtn = document.createElement('button');
         dockBtn.type = 'button';
-        dockBtn.className = 'vas-btn vas-btn--sm';
+        dockBtn.className = `${AS_CLS.btn} vas-btn--sm`;
         const pinned = appPackageManager.isPinnedToDock(item.id);
         dockBtn.textContent = pinned ? 'Pinned' : 'Pin Dock';
         dockBtn.addEventListener('click', () => {
@@ -118,7 +118,7 @@ export function createLibraryAndDetailViews(ctx) {
 
         const deskBtn = document.createElement('button');
         deskBtn.type = 'button';
-        deskBtn.className = 'vas-btn vas-btn--sm';
+        deskBtn.className = `${AS_CLS.btn} vas-btn--sm`;
         const onDesk = appPackageManager.isOnDesktop(item.id);
         deskBtn.textContent = onDesk ? 'On Desktop' : 'Add Desktop';
         deskBtn.addEventListener('click', () => {
@@ -132,7 +132,7 @@ export function createLibraryAndDetailViews(ctx) {
         if (item.section === 'custom-web') {
           const editBtn = document.createElement('button');
           editBtn.type = 'button';
-          editBtn.className = 'vas-btn vas-btn--sm';
+          editBtn.className = `${AS_CLS.btn} vas-btn--sm`;
           editBtn.textContent = 'Edit';
           editBtn.addEventListener('click', () => {
             const raw = appPackageManager.getCustomWebApps().find((c) => c.id === item.id);
@@ -157,13 +157,13 @@ export function createLibraryAndDetailViews(ctx) {
 
         if (appPackageManager.isProtected(item.id)) {
           const note = document.createElement('span');
-          note.className = 'vas-protected-note';
+          note.className = AS_CLS.protectedNote;
           note.textContent = 'System Essential';
           acts.appendChild(note);
         } else {
           const unBtn = document.createElement('button');
           unBtn.type = 'button';
-          unBtn.className = 'vas-btn vas-btn--danger vas-btn--sm';
+          unBtn.className = `${AS_CLS.btn} vas-btn--danger vas-btn--sm`;
           unBtn.textContent = 'Uninstall';
           unBtn.addEventListener('click', () => openUninstallModal(item.id, item.name));
           acts.appendChild(unBtn);
@@ -186,7 +186,7 @@ export function createLibraryAndDetailViews(ctx) {
 
       const backBtn = document.createElement('button');
       backBtn.type = 'button';
-      backBtn.className = 'vas-detail-back';
+      backBtn.className = AS_CLS.detailBack;
       backBtn.innerHTML = `${getUiIconSvg('arrow-left', { size: 14 })}<span>Back</span>`;
       backBtn.addEventListener('click', () => {
         soundEngine.playClick();
@@ -199,10 +199,10 @@ export function createLibraryAndDetailViews(ctx) {
 
       // Contiguous Detail Header
       const hero = document.createElement('section');
-      hero.className = 'vas-detail-hero';
+      hero.className = AS_CLS.detailHero;
 
       const iconWrap = document.createElement('div');
-      iconWrap.className = 'vas-detail-icon';
+      iconWrap.className = AS_CLS.detailIcon;
       if (item.section === 'game' && item.iconUrl && !installed) {
         const img = document.createElement('img');
         img.src = item.iconUrl;
@@ -216,21 +216,21 @@ export function createLibraryAndDetailViews(ctx) {
       }
 
       const info = document.createElement('div');
-      info.className = 'vas-detail-head-info';
+      info.className = AS_CLS.detailHeadInfo;
       info.innerHTML = `
-        <h1 class="vas-detail-name">${item.name}</h1>
-        <div class="vas-detail-dev">${item.developer || 'VaultOS'}</div>
-        <div class="vas-detail-meta">${item.category} · v${item.version || '1.0'} · ${item.size || '1.0 MB'} · ${Number(item.rating || 4.8).toFixed(1)} ★ (${(item.ratingCount || 120).toLocaleString()})</div>
+        <h1 class="${AS_CLS.detailName}">${item.name}</h1>
+        <div class="${AS_CLS.detailDev}">${item.developer || 'VaultOS'}</div>
+        <div class="${AS_CLS.detailMeta}">${item.category} · v${item.version || '1.0'} · ${item.size || '1.0 MB'} · ${Number(item.rating || 4.8).toFixed(1)} ★ (${(item.ratingCount || 120).toLocaleString()})</div>
       `;
 
       const actions = document.createElement('div');
-      actions.className = 'vas-detail-actions';
+      actions.className = AS_CLS.detailActions;
       actions.appendChild(createActionButton(item, { small: false }));
 
       if (installed) {
         const dockBtn = document.createElement('button');
         dockBtn.type = 'button';
-        dockBtn.className = 'vas-btn';
+        dockBtn.className = AS_CLS.btn;
         dockBtn.textContent = appPackageManager.isPinnedToDock(item.id) ? 'Pinned to Dock' : 'Pin to Dock';
         dockBtn.addEventListener('click', () => {
           soundEngine.playClick();
@@ -240,7 +240,7 @@ export function createLibraryAndDetailViews(ctx) {
 
         const deskBtn = document.createElement('button');
         deskBtn.type = 'button';
-        deskBtn.className = 'vas-btn';
+        deskBtn.className = AS_CLS.btn;
         deskBtn.textContent = appPackageManager.isOnDesktop(item.id) ? 'On Desktop' : 'Add to Desktop';
         deskBtn.addEventListener('click', () => {
           soundEngine.playClick();
@@ -252,13 +252,13 @@ export function createLibraryAndDetailViews(ctx) {
 
         if (protectedApp) {
           const prot = document.createElement('span');
-          prot.className = 'vas-protected-note';
+          prot.className = AS_CLS.protectedNote;
           prot.textContent = 'System Essential';
           actions.appendChild(prot);
         } else {
           const unBtn = document.createElement('button');
           unBtn.type = 'button';
-          unBtn.className = 'vas-btn vas-btn--danger';
+          unBtn.className = `${AS_CLS.btn} vas-btn--danger`;
           unBtn.textContent = 'Uninstall';
           unBtn.addEventListener('click', () => openUninstallModal(item.id, item.name));
           actions.appendChild(unBtn);
@@ -271,20 +271,20 @@ export function createLibraryAndDetailViews(ctx) {
 
       // Overview + Highlights Grid
       const detailGrid = document.createElement('div');
-      detailGrid.className = 'vas-detail-grid';
+      detailGrid.className = AS_CLS.detailGrid;
 
       const overviewPanel = document.createElement('div');
-      overviewPanel.className = 'vas-panel';
+      overviewPanel.className = AS_CLS.panel;
       overviewPanel.innerHTML = `
-        <h2 class="vas-panel-title">About ${item.name}</h2>
-        <p class="vas-detail-desc">${item.description || item.tagline || ''}</p>
+        <h2 class="${AS_CLS.panelTitle}">About ${item.name}</h2>
+        <p class="${AS_CLS.detailDesc}">${item.description || item.tagline || ''}</p>
       `;
 
       const highlightsPanel = document.createElement('div');
-      highlightsPanel.className = 'vas-panel';
-      highlightsPanel.innerHTML = `<h2 class="vas-panel-title">Highlights</h2>`;
+      highlightsPanel.className = AS_CLS.panel;
+      highlightsPanel.innerHTML = `<h2 class="${AS_CLS.panelTitle}">Highlights</h2>`;
       const ul = document.createElement('ul');
-      ul.className = 'vas-highlights';
+      ul.className = AS_CLS.highlights;
       const listPoints = Array.isArray(item.highlights) && item.highlights.length
         ? item.highlights
         : ['Runs cleanly inside a VaultOS desktop window', 'Instant launch from Desktop, Dock, and Launcher'];
@@ -299,18 +299,18 @@ export function createLibraryAndDetailViews(ctx) {
 
       // Ratings & Sarcastic VaultOS Community Reviews
       const revPanel = document.createElement('section');
-      revPanel.className = 'vas-panel';
+      revPanel.className = AS_CLS.panel;
 
       const revSummary = document.createElement('div');
-      revSummary.className = 'vas-rating-summary';
+      revSummary.className = AS_CLS.ratingSummary;
       revSummary.innerHTML = `
         <div>
-          <h2 class="vas-panel-title" style="margin-bottom:6px;">Ratings &amp; Reviews</h2>
-          <div class="vas-rating-big">
-            <span class="vas-rating-num">${Number(item.rating || 4.8).toFixed(1)}</span>
+          <h2 class="${AS_CLS.panelTitle}" style="margin-bottom:6px;">Ratings &amp; Reviews</h2>
+          <div class="${AS_CLS.ratingBig}">
+            <span class="${AS_CLS.ratingNum}">${Number(item.rating || 4.8).toFixed(1)}</span>
             <div>
               ${_renderStarsHtml(item.rating || 4.8, 14)}
-              <div class="vas-rating-sub">${(item.ratingCount || 120).toLocaleString()} VaultOS ratings</div>
+              <div class="${AS_CLS.ratingSub}">${(item.ratingCount || 120).toLocaleString()} VaultOS ratings</div>
             </div>
           </div>
         </div>
@@ -318,7 +318,7 @@ export function createLibraryAndDetailViews(ctx) {
 
       const writeBtn = document.createElement('button');
       writeBtn.type = 'button';
-      writeBtn.className = 'vas-btn';
+      writeBtn.className = AS_CLS.btn;
       writeBtn.textContent = state.reviewFormOpen ? 'Cancel Review' : 'Write a Review';
       writeBtn.addEventListener('click', () => {
         soundEngine.playClick();
@@ -330,16 +330,16 @@ export function createLibraryAndDetailViews(ctx) {
 
       if (state.reviewFormOpen) {
         const rForm = document.createElement('form');
-        rForm.className = 'vas-review-form';
+        rForm.className = AS_CLS.reviewForm;
 
         const picker = document.createElement('div');
-        picker.className = 'vas-star-picker';
+        picker.className = AS_CLS.starPicker;
         const renderPicker = () => {
           picker.innerHTML = '<span style="font-size:12px;color:#c4c4d4;margin-right:4px;">Your rating:</span>';
           for (let i = 1; i <= 5; i++) {
             const sb = document.createElement('button');
             sb.type = 'button';
-            sb.className = 'vas-star-btn' + (i <= state.draftRating ? ' is-lit' : '');
+            sb.className = AS_CLS.starBtn + (i <= state.draftRating ? ' is-lit' : '');
             sb.innerHTML = getUiIconSvg(i <= state.draftRating ? 'star-filled' : 'star', { size: 18 });
             sb.addEventListener('click', () => {
               state.draftRating = i;
@@ -352,13 +352,13 @@ export function createLibraryAndDetailViews(ctx) {
 
         const rTitle = document.createElement('input');
         rTitle.type = 'text';
-        rTitle.className = 'vas-input';
+        rTitle.className = AS_CLS.input;
         rTitle.placeholder = 'Headline (e.g., Saved my GPA at 2 AM)';
         rTitle.maxLength = 72;
         rTitle.required = true;
 
         const rBody = document.createElement('textarea');
-        rBody.className = 'vas-textarea';
+        rBody.className = AS_CLS.textarea;
         rBody.rows = 3;
         rBody.placeholder = 'Share your honest (or slightly unhinged) review...';
         rBody.maxLength = 320;
@@ -366,7 +366,7 @@ export function createLibraryAndDetailViews(ctx) {
 
         const rSubmit = document.createElement('button');
         rSubmit.type = 'submit';
-        rSubmit.className = 'vas-btn vas-btn--primary';
+        rSubmit.className = `${AS_CLS.btn} vas-btn--primary`;
         rSubmit.style.alignSelf = 'flex-start';
         rSubmit.textContent = 'Post Review';
 
@@ -391,17 +391,17 @@ export function createLibraryAndDetailViews(ctx) {
 
       if (reviews.length) {
         const revGrid = document.createElement('div');
-        revGrid.className = 'vas-review-list';
+        revGrid.className = AS_CLS.reviewList;
         for (const rev of reviews) {
           const card = document.createElement('article');
-          card.className = 'vas-review-card';
+          card.className = AS_CLS.reviewCard;
           card.innerHTML = `
-            <div class="vas-review-head">
+            <div class="${AS_CLS.reviewHead}">
               ${_renderStarsHtml(rev.rating, 12)}
               <span>${rev.author} · ${rev.date}</span>
             </div>
-            <div class="vas-review-title"></div>
-            <div class="vas-review-body"></div>
+            <div class="${AS_CLS.reviewTitle}"></div>
+            <div class="${AS_CLS.reviewBody}"></div>
           `;
           card.querySelector('.vas-review-title').textContent = rev.title;
           card.querySelector('.vas-review-body').textContent = rev.body;

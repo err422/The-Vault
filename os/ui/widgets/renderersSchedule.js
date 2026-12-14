@@ -311,9 +311,9 @@ class _Mixin {
 
       const palette = ['#8b5cf6', '#3b82f6', '#10b981', '#f59e0b', '#ec4899', '#ef4444'];
       let pickedColor = palette[0];
-      const colorRow = el('div', 'vdw-exam-colors');
+      const colorRow = el('div', 'vdw-exam-colors flex gap-[6px] items-center');
       for (const hex of palette) {
-        const sw = el('button', `vdw-exam-swatch${hex === pickedColor ? ' active' : ''}`);
+        const sw = el('button', `vdw-exam-swatch w-[16px] h-[16px] rounded-full border-2 border-solid border-transparent cursor-pointer p-0 box-border [&.active]:border-white [&.active]:scale-110${hex === pickedColor ? ' active' : ''}`);
         sw.type = 'button';
         sw.style.background = hex;
         sw.title = hex;
@@ -374,13 +374,13 @@ class _Mixin {
     }
 
     const maxItems = size === 'sm' ? 2 : (size === 'md' ? 3 : 6);
-    const list = el('div', 'vdw-exam-list');
+    const list = el('div', 'vdw-exam-list flex flex-col gap-[6px] overflow-y-auto flex-1 min-h-0 pr-[2px]');
 
     for (const item of sorted.slice(0, maxItems)) {
       const dueMs = Date.parse(item.dueIso);
       const diffMs = Number.isFinite(dueMs) ? dueMs - now : 0;
       let badgeText = 'Due';
-      let badgeCls = 'vdw-exam-time';
+      let badgeCls = 'vdw-exam-time text-[11px] font-bold tabular-nums py-[2px] px-[6px] rounded-[6px] bg-[rgba(139,92,246,0.18)] text-[#ddd6fe] shrink-0 [&.is-urgent]:bg-[rgba(245,158,11,0.22)] [&.is-urgent]:text-[#fde68a] [&.is-due]:bg-[rgba(239,68,68,0.22)] [&.is-due]:text-[#fecaca]';
       if (!Number.isFinite(dueMs)) {
         badgeText = 'TBD';
       } else if (diffMs <= 0) {
@@ -397,23 +397,23 @@ class _Mixin {
         else { badgeText = `${mins}m`; badgeCls += ' is-due'; }
       }
 
-      const row = el('div', 'vdw-exam-row');
-      const bar = el('span', 'vdw-exam-bar');
+      const row = el('div', 'vdw-exam-row flex items-center gap-[8px] py-[6px] px-[8px] rounded-[9px] bg-white/5 border border-solid border-white/[0.08] box-border');
+      const bar = el('span', 'vdw-exam-bar w-[3px] self-stretch rounded-[3px] shrink-0');
       bar.style.background = item.color || '#8b5cf6';
 
-      const info = el('div', 'vdw-exam-info');
+      const info = el('div', 'vdw-exam-info flex-1 min-w-0 flex flex-col gap-[1px]');
       const dateStr = Number.isFinite(dueMs)
         ? new Date(dueMs).toLocaleDateString([], { month: 'short', day: 'numeric' })
         : '';
       info.append(
-        el('div', 'vdw-exam-title', item.title),
-        el('div', 'vdw-exam-course', `${item.course || 'Study'}${dateStr ? ` · ${dateStr}` : ''}`)
+        el('div', 'vdw-exam-title text-[12px] font-semibold text-[var(--vault-text-primary,#f8fafc)] whitespace-nowrap overflow-hidden text-ellipsis', item.title),
+        el('div', 'vdw-exam-course text-[10px] text-[var(--vault-text-muted,#94a3b8)] whitespace-nowrap overflow-hidden text-ellipsis', `${item.course || 'Study'}${dateStr ? ` · ${dateStr}` : ''}`)
       );
 
       row.append(bar, info, el('span', badgeCls, badgeText));
 
       if (!isPreview) {
-        const del = el('button', 'vdw-exam-del');
+        const del = el('button', 'vdw-exam-del w-[20px] h-[20px] border-0 rounded-[6px] bg-transparent text-[var(--vault-text-muted,#94a3b8)] cursor-pointer inline-flex items-center justify-center shrink-0 hover:bg-[rgba(239,68,68,0.18)] hover:text-[#fca5a5]');
         del.type = 'button';
         del.title = 'Remove';
         del.appendChild(createUiIconEl('close', { size: 11 }));

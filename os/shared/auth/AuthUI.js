@@ -4,8 +4,6 @@
  * @module os/shared/auth/AuthUI
  */
 
-import './lockscreenBase.css';
-import './lockscreenTouch.css';
 import { GATED_PAGES, LOCK_SVGS as SVGS, isGuestSessionActive } from './lockScreenHelpers.js';
 import { createDesktopShell, renderSwitcher, clearRuntimeListeners } from './lockScreenShell.js';
 import { renderStage } from './lockScreenStage.js';

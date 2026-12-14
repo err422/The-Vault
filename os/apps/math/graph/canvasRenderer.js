@@ -34,12 +34,13 @@ import {
   bisectRoot,
 } from './helpers.js';
 
-export function createGraphRenderer(ctx) {
+export function createGraphRenderer(graphCtx) {
   const {
     containerEl, canvas, state, compiledMap, getAngleMode,
     currentScope, evalCartesian, evalDerivative,
     getCanvasSize, worldToScreen, screenToWorld,
-  } = ctx;
+  } = graphCtx;
+  const ctx = canvas.getContext('2d');
 
   function computeFeatures() {
     const pts = [];

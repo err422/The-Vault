@@ -2,7 +2,7 @@ import appPackageManager from '../../core/AppPackageManager.js';
 import soundEngine from '../../core/SoundEngine.js';
 import notificationManager from '../../core/NotificationManager.js';
 import { getUiIconSvg, renderIconInto } from '../../ui/IconRegistry.js';
-import { HERO_IMG, CARD_FOCUS_IMG, CARD_WEBAPPS_IMG, CARD_ARCADE_IMG } from './constants.js';
+import { HERO_IMG, CARD_FOCUS_IMG, CARD_WEBAPPS_IMG, CARD_ARCADE_IMG, AS_CLS } from './constants.js';
 
 export function createCatalogViews(ctx) {
   const {
@@ -12,17 +12,17 @@ export function createCatalogViews(ctx) {
     const renderTodayView = (wrap) => {
       // Dominant Editorial Hero
       const hero = document.createElement('section');
-      hero.className = 'vas-hero';
+      hero.className = AS_CLS.hero;
       hero.innerHTML = `
-        <img class="vas-hero-img" src="${HERO_IMG}" alt="Vault Originals Showcase" />
-        <div class="vas-hero-scrim"></div>
-        <div class="vas-hero-body">
-          <div class="vas-hero-kicker">Vault Originals · 4 New Native Apps</div>
-          <h1 class="vas-hero-title">Built for focus, art, and late-night chaos.</h1>
-          <p class="vas-hero-desc">Install Focus Pomodoro, Pixel Canvas, Synth &amp; Soundboard, and Quick Tasks right onto your VaultOS desktop.</p>
-          <div class="vas-hero-actions">
-            <button type="button" class="vas-btn vas-btn--primary" data-hero-explore>Explore Originals</button>
-            <button type="button" class="vas-btn" data-hero-install-all>Install All 4</button>
+        <img class="${AS_CLS.heroImg}" src="${HERO_IMG}" alt="Vault Originals Showcase" />
+        <div class="${AS_CLS.heroScrim}"></div>
+        <div class="${AS_CLS.heroBody}">
+          <div class="${AS_CLS.heroKicker}">Vault Originals · 4 New Native Apps</div>
+          <h1 class="${AS_CLS.heroTitle}">Built for focus, art, and late-night chaos.</h1>
+          <p class="${AS_CLS.heroDesc}">Install Focus Pomodoro, Pixel Canvas, Synth &amp; Soundboard, and Quick Tasks right onto your VaultOS desktop.</p>
+          <div class="${AS_CLS.heroActions}">
+            <button type="button" class="${AS_CLS.btn} vas-btn--primary" data-hero-explore>Explore Originals</button>
+            <button type="button" class="${AS_CLS.btn}" data-hero-install-all>Install All 4</button>
           </div>
         </div>
       `;
@@ -54,7 +54,7 @@ export function createCatalogViews(ctx) {
 
       // 3 Editorial Story Cards
       const edGrid = document.createElement('section');
-      edGrid.className = 'vas-editorial-grid';
+      edGrid.className = AS_CLS.editorialGrid;
 
       const stories = [
         {
@@ -92,14 +92,14 @@ export function createCatalogViews(ctx) {
       for (const st of stories) {
         const btn = document.createElement('button');
         btn.type = 'button';
-        btn.className = 'vas-ed-card';
+        btn.className = AS_CLS.edCard;
         btn.innerHTML = `
-          <img class="vas-ed-card-img" src="${st.img}" alt="${st.title}" />
-          <div class="vas-ed-card-scrim"></div>
-          <div class="vas-ed-card-body">
-            <span class="vas-ed-card-kicker">${st.kicker}</span>
-            <span class="vas-ed-card-title">${st.title}</span>
-            <span class="vas-ed-card-sub">${st.sub}</span>
+          <img class="${AS_CLS.edCardImg}" src="${st.img}" alt="${st.title}" />
+          <div class="${AS_CLS.edCardScrim}"></div>
+          <div class="${AS_CLS.edCardBody}">
+            <span class="${AS_CLS.edCardKicker}">${st.kicker}</span>
+            <span class="${AS_CLS.edCardTitle}">${st.title}</span>
+            <span class="${AS_CLS.edCardSub}">${st.sub}</span>
           </div>
         `;
         btn.addEventListener('click', () => {
@@ -113,11 +113,11 @@ export function createCatalogViews(ctx) {
       // Vault Originals Shelf
       const miniSec = document.createElement('section');
       const miniHead = document.createElement('div');
-      miniHead.className = 'vas-section-head';
-      miniHead.innerHTML = `<h2 class="vas-section-title">Vault Originals</h2>`;
+      miniHead.className = AS_CLS.sectionHead;
+      miniHead.innerHTML = `<h2 class="${AS_CLS.sectionTitle}">Vault Originals</h2>`;
       const seeMini = document.createElement('button');
       seeMini.type = 'button';
-      seeMini.className = 'vas-section-link';
+      seeMini.className = AS_CLS.sectionLink;
       seeMini.textContent = 'See All';
       seeMini.addEventListener('click', () => {
         state.activeNav = 'mini-apps';
@@ -126,7 +126,7 @@ export function createCatalogViews(ctx) {
       });
       miniHead.appendChild(seeMini);
       const miniGrid = document.createElement('div');
-      miniGrid.className = 'vas-app-grid';
+      miniGrid.className = AS_CLS.appGrid;
       for (const item of appPackageManager.getMiniAppCatalog()) {
         miniGrid.appendChild(createAppCard(item));
       }
@@ -136,11 +136,11 @@ export function createCatalogViews(ctx) {
       // Essential Web Apps Shelf
       const webSec = document.createElement('section');
       const webHead = document.createElement('div');
-      webHead.className = 'vas-section-head';
-      webHead.innerHTML = `<h2 class="vas-section-title">Essential Web Apps</h2>`;
+      webHead.className = AS_CLS.sectionHead;
+      webHead.innerHTML = `<h2 class="${AS_CLS.sectionTitle}">Essential Web Apps</h2>`;
       const seeWeb = document.createElement('button');
       seeWeb.type = 'button';
-      seeWeb.className = 'vas-section-link';
+      seeWeb.className = AS_CLS.sectionLink;
       seeWeb.textContent = 'Browse All 10';
       seeWeb.addEventListener('click', () => {
         state.activeNav = 'web-apps';
@@ -149,7 +149,7 @@ export function createCatalogViews(ctx) {
       });
       webHead.appendChild(seeWeb);
       const webGrid = document.createElement('div');
-      webGrid.className = 'vas-app-grid';
+      webGrid.className = AS_CLS.appGrid;
       for (const item of appPackageManager.getCuratedWebAppDefs().slice(0, 6)) {
         webGrid.appendChild(createAppCard(appPackageManager.getCatalogItem(item.id)));
       }
@@ -177,18 +177,18 @@ export function createCatalogViews(ctx) {
       }
 
       const head = document.createElement('div');
-      head.className = 'vas-page-head';
+      head.className = AS_CLS.pageHead;
       head.innerHTML = `
         <div>
-          <div class="vas-page-kicker">${kicker}</div>
-          <h1 class="vas-page-title">${title}</h1>
-          <p class="vas-page-sub">${subtitle}</p>
+          <div class="${AS_CLS.pageKicker}">${kicker}</div>
+          <h1 class="${AS_CLS.pageTitle}">${title}</h1>
+          <p class="${AS_CLS.pageSub}">${subtitle}</p>
         </div>
       `;
       if (mode === 'web-apps') {
         const buildBtn = document.createElement('button');
         buildBtn.type = 'button';
-        buildBtn.className = 'vas-btn vas-btn--primary';
+        buildBtn.className = `${AS_CLS.btn} vas-btn--primary`;
         buildBtn.innerHTML = `${getUiIconSvg('plus', { size: 14 })}<span>Create Custom Web App</span>`;
         buildBtn.addEventListener('click', () => {
           soundEngine.playClick();
@@ -206,11 +206,11 @@ export function createCatalogViews(ctx) {
         if (!categories.includes(state.discoverCategory)) state.discoverCategory = 'All';
 
         const tabs = document.createElement('div');
-        tabs.className = 'vas-tabs';
+        tabs.className = AS_CLS.tabs;
         for (const cat of categories) {
           const t = document.createElement('button');
           t.type = 'button';
-          t.className = 'vas-tab' + (state.discoverCategory === cat ? ' is-active' : '');
+          t.className = AS_CLS.tab + (state.discoverCategory === cat ? ' is-active' : '');
           t.textContent = cat;
           t.addEventListener('click', () => {
             soundEngine.playClick();
@@ -227,7 +227,7 @@ export function createCatalogViews(ctx) {
       }
 
       const grid = document.createElement('div');
-      grid.className = 'vas-app-grid';
+      grid.className = AS_CLS.appGrid;
       for (const item of items) {
         grid.appendChild(createAppCard(item));
       }
@@ -239,18 +239,18 @@ export function createCatalogViews(ctx) {
       ensureGamesLoaded();
 
       const head = document.createElement('div');
-      head.className = 'vas-page-head';
+      head.className = AS_CLS.pageHead;
       head.innerHTML = `
         <div>
-          <div class="vas-page-kicker">Activity Hub · Desktop Installer</div>
-          <h1 class="vas-page-title">Activity Hub</h1>
-          <p class="vas-page-sub">Pin any catalog item directly onto your Desktop, Dock, and App Launcher.</p>
+          <div class="${AS_CLS.pageKicker}">Activity Hub · Desktop Installer</div>
+          <h1 class="${AS_CLS.pageTitle}">Activity Hub</h1>
+          <p class="${AS_CLS.pageSub}">Pin any catalog item directly onto your Desktop, Dock, and App Launcher.</p>
         </div>
       `;
 
       const localFilter = document.createElement('input');
       localFilter.type = 'search';
-      localFilter.className = 'vas-input';
+      localFilter.className = AS_CLS.input;
       localFilter.style.width = '220px';
       localFilter.placeholder = 'Filter catalog...';
       localFilter.value = state.gamesSearch;
@@ -263,7 +263,7 @@ export function createCatalogViews(ctx) {
 
       if (!state.gamesLoaded) {
         const loading = document.createElement('div');
-        loading.className = 'vas-empty-state';
+        loading.className = AS_CLS.emptyState;
         loading.textContent = 'Loading Activity Hub catalog...';
         wrap.appendChild(loading);
         return;
@@ -275,10 +275,10 @@ export function createCatalogViews(ctx) {
         if (staffPicks.length) {
           const spSec = document.createElement('section');
           const spHead = document.createElement('div');
-          spHead.className = 'vas-section-head';
-          spHead.innerHTML = `<h2 class="vas-section-title">Staff Picks</h2>`;
+          spHead.className = AS_CLS.sectionHead;
+          spHead.innerHTML = `<h2 class="${AS_CLS.sectionTitle}">Staff Picks</h2>`;
           const spGrid = document.createElement('div');
-          spGrid.className = 'vas-game-grid';
+          spGrid.className = AS_CLS.gameGrid;
           for (const g of staffPicks) {
             spGrid.appendChild(createGameCard(g));
           }
@@ -293,16 +293,16 @@ export function createCatalogViews(ctx) {
 
       const catSec = document.createElement('section');
       const catHead = document.createElement('div');
-      catHead.className = 'vas-section-head';
-      catHead.innerHTML = `<h2 class="vas-section-title">All Activity Catalog (${state.gamesList.length})</h2>`;
+      catHead.className = AS_CLS.sectionHead;
+      catHead.innerHTML = `<h2 class="${AS_CLS.sectionTitle}">All Activity Catalog (${state.gamesList.length})</h2>`;
 
       const tabs = document.createElement('div');
-      tabs.className = 'vas-tabs';
+      tabs.className = AS_CLS.tabs;
       tabs.style.marginBottom = '16px';
       for (const genre of genres) {
         const t = document.createElement('button');
         t.type = 'button';
-        t.className = 'vas-tab' + (state.gamesCategory === genre ? ' is-active' : '');
+        t.className = AS_CLS.tab + (state.gamesCategory === genre ? ' is-active' : '');
         t.textContent = genre;
         t.addEventListener('click', () => {
           soundEngine.playClick();
@@ -313,7 +313,7 @@ export function createCatalogViews(ctx) {
       }
 
       const catalogGrid = document.createElement('div');
-      catalogGrid.className = 'vas-game-grid';
+      catalogGrid.className = AS_CLS.gameGrid;
 
       const renderGamesCatalogGrid = () => {
         catalogGrid.innerHTML = '';
@@ -327,7 +327,7 @@ export function createCatalogViews(ctx) {
         });
         if (!filtered.length) {
           const empty = document.createElement('div');
-          empty.className = 'vas-empty-state';
+          empty.className = AS_CLS.emptyState;
           empty.style.gridColumn = '1 / -1';
           empty.textContent = 'No items matched that filter.';
           catalogGrid.appendChild(empty);
@@ -357,21 +357,21 @@ export function createCatalogViews(ctx) {
       const gameMatches = state.gamesList.filter((g) => `${g.title} ${g.category} ${g.description}`.toLowerCase().includes(q));
 
       const head = document.createElement('div');
-      head.className = 'vas-page-head';
+      head.className = AS_CLS.pageHead;
       head.innerHTML = `
         <div>
-          <div class="vas-page-kicker">Store Search</div>
-          <h1 class="vas-page-title">Results for "${state.searchQuery}"</h1>
-          <p class="vas-page-sub" style="font-variant-numeric:tabular-nums;">${catalogMatches.length + customMatches.length} apps · ${gameMatches.length} catalog items</p>
+          <div class="${AS_CLS.pageKicker}">Store Search</div>
+          <h1 class="${AS_CLS.pageTitle}">Results for "${state.searchQuery}"</h1>
+          <p class="${AS_CLS.pageSub}" style="font-variant-numeric:tabular-nums;">${catalogMatches.length + customMatches.length} apps · ${gameMatches.length} catalog items</p>
         </div>
       `;
       wrap.appendChild(head);
 
       if (catalogMatches.length + customMatches.length > 0) {
         const sec = document.createElement('section');
-        sec.innerHTML = `<div class="vas-section-head"><h2 class="vas-section-title">Apps &amp; Web Wrappers</h2></div>`;
+        sec.innerHTML = `<div class="${AS_CLS.sectionHead}"><h2 class="${AS_CLS.sectionTitle}">Apps &amp; Web Wrappers</h2></div>`;
         const grid = document.createElement('div');
-        grid.className = 'vas-app-grid';
+        grid.className = AS_CLS.appGrid;
         for (const it of [...catalogMatches, ...customMatches]) {
           grid.appendChild(createAppCard(it));
         }
@@ -381,9 +381,9 @@ export function createCatalogViews(ctx) {
 
       if (gameMatches.length > 0) {
         const sec = document.createElement('section');
-        sec.innerHTML = `<div class="vas-section-head"><h2 class="vas-section-title">Activity Hub Items</h2></div>`;
+        sec.innerHTML = `<div class="${AS_CLS.sectionHead}"><h2 class="${AS_CLS.sectionTitle}">Activity Hub Items</h2></div>`;
         const grid = document.createElement('div');
-        grid.className = 'vas-game-grid';
+        grid.className = AS_CLS.gameGrid;
         for (const g of gameMatches.slice(0, 18)) {
           grid.appendChild(createGameCard(g));
         }
@@ -393,11 +393,11 @@ export function createCatalogViews(ctx) {
 
       if (!catalogMatches.length && !customMatches.length && !gameMatches.length) {
         const empty = document.createElement('div');
-        empty.className = 'vas-empty-state';
+        empty.className = AS_CLS.emptyState;
         empty.innerHTML = `<p>Nothing matched "${state.searchQuery}".</p>`;
         const buildCta = document.createElement('button');
         buildCta.type = 'button';
-        buildCta.className = 'vas-btn vas-btn--primary';
+        buildCta.className = `${AS_CLS.btn} vas-btn--primary`;
         buildCta.style.marginTop = '12px';
         buildCta.textContent = 'Create it in the Custom Web App Builder';
         buildCta.addEventListener('click', () => {

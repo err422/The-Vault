@@ -27,6 +27,7 @@ import {
 import { differentiateAst, simplifyAst } from '../MathCAS.js';
 
 import { CURVE_PALETTE, numericalIntegral } from './helpers.js';
+import { VM_CLS } from '../app/constants.js';
 
 export function createGraphSidebarPanels(ctx) {
   const {
@@ -39,24 +40,24 @@ export function createGraphSidebarPanels(ctx) {
     for (const c of state.curves) {
       const comp = compiledMap.get(c.id);
       const row = document.createElement('div');
-      row.className = `vm-curve-card ${c.id === state.selectedCurveId ? 'is-selected' : ''}`;
+      row.className = `${VM_CLS.curveCard} ${c.id === state.selectedCurveId ? 'is-selected' : ''}`;
 
       const prefix = c.type === 'polar' ? 'r(\u03B8) =' : c.type === 'parametric' ? '(x, y) =' : 'y =';
       row.innerHTML = `
-        <div class="vm-curve-top">
-          <button type="button" class="vm-curve-swatch ${c.visible ? '' : 'is-off'}" style="--swatch:${c.color}" data-act="toggle-vis" title="Toggle visibility"></button>
-          <select class="vm-curve-type" data-act="change-type" title="Curve type">
+        <div class="${VM_CLS.curveTop}">
+          <button type="button" class="${VM_CLS.curveSwatch} ${c.visible ? '' : 'is-off'}" style="--swatch:${c.color}" data-act="toggle-vis" title="Toggle visibility"></button>
+          <select class="${VM_CLS.curveType}" data-act="change-type" title="Curve type">
             <option value="cartesian" ${c.type === 'cartesian' ? 'selected' : ''}>y = f(x)</option>
             <option value="polar" ${c.type === 'polar' ? 'selected' : ''}>Polar r(\u03B8)</option>
             <option value="parametric" ${c.type === 'parametric' ? 'selected' : ''}>Param (t)</option>
           </select>
-          <button type="button" class="vm-icon-x" data-act="del-curve" title="Remove curve">&times;</button>
+          <button type="button" class="${VM_CLS.iconX}" data-act="del-curve" title="Remove curve">&times;</button>
         </div>
-        <div class="vm-curve-input-row">
-          <span class="vm-curve-prefix">${prefix}</span>
-          <input type="text" class="vm-curve-input" value="${c.expr.replace(/"/g, '&quot;')}" spellcheck="false" autocomplete="off" placeholder="${c.type === 'parametric' ? 'cos(t); sin(2t)' : c.type === 'polar' ? '2*cos(3*theta)' : 'x^2 - 2'}" />
+        <div class="${VM_CLS.curveInputRow}">
+          <span class="${VM_CLS.curvePrefix}">${prefix}</span>
+          <input type="text" class="${VM_CLS.curveInput}" value="${c.expr.replace(/"/g, '&quot;')}" spellcheck="false" autocomplete="off" placeholder="${c.type === 'parametric' ? 'cos(t); sin(2t)' : c.type === 'polar' ? '2*cos(3*theta)' : 'x^2 - 2'}" />
         </div>
-        ${comp && comp.error && c.expr.trim() ? `<div class="vm-curve-err">${comp.error}</div>` : ''}
+        ${comp && comp.error && c.expr.trim() ? `<div class="${VM_CLS.curveErr}">${comp.error}</div>` : ''}
       `;
 
       row.addEventListener('click', (e) => {
@@ -116,7 +117,7 @@ export function createGraphSidebarPanels(ctx) {
         if (curComp && curComp.error && c.expr.trim()) {
           if (!errEl) {
             errEl = document.createElement('div');
-            errEl.className = 'vm-curve-err';
+            errEl.className = VM_CLS.curveErr;
             row.appendChild(errEl);
           }
           errEl.textContent = curComp.error;
@@ -141,13 +142,13 @@ export function createGraphSidebarPanels(ctx) {
     for (const k of keys) {
       const p = state.params[k];
       const item = document.createElement('div');
-      item.className = 'vm-slider-card';
+      item.className = VM_CLS.sliderCard;
       item.innerHTML = `
-        <div class="vm-slider-top">
+        <div class="${VM_CLS.sliderTop}">
           <span class="vm-slider-name">${k} = <strong data-role="val">${formatDecimal(p.value, 2)}</strong></span>
-          <button type="button" class="vm-mini-btn ${p.playing ? 'is-active' : ''}" data-act="play">${p.playing ? 'Pause' : 'Play'}</button>
+          <button type="button" class="${VM_CLS.miniBtn} ${p.playing ? 'is-active' : ''}" data-act="play">${p.playing ? 'Pause' : 'Play'}</button>
         </div>
-        <input type="range" class="vm-range" min="${p.min}" max="${p.max}" step="${p.step}" value="${p.value}" />
+        <input type="range" class="${VM_CLS.range}" min="${p.min}" max="${p.max}" step="${p.step}" value="${p.value}" />
       `;
 
       const rangeEl = item.querySelector('.vm-range');
@@ -178,10 +179,10 @@ export function createGraphSidebarPanels(ctx) {
     const sel = state.curves.find((c) => c.id === state.selectedCurveId);
     if (!sel || sel.type !== 'cartesian') {
       calcWrapEl.innerHTML = sel ? `
-        <div class="vm-graph-sec-head"><span class="vm-sec-label">Domain Range (t / &theta;)</span></div>
-        <div class="vm-inline-pair">
-          <label>Min <input type="number" step="0.5" class="vm-num-in" data-field="tMin" value="${sel.tMin}" /></label>
-          <label>Max <input type="number" step="0.5" class="vm-num-in" data-field="tMax" value="${sel.tMax}" /></label>
+        <div class="${VM_CLS.graphSecHead}"><span class="${VM_CLS.secLabel}">Domain Range (t / &theta;)</span></div>
+        <div class="${VM_CLS.inlinePair}">
+          <label>Min <input type="number" step="0.5" class="${VM_CLS.numIn}" data-field="tMin" value="${sel.tMin}" /></label>
+          <label>Max <input type="number" step="0.5" class="${VM_CLS.numIn}" data-field="tMax" value="${sel.tMax}" /></label>
         </div>
       ` : '';
       if (sel) {
@@ -203,38 +204,38 @@ export function createGraphSidebarPanels(ctx) {
       : NaN;
 
     calcWrapEl.innerHTML = `
-      <div class="vm-graph-sec-head">
-        <span class="vm-sec-label">Live Calculus Overlays</span>
+      <div class="${VM_CLS.graphSecHead}">
+        <span class="${VM_CLS.secLabel}">Live Calculus Overlays</span>
       </div>
-      <div class="vm-calc-toggles">
-        <label class="vm-check-row">
+      <div class="${VM_CLS.calcToggles}">
+        <label class="${VM_CLS.checkRow}">
           <input type="checkbox" data-field="showDerivative" ${sel.showDerivative ? 'checked' : ''} />
           <span>Show derivative f'(x) (dashed)</span>
         </label>
-        <label class="vm-check-row">
+        <label class="${VM_CLS.checkRow}">
           <input type="checkbox" data-field="showTangent" ${sel.showTangent ? 'checked' : ''} />
           <span>Tangent line at x&#8320;</span>
         </label>
         ${sel.showTangent ? `
-          <div class="vm-sub-box">
-            <div class="vm-inline-pair">
-              <label>x&#8320; <input type="number" step="0.25" class="vm-num-in" data-field="tangentX" value="${sel.tangentX}" /></label>
-              <span class="vm-mono-readout">m = ${Number.isFinite(slope) ? formatDecimal(slope, 3) : 'undef'}</span>
+          <div class="${VM_CLS.subBox}">
+            <div class="${VM_CLS.inlinePair}">
+              <label>x&#8320; <input type="number" step="0.25" class="${VM_CLS.numIn}" data-field="tangentX" value="${sel.tangentX}" /></label>
+              <span class="${VM_CLS.monoReadout}">m = ${Number.isFinite(slope) ? formatDecimal(slope, 3) : 'undef'}</span>
             </div>
-            <div class="vm-tiny-note">(${formatDecimal(x0, 2)}, ${Number.isFinite(y0) ? formatDecimal(y0, 3) : 'undef'}) &middot; Drag gold dot on graph</div>
+            <div class="${VM_CLS.tinyNote}">(${formatDecimal(x0, 2)}, ${Number.isFinite(y0) ? formatDecimal(y0, 3) : 'undef'}) &middot; Drag gold dot on graph</div>
           </div>
         ` : ''}
-        <label class="vm-check-row">
+        <label class="${VM_CLS.checkRow}">
           <input type="checkbox" data-field="showIntegral" ${sel.showIntegral ? 'checked' : ''} />
           <span>Shade definite integral &int;[a, b]</span>
         </label>
         ${sel.showIntegral ? `
-          <div class="vm-sub-box">
-            <div class="vm-inline-pair">
-              <label>a <input type="number" step="0.25" class="vm-num-in" data-field="intA" value="${sel.intA}" /></label>
-              <label>b <input type="number" step="0.25" class="vm-num-in" data-field="intB" value="${sel.intB}" /></label>
+          <div class="${VM_CLS.subBox}">
+            <div class="${VM_CLS.inlinePair}">
+              <label>a <input type="number" step="0.25" class="${VM_CLS.numIn}" data-field="intA" value="${sel.intA}" /></label>
+              <label>b <input type="number" step="0.25" class="${VM_CLS.numIn}" data-field="intB" value="${sel.intB}" /></label>
             </div>
-            <div class="vm-mono-readout">Signed Area = <strong>${Number.isFinite(area) ? formatDecimal(area, 5) : 'undef'}</strong></div>
+            <div class="${VM_CLS.monoReadout}">Signed Area = <strong>${Number.isFinite(area) ? formatDecimal(area, 5) : 'undef'}</strong></div>
           </div>
         ` : ''}
       </div>

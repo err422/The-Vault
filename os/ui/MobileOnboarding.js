@@ -25,7 +25,45 @@ import {
   getAvatarSvg,
   getUiIconSvg
 } from './IconRegistry.js';
-import './MobileOnboarding.css';
+
+const VMO_CLS = {
+  overlay: "fixed inset-0 z-[999990] flex flex-col justify-end pt-[max(16px,env(safe-area-inset-top,16px))] px-[12px] pb-[max(12px,env(safe-area-inset-bottom,12px))] bg-[rgba(6,6,12,0.56)] backdrop-blur-[8px] font-[var(--vault-font-sans,-apple-system,BlinkMacSystemFont,'Segoe_UI',sans-serif)] text-[var(--vault-text-primary,#f4f4f7)] animate-[vmo-fade_180ms_cubic-bezier(0.16,1,0.3,1)] box-border [&_*,&]:box-border",
+  sheet: 'vmo-sheet w-[min(480px,100%)] max-h-[min(86vh,680px)] mx-auto flex flex-col rounded-[24px] bg-[var(--vault-popover-bg,rgba(14,14,22,0.96))] border border-solid border-[var(--vault-border-default,rgba(255,255,255,0.13))] shadow-[0_28px_80px_rgba(0,0,0,0.72)] overflow-hidden animate-[vmo-rise_200ms_cubic-bezier(0.16,1,0.3,1)]',
+  handle: 'vmo-handle w-[38px] h-[4px] rounded-full bg-white/20 mt-[10px] mx-auto mb-[2px] shrink-0',
+  header: 'vmo-header flex items-center justify-between gap-[12px] pt-[8px] px-[18px] pb-[12px] border-b border-solid border-[var(--vault-border-subtle,rgba(255,255,255,0.08))]',
+  meta: 'vmo-meta text-[12px] font-semibold text-[var(--vault-accent-light,#c4b5fd)] tabular-nums whitespace-nowrap',
+  skipBtn: 'vmo-skip-btn min-h-[44px] px-[12px] -my-[8px] -ml-[6px] mr-0 border-0 bg-transparent text-[var(--vault-text-muted,#a1a1b5)] text-[13px] font-semibold [font-family:inherit] cursor-pointer whitespace-nowrap rounded-[10px] active:bg-white/[0.08] active:text-white',
+  reminderStrip: 'vmo-reminder-strip py-[9px] px-[18px] bg-[rgba(139,92,246,0.14)] border-b border-solid border-[rgba(139,92,246,0.28)] text-[12px] leading-[1.4] text-[#ddd6fe]',
+  body: 'vmo-body flex-1 overflow-y-auto pt-[18px] px-[18px] pb-[14px] [-webkit-overflow-scrolling:touch]',
+  title: 'vmo-title m-0 mb-[6px] text-[21px] font-bold tracking-[-0.025em] text-balance text-[var(--vault-text-primary,#ffffff)]',
+  subtitle: 'vmo-subtitle m-0 mb-[14px] text-[13.5px] leading-[1.5] text-[var(--vault-text-secondary,#b8b8cc)]',
+  quip: 'vmo-quip mt-[14px] mx-0 mb-0 py-[10px] px-[12px] rounded-[11px] bg-white/[0.04] border border-solid border-[var(--vault-border-subtle,rgba(255,255,255,0.08))] text-[12px] leading-[1.45] text-[var(--vault-accent-light,#c4b5fd)]',
+  label: 'vmo-label block text-[12px] font-semibold text-[var(--vault-text-secondary,#b8b8cc)] mt-0 mx-0 mb-[8px]',
+  input: 'vmo-input w-full h-[46px] px-[14px] rounded-[12px] border border-solid border-[var(--vault-border-default,rgba(255,255,255,0.14))] bg-white/5 text-[var(--vault-text-primary,#ffffff)] text-[15px] [font-family:inherit] outline-none focus:border-[var(--vault-accent-primary,#8b5cf6)] focus:shadow-[0_0_0_3px_var(--vault-accent-soft,rgba(139,92,246,0.22))]',
+  avatarStrip: 'vmo-avatar-strip grid grid-cols-4 gap-[10px] mt-[12px]',
+  avatarBtn: 'vmo-avatar-btn min-h-[58px] rounded-[14px] border border-solid border-[var(--vault-border-subtle,rgba(255,255,255,0.09))] bg-white/[0.035] flex items-center justify-center cursor-pointer p-[6px] transition-[border-color,background,transform] duration-140 ease-in-out [&.active]:border-[var(--vault-accent-primary,#8b5cf6)] [&.active]:bg-[var(--vault-accent-soft,rgba(139,92,246,0.2))] active:scale-[0.96]',
+  segGrid: 'vmo-seg-grid grid grid-cols-3 gap-[8px] mb-[16px]',
+  segBtn: 'vmo-seg-btn min-h-[46px] rounded-[12px] border border-solid border-[var(--vault-border-subtle,rgba(255,255,255,0.1))] bg-white/[0.04] text-[var(--vault-text-secondary,#c8c8dc)] text-[13px] font-semibold [font-family:inherit] cursor-pointer px-[8px] [&.active]:border-[var(--vault-accent-primary,#8b5cf6)] [&.active]:bg-[var(--vault-accent-soft,rgba(139,92,246,0.22))] [&.active]:text-white',
+  accentGrid: 'vmo-accent-grid grid grid-cols-4 gap-[10px]',
+  accentBtn: 'vmo-accent-btn min-h-[46px] rounded-[12px] border border-solid border-[var(--vault-border-subtle,rgba(255,255,255,0.1))] bg-white/[0.04] text-[var(--vault-text-primary,#f4f4f7)] text-[12px] font-semibold [font-family:inherit] flex items-center justify-center gap-[7px] cursor-pointer px-[8px] [&.active]:border-[var(--vault-accent-primary,#8b5cf6)] [&.active]:bg-[var(--vault-accent-soft,rgba(139,92,246,0.22))]',
+  swatch: 'vmo-swatch w-[14px] h-[14px] rounded-full shrink-0',
+  choiceList: 'vmo-choice-list flex flex-col gap-[10px]',
+  choiceCard: 'vmo-choice-card w-full text-left py-[14px] px-[15px] min-h-[68px] rounded-[14px] border border-solid border-[var(--vault-border-subtle,rgba(255,255,255,0.1))] bg-white/[0.035] text-[var(--vault-text-primary,#f4f4f7)] [font-family:inherit] cursor-pointer flex items-center gap-[13px] transition-[border-color,background] duration-140 ease-in-out [&.active]:border-[var(--vault-accent-primary,#8b5cf6)] [&.active]:bg-[var(--vault-accent-soft,rgba(139,92,246,0.18))]',
+  choiceIco: 'vmo-choice-ico w-[40px] h-[40px] rounded-[11px] bg-white/[0.06] text-[var(--vault-accent-light,#c4b5fd)] inline-flex items-center justify-center shrink-0',
+  choiceTitle: 'vmo-choice-title text-[14.5px] font-bold text-white mb-[2px]',
+  choiceDesc: 'vmo-choice-desc text-[12.5px] leading-[1.4] text-[var(--vault-text-secondary,#b2b2c6)]',
+  practicePad: 'vmo-practice-pad relative h-[158px] rounded-[16px] border border-dashed border-[rgba(139,92,246,0.45)] bg-[radial-gradient(circle_at_50%_50%,rgba(139,92,246,0.14),rgba(10,10,18,0.72))] flex flex-col items-center justify-center gap-[8px] text-center p-[16px] touch-none select-none cursor-grab active:cursor-grabbing',
+  practiceStatus: 'vmo-practice-status text-[14px] font-bold text-white',
+  practiceSub: 'vmo-practice-sub text-[12px] text-[var(--vault-text-secondary,#b8b8cc)]',
+  practiceChecks: 'vmo-practice-checks flex gap-[16px] mt-[4px] text-[12px] text-[var(--vault-text-muted,#8e8ea6)] [&>span.done]:text-[#4ade80] [&>span.done]:font-semibold',
+  error: 'vmo-error px-[18px] pb-[8px] text-[12px] text-[#f87171] min-h-0',
+  footer: 'vmo-footer pt-[12px] px-[18px] pb-[16px] border-t border-solid border-[var(--vault-border-subtle,rgba(255,255,255,0.08))] bg-white/[0.02] flex flex-col gap-[10px]',
+  dots: 'vmo-dots flex items-center justify-center gap-[6px]',
+  dot: 'vmo-dot w-[7px] h-[7px] rounded-full border-0 p-0 bg-white/[0.22] cursor-pointer transition-[width,background] duration-150 ease-in-out [&.active]:w-[22px] [&.active]:bg-[var(--vault-accent-primary,#8b5cf6)]',
+  ctaRow: 'vmo-cta-row flex gap-[10px]',
+  btn: 'vmo-btn min-h-[46px] px-[18px] rounded-[12px] border border-solid border-[var(--vault-border-default,rgba(255,255,255,0.14))] bg-white/[0.06] text-white text-[14px] font-semibold [font-family:inherit] cursor-pointer whitespace-nowrap inline-flex items-center justify-center active:scale-[0.98]',
+  btnPrimary: 'vmo-btn vmo-btn--primary flex-1 min-h-[46px] px-[18px] rounded-[12px] border border-solid border-[var(--vault-accent-primary,#8b5cf6)] bg-[var(--vault-accent-primary,#8b5cf6)] text-white text-[14px] font-semibold [font-family:inherit] cursor-pointer whitespace-nowrap inline-flex items-center justify-center active:scale-[0.98]'
+};
 
 const STYLE_ID = 'vault-mobile-onboarding-styles';
 const STUDENT_STUDY_APPS = ['vault-cards', 'grade-lab', 'science-lab', 'essay-forge', 'bit-lab'];
@@ -91,21 +129,22 @@ export function showMobileSetupCards({
 
   const overlay = document.createElement('div');
   overlay.id = 'vault-mobile-onboarding';
+  overlay.className = VMO_CLS.overlay;
   overlay.innerHTML = `
-    <section class="vmo-sheet" role="dialog" aria-modal="true" aria-labelledby="vmo-title">
-      <div class="vmo-handle" aria-hidden="true"></div>
-      <header class="vmo-header">
-        <span class="vmo-meta" id="vmo-meta"></span>
-        <button type="button" class="vmo-skip-btn" id="vmo-skip">${isReminder ? 'Skip Forever' : 'Skip for now'}</button>
+    <section class="${VMO_CLS.sheet}" role="dialog" aria-modal="true" aria-labelledby="vmo-title">
+      <div class="${VMO_CLS.handle}" aria-hidden="true"></div>
+      <header class="${VMO_CLS.header}">
+        <span class="${VMO_CLS.meta}" id="vmo-meta"></span>
+        <button type="button" class="${VMO_CLS.skipBtn}" id="vmo-skip">${isReminder ? 'Skip Forever' : 'Skip for now'}</button>
       </header>
-      ${isReminder ? `<div class="vmo-reminder-strip">Quick one-time reminder — finish setting up ${isTablet ? 'iPadOS' : 'Mobile'} or tap Skip Forever to hide it permanently.</div>` : ''}
-      <div class="vmo-body" id="vmo-body"></div>
-      <div class="vmo-error" id="vmo-error" role="alert"></div>
-      <footer class="vmo-footer">
-        <div class="vmo-dots" id="vmo-dots"></div>
-        <div class="vmo-cta-row">
-          <button type="button" class="vmo-btn" id="vmo-back">Back</button>
-          <button type="button" class="vmo-btn vmo-btn--primary" id="vmo-next">Continue</button>
+      ${isReminder ? `<div class="${VMO_CLS.reminderStrip}">Quick one-time reminder — finish setting up ${isTablet ? 'iPadOS' : 'Mobile'} or tap Skip Forever to hide it permanently.</div>` : ''}
+      <div class="${VMO_CLS.body}" id="vmo-body"></div>
+      <div class="${VMO_CLS.error}" id="vmo-error" role="alert"></div>
+      <footer class="${VMO_CLS.footer}">
+        <div class="${VMO_CLS.dots}" id="vmo-dots"></div>
+        <div class="${VMO_CLS.ctaRow}">
+          <button type="button" class="${VMO_CLS.btn}" id="vmo-back">Back</button>
+          <button type="button" class="${VMO_CLS.btnPrimary}" id="vmo-next">Continue</button>
         </div>
       </footer>
     </section>
@@ -128,7 +167,7 @@ export function showMobileSetupCards({
     errorEl.textContent = '';
 
     dotsEl.innerHTML = cards.map((c, idx) =>
-      `<button type="button" class="vmo-dot${idx === stepIdx ? ' active' : ''}" data-dot="${idx}" aria-label="Go to ${c.label}"></button>`
+      `<button type="button" class="${VMO_CLS.dot}${idx === stepIdx ? ' active' : ''}" data-dot="${idx}" aria-label="Go to ${c.label}"></button>`
     ).join('');
     dotsEl.querySelectorAll('[data-dot]').forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -144,18 +183,18 @@ export function showMobileSetupCards({
     if (current.id === 'identity') {
       const quickAvatars = AVATAR_CATALOG.slice(0, 8);
       bodyEl.innerHTML = `
-        <h2 class="vmo-title" id="vmo-title">Who owns this pocket OS?</h2>
-        <p class="vmo-subtitle">Pick your display name and avatar. They sync across every device you log into.</p>
-        <label class="vmo-label" for="vmo-name-input">Display Name</label>
-        <input id="vmo-name-input" class="vmo-input" type="text" maxlength="24" autocomplete="off" value="${escapeHtml(state.displayName)}" placeholder="Enter display name">
-        <div class="vmo-avatar-strip">
+        <h2 class="${VMO_CLS.title}" id="vmo-title">Who owns this pocket OS?</h2>
+        <p class="${VMO_CLS.subtitle}">Pick your display name and avatar. They sync across every device you log into.</p>
+        <label class="${VMO_CLS.label}" for="vmo-name-input">Display Name</label>
+        <input id="vmo-name-input" class="${VMO_CLS.input}" type="text" maxlength="24" autocomplete="off" value="${escapeHtml(state.displayName)}" placeholder="Enter display name">
+        <div class="${VMO_CLS.avatarStrip}">
           ${quickAvatars.map((av) => `
-            <button type="button" class="vmo-avatar-btn${state.avatar === av.id ? ' active' : ''}" data-avatar="${av.id}" aria-label="${escapeHtml(av.label)}">
+            <button type="button" class="${VMO_CLS.avatarBtn}${state.avatar === av.id ? ' active' : ''}" data-avatar="${av.id}" aria-label="${escapeHtml(av.label)}">
               ${getAvatarSvg(av.id, { size: 42 })}
             </button>
           `).join('')}
         </div>
-        <div class="vmo-quip">Yes, it actually saves to Firebase now. No more re-introducing yourself on every new link.</div>
+        <div class="${VMO_CLS.quip}">Yes, it actually saves to Firebase now. No more re-introducing yourself on every new link.</div>
       `;
       bodyEl.querySelector('#vmo-name-input')?.addEventListener('input', (e) => {
         state.displayName = e.target.value.slice(0, 24);
@@ -174,24 +213,24 @@ export function showMobileSetupCards({
     if (current.id === 'look') {
       const accents = ACCENTS.slice(0, 8);
       bodyEl.innerHTML = `
-        <h2 class="vmo-title" id="vmo-title">Dial in your ${isTablet ? 'iPad' : 'phone'} vibe</h2>
-        <p class="vmo-subtitle">Changes apply strictly to your mobile profile—your desktop theme stays untouched.</p>
-        <div class="vmo-label">Theme</div>
-        <div class="vmo-seg-grid">
+        <h2 class="${VMO_CLS.title}" id="vmo-title">Dial in your ${isTablet ? 'iPad' : 'phone'} vibe</h2>
+        <p class="${VMO_CLS.subtitle}">Changes apply strictly to your mobile profile—your desktop theme stays untouched.</p>
+        <div class="${VMO_CLS.label}">Theme</div>
+        <div class="${VMO_CLS.segGrid}">
           ${THEMES.map((t) => `
-            <button type="button" class="vmo-seg-btn${state.theme === t.id ? ' active' : ''}" data-theme="${t.id}">${escapeHtml(t.label)}</button>
+            <button type="button" class="${VMO_CLS.segBtn}${state.theme === t.id ? ' active' : ''}" data-theme="${t.id}">${escapeHtml(t.label)}</button>
           `).join('')}
         </div>
-        <div class="vmo-label">Accent Color</div>
-        <div class="vmo-accent-grid">
+        <div class="${VMO_CLS.label}">Accent Color</div>
+        <div class="${VMO_CLS.accentGrid}">
           ${accents.map((a) => `
-            <button type="button" class="vmo-accent-btn${state.accent === a.id ? ' active' : ''}" data-accent="${a.id}">
-              <span class="vmo-swatch" style="background:${a.primary};"></span>
+            <button type="button" class="${VMO_CLS.accentBtn}${state.accent === a.id ? ' active' : ''}" data-accent="${a.id}">
+              <span class="${VMO_CLS.swatch}" style="background:${a.primary};"></span>
               <span>${escapeHtml(a.label)}</span>
             </button>
           `).join('')}
         </div>
-        <div class="vmo-quip">AMOLED Black saves OLED battery and makes you look mildly mysterious on the bus.</div>
+        <div class="${VMO_CLS.quip}">AMOLED Black saves OLED battery and makes you look mildly mysterious on the bus.</div>
       `;
       bodyEl.querySelectorAll('[data-theme]').forEach((btn) => {
         btn.addEventListener('click', () => {
@@ -214,25 +253,25 @@ export function showMobileSetupCards({
 
     if (current.id === 'focus') {
       bodyEl.innerHTML = `
-        <h2 class="vmo-title" id="vmo-title">Pick your Home Screen focus</h2>
-        <p class="vmo-subtitle">Choose whether to keep everything visible or focus your home screen on school tools.</p>
-        <div class="vmo-choice-list">
-          <button type="button" class="vmo-choice-card${state.homePreset === 'balanced' ? ' active' : ''}" data-preset="balanced">
-            <span class="vmo-choice-ico">${getUiIconSvg('grid', { size: 20 })}</span>
+        <h2 class="${VMO_CLS.title}" id="vmo-title">Pick your Home Screen focus</h2>
+        <p class="${VMO_CLS.subtitle}">Choose whether to keep everything visible or focus your home screen on school tools.</p>
+        <div class="${VMO_CLS.choiceList}">
+          <button type="button" class="${VMO_CLS.choiceCard}${state.homePreset === 'balanced' ? ' active' : ''}" data-preset="balanced">
+            <span class="${VMO_CLS.choiceIco}">${getUiIconSvg('grid', { size: 20 })}</span>
             <div>
-              <div class="vmo-choice-title">Balanced Home</div>
-              <div class="vmo-choice-desc">Browser, Music, Activity Hub, UGS Hub, Notes, and Widgets ready to tap.</div>
+              <div class="${VMO_CLS.choiceTitle}">Balanced Home</div>
+              <div class="${VMO_CLS.choiceDesc}">Browser, Music, Activity Hub, UGS Hub, Notes, and Widgets ready to tap.</div>
             </div>
           </button>
-          <button type="button" class="vmo-choice-card${state.homePreset === 'student' ? ' active' : ''}" data-preset="student">
-            <span class="vmo-choice-ico">${getUiIconSvg('graduation-cap', { size: 20 })}</span>
+          <button type="button" class="${VMO_CLS.choiceCard}${state.homePreset === 'student' ? ' active' : ''}" data-preset="student">
+            <span class="${VMO_CLS.choiceIco}">${getUiIconSvg('graduation-cap', { size: 20 })}</span>
             <div>
-              <div class="vmo-choice-title">Student Study Mode</div>
-              <div class="vmo-choice-desc">Installs the offline Education Suite and hides entertainment hubs until you toggle Study Mode off.</div>
+              <div class="${VMO_CLS.choiceTitle}">Student Study Mode</div>
+              <div class="${VMO_CLS.choiceDesc}">Installs the offline Education Suite and hides entertainment hubs until you toggle Study Mode off.</div>
             </div>
           </button>
         </div>
-        <div class="vmo-quip">Student Mode hides the fun stuff without deleting it. Your GPA can thank us later.</div>
+        <div class="${VMO_CLS.quip}">Student Mode hides the fun stuff without deleting it. Your GPA can thank us later.</div>
       `;
       bodyEl.querySelectorAll('[data-preset]').forEach((btn) => {
         btn.addEventListener('click', () => {
@@ -246,25 +285,25 @@ export function showMobileSetupCards({
 
     if (current.id === 'performance') {
       bodyEl.innerHTML = `
-        <h2 class="vmo-title" id="vmo-title">Visual juice or battery life?</h2>
-        <p class="vmo-subtitle">Isolated strictly to your mobile profile—your PC can keep full WebGL shaders running.</p>
-        <div class="vmo-choice-list">
-          <button type="button" class="vmo-choice-card${!state.batteryFriendly ? ' active' : ''}" data-perf="smooth">
-            <span class="vmo-choice-ico">${getUiIconSvg('sparkles', { size: 20 })}</span>
+        <h2 class="${VMO_CLS.title}" id="vmo-title">Visual juice or battery life?</h2>
+        <p class="${VMO_CLS.subtitle}">Isolated strictly to your mobile profile—your PC can keep full WebGL shaders running.</p>
+        <div class="${VMO_CLS.choiceList}">
+          <button type="button" class="${VMO_CLS.choiceCard}${!state.batteryFriendly ? ' active' : ''}" data-perf="smooth">
+            <span class="${VMO_CLS.choiceIco}">${getUiIconSvg('sparkles', { size: 20 })}</span>
             <div>
-              <div class="vmo-choice-title">Full Glass &amp; Motion</div>
-              <div class="vmo-choice-desc">Full obsidian translucency, animated shaders, and fluid touch transitions.</div>
+              <div class="${VMO_CLS.choiceTitle}">Full Glass &amp; Motion</div>
+              <div class="${VMO_CLS.choiceDesc}">Full obsidian translucency, animated shaders, and fluid touch transitions.</div>
             </div>
           </button>
-          <button type="button" class="vmo-choice-card${state.batteryFriendly ? ' active' : ''}" data-perf="battery">
-            <span class="vmo-choice-ico">${getUiIconSvg('activity', { size: 20 })}</span>
+          <button type="button" class="${VMO_CLS.choiceCard}${state.batteryFriendly ? ' active' : ''}" data-perf="battery">
+            <span class="${VMO_CLS.choiceIco}">${getUiIconSvg('activity', { size: 20 })}</span>
             <div>
-              <div class="vmo-choice-title">Battery-Friendly Mode</div>
-              <div class="vmo-choice-desc">Trims heavy blur and GPU shaders so older phones stay cool and snappy.</div>
+              <div class="${VMO_CLS.choiceTitle}">Battery-Friendly Mode</div>
+              <div class="${VMO_CLS.choiceDesc}">Trims heavy blur and GPU shaders so older phones stay cool and snappy.</div>
             </div>
           </button>
         </div>
-        <div class="vmo-quip">If your phone currently doubles as a hand warmer, Battery-Friendly Mode is your friend.</div>
+        <div class="${VMO_CLS.quip}">If your phone currently doubles as a hand warmer, Battery-Friendly Mode is your friend.</div>
       `;
       bodyEl.querySelectorAll('[data-perf]').forEach((btn) => {
         btn.addEventListener('click', () => {
@@ -283,21 +322,21 @@ export function showMobileSetupCards({
 
     if (current.id === 'practice') {
       bodyEl.innerHTML = `
-        <h2 class="vmo-title" id="vmo-title">Quick gesture warm-up</h2>
-        <p class="vmo-subtitle">Give the pad below a quick flick up or pull down—or hit Start Touch Tour right away.</p>
-        <div class="vmo-practice-pad" id="vmo-pad">
-          <div class="vmo-practice-status" id="vmo-pad-status">
+        <h2 class="${VMO_CLS.title}" id="vmo-title">Quick gesture warm-up</h2>
+        <p class="${VMO_CLS.subtitle}">Give the pad below a quick flick up or pull down—or hit Start Touch Tour right away.</p>
+        <div class="${VMO_CLS.practicePad}" id="vmo-pad">
+          <div class="${VMO_CLS.practiceStatus}" id="vmo-pad-status">
             ${state.practicedUp && state.practicedDown ? 'Thumb reflexes verified' : 'Swipe Up or Pull Down here'}
           </div>
-          <div class="vmo-practice-sub" id="vmo-pad-sub">
+          <div class="${VMO_CLS.practiceSub}" id="vmo-pad-sub">
             Swipe down for Control Center · Swipe up for Home &amp; Switcher
           </div>
-          <div class="vmo-practice-checks">
+          <div class="${VMO_CLS.practiceChecks}">
             <span class="${state.practicedDown ? 'done' : ''}">${state.practicedDown ? '✓ Pull Down' : '○ Pull Down'}</span>
             <span class="${state.practicedUp ? 'done' : ''}">${state.practicedUp ? '✓ Swipe Up' : '○ Swipe Up'}</span>
           </div>
         </div>
-        <div class="vmo-quip">No, you do not have to pass a driving exam here. Feel free to skip straight to the tour.</div>
+        <div class="${VMO_CLS.quip}">No, you do not have to pass a driving exam here. Feel free to skip straight to the tour.</div>
       `;
       const pad = bodyEl.querySelector('#vmo-pad');
       let py = 0;

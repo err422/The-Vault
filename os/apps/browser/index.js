@@ -16,7 +16,6 @@ import shortcutManager, { mountFocusEscapeStrip } from '../../core/ShortcutManag
 import { mountBellExtension } from '../../ui/bell-extension/index.js';
 import { mountBrowserDevTools } from '../../ui/BrowserDevTools.js';
 import { getAppIconSvg, getUiIconSvg, createUiIconEl } from '../../ui/IconRegistry.js';
-import './styles/index.css';
 import {
   SEARCH_ENGINES,
   ENGINE_STORAGE_KEY,

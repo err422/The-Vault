@@ -5,8 +5,7 @@ import soundEngine from '../../core/SoundEngine.js';
 import notificationManager from '../../core/NotificationManager.js';
 import musicEngine, { STARTER_COLLECTIONS } from '../../core/MusicEngine.js';
 import { getUiIconSvg } from '../../ui/IconRegistry.js';
-import './styles/index.css';
-import { escapeHtml, formatTime, sourceLabel, renderArtworkMarkup, createVisLoop } from './helpers.js';
+import { escapeHtml, formatTime, sourceLabel, renderArtworkMarkup, createVisLoop, VM_CLS } from './helpers.js';
 import { createPrimaryViews } from './viewsPrimary.js';
 import { createSecondaryViews } from './viewsSecondary.js';
 import { bindDynamicInputs } from './inputHandlers.js';
@@ -41,7 +40,7 @@ const MusicApp = {
     const waveData = new Uint8Array(128);
 
     const root = document.createElement('div');
-    root.className = 'vm-app';
+    root.className = VM_CLS.app;
     container.replaceChildren(root);
 
     // ── Video Dock Rect Sync (Zero-Reparent Persistent YouTube Host) ─────
@@ -153,15 +152,15 @@ const MusicApp = {
       ];
 
       root.innerHTML = `
-        <div class="vm-body">
-          <aside class="vm-sidebar">
-            <div class="vm-brand">
-              <div class="vm-brand-mark">${getUiIconSvg('music', { size: 15 })}</div>
-              <span class="vm-brand-title">Vault Music</span>
+        <div class="${VM_CLS.body}">
+          <aside class="${VM_CLS.sidebar}">
+            <div class="${VM_CLS.brand}">
+              <div class="${VM_CLS.brandMark}">${getUiIconSvg('music', { size: 15 })}</div>
+              <span class="${VM_CLS.brandTitle}">Vault Music</span>
             </div>
-            <nav class="vm-nav">
+            <nav class="${VM_CLS.nav}">
               ${navItems.map((n) => `
-                <button type="button" class="vm-nav-btn ${state.activeTab === n.id ? 'is-active' : ''}" data-vm-nav="${n.id}">
+                <button type="button" class="${VM_CLS.navBtn} ${state.activeTab === n.id ? 'is-active' : ''}" data-vm-nav="${n.id}">
                   ${getUiIconSvg(n.icon, { size: 15 })}
                   <span>${n.label}</span>
                 </button>
@@ -170,12 +169,12 @@ const MusicApp = {
 
             ${(st.playlists || []).length ? `
               <div>
-                <div class="vm-side-sec-label">Playlists</div>
-                <div class="vm-side-playlists">
+                <div class="${VM_CLS.sideSecLabel}">Playlists</div>
+                <div class="${VM_CLS.sidePlaylists}">
                   ${st.playlists.map((pl) => `
-                    <button type="button" class="vm-side-pl-btn ${state.activeTab === 'playlist' && state.activePlaylistId === pl.id ? 'is-active' : ''}" data-vm-open-pl="${escapeHtml(pl.id)}">
-                      <span class="vm-side-pl-name">${escapeHtml(pl.name)}</span>
-                      <span class="vm-side-pl-count">${(pl.items || []).length}</span>
+                    <button type="button" class="${VM_CLS.sidePlBtn} ${state.activeTab === 'playlist' && state.activePlaylistId === pl.id ? 'is-active' : ''}" data-vm-open-pl="${escapeHtml(pl.id)}">
+                      <span class="${VM_CLS.sidePlName}">${escapeHtml(pl.name)}</span>
+                      <span class="${VM_CLS.sidePlCount}">${(pl.items || []).length}</span>
                     </button>
                   `).join('')}
                 </div>
@@ -183,25 +182,25 @@ const MusicApp = {
             ` : ''}
           </aside>
 
-          <main class="vm-main">
+          <main class="${VM_CLS.main}">
             ${viewHtml}
           </main>
 
           ${state.queueOpen ? `
-            <aside class="vm-queue-drawer">
-              <div class="vm-queue-head">
+            <aside class="${VM_CLS.queueDrawer}">
+              <div class="${VM_CLS.queueHead}">
                 <span>Up Next (${st.queue.length})</span>
-                <button type="button" class="vm-icon-btn" data-vm-act="toggle-queue" aria-label="Close queue">${getUiIconSvg('close', { size: 15 })}</button>
+                <button type="button" class="${VM_CLS.iconBtn}" data-vm-act="toggle-queue" aria-label="Close queue">${getUiIconSvg('close', { size: 15 })}</button>
               </div>
-              <div class="vm-queue-list">
+              <div class="${VM_CLS.queueList}">
                 ${st.queue.map((qItem, idx) => `
-                  <div class="vm-row ${idx === st.queueIndex ? 'is-active' : ''}" data-vm-play-qidx="${idx}">
-                    <div class="vm-row-thumb">${renderArtworkMarkup(qItem)}</div>
-                    <div class="vm-row-info">
-                      <div class="vm-row-title">${escapeHtml(qItem.title)}</div>
-                      <div class="vm-row-sub">${escapeHtml(sourceLabel(qItem.source))}</div>
+                  <div class="${VM_CLS.row} ${idx === st.queueIndex ? 'is-active' : ''}" data-vm-play-qidx="${idx}">
+                    <div class="${VM_CLS.rowThumb}">${renderArtworkMarkup(qItem)}</div>
+                    <div class="${VM_CLS.rowInfo}">
+                      <div class="${VM_CLS.rowTitle}">${escapeHtml(qItem.title)}</div>
+                      <div class="${VM_CLS.rowSub}">${escapeHtml(sourceLabel(qItem.source))}</div>
                     </div>
-                    ${st.queue.length > 1 ? `<button type="button" class="vm-icon-btn" data-vm-rm-qidx="${idx}" title="Remove">${getUiIconSvg('close', { size: 13 })}</button>` : ''}
+                    ${st.queue.length > 1 ? `<button type="button" class="${VM_CLS.iconBtn}" data-vm-rm-qidx="${idx}" title="Remove">${getUiIconSvg('close', { size: 13 })}</button>` : ''}
                   </div>
                 `).join('')}
               </div>
@@ -209,61 +208,61 @@ const MusicApp = {
           ` : ''}
         </div>
 
-        <footer class="vm-transport">
-          <div class="vm-tr-left">
-            <div class="vm-tr-thumb">${renderArtworkMarkup(tr)}</div>
-            <div class="vm-tr-meta">
-              <div class="vm-tr-title">${escapeHtml(tr.title)}</div>
-              <div class="vm-tr-sub">${escapeHtml(tr.artist || sourceLabel(tr.source))}</div>
+        <footer class="${VM_CLS.transport}">
+          <div class="${VM_CLS.trLeft}">
+            <div class="${VM_CLS.trThumb}">${renderArtworkMarkup(tr)}</div>
+            <div class="${VM_CLS.trMeta}">
+              <div class="${VM_CLS.trTitle}">${escapeHtml(tr.title)}</div>
+              <div class="${VM_CLS.trSub}">${escapeHtml(tr.artist || sourceLabel(tr.source))}</div>
             </div>
           </div>
 
-          <div class="vm-tr-center">
-            <div class="vm-tr-controls">
-              <button type="button" class="vm-icon-btn ${st.shuffle ? 'is-active' : ''}" data-vm-act="shuffle" title="Shuffle">${getUiIconSvg('shuffle', { size: 14 })}</button>
-              <button type="button" class="vm-icon-btn" data-vm-act="prev" title="Previous">${getUiIconSvg('skip-back', { size: 15 })}</button>
-              <button type="button" class="vm-play-main" data-vm-act="toggle-play" title="${st.isPlaying ? 'Pause' : 'Play'}">
+          <div class="${VM_CLS.trCenter}">
+            <div class="${VM_CLS.trControls}">
+              <button type="button" class="${VM_CLS.iconBtn} ${st.shuffle ? 'is-active' : ''}" data-vm-act="shuffle" title="Shuffle">${getUiIconSvg('shuffle', { size: 14 })}</button>
+              <button type="button" class="${VM_CLS.iconBtn}" data-vm-act="prev" title="Previous">${getUiIconSvg('skip-back', { size: 15 })}</button>
+              <button type="button" class="${VM_CLS.playMain}" data-vm-act="toggle-play" title="${st.isPlaying ? 'Pause' : 'Play'}">
                 ${getUiIconSvg(st.isPlaying ? 'pause' : 'play', { size: 15 })}
               </button>
-              <button type="button" class="vm-icon-btn" data-vm-act="next" title="Next">${getUiIconSvg('skip-forward', { size: 15 })}</button>
-              <button type="button" class="vm-icon-btn ${st.repeat !== 'off' ? 'is-active' : ''}" data-vm-act="repeat" title="Repeat: ${st.repeat}">
+              <button type="button" class="${VM_CLS.iconBtn}" data-vm-act="next" title="Next">${getUiIconSvg('skip-forward', { size: 15 })}</button>
+              <button type="button" class="${VM_CLS.iconBtn} ${st.repeat !== 'off' ? 'is-active' : ''}" data-vm-act="repeat" title="Repeat: ${st.repeat}">
                 ${getUiIconSvg('repeat', { size: 14 })}
               </button>
             </div>
-            <div class="vm-progress-row">
+            <div class="${VM_CLS.progressRow}">
               <span data-vm-cur-time>${tr.isLive ? 'LIVE' : formatTime(st.currentTime)}</span>
-              <input class="vm-progress-input" type="range" min="0" max="${tr.isLive || !st.duration ? 100 : Math.max(1, Math.round(st.duration))}" value="${tr.isLive || !st.duration ? (st.isPlaying ? 100 : 0) : Math.round(st.currentTime)}" ${tr.isLive || !st.duration ? 'disabled' : ''} data-vm-progress aria-label="Playback position" />
+              <input class="${VM_CLS.progressInput}" type="range" min="0" max="${tr.isLive || !st.duration ? 100 : Math.max(1, Math.round(st.duration))}" value="${tr.isLive || !st.duration ? (st.isPlaying ? 100 : 0) : Math.round(st.currentTime)}" ${tr.isLive || !st.duration ? 'disabled' : ''} data-vm-progress aria-label="Playback position" />
               <span data-vm-dur-time>${tr.isLive ? formatTime(st.currentTime) : (st.duration > 0 ? formatTime(st.duration) : '--:--')}</span>
             </div>
           </div>
 
-          <div class="vm-tr-right">
-            <button type="button" class="vm-icon-btn ${state.queueOpen ? 'is-active' : ''}" data-vm-act="toggle-queue" title="Up Next Queue">${getUiIconSvg('list-music', { size: 15 })}</button>
-            <button type="button" class="vm-icon-btn" data-vm-act="open-zen" title="Zen Mode">${getUiIconSvg('maximize-2', { size: 14 })}</button>
-            <button type="button" class="vm-icon-btn" data-vm-act="mute" title="${st.muted ? 'Unmute' : 'Mute'}">${getUiIconSvg(st.muted || st.volume === 0 ? 'volume-x' : 'volume', { size: 15 })}</button>
-            <input class="vm-vol-slider" type="range" min="0" max="100" value="${st.muted ? 0 : st.volume}" data-vm-volume aria-label="Music volume" />
+          <div class="${VM_CLS.trRight}">
+            <button type="button" class="${VM_CLS.iconBtn} ${state.queueOpen ? 'is-active' : ''}" data-vm-act="toggle-queue" title="Up Next Queue">${getUiIconSvg('list-music', { size: 15 })}</button>
+            <button type="button" class="${VM_CLS.iconBtn}" data-vm-act="open-zen" title="Zen Mode">${getUiIconSvg('maximize-2', { size: 14 })}</button>
+            <button type="button" class="${VM_CLS.iconBtn}" data-vm-act="mute" title="${st.muted ? 'Unmute' : 'Mute'}">${getUiIconSvg(st.muted || st.volume === 0 ? 'volume-x' : 'volume', { size: 15 })}</button>
+            <input class="${VM_CLS.volSlider}" type="range" min="0" max="100" value="${st.muted ? 0 : st.volume}" data-vm-volume aria-label="Music volume" />
           </div>
         </footer>
 
         ${state.zenOpen ? `
-          <div class="vm-zen">
-            <button type="button" class="vm-btn vm-btn--sm vm-zen-close" data-vm-act="close-zen">
+          <div class="${VM_CLS.zen}">
+            <button type="button" class="${VM_CLS.btn} vm-btn--sm ${VM_CLS.zenClose}" data-vm-act="close-zen">
               ${getUiIconSvg('minimize-2', { size: 13 })}
               <span>Exit Zen</span>
             </button>
-            <div class="vm-zen-art">${renderArtworkMarkup(tr)}</div>
+            <div class="${VM_CLS.zenArt}">${renderArtworkMarkup(tr)}</div>
             <div>
               <div style="font-size:12px;color:rgba(244,244,248,0.55);margin-bottom:4px;">${escapeHtml(sourceLabel(tr.source))}${st.ambientEnabled ? ' · Ambient Soundscape Active' : ''}</div>
               <div style="font-size:24px;font-weight:800;letter-spacing:-0.025em;color:#fff;">${escapeHtml(tr.title)}</div>
               <div style="font-size:14px;color:rgba(244,244,248,0.7);margin-top:4px;">${escapeHtml(tr.artist || '')}</div>
             </div>
-            <canvas class="vm-zen-canvas" data-vm-zen-canvas></canvas>
-            <div class="vm-tr-controls">
-              <button type="button" class="vm-icon-btn" data-vm-act="prev">${getUiIconSvg('skip-back', { size: 18 })}</button>
-              <button type="button" class="vm-play-main" style="width:46px;height:46px;" data-vm-act="toggle-play">
+            <canvas class="${VM_CLS.zenCanvas}" data-vm-zen-canvas></canvas>
+            <div class="${VM_CLS.trControls}">
+              <button type="button" class="${VM_CLS.iconBtn}" data-vm-act="prev">${getUiIconSvg('skip-back', { size: 18 })}</button>
+              <button type="button" class="${VM_CLS.playMain}" style="width:46px;height:46px;" data-vm-act="toggle-play">
                 ${getUiIconSvg(st.isPlaying ? 'pause' : 'play', { size: 18 })}
               </button>
-              <button type="button" class="vm-icon-btn" data-vm-act="next">${getUiIconSvg('skip-forward', { size: 18 })}</button>
+              <button type="button" class="${VM_CLS.iconBtn}" data-vm-act="next">${getUiIconSvg('skip-forward', { size: 18 })}</button>
             </div>
           </div>
         ` : ''}

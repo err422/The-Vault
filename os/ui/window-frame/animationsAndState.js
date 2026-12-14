@@ -36,7 +36,7 @@ const SUPPORT_PAGE_URL = 'https://asiafilm.org/4/ef24d6c489753d45db16a7d6b10ab99
 import { getSharedSnapOverlay, detectSnapZone, getDockTargetPoint } from './helpers.js';
 
 class _Mixin {
-  maximize() {
+  maximize({ commit = true } = {}) {
     if (this._state === 'maximized') return;
     if (this._state === 'normal') {
       this._restoreBounds = { ...this._bounds };
@@ -49,10 +49,10 @@ class _Mixin {
     this._el.classList.remove('state-snapped');
     this._el.classList.add('state-maximized');
     this._animateToBounds();
-    this._commitToStore();
+    if (commit) this._commitToStore();
   }
 
-  minimize() {
+  minimize({ commit = true } = {}) {
     if (this._state === 'minimized') return;
     if (this._state === 'normal' || this._state === 'snapped') {
       this._restoreBounds = { ...this._bounds };
@@ -67,7 +67,7 @@ class _Mixin {
     if (settingsManager.get('reducedMotion')) {
       this._el.style.display = 'none';
       this._el.style.pointerEvents = 'none';
-      this._commitToStore();
+      if (commit) this._commitToStore();
       return;
     }
 
@@ -102,10 +102,10 @@ class _Mixin {
 
     window.clearTimeout(this._animTimer);
     this._animTimer = window.setTimeout(finishHide, 250);
-    this._commitToStore();
+    if (commit) this._commitToStore();
   }
 
-  restore() {
+  restore({ commit = true } = {}) {
     const wasMinimized = this._state === 'minimized';
     this._state = 'normal';
     this._snapZone = null;
@@ -143,7 +143,7 @@ class _Mixin {
 
     this._el.style.opacity = '1';
     this._animateToBounds();
-    this._commitToStore();
+    if (commit) this._commitToStore();
   }
 
   _toggleMaximize() {
@@ -273,13 +273,13 @@ class _Mixin {
     if (state === this._state) return;
     switch (state) {
       case 'maximized':
-        this.maximize();
+        this.maximize({ commit: false });
         break;
       case 'minimized':
-        this.minimize();
+        this.minimize({ commit: false });
         break;
       case 'normal':
-        this.restore();
+        this.restore({ commit: false });
         break;
       case 'snapped':
         this._state = 'snapped';

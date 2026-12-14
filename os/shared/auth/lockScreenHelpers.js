@@ -124,6 +124,70 @@ export function readRememberedProfile() {
   }
 }
 
+export const VDESK_CLS = {
+  overlay: "fixed inset-0 z-[200000] flex flex-col justify-between overflow-hidden bg-transparent opacity-0 scale-[1.02] pointer-events-none transition-[opacity,transform] duration-[220ms] ease-[cubic-bezier(0.16,1,0.3,1)] font-[var(--vault-font-sans,'Inter',-apple-system,BlinkMacSystemFont,'Segoe_UI',sans-serif)] text-[#f4f4f5] select-none [&.visible]:opacity-100 [&.visible]:scale-100 [&.visible]:pointer-events-auto [&.unlocking]:opacity-0 [&.unlocking]:scale-[1.06] [&.unlocking]:pointer-events-none in-data-[reduced-motion=true]:!transition-none in-data-[reduced-motion=true]:!transform-none",
+  topbar: 'vdesk-topbar flex items-center justify-between py-[12px] px-[20px] text-[12px] text-[rgba(244,244,245,0.8)] z-[2]',
+  topbarBrand: 'vdesk-topbar-brand inline-flex items-center gap-[8px] font-bold tracking-[0.08em] text-[11px] uppercase text-[rgba(244,244,245,0.78)]',
+  topbarRight: 'vdesk-topbar-right inline-flex items-center gap-[10px]',
+  statusChip: 'vdesk-status-chip inline-flex items-center gap-[6px] py-[5px] px-[10px] rounded-full bg-[rgba(10,10,18,0.42)] border border-solid border-[rgba(255,255,255,0.11)] backdrop-blur-[12px] text-[11.5px] font-semibold text-[rgba(244,244,245,0.88)]',
+  capsChip: 'vdesk-status-chip vdesk-caps-chip hidden [&.active]:inline-flex items-center gap-[6px] py-[5px] px-[10px] rounded-full bg-[rgba(245,158,11,0.18)] border border-solid border-[rgba(245,158,11,0.55)] backdrop-blur-[12px] text-[10.5px] font-semibold tracking-[0.04em] text-[#fde68a]',
+  netDot: 'vdesk-net-dot w-[7px] h-[7px] rounded-full bg-[#34d399] shadow-[0_0_8px_rgba(52,211,153,0.7)] [&.offline]:bg-[#f87171] [&.offline]:shadow-[0_0_8px_rgba(248,113,113,0.7)]',
+  iconBtn: 'vdesk-icon-btn inline-flex items-center justify-center gap-[6px] h-[30px] px-[10px] rounded-full border border-solid border-[rgba(255,255,255,0.12)] bg-[rgba(10,10,18,0.45)] backdrop-blur-[12px] text-[rgba(244,244,245,0.88)] text-[11.5px] font-semibold font-[inherit] cursor-pointer transition-[background,border-color,color] duration-[140ms] ease-out hover:bg-[rgba(255,255,255,0.14)] hover:border-[rgba(255,255,255,0.25)] hover:text-[#ffffff]',
+
+  center: 'vdesk-center flex-1 flex flex-col items-center justify-center pt-[8px] px-[20px] pb-[28px] overflow-y-auto z-[2]',
+  avatarFallback: 'vdesk-avatar-fallback rounded-full bg-[rgba(139,92,246,0.22)] border border-solid border-[rgba(167,139,250,0.45)] flex items-center justify-center text-[#e9d5ff]',
+
+  clockBlock: 'vdesk-clock-block text-center mb-[24px]',
+  date: 'vdesk-date text-[13px] font-semibold tracking-[0.02em] text-[rgba(244,244,245,0.78)] mb-[3px] [text-shadow:0_2px_14px_rgba(0,0,0,0.65)]',
+  time: 'vdesk-time text-[clamp(44px,6.4vw,66px)] font-bold tracking-[-0.04em] leading-none tabular-nums text-[#ffffff] [text-shadow:0_10px_34px_rgba(0,0,0,0.65)]',
+  quip: 'vdesk-quip mt-[8px] text-[12.5px] text-[rgba(226,217,255,0.86)] [text-shadow:0_2px_12px_rgba(0,0,0,0.8)] max-w-[460px] cursor-pointer select-none transition-[opacity,color] duration-[140ms] ease-out hover:text-[#ffffff]',
+  quipTouch: 'vdesk-quip mt-[10px] text-[12px] px-[18px] opacity-88 text-[rgba(226,217,255,0.86)] [text-shadow:0_2px_12px_rgba(0,0,0,0.8)] max-w-[460px] cursor-pointer select-none transition-[opacity,color] duration-[140ms] ease-out hover:text-[#ffffff]',
+
+  stage: 'vdesk-stage w-[min(336px,100%)] flex flex-col items-center text-center animate-[vdesk-stage-in_180ms_cubic-bezier(0.16,1,0.3,1)]',
+  avatarRing: 'vdesk-avatar-ring box-border w-[92px] h-[92px] rounded-full p-[4px] [background:linear-gradient(145deg,rgba(255,255,255,0.22),rgba(255,255,255,0.04))] shadow-[0_18px_46px_rgba(0,0,0,0.55),0_0_0_1px_rgba(255,255,255,0.14),0_0_32px_var(--vault-accent-glow,rgba(139,92,246,0.3))] flex items-center justify-center mb-[13px]',
+  avatarRingFramed: 'vdesk-avatar-ring vdesk-avatar-ring--framed box-border w-[92px] h-[92px] rounded-full p-0 bg-transparent shadow-[0_18px_46px_rgba(0,0,0,0.52)] flex items-center justify-center mb-[13px]',
+  avatarInner: 'vdesk-avatar-inner w-[84px] h-[84px] rounded-full overflow-visible flex items-center justify-center bg-transparent',
+  userName: 'vdesk-user-name m-0 text-[22px] font-bold tracking-[-0.025em] text-[#ffffff] [text-shadow:0_4px_18px_rgba(0,0,0,0.65)]',
+  userSub: 'vdesk-user-sub mt-[3px] mx-0 mb-[18px] text-[12.5px] text-[rgba(228,228,238,0.76)] [text-shadow:0_2px_10px_rgba(0,0,0,0.65)]',
+
+  formStack: 'vdesk-form-stack w-full flex flex-col gap-[10px] items-center',
+  pillWrap: 'vdesk-pill-wrap relative w-full flex items-center rounded-full bg-[rgba(14,14,24,0.64)] border border-solid border-[rgba(255,255,255,0.18)] [backdrop-filter:blur(18px)_saturate(1.4)] shadow-[0_10px_30px_rgba(0,0,0,0.4)] transition-[border-color,background,box-shadow] duration-[140ms] ease-out focus-within:border-[var(--vault-accent-primary,#8b5cf6)] focus-within:bg-[rgba(16,16,28,0.78)] focus-within:shadow-[0_10px_32px_rgba(0,0,0,0.48),0_0_0_3px_var(--vault-accent-soft,rgba(139,92,246,0.24))] [&.vdesk-input-err]:border-[#f87171] [&.vdesk-input-err]:shadow-[0_0_0_3px_rgba(248,113,113,0.22)]',
+  pillInput: 'vdesk-pill-input w-full box-border py-[11px] px-[16px] border-none bg-transparent text-[#ffffff] text-[13.5px] font-[inherit] outline-none placeholder:text-[rgba(212,212,224,0.56)]',
+  pillInputActions: 'vdesk-pill-input vdesk-pill-input--with-actions w-full box-border py-[11px] pl-[16px] pr-[78px] border-none bg-transparent text-[#ffffff] text-[13.5px] font-[inherit] outline-none placeholder:text-[rgba(212,212,224,0.56)]',
+  pillInputEye: 'vdesk-pill-input vdesk-pill-input--with-eye w-full box-border py-[11px] pl-[16px] pr-[42px] border-none bg-transparent text-[#ffffff] text-[13.5px] font-[inherit] outline-none placeholder:text-[rgba(212,212,224,0.56)]',
+
+  inlineActions: 'vdesk-inline-actions absolute right-[5px] inline-flex items-center gap-[3px]',
+  inlineEye: 'vdesk-inline-eye w-[30px] h-[30px] rounded-full border-none bg-transparent text-[rgba(228,228,238,0.7)] inline-flex items-center justify-center cursor-pointer hover:text-[#ffffff] hover:bg-[rgba(255,255,255,0.1)]',
+  inlineSubmit: 'vdesk-inline-submit w-[32px] h-[32px] rounded-full border-none bg-[var(--vault-accent-primary,#8b5cf6)] text-[#ffffff] inline-flex items-center justify-center cursor-pointer transition-[filter,transform] duration-[140ms] ease-out hover:brightness-[1.12] active:scale-[0.94] disabled:opacity-60 disabled:cursor-wait',
+
+  primaryPill: 'vdesk-primary-pill inline-flex items-center justify-center gap-[8px] w-full py-[11px] px-[20px] rounded-full border border-solid border-[rgba(255,255,255,0.16)] bg-[var(--vault-accent-primary,#8b5cf6)] text-[#ffffff] text-[13.5px] font-semibold font-[inherit] cursor-pointer shadow-[0_12px_32px_var(--vault-accent-glow,rgba(139,92,246,0.35))] transition-[filter,transform] duration-[140ms] ease-out hover:brightness-[1.1] active:scale-[0.985] disabled:opacity-60 disabled:cursor-wait',
+  googlePill: 'vdesk-google-pill inline-flex items-center justify-center gap-[8px] py-[8px] px-[16px] mt-[2px] rounded-full border border-solid border-[rgba(255,255,255,0.16)] bg-[rgba(12,12,22,0.56)] backdrop-blur-[14px] text-[rgba(244,244,245,0.92)] text-[12.5px] font-semibold font-[inherit] cursor-pointer transition-[background,border-color] duration-[140ms] ease-out hover:bg-[rgba(255,255,255,0.14)] hover:border-[rgba(255,255,255,0.28)] disabled:opacity-60 disabled:cursor-wait',
+  subtleLink: 'vdesk-subtle-link border-none bg-transparent text-[rgba(228,228,242,0.78)] text-[12px] font-medium font-[inherit] cursor-pointer py-[4px] px-[8px] [text-shadow:0_2px_10px_rgba(0,0,0,0.7)] hover:text-[#ffffff] hover:underline',
+  feedback: 'vdesk-feedback min-h-[18px] text-[12px] font-medium text-[#fca5a5] [&.success]:text-[#6ee7b7] [text-shadow:0_2px_10px_rgba(0,0,0,0.85)] leading-[1.35]',
+
+  handleBadge: 'vdesk-handle-badge text-[11px] font-semibold pr-[12px] whitespace-nowrap text-[rgba(228,228,238,0.65)] [&.ok]:text-[#6ee7b7] [&.err]:text-[#fca5a5] [&.checking]:text-[#fcd34d]',
+  strengthWrap: 'vdesk-strength-wrap w-full px-[8px] box-border',
+  strengthBars: 'vdesk-strength-bars grid grid-cols-4 gap-[5px]',
+  strengthBar: 'vdesk-strength-bar h-[3px] rounded-[3px] bg-[rgba(255,255,255,0.16)] transition-[background] duration-[140ms] ease-out',
+  strengthLabel: 'vdesk-strength-label mt-[4px] text-[11px] text-[rgba(228,228,238,0.72)] text-left [text-shadow:0_1px_8px_rgba(0,0,0,0.75)]',
+  tosRow: 'vdesk-tos-row flex items-center justify-center gap-[7px] text-[11.5px] text-[rgba(228,228,238,0.78)] [text-shadow:0_2px_10px_rgba(0,0,0,0.75)] my-[2px] mx-0 [&_input]:accent-[var(--vault-accent-primary,#8b5cf6)] [&_a]:text-[var(--vault-accent-secondary,#c4b5fd)]',
+
+  bottom: 'vdesk-bottom flex items-end justify-between gap-[16px] pt-0 px-[22px] pb-[20px] z-[3] pointer-events-none [&>*]:pointer-events-auto max-[680px]:flex-col-reverse max-[680px]:items-stretch max-[680px]:gap-[10px] max-[680px]:px-[14px] max-[680px]:pb-[14px]',
+  userSwitcher: 'vdesk-user-switcher flex flex-col gap-[5px] min-w-[200px] max-w-[248px] max-[680px]:flex-row max-[680px]:flex-wrap max-[680px]:max-w-none',
+  userRow: "vdesk-user-row group/urow relative flex items-center gap-[10px] w-full max-[680px]:w-auto max-[680px]:flex-[1_1_130px] py-[7px] px-[10px] rounded-[10px] border border-solid border-transparent bg-[rgba(10,10,18,0.34)] backdrop-blur-[12px] text-[rgba(244,244,245,0.84)] text-[12.5px] font-medium font-[inherit] cursor-pointer text-left transition-[background,border-color,color] duration-[140ms] ease-out hover:bg-[rgba(255,255,255,0.11)] hover:border-[rgba(255,255,255,0.16)] hover:text-[#ffffff] [&.active]:bg-[rgba(255,255,255,0.14)] [&.active]:border-[var(--vault-accent-border,rgba(139,92,246,0.55))] [&.active]:text-[#ffffff] [&.active]:font-semibold [&.active]:before:content-[''] [&.active]:before:absolute [&.active]:before:left-0 [&.active]:before:top-[22%] [&.active]:before:bottom-[22%] [&.active]:before:w-[3px] [&.active]:before:rounded-r-[3px] [&.active]:before:bg-[var(--vault-accent-primary,#8b5cf6)]",
+  userRowIcon: 'vdesk-user-row-icon w-[28px] h-[28px] rounded-full overflow-hidden bg-[rgba(255,255,255,0.08)] inline-flex items-center justify-center shrink-0',
+  userRowText: 'vdesk-user-row-text min-w-0 flex-1 flex flex-col leading-[1.2]',
+  userRowName: 'vdesk-user-row-name whitespace-nowrap overflow-hidden text-ellipsis',
+  userRowSub: 'vdesk-user-row-sub text-[10.5px] text-[rgba(212,212,224,0.65)] whitespace-nowrap overflow-hidden text-ellipsis',
+  forgetBtn: 'vdesk-forget-btn border-none bg-transparent text-[rgba(212,212,224,0.55)] text-[15px] leading-none py-[2px] px-[5px] rounded-[5px] cursor-pointer opacity-0 group-hover/urow:opacity-100 focus:opacity-100 transition-[opacity,color,background] duration-[120ms] ease-out hover:text-[#fca5a5] hover:bg-[rgba(239,68,68,0.2)]',
+
+  bottomLegal: 'vdesk-bottom-legal text-[11px] text-[rgba(228,228,238,0.54)] text-center pb-[4px] [text-shadow:0_1px_8px_rgba(0,0,0,0.8)] [&_a]:text-[rgba(228,228,238,0.78)] max-[680px]:hidden',
+  powerWrap: 'vdesk-power-wrap relative inline-flex items-center gap-[8px] max-[680px]:self-end',
+  cornerBtn: 'vdesk-corner-btn w-[38px] h-[38px] rounded-[10px] border border-solid border-[rgba(255,255,255,0.14)] bg-[rgba(10,10,18,0.46)] backdrop-blur-[14px] text-[rgba(244,244,245,0.88)] inline-flex items-center justify-center cursor-pointer transition-[background,border-color,color] duration-[140ms] ease-out hover:bg-[rgba(255,255,255,0.14)] hover:border-[rgba(255,255,255,0.28)] hover:text-[#ffffff]',
+  powerMenu: 'vdesk-power-menu absolute right-0 bottom-[46px] min-w-[214px] p-[6px] rounded-[12px] border border-solid border-[rgba(255,255,255,0.14)] bg-[rgba(14,14,24,0.92)] [backdrop-filter:blur(22px)_saturate(1.4)] shadow-[0_20px_54px_rgba(0,0,0,0.7)] hidden [&.open]:flex flex-col gap-[2px]',
+  powerItem: 'vdesk-power-item flex items-center gap-[9px] w-full py-[8px] px-[10px] rounded-[8px] border-none bg-transparent text-[#f4f4f5] text-[12.5px] font-medium font-[inherit] cursor-pointer text-left hover:bg-[rgba(255,255,255,0.1)]'
+};
+
 export function getAvatarMarkup(avatarId, size, frame, shape) {
   const sz = size || 84;
   const fr = frame || 'none';
@@ -134,7 +198,7 @@ export function getAvatarMarkup(avatarId, size, frame, shape) {
   if (window.VaultIcons && typeof window.VaultIcons.getAvatarSvg === 'function') {
     return window.VaultIcons.getAvatarSvg(avatarId || 'av_cipher', { size: sz, frame: fr, shape: sh });
   }
-  return `<div class="vdesk-avatar-fallback" style="width:${sz}px;height:${sz}px">${LOCK_SVGS.user}</div>`;
+  return `<div class="${VDESK_CLS.avatarFallback}" style="width:${sz}px;height:${sz}px">${LOCK_SVGS.user}</div>`;
 }
 
 export function triggerShake(el) {

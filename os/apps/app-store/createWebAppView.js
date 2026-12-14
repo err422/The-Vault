@@ -3,24 +3,24 @@ import appPackageManager from '../../core/AppPackageManager.js';
 import soundEngine from '../../core/SoundEngine.js';
 import notificationManager from '../../core/NotificationManager.js';
 import { getUiIconSvg, renderIconInto } from '../../ui/IconRegistry.js';
-import { BUILDER_GLYPHS, BUILDER_ACCENTS, BUILDER_CATEGORIES } from './constants.js';
+import { BUILDER_GLYPHS, BUILDER_ACCENTS, BUILDER_CATEGORIES, AS_CLS } from './constants.js';
 
 export function renderCreateView(ctx, wrap) {
   const { state, mainEl, openUninstallModal, renderSidebar, renderMain } = ctx;
       const isEdit = Boolean(state.editingCustomId);
       const head = document.createElement('div');
-      head.className = 'vas-page-head';
+      head.className = AS_CLS.pageHead;
       head.innerHTML = `
         <div>
-          <div class="vas-page-kicker">Custom Web App Builder</div>
-          <h1 class="vas-page-title">${isEdit ? 'Edit Custom App' : 'Create a Web App'}</h1>
-          <p class="vas-page-sub">Turn any URL into a standalone VaultOS desktop app with its own icon, dock entry, and dedicated window.</p>
+          <div class="${AS_CLS.pageKicker}">Custom Web App Builder</div>
+          <h1 class="${AS_CLS.pageTitle}">${isEdit ? 'Edit Custom App' : 'Create a Web App'}</h1>
+          <p class="${AS_CLS.pageSub}">Turn any URL into a standalone VaultOS desktop app with its own icon, dock entry, and dedicated window.</p>
         </div>
       `;
       if (isEdit) {
         const cancelEdit = document.createElement('button');
         cancelEdit.type = 'button';
-        cancelEdit.className = 'vas-btn';
+        cancelEdit.className = AS_CLS.btn;
         cancelEdit.textContent = 'Cancel Edit';
         cancelEdit.addEventListener('click', () => {
           state.editingCustomId = null;
@@ -32,38 +32,38 @@ export function renderCreateView(ctx, wrap) {
       wrap.appendChild(head);
 
       const grid = document.createElement('div');
-      grid.className = 'vas-builder-grid';
+      grid.className = AS_CLS.builderGrid;
 
       // Left: Form
       const form = document.createElement('form');
-      form.className = 'vas-panel';
+      form.className = AS_CLS.panel;
 
       const nameField = document.createElement('div');
-      nameField.className = 'vas-field';
-      nameField.innerHTML = `<label class="vas-label">App Name</label>`;
+      nameField.className = AS_CLS.field;
+      nameField.innerHTML = `<label class="${AS_CLS.label}">App Name</label>`;
       const nameInput = document.createElement('input');
       nameInput.type = 'text';
-      nameInput.className = 'vas-input';
+      nameInput.className = AS_CLS.input;
       nameInput.placeholder = 'e.g., Reddit, Khan Academy, Chess.com';
       nameInput.maxLength = 48;
       nameInput.value = state.builderState.name;
       nameField.appendChild(nameInput);
 
       const urlField = document.createElement('div');
-      urlField.className = 'vas-field';
-      urlField.innerHTML = `<label class="vas-label">Website URL</label>`;
+      urlField.className = AS_CLS.field;
+      urlField.innerHTML = `<label class="${AS_CLS.label}">Website URL</label>`;
       const urlInput = document.createElement('input');
       urlInput.type = 'text';
-      urlInput.className = 'vas-input';
+      urlInput.className = AS_CLS.input;
       urlInput.placeholder = 'https://www.chess.com';
       urlInput.value = state.builderState.url;
       urlField.appendChild(urlInput);
 
       const catField = document.createElement('div');
-      catField.className = 'vas-field';
-      catField.innerHTML = `<label class="vas-label">Category</label>`;
+      catField.className = AS_CLS.field;
+      catField.innerHTML = `<label class="${AS_CLS.label}">Category</label>`;
       const catSelect = document.createElement('select');
-      catSelect.className = 'vas-select';
+      catSelect.className = AS_CLS.select;
       for (const c of BUILDER_CATEGORIES) {
         const opt = document.createElement('option');
         opt.value = c;
@@ -79,11 +79,11 @@ export function renderCreateView(ctx, wrap) {
 
       // Compatibility View Toggle
       const compatRow = document.createElement('div');
-      compatRow.className = 'vas-toggle-row';
+      compatRow.className = AS_CLS.toggleRow;
       compatRow.innerHTML = `
         <div>
-          <div class="vas-toggle-title">Use Compatibility View</div>
-          <div class="vas-toggle-sub">Recommended for full web apps that do not allow standard inline embedding.</div>
+          <div class="${AS_CLS.toggleTitle}">Use Compatibility View</div>
+          <div class="${AS_CLS.toggleSub}">Recommended for full web apps that do not allow standard inline embedding.</div>
         </div>
       `;
       const compatCheck = document.createElement('input');
@@ -98,17 +98,17 @@ export function renderCreateView(ctx, wrap) {
 
       // Icon Mode
       const iconModeField = document.createElement('div');
-      iconModeField.className = 'vas-field';
-      iconModeField.innerHTML = `<label class="vas-label">App Icon Style</label>`;
+      iconModeField.className = AS_CLS.field;
+      iconModeField.innerHTML = `<label class="${AS_CLS.label}">App Icon Style</label>`;
       const seg = document.createElement('div');
-      seg.className = 'vas-seg';
+      seg.className = AS_CLS.seg;
       const favBtn = document.createElement('button');
       favBtn.type = 'button';
-      favBtn.className = 'vas-seg-btn' + (state.builderState.iconMode === 'favicon' ? ' is-active' : '');
+      favBtn.className = AS_CLS.segBtn + (state.builderState.iconMode === 'favicon' ? ' is-active' : '');
       favBtn.textContent = 'Auto Website Favicon';
       const glyphModeBtn = document.createElement('button');
       glyphModeBtn.type = 'button';
-      glyphModeBtn.className = 'vas-seg-btn' + (state.builderState.iconMode === 'glyph' ? ' is-active' : '');
+      glyphModeBtn.className = AS_CLS.segBtn + (state.builderState.iconMode === 'glyph' ? ' is-active' : '');
       glyphModeBtn.textContent = 'Custom Icon & Color';
       seg.append(favBtn, glyphModeBtn);
       iconModeField.appendChild(seg);
@@ -120,11 +120,11 @@ export function renderCreateView(ctx, wrap) {
       customIconBox.style.gap = '12px';
 
       const glyphGrid = document.createElement('div');
-      glyphGrid.className = 'vas-glyph-grid';
+      glyphGrid.className = AS_CLS.glyphGrid;
       for (const g of BUILDER_GLYPHS) {
         const gb = document.createElement('button');
         gb.type = 'button';
-        gb.className = 'vas-glyph-btn' + (state.builderState.glyph === g ? ' is-active' : '');
+        gb.className = AS_CLS.glyphBtn + (state.builderState.glyph === g ? ' is-active' : '');
         gb.innerHTML = getUiIconSvg(g, { size: 17 });
         gb.addEventListener('click', () => {
           state.builderState.glyph = g;
@@ -136,11 +136,11 @@ export function renderCreateView(ctx, wrap) {
       }
 
       const swatchRow = document.createElement('div');
-      swatchRow.className = 'vas-swatch-row';
+      swatchRow.className = AS_CLS.swatchRow;
       for (const hex of BUILDER_ACCENTS) {
         const sw = document.createElement('button');
         sw.type = 'button';
-        sw.className = 'vas-swatch' + (state.builderState.accent === hex ? ' is-active' : '');
+        sw.className = AS_CLS.swatch + (state.builderState.accent === hex ? ' is-active' : '');
         sw.style.background = hex;
         sw.addEventListener('click', () => {
           state.builderState.accent = hex;
@@ -169,13 +169,13 @@ export function renderCreateView(ctx, wrap) {
       });
 
       const errorBox = document.createElement('div');
-      errorBox.className = 'vas-error';
+      errorBox.className = AS_CLS.error;
       errorBox.style.display = state.builderState.error ? 'block' : 'none';
       errorBox.textContent = state.builderState.error;
 
       const submitBtn = document.createElement('button');
       submitBtn.type = 'submit';
-      submitBtn.className = 'vas-btn vas-btn--primary';
+      submitBtn.className = `${AS_CLS.btn} vas-btn--primary`;
       submitBtn.style.height = '38px';
       submitBtn.textContent = isEdit ? 'Save App Changes' : 'Create & Install to Desktop';
 
@@ -209,14 +209,14 @@ export function renderCreateView(ctx, wrap) {
 
       // Right: Live Preview Panel
       const previewPanel = document.createElement('div');
-      previewPanel.className = 'vas-panel';
-      previewPanel.innerHTML = `<h3 class="vas-panel-title">Live Desktop Preview</h3>`;
+      previewPanel.className = AS_CLS.panel;
+      previewPanel.innerHTML = `<h3 class="${AS_CLS.panelTitle}">Live Desktop Preview</h3>`;
 
       const previewStage = document.createElement('div');
-      previewStage.className = 'vas-preview-stage';
+      previewStage.className = AS_CLS.previewStage;
       const previewTileHost = document.createElement('div');
       const previewLabel = document.createElement('div');
-      previewLabel.className = 'vas-preview-label';
+      previewLabel.className = AS_CLS.previewLabel;
       previewStage.append(previewTileHost, previewLabel);
 
       const previewMeta = document.createElement('div');
@@ -283,32 +283,32 @@ export function renderCreateView(ctx, wrap) {
       const customs = appPackageManager.getCustomWebApps();
       if (customs.length) {
         const listSec = document.createElement('section');
-        listSec.innerHTML = `<div class="vas-section-head"><h2 class="vas-section-title">Your Custom Web Apps (${customs.length})</h2></div>`;
+        listSec.innerHTML = `<div class="${AS_CLS.sectionHead}"><h2 class="${AS_CLS.sectionTitle}">Your Custom Web Apps (${customs.length})</h2></div>`;
         const list = document.createElement('div');
-        list.className = 'vas-lib-list';
+        list.className = AS_CLS.libList;
 
         for (const c of customs) {
           const row = document.createElement('div');
-          row.className = 'vas-lib-row';
+          row.className = AS_CLS.libRow;
           const ico = document.createElement('div');
-          ico.className = 'vas-lib-icon';
+          ico.className = AS_CLS.libIcon;
           renderIconInto(ico, c.id, { size: 38 });
           const info = document.createElement('div');
-          info.className = 'vas-lib-info';
-          info.innerHTML = `<div class="vas-lib-name">${c.name}</div><div class="vas-lib-meta">${c.url} · ${c.compatMode !== false ? 'Compat' : 'Direct'}</div>`;
+          info.className = AS_CLS.libInfo;
+          info.innerHTML = `<div class="${AS_CLS.libName}">${c.name}</div><div class="${AS_CLS.libMeta}">${c.url} · ${c.compatMode !== false ? 'Compat' : 'Direct'}</div>`;
 
           const acts = document.createElement('div');
-          acts.className = 'vas-lib-actions';
+          acts.className = AS_CLS.libActions;
 
           const openBtn = document.createElement('button');
           openBtn.type = 'button';
-          openBtn.className = 'vas-btn vas-btn--open vas-btn--sm';
+          openBtn.className = `${AS_CLS.btn} vas-btn--open vas-btn--sm`;
           openBtn.textContent = 'Open';
           openBtn.addEventListener('click', () => appRegistry.launch(c.id));
 
           const editBtn = document.createElement('button');
           editBtn.type = 'button';
-          editBtn.className = 'vas-btn vas-btn--sm';
+          editBtn.className = `${AS_CLS.btn} vas-btn--sm`;
           editBtn.textContent = 'Edit';
           editBtn.addEventListener('click', () => {
             state.editingCustomId = c.id;
@@ -328,7 +328,7 @@ export function renderCreateView(ctx, wrap) {
 
           const delBtn = document.createElement('button');
           delBtn.type = 'button';
-          delBtn.className = 'vas-btn vas-btn--danger vas-btn--sm';
+          delBtn.className = `${AS_CLS.btn} vas-btn--danger vas-btn--sm`;
           delBtn.textContent = 'Uninstall';
           delBtn.addEventListener('click', () => openUninstallModal(c.id, c.name));
 

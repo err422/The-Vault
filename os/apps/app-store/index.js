@@ -6,7 +6,7 @@ import soundEngine from '../../core/SoundEngine.js';
 import notificationManager from '../../core/NotificationManager.js';
 import { getUiIconSvg, renderIconInto } from '../../ui/IconRegistry.js';
 import { getLoadingQuip } from '../../ui/LoadingQuips.js';
-import './styles/index.css';
+import { AS_CLS } from './constants.js';
 import { createCardsAndModal } from './cardsAndModal.js';
 import { createCatalogViews } from './catalogViews.js';
 import { renderCreateView } from './createWebAppView.js';
@@ -55,29 +55,29 @@ const AppStoreApp = {
 
     containerEl.innerHTML = '';
     const root = document.createElement('div');
-    root.className = 'vas-root';
+    root.className = AS_CLS.root;
     containerEl.appendChild(root);
 
     // Sidebar
     const sidebar = document.createElement('aside');
-    sidebar.className = 'vas-sidebar';
+    sidebar.className = AS_CLS.sidebar;
 
     const brand = document.createElement('div');
-    brand.className = 'vas-brand';
+    brand.className = AS_CLS.brand;
     const brandIcon = document.createElement('span');
     renderIconInto(brandIcon, 'app-store', { size: 28 });
     const brandText = document.createElement('div');
-    brandText.innerHTML = `<span class="vas-brand-title">Vault Store</span><span class="vas-brand-sub">Editorial Apps &amp; Web</span>`;
+    brandText.innerHTML = `<span class="${AS_CLS.brandTitle}">Vault Store</span><span class="${AS_CLS.brandSub}">Editorial Apps &amp; Web</span>`;
     brand.append(brandIcon, brandText);
 
     const searchWrap = document.createElement('div');
-    searchWrap.className = 'vas-search-wrap';
+    searchWrap.className = AS_CLS.searchWrap;
     const searchIco = document.createElement('span');
-    searchIco.className = 'vas-search-ico';
+    searchIco.className = AS_CLS.searchIco;
     searchIco.innerHTML = getUiIconSvg('search', { size: 14 });
     const searchInput = document.createElement('input');
     searchInput.type = 'search';
-    searchInput.className = 'vas-search';
+    searchInput.className = AS_CLS.search;
     searchInput.placeholder = 'Search apps & games...';
     searchInput.addEventListener('input', () => {
       state.searchQuery = searchInput.value.trim();
@@ -90,16 +90,16 @@ const AppStoreApp = {
     searchWrap.append(searchIco, searchInput);
 
     const navEl = document.createElement('nav');
-    navEl.className = 'vas-nav';
+    navEl.className = AS_CLS.nav;
 
     const footerEl = document.createElement('div');
-    footerEl.className = 'vas-sidebar-footer';
+    footerEl.className = AS_CLS.sidebarFooter;
 
     sidebar.append(brand, searchWrap, navEl, footerEl);
 
     // Main stage
     const mainEl = document.createElement('main');
-    mainEl.className = 'vas-main';
+    mainEl.className = AS_CLS.main;
 
     // Modal layer
     const modalHost = document.createElement('div');
@@ -209,7 +209,7 @@ const AppStoreApp = {
     const renderMain = () => {
       mainEl.innerHTML = '';
       const wrap = document.createElement('div');
-      wrap.className = 'vas-container';
+      wrap.className = AS_CLS.container;
       mainEl.appendChild(wrap);
 
       if (state.detailItem) {

@@ -18,7 +18,6 @@
 
 import { getAppIconSvg } from '../../ui/IconRegistry.js';
 import { mountFocusEscapeStrip } from '../../core/ShortcutManager.js';
-import './styles/index.css';
 
 import { formatUgsTitle } from './titleFormatter.js';
 import {
@@ -49,6 +48,7 @@ import {
   SVG_FULLSCREEN,
   SVG_MORE,
   LETTERS,
+  UGS_CLS,
   buildUgsShellHtml,
 } from './templates.js';
 
@@ -172,35 +172,35 @@ const UgsHubApp = {
 
     function createCardEl(item) {
       const card = document.createElement('div');
-      card.className = 'ugs-card';
+      card.className = UGS_CLS.card;
       card.setAttribute('role', 'button');
       card.setAttribute('tabindex', '0');
       card.dataset.gameId = item.id;
 
       const badge = document.createElement('div');
-      badge.className = 'ugs-card-badge';
+      badge.className = UGS_CLS.cardBadge;
       badge.textContent = getMonogram(item.title);
       badge.style.background = `hsla(${item.hue}, 58%, 42%, 0.22)`;
       badge.style.color = `hsl(${item.hue}, 82%, 82%)`;
 
       const info = document.createElement('div');
-      info.className = 'ugs-card-info';
+      info.className = UGS_CLS.cardInfo;
       const titleEl = document.createElement('div');
-      titleEl.className = 'ugs-card-title';
+      titleEl.className = UGS_CLS.cardTitle;
       titleEl.textContent = item.title;
       titleEl.title = item.title;
       const subEl = document.createElement('div');
-      subEl.className = 'ugs-card-sub';
+      subEl.className = UGS_CLS.cardSub;
       subEl.textContent = item.id.replace(/^cl/i, '');
       info.append(titleEl, subEl);
 
       const actions = document.createElement('div');
-      actions.className = 'ugs-card-actions';
+      actions.className = UGS_CLS.cardActions;
 
       const isFav = favSet.has(item.id);
       const favBtn = document.createElement('button');
       favBtn.type = 'button';
-      favBtn.className = `ugs-icon-btn${isFav ? ' is-fav' : ''}`;
+      favBtn.className = `${UGS_CLS.iconBtn}${isFav ? ' is-fav' : ''}`;
       favBtn.dataset.favId = item.id;
       favBtn.title = isFav ? 'Remove from Favorites' : 'Add to Favorites';
       favBtn.setAttribute('aria-label', favBtn.title);
@@ -213,7 +213,7 @@ const UgsHubApp = {
 
       const popBtn = document.createElement('button');
       popBtn.type = 'button';
-      popBtn.className = 'ugs-icon-btn';
+      popBtn.className = UGS_CLS.iconBtn;
       popBtn.title = 'Open in new tab';
       popBtn.setAttribute('aria-label', `Open ${item.title} in new tab`);
       popBtn.innerHTML = SVG_POPOUT;
@@ -270,7 +270,7 @@ const UgsHubApp = {
       if (actionLabel && typeof onAction === 'function') {
         const btn = document.createElement('button');
         btn.type = 'button';
-        btn.className = 'ugs-btn';
+        btn.className = UGS_CLS.btn;
         btn.textContent = actionLabel;
         btn.addEventListener('click', onAction);
         stateEl.appendChild(btn);
@@ -355,7 +355,7 @@ const UgsHubApp = {
       playerOverlay.innerHTML = '';
       if (mode === 'loading') {
         const spin = document.createElement('div');
-        spin.className = 'ugs-spinner';
+        spin.className = UGS_CLS.spinner;
         const label = document.createElement('div');
         label.style.cssText = 'font-size:13.5px;color:#d4d5e2;';
         label.textContent = message || 'Loading item from jsDelivr...';
@@ -371,14 +371,14 @@ const UgsHubApp = {
         row.style.cssText = 'display:flex;gap:10px;margin-top:6px;';
         const retry = document.createElement('button');
         retry.type = 'button';
-        retry.className = 'ugs-btn';
+        retry.className = UGS_CLS.btn;
         retry.textContent = 'Retry';
         retry.addEventListener('click', () => {
           if (activeGame) openGameInWindow(activeGame, true);
         });
         const pop = document.createElement('button');
         pop.type = 'button';
-        pop.className = 'ugs-btn ugs-btn--accent';
+        pop.className = UGS_CLS.btnAccent;
         pop.textContent = 'Try Pop Out';
         pop.addEventListener('click', () => {
           if (activeGame) popOutGame(activeGame);

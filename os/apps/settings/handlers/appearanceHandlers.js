@@ -8,7 +8,7 @@ import settingsManager, {
 import soundEngine from '../../../core/SoundEngine.js';
 import notificationManager from '../../../core/NotificationManager.js';
 import musicEngine from '../../../core/MusicEngine.js';
-import { escapeHtml } from '../constants.js';
+import { escapeHtml, VSET_CLS } from '../constants.js';
 
 export function bindAppearanceHandlers(ctx) {
   const { state, rootEl, mainEl, closePeek, render } = ctx;
@@ -74,14 +74,14 @@ export function bindAppearanceHandlers(ctx) {
 
         document.querySelectorAll('.vset-peek-bar').forEach(el => el.remove());
         const bar = document.createElement('div');
-        bar.className = 'vset-peek-bar';
+        bar.className = VSET_CLS.peekBar;
         bar.setAttribute('role', 'dialog');
         bar.setAttribute('aria-label', `Previewing ${wp.name}`);
         bar.innerHTML = `
-          <div class="vset-peek-label">${escapeHtml(wp.name)}<span class="vset-peek-sub">Full-screen peek</span></div>
-          <div class="vset-peek-actions">
-            <button type="button" class="vset-btn vset-btn--primary" id="vset-peek-keep" style="padding:5px 11px;font-size:11.5px;">Keep Wallpaper</button>
-            <button type="button" class="vset-btn" id="vset-peek-back" style="padding:5px 10px;font-size:11.5px;">Back</button>
+          <div class="${VSET_CLS.peekLabel}">${escapeHtml(wp.name)}<span class="${VSET_CLS.peekSub}">Full-screen peek</span></div>
+          <div class="${VSET_CLS.peekActions}">
+            <button type="button" class="${VSET_CLS.btnPrimary}" id="vset-peek-keep" style="padding:5px 11px;font-size:11.5px;">Keep Wallpaper</button>
+            <button type="button" class="${VSET_CLS.btn}" id="vset-peek-back" style="padding:5px 10px;font-size:11.5px;">Back</button>
           </div>
         `;
         bar.querySelector('#vset-peek-keep').addEventListener('click', () => {

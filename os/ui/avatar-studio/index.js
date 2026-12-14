@@ -26,11 +26,10 @@ import {
   renderEmblemSvg,
   getAvatarMarkup
 } from '../AvatarEngine.js';
-import './AvatarStudio.css';
 
 import { createEmblemTab } from './emblemTab.js';
 
-import { QUICK_SWATCHES, MONO_PALETTES, esc, clickSfx } from './constants.js';
+import { QUICK_SWATCHES, MONO_PALETTES, esc, clickSfx, VAS_CLS } from './constants.js';
 
 export function mountAvatarStudio(containerEl, {
   initialAvatar = 'av_wolf',
@@ -82,7 +81,7 @@ export function mountAvatarStudio(containerEl, {
   };
 
   const root = document.createElement('div');
-  root.className = 'vas-root';
+  root.className = VAS_CLS.root;
   containerEl.innerHTML = '';
   containerEl.appendChild(root);
 
@@ -105,31 +104,31 @@ export function mountAvatarStudio(containerEl, {
   // ── Live Multi-Size Preview Strip ───────────────────────────────────────
 
   const previewStripEl = document.createElement('div');
-  previewStripEl.className = 'vas-preview-strip';
+  previewStripEl.className = VAS_CLS.previewStrip;
   root.appendChild(previewStripEl);
 
   function renderPreviewStrip() {
     const st = state.previewStatus === 'none' ? null : state.previewStatus;
     previewStripEl.innerHTML = `
-      <div class="vas-preview-sizes">
-        <div class="vas-preview-slot">
+      <div class="${VAS_CLS.previewSizes}">
+        <div class="${VAS_CLS.previewSlot}">
           ${getAvatarMarkup(state.avatar, { size: 70, frame: state.frame, shape: 'circle' })}
-          <span class="vas-preview-label">Lock Screen</span>
+          <span class="${VAS_CLS.previewLabel}">Lock Screen</span>
         </div>
-        <div class="vas-preview-slot">
+        <div class="${VAS_CLS.previewSlot}">
           ${getAvatarMarkup(state.avatar, { size: 54, frame: state.frame, status: st, shape: 'squircle' })}
-          <span class="vas-preview-label">Profile</span>
+          <span class="${VAS_CLS.previewLabel}">Profile</span>
         </div>
-        <div class="vas-preview-slot">
+        <div class="${VAS_CLS.previewSlot}">
           ${getAvatarMarkup(state.avatar, { size: 32, frame: state.frame, status: st, shape: 'squircle' })}
-          <span class="vas-preview-label">Friends</span>
+          <span class="${VAS_CLS.previewLabel}">Friends</span>
         </div>
       </div>
       <div style="display:flex;flex-direction:column;gap:6px;align-items:flex-end;">
-        <span class="vas-note">Status Ring Preview</span>
-        <div class="vas-subtabs">
+        <span class="${VAS_CLS.note}">Status Ring Preview</span>
+        <div class="${VAS_CLS.subtabs}">
           ${['online', 'playing', 'idle', 'none'].map((k) => `
-            <button type="button" class="vas-btn ${state.previewStatus === k ? 'is-active' : ''}" data-pstat="${k}">${k === 'none' ? 'Off' : k[0].toUpperCase() + k.slice(1)}</button>
+            <button type="button" class="${VAS_CLS.btn} ${state.previewStatus === k ? 'is-active' : ''}" data-pstat="${k}">${k === 'none' ? 'Off' : k[0].toUpperCase() + k.slice(1)}</button>
           `).join('')}
         </div>
       </div>
@@ -146,7 +145,7 @@ export function mountAvatarStudio(containerEl, {
   // ── Top Studio Mode Tabs ────────────────────────────────────────────────
 
   const tabsEl = document.createElement('div');
-  tabsEl.className = 'vas-tabs';
+  tabsEl.className = VAS_CLS.tabs;
   root.appendChild(tabsEl);
 
   const bodyEl = document.createElement('div');
@@ -160,7 +159,7 @@ export function mountAvatarStudio(containerEl, {
       { id: 'frames',  label: 'Frames' }
     ];
     tabsEl.innerHTML = defs.map((d) => `
-      <button type="button" class="vas-tab ${state.tab === d.id ? 'is-active' : ''}" data-vtab="${d.id}">${d.label}</button>
+      <button type="button" class="${VAS_CLS.tab} ${state.tab === d.id ? 'is-active' : ''}" data-vtab="${d.id}">${d.label}</button>
     `).join('');
     tabsEl.querySelectorAll('[data-vtab]').forEach((b) => {
       b.addEventListener('click', () => {
@@ -188,31 +187,31 @@ export function mountAvatarStudio(containerEl, {
 
     bodyEl.innerHTML = `
       <div style="display:flex;flex-direction:column;gap:12px;">
-        <div class="vas-subtabs">
-          ${cats.map((c) => `<button type="button" class="vas-btn ${state.presetFilter === c.id ? 'is-active' : ''}" data-pcat="${c.id}">${c.label}</button>`).join('')}
+        <div class="${VAS_CLS.subtabs}">
+          ${cats.map((c) => `<button type="button" class="${VAS_CLS.btn} ${state.presetFilter === c.id ? 'is-active' : ''}" data-pcat="${c.id}">${c.label}</button>`).join('')}
         </div>
 
-        <div class="vas-preset-grid">
+        <div class="${VAS_CLS.presetGrid}">
           ${filtered.map((av) => `
-            <button type="button" class="vas-preset-item ${state.avatar === av.id ? 'is-selected' : ''}" data-preset="${av.id}" title="${esc(av.name)}">
+            <button type="button" class="${VAS_CLS.presetItem} ${state.avatar === av.id ? 'is-selected' : ''}" data-preset="${av.id}" title="${esc(av.name)}">
               ${getAvatarMarkup(av.id, { size: 42 })}
-              <span class="vas-preset-name">${esc(av.name)}</span>
+              <span class="${VAS_CLS.presetName}">${esc(av.name)}</span>
             </button>
           `).join('')}
         </div>
 
-        <div class="vas-section">
-          <div class="vas-sec-title">Custom Initials Monogram</div>
-          <div class="vas-row">
-            <input type="text" class="vas-input vas-mono" style="max-width:90px;text-align:center;font-weight:700;text-transform:uppercase;" maxlength="2" data-role="mono-text" value="${esc(state.monoText)}" placeholder="V" />
-            <div class="vas-swatches">
+        <div class="${VAS_CLS.section}">
+          <div class="${VAS_CLS.secTitle}">Custom Initials Monogram</div>
+          <div class="${VAS_CLS.row}">
+            <input type="text" class="${VAS_CLS.input} ${VAS_CLS.mono}" style="max-width:90px;text-align:center;font-weight:700;text-transform:uppercase;" maxlength="2" data-role="mono-text" value="${esc(state.monoText)}" placeholder="V" />
+            <div class="${VAS_CLS.swatches}">
               ${MONO_PALETTES.map((p, idx) => `
-                <button type="button" class="vas-swatch" data-mpal="${idx}" style="background:linear-gradient(135deg, ${p.bg1}, ${p.bg2});" title="Apply gradient"></button>
+                <button type="button" class="${VAS_CLS.swatch}" data-mpal="${idx}" style="background:linear-gradient(135deg, ${p.bg1}, ${p.bg2});" title="Apply gradient"></button>
               `).join('')}
             </div>
-            <label class="vas-note" style="display:inline-flex;align-items:center;gap:4px;">BG1 <input type="color" class="vas-color-in" data-mcol="monoBg1" value="${state.monoBg1}" /></label>
-            <label class="vas-note" style="display:inline-flex;align-items:center;gap:4px;">BG2 <input type="color" class="vas-color-in" data-mcol="monoBg2" value="${state.monoBg2}" /></label>
-            <button type="button" class="vas-btn is-primary" data-act="apply-mono">Use Monogram</button>
+            <label class="${VAS_CLS.note}" style="display:inline-flex;align-items:center;gap:4px;">BG1 <input type="color" class="${VAS_CLS.colorIn}" data-mcol="monoBg1" value="${state.monoBg1}" /></label>
+            <label class="${VAS_CLS.note}" style="display:inline-flex;align-items:center;gap:4px;">BG2 <input type="color" class="${VAS_CLS.colorIn}" data-mcol="monoBg2" value="${state.monoBg2}" /></label>
+            <button type="button" class="${VAS_CLS.btn} is-primary" data-act="apply-mono">Use Monogram</button>
           </div>
         </div>
       </div>
@@ -266,30 +265,30 @@ export function mountAvatarStudio(containerEl, {
 
   function renderUrlTab() {
     bodyEl.innerHTML = `
-      <div class="vas-section">
-        <div class="vas-sec-title">Paste Direct Image URL (HTTPS)</div>
-        <div class="vas-row">
-          <input type="url" class="vas-input" data-role="url-in" value="${esc(state.urlInput)}" placeholder="https://example.com/your-avatar.png" />
-          <button type="button" class="vas-btn is-primary" data-act="apply-url">Apply</button>
-          <button type="button" class="vas-btn" data-act="reset-crop">Reset Crop</button>
+      <div class="${VAS_CLS.section}">
+        <div class="${VAS_CLS.secTitle}">Paste Direct Image URL (HTTPS)</div>
+        <div class="${VAS_CLS.row}">
+          <input type="url" class="${VAS_CLS.input}" data-role="url-in" value="${esc(state.urlInput)}" placeholder="https://example.com/your-avatar.png" />
+          <button type="button" class="${VAS_CLS.btn} is-primary" data-act="apply-url">Apply</button>
+          <button type="button" class="${VAS_CLS.btn}" data-act="reset-crop">Reset Crop</button>
         </div>
-        <div class="vas-note" data-role="url-status">Paste any direct https:// image link (.png, .jpg, .webp, .gif). If an image host blocks loading, VaultOS falls back cleanly with zero broken icons.</div>
+        <div class="${VAS_CLS.note}" data-role="url-status">Paste any direct https:// image link (.png, .jpg, .webp, .gif). If an image host blocks loading, VaultOS falls back cleanly with zero broken icons.</div>
 
         <div style="display:flex;flex-direction:column;gap:8px;margin-top:6px;">
-          <div class="vas-slider-row">
+          <div class="${VAS_CLS.sliderRow}">
             <span>Zoom</span>
-            <input type="range" class="vas-range" data-ucrop="urlZoom" min="1" max="2.5" step="0.05" value="${state.urlZoom}" />
-            <span class="vas-mono" data-ulab="urlZoom">${state.urlZoom.toFixed(2)}x</span>
+            <input type="range" class="${VAS_CLS.range}" data-ucrop="urlZoom" min="1" max="2.5" step="0.05" value="${state.urlZoom}" />
+            <span class="${VAS_CLS.mono}" data-ulab="urlZoom">${state.urlZoom.toFixed(2)}x</span>
           </div>
-          <div class="vas-slider-row">
+          <div class="${VAS_CLS.sliderRow}">
             <span>Pan X</span>
-            <input type="range" class="vas-range" data-ucrop="urlPanX" min="-50" max="50" step="1" value="${state.urlPanX}" />
-            <span class="vas-mono" data-ulab="urlPanX">${state.urlPanX}%</span>
+            <input type="range" class="${VAS_CLS.range}" data-ucrop="urlPanX" min="-50" max="50" step="1" value="${state.urlPanX}" />
+            <span class="${VAS_CLS.mono}" data-ulab="urlPanX">${state.urlPanX}%</span>
           </div>
-          <div class="vas-slider-row">
+          <div class="${VAS_CLS.sliderRow}">
             <span>Pan Y</span>
-            <input type="range" class="vas-range" data-ucrop="urlPanY" min="-50" max="50" step="1" value="${state.urlPanY}" />
-            <span class="vas-mono" data-ulab="urlPanY">${state.urlPanY}%</span>
+            <input type="range" class="${VAS_CLS.range}" data-ucrop="urlPanY" min="-50" max="50" step="1" value="${state.urlPanY}" />
+            <span class="${VAS_CLS.mono}" data-ulab="urlPanY">${state.urlPanY}%</span>
           </div>
         </div>
       </div>
@@ -373,12 +372,12 @@ export function mountAvatarStudio(containerEl, {
 
   function renderFramesTab() {
     bodyEl.innerHTML = `
-      <div class="vas-frames-grid">
+      <div class="${VAS_CLS.framesGrid}">
         ${AVATAR_FRAMES.map((fr) => `
-          <button type="button" class="vas-frame-card ${state.frame === fr.id ? 'is-selected' : ''}" data-frame="${fr.id}">
+          <button type="button" class="${VAS_CLS.frameCard} ${state.frame === fr.id ? 'is-selected' : ''}" data-frame="${fr.id}">
             ${getAvatarMarkup(state.avatar, { size: 54, frame: fr.id, shape: 'squircle' })}
-            <span class="vas-frame-title">${esc(fr.name)}</span>
-            <span class="vas-frame-desc">${esc(fr.desc)}</span>
+            <span class="${VAS_CLS.frameTitle}">${esc(fr.name)}</span>
+            <span class="${VAS_CLS.frameDesc}">${esc(fr.desc)}</span>
           </button>
         `).join('')}
       </div>

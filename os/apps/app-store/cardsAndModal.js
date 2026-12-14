@@ -3,7 +3,7 @@ import appPackageManager from '../../core/AppPackageManager.js';
 import soundEngine from '../../core/SoundEngine.js';
 import notificationManager from '../../core/NotificationManager.js';
 import { getUiIconSvg, renderIconInto } from '../../ui/IconRegistry.js';
-import { NAV_ITEMS } from './constants.js';
+import { NAV_ITEMS, AS_CLS } from './constants.js';
 
 export function createCardsAndModal(ctx) {
   const {
@@ -15,7 +15,7 @@ export function createCardsAndModal(ctx) {
       if (!state.uninstallModalTarget) return;
 
       const backdrop = document.createElement('div');
-      backdrop.className = 'vas-modal-backdrop';
+      backdrop.className = AS_CLS.modalBackdrop;
       backdrop.addEventListener('pointerdown', (e) => {
         if (e.target === backdrop) {
           state.uninstallModalTarget = null;
@@ -24,22 +24,22 @@ export function createCardsAndModal(ctx) {
       });
 
       const modal = document.createElement('div');
-      modal.className = 'vas-modal';
+      modal.className = AS_CLS.modal;
 
       const title = document.createElement('h3');
-      title.className = 'vas-modal-title';
+      title.className = AS_CLS.modalTitle;
       title.textContent = `Uninstall ${state.uninstallModalTarget.name}?`;
 
       const desc = document.createElement('p');
-      desc.className = 'vas-modal-desc';
+      desc.className = AS_CLS.modalDesc;
       desc.textContent = 'This will close any open windows and remove the app from your Desktop, Dock, and Launcher. You can reinstall it anytime from the Vault App Store.';
 
       const actions = document.createElement('div');
-      actions.className = 'vas-modal-actions';
+      actions.className = AS_CLS.modalActions;
 
       const cancelBtn = document.createElement('button');
       cancelBtn.type = 'button';
-      cancelBtn.className = 'vas-btn';
+      cancelBtn.className = AS_CLS.btn;
       cancelBtn.textContent = 'Cancel';
       cancelBtn.addEventListener('click', () => {
         state.uninstallModalTarget = null;
@@ -48,7 +48,7 @@ export function createCardsAndModal(ctx) {
 
       const confirmBtn = document.createElement('button');
       confirmBtn.type = 'button';
-      confirmBtn.className = 'vas-btn vas-btn--danger';
+      confirmBtn.className = `${AS_CLS.btn} vas-btn--danger`;
       confirmBtn.textContent = 'Uninstall';
       confirmBtn.addEventListener('click', () => {
         const target = state.uninstallModalTarget;
@@ -82,8 +82,8 @@ export function createCardsAndModal(ctx) {
       for (const nav of NAV_ITEMS) {
         const btn = document.createElement('button');
         btn.type = 'button';
-        btn.className = 'vas-nav-btn' + (!state.searchQuery && !state.detailItem && state.activeNav === nav.id ? ' is-active' : '');
-        btn.innerHTML = `${getUiIconSvg(nav.icon, { size: 15 })}<span>${nav.label}</span>${nav.id === 'library' ? `<span class="vas-nav-count">${installedCount}</span>` : ''}`;
+        btn.className = AS_CLS.navBtn + (!state.searchQuery && !state.detailItem && state.activeNav === nav.id ? ' is-active' : '');
+        btn.innerHTML = `${getUiIconSvg(nav.icon, { size: 15 })}<span>${nav.label}</span>${nav.id === 'library' ? `<span class="${AS_CLS.navCount}">${installedCount}</span>` : ''}`;
         btn.addEventListener('click', () => {
           soundEngine.playClick();
           state.activeNav = nav.id;
@@ -101,18 +101,18 @@ export function createCardsAndModal(ctx) {
 
       const signedIn = Boolean(window.AuthCore?.currentUser);
       footerEl.innerHTML = `
-        <a class="vas-discord-card" href="https://discord.gg/Gd3UAGHhn" target="_blank" rel="noopener noreferrer">
-          <span class="vas-discord-card-ico">${getUiIconSvg('discord', { size: 15 })}</span>
-          <span class="vas-discord-card-text">
-            <span class="vas-discord-card-title">Join our Discord</span>
-            <span class="vas-discord-card-sub">Request apps &amp; updates</span>
+        <a class="${AS_CLS.discordCard}" href="https://discord.gg/Gd3UAGHhn" target="_blank" rel="noopener noreferrer">
+          <span class="${AS_CLS.discordCardIco}">${getUiIconSvg('discord', { size: 15 })}</span>
+          <span class="${AS_CLS.discordCardText}">
+            <span class="${AS_CLS.discordCardTitle}">Join our Discord</span>
+            <span class="${AS_CLS.discordCardSub}">Request apps &amp; updates</span>
           </span>
         </a>
-        <div class="vas-sync-note">
-          <span class="vas-sync-dot ${signedIn ? '' : 'vas-sync-dot--local'}"></span>
+        <div class="${AS_CLS.syncNote}">
+          <span class="${AS_CLS.syncDot} ${signedIn ? '' : 'vas-sync-dot--local'}"></span>
           <span>${signedIn ? 'Cloud sync active' : 'Saved locally'}</span>
         </div>
-        <div class="vas-quip">${storeQuip}</div>
+        <div class="${AS_CLS.quip}">${storeQuip}</div>
       `;
     };
 
@@ -123,13 +123,13 @@ export function createCardsAndModal(ctx) {
       const installing = state.installingIds.has(item.id);
 
       if (installing) {
-        btn.className = `vas-btn vas-btn--primary ${small ? 'vas-btn--sm' : ''}`;
-        btn.innerHTML = `<span class="vas-spin"></span>`;
+        btn.className = `${AS_CLS.btn} vas-btn--primary ${small ? 'vas-btn--sm' : ''}`;
+        btn.innerHTML = `<span class="${AS_CLS.spin}"></span>`;
       } else if (installed) {
-        btn.className = `vas-btn vas-btn--open ${small ? 'vas-btn--sm' : ''}`;
+        btn.className = `${AS_CLS.btn} vas-btn--open ${small ? 'vas-btn--sm' : ''}`;
         btn.textContent = 'Open';
       } else {
-        btn.className = `vas-btn vas-btn--primary ${small ? 'vas-btn--sm' : ''}`;
+        btn.className = `${AS_CLS.btn} vas-btn--primary ${small ? 'vas-btn--sm' : ''}`;
         btn.textContent = 'Get';
       }
 
@@ -139,26 +139,26 @@ export function createCardsAndModal(ctx) {
 
     const createAppCard = (item) => {
       const card = document.createElement('article');
-      card.className = 'vas-app-card';
+      card.className = AS_CLS.appCard;
       card.addEventListener('click', () => openDetail(item));
 
       const iconWrap = document.createElement('div');
-      iconWrap.className = 'vas-app-card-icon';
+      iconWrap.className = AS_CLS.appCardIcon;
       renderIconInto(iconWrap, item.id, { size: 50 });
 
       const info = document.createElement('div');
-      info.className = 'vas-app-card-info';
+      info.className = AS_CLS.appCardInfo;
 
       const name = document.createElement('div');
-      name.className = 'vas-app-card-name';
+      name.className = AS_CLS.appCardName;
       name.textContent = item.name;
 
       const tagline = document.createElement('div');
-      tagline.className = 'vas-app-card-tagline';
+      tagline.className = AS_CLS.appCardTagline;
       tagline.textContent = item.tagline || item.description || '';
 
       const meta = document.createElement('div');
-      meta.className = 'vas-app-card-meta';
+      meta.className = AS_CLS.appCardMeta;
       meta.textContent = `${item.category} · ${Number(item.rating || 4.8).toFixed(1)} ★`;
 
       info.append(name, tagline, meta);
@@ -173,10 +173,10 @@ export function createCardsAndModal(ctx) {
       };
 
       const card = document.createElement('article');
-      card.className = 'vas-game-card';
+      card.className = AS_CLS.gameCard;
 
       const art = document.createElement('div');
-      art.className = 'vas-game-art';
+      art.className = AS_CLS.gameArt;
       art.style.cursor = 'pointer';
       art.addEventListener('click', () => openDetail(item));
 
@@ -195,27 +195,27 @@ export function createCardsAndModal(ctx) {
       }
 
       const body = document.createElement('div');
-      body.className = 'vas-game-body';
+      body.className = AS_CLS.gameBody;
 
       const top = document.createElement('div');
-      top.className = 'vas-game-top';
+      top.className = AS_CLS.gameTop;
       top.style.cursor = 'pointer';
       top.addEventListener('click', () => openDetail(item));
 
       const title = document.createElement('div');
-      title.className = 'vas-game-title';
+      title.className = AS_CLS.gameTitle;
       title.textContent = rawGame.title;
       top.appendChild(title);
 
       const desc = document.createElement('div');
-      desc.className = 'vas-game-desc';
+      desc.className = AS_CLS.gameDesc;
       desc.textContent = rawGame.description || 'Interactive web app from Activity Hub.';
 
       const foot = document.createElement('div');
-      foot.className = 'vas-game-foot';
+      foot.className = AS_CLS.gameFoot;
 
       const meta = document.createElement('span');
-      meta.className = 'vas-game-meta';
+      meta.className = AS_CLS.gameMeta;
       meta.textContent = `${rawGame.category} · ${Number(rawGame.rating || 4.6).toFixed(1)} ★`;
 
       foot.append(meta, createActionButton(item, { small: true }));

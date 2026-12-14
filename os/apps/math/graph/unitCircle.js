@@ -27,6 +27,7 @@ import {
 import { differentiateAst, simplifyAst } from '../MathCAS.js';
 
 import { getThemeColors } from './helpers.js';
+import { VM_CLS } from '../app/constants.js';
 
 const SPECIAL_ANGLES = [
   { deg: 0, radLabel: '0', cosEx: '1', sinEx: '0', tanEx: '0' },
@@ -54,27 +55,27 @@ export function mountUnitCircle(containerEl, opts = {}) {
   let dragging = false;
 
   containerEl.innerHTML = `
-    <div class="vm-uc-shell">
-      <div class="vm-uc-canvas-wrap" data-role="uc-wrap">
-        <canvas class="vm-uc-canvas" data-role="uc-canvas"></canvas>
+    <div class="${VM_CLS.ucShell}">
+      <div class="${VM_CLS.ucCanvasWrap}" data-role="uc-wrap">
+        <canvas class="${VM_CLS.ucCanvas}" data-role="uc-canvas"></canvas>
       </div>
-      <div class="vm-uc-controls">
-        <div class="vm-uc-header">
+      <div class="${VM_CLS.ucControls}">
+        <div class="${VM_CLS.ucHeader}">
           <div>
-            <div class="vm-uc-angle-main" data-role="angle-main">45&deg; &middot; &pi;/4 rad</div>
-            <div class="vm-uc-quad" data-role="quad-label">Quadrant I &middot; All positive</div>
+            <div class="${VM_CLS.ucAngleMain}" data-role="angle-main">45&deg; &middot; &pi;/4 rad</div>
+            <div class="${VM_CLS.ucQuad}" data-role="quad-label">Quadrant I &middot; All positive</div>
           </div>
-          <label class="vm-check-row">
+          <label class="${VM_CLS.checkRow}">
             <input type="checkbox" data-role="snap-cb" checked />
             <span>Snap special</span>
           </label>
         </div>
 
-        <input type="range" class="vm-range" data-role="angle-slider" min="0" max="360" step="1" value="45" />
+        <input type="range" class="${VM_CLS.range}" data-role="angle-slider" min="0" max="360" step="1" value="45" />
 
-        <div class="vm-uc-specials" data-role="special-grid"></div>
+        <div class="${VM_CLS.ucSpecials}" data-role="special-grid"></div>
 
-        <div class="vm-uc-ratios" data-role="ratio-grid"></div>
+        <div class="${VM_CLS.ucRatios}" data-role="ratio-grid"></div>
       </div>
     </div>
   `;
@@ -93,7 +94,7 @@ export function mountUnitCircle(containerEl, opts = {}) {
   SPECIAL_ANGLES.forEach((sa) => {
     const btn = document.createElement('button');
     btn.type = 'button';
-    btn.className = 'vm-uc-pill';
+    btn.className = VM_CLS.ucPill;
     btn.dataset.deg = String(sa.deg);
     btn.textContent = `${sa.deg}\u00B0`;
     btn.title = `${sa.deg}\u00B0 = ${sa.radLabel} rad`;
@@ -163,10 +164,10 @@ export function mountUnitCircle(containerEl, opts = {}) {
     ];
 
     ratioGridEl.innerHTML = ratios.map((r) => `
-      <div class="vm-uc-ratio-cell">
-        <span class="vm-uc-rname" style="color:${r.color}">${r.name}</span>
-        <span class="vm-uc-rexact">${r.ex}</span>
-        <span class="vm-uc-rdec">${r.dec !== r.ex ? r.dec : ''}</span>
+      <div class="${VM_CLS.ucRatioCell}">
+        <span class="${VM_CLS.ucRname}" style="color:${r.color}">${r.name}</span>
+        <span class="${VM_CLS.ucRexact}">${r.ex}</span>
+        <span class="${VM_CLS.ucRdec}">${r.dec !== r.ex ? r.dec : ''}</span>
       </div>
     `).join('');
   }

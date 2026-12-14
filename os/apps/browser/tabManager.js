@@ -13,7 +13,7 @@ import activityTracker from '../../services/ActivityTracker.js';
 import { getUiIconSvg, createUiIconEl } from '../../ui/IconRegistry.js';
 import { getLoadingQuip } from '../../ui/LoadingQuips.js';
 import { showBrowserGuide } from '../../ui/BrowserGuide.js';
-import { escapeHtml } from './constants.js';
+import { escapeHtml, VBR_CLS } from './constants.js';
 
 export function createTabManager(ctx) {
   const {
@@ -330,7 +330,7 @@ export function createTabManager(ctx) {
       for (const tab of state.tabs) {
         const isActive = tab.id === state.activeTabId;
         const el = document.createElement('div');
-        el.className = `browser-tab-pill${isActive ? ' is-active' : ''}${tab.sleeping ? ' is-sleeping' : ''}`;
+        el.className = `${VBR_CLS.tabPill}${isActive ? ' is-active' : ''}${tab.sleeping ? ' is-sleeping' : ''}`;
         if (tab.sleeping) {
           el.style.opacity = '0.68';
           el.title = `${tab.title || 'Tab'} (Sleeping to save memory — click to wake)`;

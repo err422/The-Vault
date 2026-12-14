@@ -6,7 +6,7 @@ import {
   UNIT_CATEGORIES,
   convertUnit,
 } from '../MathUtilities.js';
-import { escapeHtml, copyToClipboard } from './constants.js';
+import { escapeHtml, copyToClipboard, VM_CLS } from './constants.js';
 
 export function createToolsViews(ctx) {
   const { root, state, clickSound, toolMountEl, switchTab, ensureGraphMounted } = ctx;
@@ -19,28 +19,28 @@ export function createToolsViews(ctx) {
 
     function renderStatsTool() {
       toolMountEl.innerHTML = `
-        <div class="vm-trig-grid">
-          <div class="vm-panel-card">
-            <div class="vm-graph-sec-head">
-              <span class="vm-sec-label">Quick Statistics</span>
-              <span class="vm-tiny-note">Comma or space separated</span>
+        <div class="${VM_CLS.trigGrid}">
+          <div class="${VM_CLS.panelCard}">
+            <div class="${VM_CLS.graphSecHead}">
+              <span class="${VM_CLS.secLabel}">Quick Statistics</span>
+              <span class="${VM_CLS.tinyNote}">Comma or space separated</span>
             </div>
-            <div class="vm-field">
+            <div class="${VM_CLS.field}">
               <textarea rows="3" data-role="stats-in">12, 15, 18, 18, 21, 24, 29, 31</textarea>
             </div>
-            <div><button type="button" class="vm-primary-btn" data-act="run-stats">Analyze Dataset</button></div>
+            <div><button type="button" class="${VM_CLS.primaryBtn}" data-act="run-stats">Analyze Dataset</button></div>
             <div data-role="stats-out"></div>
           </div>
 
-          <div class="vm-panel-card">
-            <div class="vm-graph-sec-head">
-              <span class="vm-sec-label">Linear Regression (Least Squares)</span>
-              <span class="vm-tiny-note">One x, y pair per line</span>
+          <div class="${VM_CLS.panelCard}">
+            <div class="${VM_CLS.graphSecHead}">
+              <span class="${VM_CLS.secLabel}">Linear Regression (Least Squares)</span>
+              <span class="${VM_CLS.tinyNote}">One x, y pair per line</span>
             </div>
-            <div class="vm-field">
+            <div class="${VM_CLS.field}">
               <textarea rows="4" data-role="reg-in">1, 2.1\n2, 3.9\n3, 6.2\n4, 7.8\n5, 10.1</textarea>
             </div>
-            <div><button type="button" class="vm-primary-btn" data-act="run-reg">Fit Line</button></div>
+            <div><button type="button" class="${VM_CLS.primaryBtn}" data-act="run-reg">Fit Line</button></div>
             <div data-role="reg-out"></div>
           </div>
         </div>
@@ -69,8 +69,8 @@ export function createToolsViews(ctx) {
           ['Min / Max', `${formatDecimal(res.min, 3)} / ${formatDecimal(res.max, 3)}`]
         ];
         statsOut.innerHTML = `
-          <div class="vm-stats-grid">
-            ${cells.map(([k, v]) => `<div class="vm-stat-cell"><div class="vm-stat-k">${escapeHtml(k)}</div><div class="vm-stat-v">${escapeHtml(v)}</div></div>`).join('')}
+          <div class="${VM_CLS.statsGrid}">
+            ${cells.map(([k, v]) => `<div class="${VM_CLS.statCell}"><div class="${VM_CLS.statK}">${escapeHtml(k)}</div><div class="${VM_CLS.statV}">${escapeHtml(v)}</div></div>`).join('')}
           </div>
         `;
       };
@@ -82,12 +82,12 @@ export function createToolsViews(ctx) {
           return;
         }
         regOut.innerHTML = `
-          <div class="vm-sub-box" style="gap:8px;padding:10px;">
-            <div class="vm-mono" style="font-size:15px;font-weight:700;">${escapeHtml(res.equation)}</div>
-            <div class="vm-tiny-note">Pearson r = ${formatDecimal(res.r, 5)} &middot; R&sup2; = ${formatDecimal(res.r2, 5)} &middot; n = ${res.count} points</div>
+          <div class="${VM_CLS.subBox}" style="gap:8px;padding:10px;">
+            <div class="${VM_CLS.mono}" style="font-size:15px;font-weight:700;">${escapeHtml(res.equation)}</div>
+            <div class="${VM_CLS.tinyNote}">Pearson r = ${formatDecimal(res.r, 5)} &middot; R&sup2; = ${formatDecimal(res.r2, 5)} &middot; n = ${res.count} points</div>
             <div style="display:flex;gap:6px;flex-wrap:wrap;">
-              <button type="button" class="vm-mini-btn vm-accent-btn" data-act="plot-reg">Plot Line &amp; Points in Graph</button>
-              <button type="button" class="vm-mini-btn" data-act="copy-reg">Copy LaTeX</button>
+              <button type="button" class="${VM_CLS.miniBtnAccent}" data-act="plot-reg">Plot Line &amp; Points in Graph</button>
+              <button type="button" class="${VM_CLS.miniBtn}" data-act="copy-reg">Copy LaTeX</button>
             </div>
           </div>
         `;
@@ -116,40 +116,40 @@ export function createToolsViews(ctx) {
         let cells = '';
         for (let r = 0; r < sz; r++) {
           for (let c = 0; c < sz; c++) {
-            cells += `<input type="text" class="vm-mat-cell" data-mat="${which}" data-r="${r}" data-c="${c}" value="${escapeHtml(grid[r][c])}" />`;
+            cells += `<input type="text" class="${VM_CLS.matCell}" data-mat="${which}" data-r="${r}" data-c="${c}" value="${escapeHtml(grid[r][c])}" />`;
           }
         }
-        return `<div class="vm-mat-grid is-${sz}">${cells}</div>`;
+        return `<div class="${VM_CLS.matGrid} is-${sz}">${cells}</div>`;
       };
 
       toolMountEl.innerHTML = `
-        <div class="vm-panel-card">
-          <div class="vm-graph-sec-head">
-            <span class="vm-sec-label">Exact Matrix Calculator</span>
-            <div class="vm-seg">
+        <div class="${VM_CLS.panelCard}">
+          <div class="${VM_CLS.graphSecHead}">
+            <span class="${VM_CLS.secLabel}">Exact Matrix Calculator</span>
+            <div class="${VM_CLS.seg}">
               <button type="button" data-msz="2" class="${sz === 2 ? 'is-active' : ''}">2&times;2</button>
               <button type="button" data-msz="3" class="${sz === 3 ? 'is-active' : ''}">3&times;3</button>
             </div>
           </div>
 
-          <div class="vm-mat-pair">
+          <div class="${VM_CLS.matPair}">
             <div>
-              <div class="vm-tiny-note" style="margin-bottom:5px;">Matrix A (accepts fractions like 1/2)</div>
+              <div class="${VM_CLS.tinyNote}" style="margin-bottom:5px;">Matrix A (accepts fractions like 1/2)</div>
               ${buildGridHtml('A', state.matA)}
             </div>
             <div>
-              <div class="vm-tiny-note" style="margin-bottom:5px;">Matrix B</div>
+              <div class="${VM_CLS.tinyNote}" style="margin-bottom:5px;">Matrix B</div>
               ${buildGridHtml('B', state.matB)}
             </div>
           </div>
 
           <div style="display:flex;flex-wrap:wrap;gap:6px;">
-            <button type="button" class="vm-mini-btn vm-accent-btn" data-mop="add">A + B</button>
-            <button type="button" class="vm-mini-btn vm-accent-btn" data-mop="sub">A &minus; B</button>
-            <button type="button" class="vm-mini-btn vm-accent-btn" data-mop="mul">A &middot; B</button>
-            <button type="button" class="vm-mini-btn" data-mop="det">det(A)</button>
-            <button type="button" class="vm-mini-btn" data-mop="transpose">A&#7488;</button>
-            <button type="button" class="vm-mini-btn" data-mop="inv">A&#8315;&sup1; (Inverse)</button>
+            <button type="button" class="${VM_CLS.miniBtnAccent}" data-mop="add">A + B</button>
+            <button type="button" class="${VM_CLS.miniBtnAccent}" data-mop="sub">A &minus; B</button>
+            <button type="button" class="${VM_CLS.miniBtnAccent}" data-mop="mul">A &middot; B</button>
+            <button type="button" class="${VM_CLS.miniBtn}" data-mop="det">det(A)</button>
+            <button type="button" class="${VM_CLS.miniBtn}" data-mop="transpose">A&#7488;</button>
+            <button type="button" class="${VM_CLS.miniBtn}" data-mop="inv">A&#8315;&sup1; (Inverse)</button>
           </div>
 
           <div data-role="mat-result"></div>
@@ -179,9 +179,9 @@ export function createToolsViews(ctx) {
         if (!res) return;
         if (!res.ok) {
           matResEl.innerHTML = `
-            <div class="vm-result-card is-error" style="padding:10px 12px;">
+            <div class="${VM_CLS.resultCard} is-error" style="padding:10px 12px;">
               <div style="color:#fb7185;font-weight:600;">${escapeHtml(res.error)}</div>
-              ${res.quip ? `<div class="vm-quip">${escapeHtml(res.quip)}</div>` : ''}
+              ${res.quip ? `<div class="${VM_CLS.quip}">${escapeHtml(res.quip)}</div>` : ''}
             </div>
           `;
           return;
@@ -189,13 +189,13 @@ export function createToolsViews(ctx) {
         const useExact = state.matrixFormat === 'exact';
         let bodyHtml = '';
         if (res.kind === 'scalar') {
-          bodyHtml = `<div class="vm-answer-value">${escapeHtml(useExact ? res.exact : res.decimal)}</div>`;
+          bodyHtml = `<div class="${VM_CLS.answerValue}">${escapeHtml(useExact ? res.exact : res.decimal)}</div>`;
         } else {
           const grid = useExact ? res.exactGrid : res.decimalGrid;
           const cols = grid[0].length;
           bodyHtml = `
             <div style="padding:6px 0;">
-              <div class="vm-mat-out" style="grid-template-columns:repeat(${cols}, auto);">
+              <div class="${VM_CLS.matOut}" style="grid-template-columns:repeat(${cols}, auto);">
                 ${grid.flat().map((cell) => `<span>${escapeHtml(cell)}</span>`).join('')}
               </div>
             </div>
@@ -203,26 +203,26 @@ export function createToolsViews(ctx) {
         }
 
         matResEl.innerHTML = `
-          <div class="vm-sub-box" style="padding:12px;gap:8px;">
-            <div class="vm-result-head">
-              <span class="vm-result-title">${escapeHtml(res.title)}</span>
-              <div class="vm-result-actions">
-                <div class="vm-seg">
+          <div class="${VM_CLS.subBox}" style="padding:12px;gap:8px;">
+            <div class="${VM_CLS.resultHead}">
+              <span class="${VM_CLS.resultTitle}">${escapeHtml(res.title)}</span>
+              <div class="${VM_CLS.resultActions}">
+                <div class="${VM_CLS.seg}">
                   <button type="button" data-mfmt="exact" class="${useExact ? 'is-active' : ''}">Exact</button>
                   <button type="button" data-mfmt="decimal" class="${!useExact ? 'is-active' : ''}">Decimal</button>
                 </div>
-                <button type="button" class="vm-mini-btn" data-act="mcopy-text">Copy Text</button>
-                <button type="button" class="vm-mini-btn" data-act="mcopy-latex">Copy LaTeX</button>
-                <button type="button" class="vm-mini-btn ${state.matrixStepsOpen ? 'is-active' : ''}" data-act="msteps">${state.matrixStepsOpen ? 'Hide Steps' : 'Show Steps'}</button>
+                <button type="button" class="${VM_CLS.miniBtn}" data-act="mcopy-text">Copy Text</button>
+                <button type="button" class="${VM_CLS.miniBtn}" data-act="mcopy-latex">Copy LaTeX</button>
+                <button type="button" class="${VM_CLS.miniBtn} ${state.matrixStepsOpen ? 'is-active' : ''}" data-act="msteps">${state.matrixStepsOpen ? 'Hide Steps' : 'Show Steps'}</button>
               </div>
             </div>
             ${bodyHtml}
             ${state.matrixStepsOpen && res.steps ? `
-              <div class="vm-steps-wrap">
+              <div class="${VM_CLS.stepsWrap}">
                 ${res.steps.map((st, idx) => `
-                  <div class="vm-step-row">
-                    <div class="vm-step-num">${idx + 1}</div>
-                    <div><div class="vm-step-rule">${escapeHtml(st.rule)}</div><div class="vm-step-detail">${escapeHtml(st.detail)}</div></div>
+                  <div class="${VM_CLS.stepRow}">
+                    <div class="${VM_CLS.stepNum}">${idx + 1}</div>
+                    <div><div class="${VM_CLS.stepRule}">${escapeHtml(st.rule)}</div><div class="${VM_CLS.stepDetail}">${escapeHtml(st.detail)}</div></div>
                   </div>
                 `).join('')}
               </div>
@@ -261,31 +261,31 @@ export function createToolsViews(ctx) {
       if (!cat.units.some((u) => u.key === state.unitTo)) state.unitTo = cat.units[Math.min(1, cat.units.length - 1)].key;
 
       toolMountEl.innerHTML = `
-        <div class="vm-panel-card" style="max-width:680px;">
-          <div class="vm-subnav">
-            ${UNIT_CATEGORIES.map((c) => `<button type="button" class="vm-mode-btn ${c.id === cat.id ? 'is-active' : ''}" data-ucat="${c.id}">${escapeHtml(c.label)}</button>`).join('')}
+        <div class="${VM_CLS.panelCard}" style="max-width:680px;">
+          <div class="${VM_CLS.subnav}">
+            ${UNIT_CATEGORIES.map((c) => `<button type="button" class="${VM_CLS.modeBtn} ${c.id === cat.id ? 'is-active' : ''}" data-ucat="${c.id}">${escapeHtml(c.label)}</button>`).join('')}
           </div>
 
           <div style="display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:end;">
-            <div class="vm-field">
+            <div class="${VM_CLS.field}">
               <label>Value (expressions like pi/3 work!)</label>
               <input type="text" data-role="u-val" value="${escapeHtml(state.unitVal)}" />
             </div>
-            <button type="button" class="vm-mini-btn" data-act="u-swap" style="height:32px;" title="Swap units">&harr;</button>
-            <div class="vm-field">
+            <button type="button" class="${VM_CLS.miniBtn}" data-act="u-swap" style="height:32px;" title="Swap units">&harr;</button>
+            <div class="${VM_CLS.field}">
               <label>Result</label>
               <input type="text" data-role="u-out" readonly />
             </div>
           </div>
 
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
-            <div class="vm-field">
+            <div class="${VM_CLS.field}">
               <label>From</label>
               <select data-role="u-from">
                 ${cat.units.map((u) => `<option value="${u.key}" ${u.key === state.unitFrom ? 'selected' : ''}>${escapeHtml(u.label)}</option>`).join('')}
               </select>
             </div>
-            <div class="vm-field">
+            <div class="${VM_CLS.field}">
               <label>To</label>
               <select data-role="u-to">
                 ${cat.units.map((u) => `<option value="${u.key}" ${u.key === state.unitTo ? 'selected' : ''}>${escapeHtml(u.label)}</option>`).join('')}
@@ -293,7 +293,7 @@ export function createToolsViews(ctx) {
             </div>
           </div>
 
-          <div class="vm-tiny-note" data-role="u-note"></div>
+          <div class="${VM_CLS.tinyNote}" data-role="u-note"></div>
         </div>
       `;
 

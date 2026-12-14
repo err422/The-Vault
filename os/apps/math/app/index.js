@@ -2,8 +2,7 @@ import store from '../../../core/Store.js';
 import windowManager from '../../../core/WindowManager.js';
 import soundEngine from '../../../core/SoundEngine.js';
 import { mountGraphStudio, mountUnitCircle } from '../GraphStudio.js';
-import './styles/index.css';
-import { loadHistory, saveHistory } from './constants.js';
+import { loadHistory, saveHistory, VM_CLS } from './constants.js';
 import { createSolverViews } from './solverViews.js';
 import { createTriangleAndFormulas } from './triangleAndFormulas.js';
 import { createToolsViews } from './statsMatrixUnits.js';
@@ -66,95 +65,95 @@ export const AppManifest = {
     };
 
     const root = document.createElement('div');
-    root.className = 'vm-root';
+    root.className = VM_CLS.root;
     root.innerHTML = `
-      <header class="vm-topbar">
-        <div class="vm-tabs" role="tablist">
-          <button type="button" class="vm-tab is-active" data-tab="solver">Solver</button>
-          <button type="button" class="vm-tab" data-tab="graph">Graph</button>
-          <button type="button" class="vm-tab" data-tab="trig">Trig</button>
-          <button type="button" class="vm-tab" data-tab="tools">Tools</button>
-          <button type="button" class="vm-tab" data-tab="formulas">Formulas</button>
+      <header class="${VM_CLS.topbar}">
+        <div class="${VM_CLS.tabs}" role="tablist">
+          <button type="button" class="${VM_CLS.tab} is-active" data-tab="solver">Solver</button>
+          <button type="button" class="${VM_CLS.tab}" data-tab="graph">Graph</button>
+          <button type="button" class="${VM_CLS.tab}" data-tab="trig">Trig</button>
+          <button type="button" class="${VM_CLS.tab}" data-tab="tools">Tools</button>
+          <button type="button" class="${VM_CLS.tab}" data-tab="formulas">Formulas</button>
         </div>
-        <div class="vm-topbar-right">
-          <div class="vm-seg" title="Angle Mode (Radians / Degrees)">
+        <div class="${VM_CLS.topbarRight}">
+          <div class="${VM_CLS.seg}" title="Angle Mode (Radians / Degrees)">
             <button type="button" data-angle="rad" class="is-active">RAD</button>
             <button type="button" data-angle="deg">DEG</button>
           </div>
-          <button type="button" class="vm-top-btn is-active" data-act="toggle-history" title="Toggle History Tape">History</button>
-          <button type="button" class="vm-top-btn" data-act="toggle-compact" title="Toggle Compact Split-Screen Size">Compact</button>
+          <button type="button" class="${VM_CLS.topBtn} is-active" data-act="toggle-history" title="Toggle History Tape">History</button>
+          <button type="button" class="${VM_CLS.topBtn}" data-act="toggle-compact" title="Toggle Compact Split-Screen Size">Compact</button>
         </div>
       </header>
 
-      <div class="vm-body">
-        <main class="vm-main">
+      <div class="${VM_CLS.body}">
+        <main class="${VM_CLS.main}">
           <!-- SOLVER PANE -->
-          <section class="vm-pane is-active" data-pane="solver">
-            <div class="vm-mode-strip" data-role="mode-strip"></div>
+          <section class="${VM_CLS.pane} is-active" data-pane="solver">
+            <div class="${VM_CLS.modeStrip}" data-role="mode-strip"></div>
 
-            <div class="vm-solver-box">
-              <div class="vm-input-row">
-                <input type="text" class="vm-expr-input" data-role="expr-input" spellcheck="false" autocomplete="off"
+            <div class="${VM_CLS.solverBox}">
+              <div class="${VM_CLS.inputRow}">
+                <input type="text" class="${VM_CLS.exprInput}" data-role="expr-input" spellcheck="false" autocomplete="off"
                   placeholder="Try: 2x^2 - 5x - 3 = 0, sin(x)/x, |2x - 5| = 9, or 2x + y = 7; x - y = 2" />
-                <button type="button" class="vm-primary-btn" data-act="run-solve">Solve</button>
+                <button type="button" class="${VM_CLS.primaryBtn}" data-act="run-solve">Solve</button>
               </div>
-              <div class="vm-subopts" data-role="subopts" style="display:none;"></div>
-              <div class="vm-preview-bar">
-                <span class="vm-preview-math" data-role="live-preview">Live math preview will appear as you type</span>
-                <span class="vm-hint-line" data-role="live-hint"></span>
+              <div class="${VM_CLS.subopts}" data-role="subopts" style="display:none;"></div>
+              <div class="${VM_CLS.previewBar}">
+                <span class="${VM_CLS.previewMath}" data-role="live-preview">Live math preview will appear as you type</span>
+                <span class="${VM_CLS.hintLine}" data-role="live-hint"></span>
               </div>
             </div>
 
             <div data-role="result-mount"></div>
 
-            <div class="vm-keypad-box" data-role="keypad-box">
-              <div class="vm-keypad-head">
-                <div class="vm-seg" data-role="keypad-tabs">
+            <div class="${VM_CLS.keypadBox}" data-role="keypad-box">
+              <div class="${VM_CLS.keypadHead}">
+                <div class="${VM_CLS.seg}" data-role="keypad-tabs">
                   <button type="button" data-kptab="algebra" class="is-active">Algebra</button>
                   <button type="button" data-kptab="trig">Trig</button>
                   <button type="button" data-kptab="calc">Calculus</button>
                 </div>
-                <button type="button" class="vm-mini-btn" data-act="toggle-keypad">Hide Keypad</button>
+                <button type="button" class="${VM_CLS.miniBtn}" data-act="toggle-keypad">Hide Keypad</button>
               </div>
-              <div class="vm-keypad-grid" data-role="keypad-grid"></div>
+              <div class="${VM_CLS.keypadGrid}" data-role="keypad-grid"></div>
             </div>
           </section>
 
           <!-- GRAPH STUDIO PANE -->
-          <section class="vm-pane vm-pane-graph" data-pane="graph" data-role="graph-mount"></section>
+          <section class="${VM_CLS.paneGraph}" data-pane="graph" data-role="graph-mount"></section>
 
           <!-- TRIG PANE (Unit Circle + Triangle Solver) -->
-          <section class="vm-pane" data-pane="trig">
-            <div class="vm-trig-grid">
-              <div class="vm-panel-card">
-                <div class="vm-graph-sec-head">
-                  <span class="vm-sec-label">Interactive Unit Circle</span>
-                  <span class="vm-tiny-note">Drag dot or click special angles</span>
+          <section class="${VM_CLS.pane}" data-pane="trig">
+            <div class="${VM_CLS.trigGrid}">
+              <div class="${VM_CLS.panelCard}">
+                <div class="${VM_CLS.graphSecHead}">
+                  <span class="${VM_CLS.secLabel}">Interactive Unit Circle</span>
+                  <span class="${VM_CLS.tinyNote}">Drag dot or click special angles</span>
                 </div>
                 <div data-role="uc-mount"></div>
               </div>
 
-              <div class="vm-panel-card">
-                <div class="vm-graph-sec-head">
-                  <span class="vm-sec-label">Right &amp; General Triangle Solver</span>
+              <div class="${VM_CLS.panelCard}">
+                <div class="${VM_CLS.graphSecHead}">
+                  <span class="${VM_CLS.secLabel}">Right &amp; General Triangle Solver</span>
                   <div style="display:flex;gap:4px;">
-                    <button type="button" class="vm-mini-btn" data-tri-preset="right">3-4-5</button>
-                    <button type="button" class="vm-mini-btn" data-tri-preset="ssa">SSA (2)</button>
-                    <button type="button" class="vm-mini-btn" data-tri-preset="clear">Clear</button>
+                    <button type="button" class="${VM_CLS.miniBtn}" data-tri-preset="right">3-4-5</button>
+                    <button type="button" class="${VM_CLS.miniBtn}" data-tri-preset="ssa">SSA (2)</button>
+                    <button type="button" class="${VM_CLS.miniBtn}" data-tri-preset="clear">Clear</button>
                   </div>
                 </div>
-                <div class="vm-tiny-note">Enter any 3 values (at least 1 side). Angles use active <strong data-role="tri-angle-badge">RAD</strong> mode.</div>
-                <div class="vm-tri-inputs">
-                  <div class="vm-field"><label>Side a</label><input type="text" data-tri="a" placeholder="e.g. 7" /></div>
-                  <div class="vm-field"><label>Side b</label><input type="text" data-tri="b" placeholder="e.g. 10" /></div>
-                  <div class="vm-field"><label>Side c</label><input type="text" data-tri="c" placeholder="e.g. 5" /></div>
-                  <div class="vm-field"><label>Angle A</label><input type="text" data-tri="A" placeholder="opp a" /></div>
-                  <div class="vm-field"><label>Angle B</label><input type="text" data-tri="B" placeholder="opp b" /></div>
-                  <div class="vm-field"><label>Angle C</label><input type="text" data-tri="C" placeholder="opp c" /></div>
+                <div class="${VM_CLS.tinyNote}">Enter any 3 values (at least 1 side). Angles use active <strong data-role="tri-angle-badge">RAD</strong> mode.</div>
+                <div class="${VM_CLS.triInputs}">
+                  <div class="${VM_CLS.field}"><label>Side a</label><input type="text" data-tri="a" placeholder="e.g. 7" /></div>
+                  <div class="${VM_CLS.field}"><label>Side b</label><input type="text" data-tri="b" placeholder="e.g. 10" /></div>
+                  <div class="${VM_CLS.field}"><label>Side c</label><input type="text" data-tri="c" placeholder="e.g. 5" /></div>
+                  <div class="${VM_CLS.field}"><label>Angle A</label><input type="text" data-tri="A" placeholder="opp a" /></div>
+                  <div class="${VM_CLS.field}"><label>Angle B</label><input type="text" data-tri="B" placeholder="opp b" /></div>
+                  <div class="${VM_CLS.field}"><label>Angle C</label><input type="text" data-tri="C" placeholder="opp c" /></div>
                 </div>
                 <div style="display:flex;gap:8px;align-items:center;">
-                  <button type="button" class="vm-primary-btn" data-act="solve-tri">Solve Triangle</button>
-                  <span class="vm-tiny-note">SOHCAHTOA &middot; Law of Sines &middot; Law of Cosines</span>
+                  <button type="button" class="${VM_CLS.primaryBtn}" data-act="solve-tri">Solve Triangle</button>
+                  <span class="${VM_CLS.tinyNote}">SOHCAHTOA &middot; Law of Sines &middot; Law of Cosines</span>
                 </div>
                 <div data-role="tri-result"></div>
               </div>
@@ -162,41 +161,41 @@ export const AppManifest = {
           </section>
 
           <!-- TOOLS PANE (Stats, Matrices, Unit Converter) -->
-          <section class="vm-pane" data-pane="tools">
-            <div class="vm-subnav" data-role="tool-tabs">
-              <button type="button" class="vm-mode-btn is-active" data-tool="stats">Statistics &amp; Regression</button>
-              <button type="button" class="vm-mode-btn" data-tool="matrix">Matrix Calculator</button>
-              <button type="button" class="vm-mode-btn" data-tool="units">Unit Converter</button>
+          <section class="${VM_CLS.pane}" data-pane="tools">
+            <div class="${VM_CLS.subnav}" data-role="tool-tabs">
+              <button type="button" class="${VM_CLS.modeBtn} is-active" data-tool="stats">Statistics &amp; Regression</button>
+              <button type="button" class="${VM_CLS.modeBtn}" data-tool="matrix">Matrix Calculator</button>
+              <button type="button" class="${VM_CLS.modeBtn}" data-tool="units">Unit Converter</button>
             </div>
             <div data-role="tool-mount"></div>
           </section>
 
           <!-- FORMULAS PANE -->
-          <section class="vm-pane" data-pane="formulas">
+          <section class="${VM_CLS.pane}" data-pane="formulas">
             <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;">
-              <div class="vm-subnav" data-role="formula-cats">
-                <button type="button" class="vm-mode-btn is-active" data-fcat="All">All</button>
-                <button type="button" class="vm-mode-btn" data-fcat="Algebra">Algebra</button>
-                <button type="button" class="vm-mode-btn" data-fcat="Trigonometry">Trigonometry</button>
-                <button type="button" class="vm-mode-btn" data-fcat="Calculus">Calculus</button>
+              <div class="${VM_CLS.subnav}" data-role="formula-cats">
+                <button type="button" class="${VM_CLS.modeBtn} is-active" data-fcat="All">All</button>
+                <button type="button" class="${VM_CLS.modeBtn}" data-fcat="Algebra">Algebra</button>
+                <button type="button" class="${VM_CLS.modeBtn}" data-fcat="Trigonometry">Trigonometry</button>
+                <button type="button" class="${VM_CLS.modeBtn}" data-fcat="Calculus">Calculus</button>
               </div>
-              <input type="text" class="vm-small-in" style="width:210px;" data-role="formula-search" placeholder="Search formulas..." />
+              <input type="text" class="${VM_CLS.smallIn}" style="width:210px;" data-role="formula-search" placeholder="Search formulas..." />
             </div>
-            <div class="vm-formula-grid" data-role="formula-grid"></div>
+            <div class="${VM_CLS.formulaGrid}" data-role="formula-grid"></div>
           </section>
         </main>
 
         <!-- HISTORY TAPE SIDEBAR -->
-        <aside class="vm-history" data-role="history-rail">
-          <div class="vm-history-head">
-            <span class="vm-sec-label">History Tape</span>
-            <button type="button" class="vm-mini-btn" data-act="clear-history" title="Clear unpinned items">Clear</button>
+        <aside class="${VM_CLS.history}" data-role="history-rail">
+          <div class="${VM_CLS.historyHead}">
+            <span class="${VM_CLS.secLabel}">History Tape</span>
+            <button type="button" class="${VM_CLS.miniBtn}" data-act="clear-history" title="Clear unpinned items">Clear</button>
           </div>
-          <div class="vm-ans-bar">
-            <span class="vm-mono">Ans = <strong data-role="ans-val">0</strong></span>
-            <button type="button" class="vm-mini-btn" data-act="insert-ans">Insert Ans</button>
+          <div class="${VM_CLS.ansBar}">
+            <span class="${VM_CLS.mono}">Ans = <strong data-role="ans-val">0</strong></span>
+            <button type="button" class="${VM_CLS.miniBtn}" data-act="insert-ans">Insert Ans</button>
           </div>
-          <div class="vm-history-list" data-role="history-list"></div>
+          <div class="${VM_CLS.historyList}" data-role="history-list"></div>
         </aside>
       </div>
     `;

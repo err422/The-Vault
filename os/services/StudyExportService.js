@@ -7,7 +7,6 @@
  * ============================================================================
  */
 
-import './StudyExportService.css';
 const STUDY_STYLE_ID = 'vault-study-suite-common-styles';
 
 export function escapeHtml(str) {

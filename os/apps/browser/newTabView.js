@@ -13,6 +13,7 @@ import {
   isSpeedDialCustom,
   saveSpeedDial,
   saveRecentSites,
+  VBR_CLS,
 } from './constants.js';
 
 export function createNewTabController(ctx) {
@@ -109,8 +110,8 @@ export function createNewTabController(ctx) {
 
       if (engineMenuEl) {
         engineMenuEl.innerHTML = SEARCH_ENGINES.map(item => `
-          <button type="button" class="vbr-engine-opt ${item.id === eng.id ? 'active' : ''}" data-engine-id="${item.id}" role="option" aria-selected="${item.id === eng.id}">
-            <span class="vbr-engine-opt-left">
+          <button type="button" class="${VBR_CLS.engineOpt} ${item.id === eng.id ? 'active' : ''}" data-engine-id="${item.id}" role="option" aria-selected="${item.id === eng.id}">
+            <span class="${VBR_CLS.engineOptLeft}">
               <span style="display:inline-flex;align-items:center;">${getUiIconSvg(item.icon, { size: 13 })}</span>
               <span>${escapeHtml(item.name)}</span>
             </span>
@@ -162,23 +163,23 @@ export function createNewTabController(ctx) {
     const openAddShortcutModal = () => {
       viewport.querySelector('.vbr-modal-backdrop')?.remove();
       const backdrop = document.createElement('div');
-      backdrop.className = 'vbr-modal-backdrop';
+      backdrop.className = VBR_CLS.modalBackdrop;
       backdrop.innerHTML = `
-        <div class="vbr-modal-card" role="dialog" aria-modal="true" aria-label="Add Speed Dial Shortcut">
-          <h3 class="vbr-modal-title">Add Shortcut</h3>
+        <div class="${VBR_CLS.modalCard}" role="dialog" aria-modal="true" aria-label="Add Speed Dial Shortcut">
+          <h3 class="${VBR_CLS.modalTitle}">Add Shortcut</h3>
           <form id="vbr-add-dial-form">
-            <div class="vbr-modal-field">
-              <label for="vbr-dial-name-input">Name</label>
-              <input id="vbr-dial-name-input" class="vbr-modal-input" type="text" maxlength="32" placeholder="e.g. Desmos" autocomplete="off">
+            <div class="${VBR_CLS.modalField}">
+              <label for="vbr-dial-name-input" class="${VBR_CLS.modalLabel}">Name</label>
+              <input id="vbr-dial-name-input" class="${VBR_CLS.modalInput}" type="text" maxlength="32" placeholder="e.g. Desmos" autocomplete="off">
             </div>
-            <div class="vbr-modal-field">
-              <label for="vbr-dial-url-input">URL</label>
-              <input id="vbr-dial-url-input" class="vbr-modal-input" type="text" placeholder="https://desmos.com" autocomplete="off">
+            <div class="${VBR_CLS.modalField}">
+              <label for="vbr-dial-url-input" class="${VBR_CLS.modalLabel}">URL</label>
+              <input id="vbr-dial-url-input" class="${VBR_CLS.modalInput}" type="text" placeholder="https://desmos.com" autocomplete="off">
             </div>
-            <div id="vbr-dial-error" class="vbr-modal-error"></div>
-            <div class="vbr-modal-actions">
-              <button type="button" id="vbr-dial-cancel" class="vbr-modal-btn">Cancel</button>
-              <button type="submit" class="vbr-modal-btn vbr-modal-btn--primary">Add</button>
+            <div id="vbr-dial-error" class="${VBR_CLS.modalError}"></div>
+            <div class="${VBR_CLS.modalActions}">
+              <button type="button" id="vbr-dial-cancel" class="${VBR_CLS.modalBtn}">Cancel</button>
+              <button type="submit" class="${VBR_CLS.modalBtnPrimary}">Add</button>
             </div>
           </form>
         </div>
@@ -240,17 +241,17 @@ export function createNewTabController(ctx) {
       }
 
       const tilesHtml = state.speedDialItems.map((item, idx) => `
-        <div class="vbr-dial-tile" data-dial-idx="${idx}" data-url="${escapeHtml(item.url)}" role="button" tabindex="0" title="${escapeHtml(item.name)} — ${escapeHtml(item.url)}">
-          <button type="button" class="vbr-dial-remove" data-remove-idx="${idx}" aria-label="Remove ${escapeHtml(item.name)}" title="Remove shortcut">×</button>
-          <span class="vbr-dial-icon">${renderDialIcon(item)}</span>
-          <span class="vbr-dial-name">${escapeHtml(item.name)}</span>
+        <div class="${VBR_CLS.dialTile}" data-dial-idx="${idx}" data-url="${escapeHtml(item.url)}" role="button" tabindex="0" title="${escapeHtml(item.name)} — ${escapeHtml(item.url)}">
+          <button type="button" class="${VBR_CLS.dialRemove}" data-remove-idx="${idx}" aria-label="Remove ${escapeHtml(item.name)}" title="Remove shortcut">×</button>
+          <span class="${VBR_CLS.dialIcon}">${renderDialIcon(item)}</span>
+          <span class="${VBR_CLS.dialName}">${escapeHtml(item.name)}</span>
         </div>
       `).join('');
 
       const addTileHtml = state.speedDialItems.length < 16 ? `
-        <button type="button" class="vbr-dial-tile vbr-dial-tile--add" id="vbr-dial-add-btn" title="Add shortcut">
-          <span class="vbr-dial-icon">+</span>
-          <span class="vbr-dial-name">Add</span>
+        <button type="button" class="${VBR_CLS.dialTile} vbr-dial-tile--add" id="vbr-dial-add-btn" title="Add shortcut">
+          <span class="${VBR_CLS.dialIconAdd}">+</span>
+          <span class="${VBR_CLS.dialName}">Add</span>
         </button>
       ` : '';
 
@@ -309,9 +310,9 @@ export function createNewTabController(ctx) {
         const label = (site.title && site.title !== 'Home' ? site.title : domain).slice(0, 28);
         const badgeChar = (domain.charAt(0) || label.charAt(0) || 'W').toUpperCase();
         return `
-          <button type="button" class="vbr-recent-item" data-recent-url="${escapeHtml(site.url)}" title="${escapeHtml(site.url)}">
-            <span class="vbr-recent-badge">${escapeHtml(badgeChar)}</span>
-            <span class="vbr-recent-label">${escapeHtml(label)}</span>
+          <button type="button" class="${VBR_CLS.recentItem}" data-recent-url="${escapeHtml(site.url)}" title="${escapeHtml(site.url)}">
+            <span class="${VBR_CLS.recentBadge}">${escapeHtml(badgeChar)}</span>
+            <span class="${VBR_CLS.recentLabel}">${escapeHtml(label)}</span>
           </button>
         `;
       }).join('');

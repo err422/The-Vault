@@ -28,9 +28,8 @@ import {
   publishScheduleToDirectory,
   deletePublishedSchedule
 } from '../../services/BellScheduleService.js';
-import './BellExtension.css';
 
-import { WEEKDAYS, el } from './constants.js';
+import { WEEKDAYS, el, VB_BELL_CLS } from './constants.js';
 import { createBellSecondaryTabs } from './customizeAndPublish.js';
 
 export function mountBellExtension(containerEl, bellBtn) {
@@ -52,24 +51,24 @@ export function mountBellExtension(containerEl, bellBtn) {
   };
 
   const popup = document.createElement('section');
-  popup.className = 'vb-bell-popup';
+  popup.className = VB_BELL_CLS.popup;
   popup.setAttribute('aria-label', 'Bell Schedule extension');
 
   // Header
-  const header = el('div', 'vb-bell-header');
+  const header = el('div', VB_BELL_CLS.header);
   const headerInfo = el('div');
   headerInfo.style.minWidth = '0';
-  const schoolTitleEl = el('div', 'vb-bell-school');
-  const schoolMetaEl = el('div', 'vb-bell-meta');
+  const schoolTitleEl = el('div', VB_BELL_CLS.school);
+  const schoolMetaEl = el('div', VB_BELL_CLS.meta);
   headerInfo.append(schoolTitleEl, schoolMetaEl);
 
-  const closeBtn = el('button', 'vb-bell-close', '✕');
+  const closeBtn = el('button', VB_BELL_CLS.close, '✕');
   closeBtn.type = 'button';
   closeBtn.setAttribute('aria-label', 'Close Bell Schedule extension');
   header.append(headerInfo, closeBtn);
 
   // Tabs
-  const tabsBar = el('div', 'vb-bell-tabs');
+  const tabsBar = el('div', VB_BELL_CLS.tabs);
   tabsBar.setAttribute('role', 'tablist');
   const tabDefs = [
     { id: 'today', label: 'Today' },
@@ -79,7 +78,7 @@ export function mountBellExtension(containerEl, bellBtn) {
   ];
   const tabButtons = new Map();
   tabDefs.forEach((t) => {
-    const btn = el('button', 'vb-bell-tab', t.label);
+    const btn = el('button', VB_BELL_CLS.tab, t.label);
     btn.type = 'button';
     btn.setAttribute('role', 'tab');
     btn.addEventListener('click', () => {
@@ -98,7 +97,7 @@ export function mountBellExtension(containerEl, bellBtn) {
     tabsBar.appendChild(btn);
   });
 
-  const body = el('div', 'vb-bell-body');
+  const body = el('div', VB_BELL_CLS.body);
   popup.append(header, tabsBar, body);
   containerEl.appendChild(popup);
 
@@ -125,7 +124,7 @@ export function mountBellExtension(containerEl, bellBtn) {
 
   function renderBannerNode() {
     if (!state.banner?.text) return null;
-    const node = el('div', `vb-bell-banner ${state.banner.type || ''}`, state.banner.text);
+    const node = el('div', `${VB_BELL_CLS.banner}${state.banner.type ? ` ${state.banner.type}` : ''}`, state.banner.text);
     node.setAttribute('role', 'status');
     return node;
   }
@@ -163,7 +162,7 @@ export function mountBellExtension(containerEl, bellBtn) {
 
     if (!todayRefs || state.activeTab !== 'today' || !popup.classList.contains('open')) return;
 
-    todayRefs.dot.className = `vb-bell-dot ${evalResult.status}`;
+    todayRefs.dot.className = `${VB_BELL_CLS.dot} ${evalResult.status}`;
     todayRefs.statusText.textContent = evalResult.headline;
     todayRefs.dayBadge.textContent = evalResult.dayLabel;
     todayRefs.countdown.textContent = evalResult.countdown;
@@ -181,9 +180,9 @@ export function mountBellExtension(containerEl, bellBtn) {
     const evalResult = evaluateSchedule(state.activeSchedule, state.dayOverride, new Date());
 
     // Day selector row
-    const topRow = el('div', 'vb-bell-row-between');
-    const dayLabel = el('span', 'vb-bell-muted', 'Active day');
-    const daySelect = el('select', 'vb-bell-select');
+    const topRow = el('div', VB_BELL_CLS.rowBetween);
+    const dayLabel = el('span', VB_BELL_CLS.muted, 'Active day');
+    const daySelect = el('select', VB_BELL_CLS.select);
     daySelect.setAttribute('aria-label', 'Select schedule day');
 
     const autoOpt = el('option', '', 'Automatic (weekday)');
@@ -213,25 +212,25 @@ export function mountBellExtension(containerEl, bellBtn) {
     body.appendChild(topRow);
 
     // Hero countdown section
-    const hero = el('div', 'vb-bell-hero');
-    const statusRow = el('div', 'vb-bell-status-row');
-    const statusLabel = el('div', 'vb-bell-status-label');
-    const dot = el('span', `vb-bell-dot ${evalResult.status}`);
+    const hero = el('div', VB_BELL_CLS.hero);
+    const statusRow = el('div', VB_BELL_CLS.statusRow);
+    const statusLabel = el('div', VB_BELL_CLS.statusLabel);
+    const dot = el('span', `${VB_BELL_CLS.dot} ${evalResult.status}`);
     const statusText = el('span', '', evalResult.headline);
     statusLabel.append(dot, statusText);
-    const dayBadge = el('span', 'vb-bell-muted', evalResult.dayLabel);
+    const dayBadge = el('span', VB_BELL_CLS.muted, evalResult.dayLabel);
     statusRow.append(statusLabel, dayBadge);
 
-    const countdown = el('div', 'vb-bell-countdown', evalResult.countdown);
-    const caption = el('div', 'vb-bell-caption', evalResult.caption);
+    const countdown = el('div', VB_BELL_CLS.countdown, evalResult.countdown);
+    const caption = el('div', VB_BELL_CLS.caption, evalResult.caption);
 
-    const track = el('div', 'vb-bell-progress-track');
-    const progressFill = el('div', 'vb-bell-progress-fill');
+    const track = el('div', VB_BELL_CLS.progressTrack);
+    const progressFill = el('div', VB_BELL_CLS.progressFill);
     progressFill.style.width = `${evalResult.progress.toFixed(1)}%`;
     track.appendChild(progressFill);
 
-    const nextRow = el('div', 'vb-bell-next-row');
-    const nextLabel = el('span', 'vb-bell-next-label', 'Up next');
+    const nextRow = el('div', VB_BELL_CLS.nextRow);
+    const nextLabel = el('span', VB_BELL_CLS.nextLabel, 'Up next');
     const nextVal = el('span', '', evalResult.nextText);
     nextRow.append(nextLabel, nextVal);
 
@@ -241,12 +240,12 @@ export function mountBellExtension(containerEl, bellBtn) {
     // Compact period timetable
     const periodRows = [];
     if (evalResult.periods.length > 0) {
-      const table = el('div', 'vb-bell-table');
+      const table = el('div', VB_BELL_CLS.table);
       evalResult.periods.forEach((p, idx) => {
-        const row = el('div', 'vb-bell-period-row');
+        const row = el('div', VB_BELL_CLS.periodRow);
         if (idx === evalResult.activePeriodIndex) row.classList.add('is-active');
         const nameEl = el('span', '', p.name);
-        const timeEl = el('span', 'vb-bell-period-time', `${formatTime12h(p.start)} – ${formatTime12h(p.end)}`);
+        const timeEl = el('span', VB_BELL_CLS.periodTime, `${formatTime12h(p.start)} – ${formatTime12h(p.end)}`);
         row.append(nameEl, timeEl);
         table.appendChild(row);
         periodRows.push(row);
@@ -255,7 +254,7 @@ export function mountBellExtension(containerEl, bellBtn) {
     }
 
     // 2-minute reminder toggle
-    const reminderRow = el('label', 'vb-bell-toggle-row');
+    const reminderRow = el('label', VB_BELL_CLS.toggleRow);
     const reminderText = el('span', '', 'Notify 2 minutes before period ends');
     const reminderBox = document.createElement('input');
     reminderBox.type = 'checkbox';

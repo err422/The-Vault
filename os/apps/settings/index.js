@@ -7,8 +7,7 @@ import { VAULTOS_VERSION } from '../../core/Version.js';
 import liveWallpaperEngine from '../../ui/LiveWallpaperEngine.js';
 import shortcutManager from '../../core/ShortcutManager.js';
 import { getUiIconSvg } from '../../ui/IconRegistry.js';
-import './styles/index.css';
-import { NAV_SECTIONS, escapeHtml } from './constants.js';
+import { NAV_SECTIONS, escapeHtml, VSET_CLS } from './constants.js';
 import { buildAppearanceSection } from './sections/appearanceSection.js';
 import { buildDesktopSection } from './sections/desktopSection.js';
 import { buildDisplaySection, buildSystemSection } from './sections/displaySystemSection.js';
@@ -72,29 +71,29 @@ export const AppManifest = {
     }
 
     containerEl.innerHTML = `
-      <div class="vset-root">
-        <aside class="vset-sidebar" aria-label="Settings sections">
-          <div class="vset-sidebar-title">Settings</div>
-          <div class="vset-search-wrap">
-            <span class="vset-search-icon">${getUiIconSvg('search', { size: 13 })}</span>
-            <input type="text" id="vset-search-input" class="vset-search-input" placeholder="Search settings..." autocomplete="off">
+      <div class="${VSET_CLS.root}">
+        <aside class="${VSET_CLS.sidebar}" aria-label="Settings sections">
+          <div class="${VSET_CLS.sidebarTitle}">Settings</div>
+          <div class="${VSET_CLS.searchWrap}">
+            <span class="${VSET_CLS.searchIcon}">${getUiIconSvg('search', { size: 13 })}</span>
+            <input type="text" id="vset-search-input" class="${VSET_CLS.searchInput}" placeholder="Search settings..." autocomplete="off">
           </div>
           <nav id="vset-nav-list">
             ${NAV_SECTIONS.map(sec => `
-              <button type="button" class="vset-nav-btn ${sec.id === state.activeSection ? 'active' : ''}" data-sec="${sec.id}">
-                <span class="vset-nav-icon">${getUiIconSvg(sec.icon, { size: 15 })}</span>
+              <button type="button" class="${VSET_CLS.navBtn} ${sec.id === state.activeSection ? 'active' : ''}" data-sec="${sec.id}">
+                <span class="${VSET_CLS.navIcon}">${getUiIconSvg(sec.icon, { size: 15 })}</span>
                 <span>${sec.label}</span>
-                <span class="vset-nav-chevron" aria-hidden="true">&rsaquo;</span>
+                <span class="${VSET_CLS.navChevron}" aria-hidden="true">&rsaquo;</span>
               </button>
             `).join('')}
           </nav>
-          <div class="vset-sidebar-foot">
+          <div class="${VSET_CLS.sidebarFoot}">
             VaultOS Control Center<br>
             Every switch wired. No fakes.
           </div>
         </aside>
 
-        <main class="vset-main" id="vset-main-content"></main>
+        <main class="${VSET_CLS.main}" id="vset-main-content"></main>
       </div>
     `;
 
@@ -147,14 +146,14 @@ export const AppManifest = {
     const showConfirmModal = ({ title, body, confirmLabel, danger = true, onConfirm }) => {
       rootEl.querySelector('.vset-modal-backdrop')?.remove();
       const backdrop = document.createElement('div');
-      backdrop.className = 'vset-modal-backdrop';
+      backdrop.className = VSET_CLS.modalBackdrop;
       backdrop.innerHTML = `
-        <div class="vset-modal-card" role="alertdialog" aria-modal="true">
-          <h3>${escapeHtml(title)}</h3>
-          <p>${escapeHtml(body)}</p>
-          <div class="vset-modal-actions">
-            <button type="button" class="vset-btn" id="vset-modal-cancel">Cancel</button>
-            <button type="button" class="vset-btn ${danger ? 'vset-btn--danger' : 'vset-btn--primary'}" id="vset-modal-ok">${escapeHtml(confirmLabel)}</button>
+        <div class="${VSET_CLS.modalCard}" role="alertdialog" aria-modal="true">
+          <h3 class="${VSET_CLS.modalH3}">${escapeHtml(title)}</h3>
+          <p class="${VSET_CLS.modalP}">${escapeHtml(body)}</p>
+          <div class="${VSET_CLS.modalActions}">
+            <button type="button" class="${VSET_CLS.btn}" id="vset-modal-cancel">Cancel</button>
+            <button type="button" class="${danger ? VSET_CLS.btnDanger : VSET_CLS.btnPrimary}" id="vset-modal-ok">${escapeHtml(confirmLabel)}</button>
           </div>
         </div>
       `;
@@ -235,7 +234,7 @@ export const AppManifest = {
       if (!q) {
         const activeMeta = NAV_SECTIONS.find(sec => sec.id === state.activeSection);
         mainEl.innerHTML = `
-          <div class="vset-mobile-topbar">
+          <div class="${VSET_CLS.mobileTopbar}">
             <button type="button" class="vset-mobile-back" id="vset-mobile-back" aria-label="Back to Settings">
               <span aria-hidden="true">&lsaquo;</span>
               <span>Settings</span>
@@ -273,9 +272,9 @@ export const AppManifest = {
       });
 
       mainEl.innerHTML = `
-        <div class="vset-search-results-bar">
+        <div class="${VSET_CLS.searchResultsBar}">
           <span>Showing ${matchedNodes.length} matching group${matchedNodes.length === 1 ? '' : 's'} for "${escapeHtml(state.searchQuery.trim())}"</span>
-          <button type="button" class="vset-btn" id="vset-clear-search" style="padding:3px 9px;font-size:11px;">Clear</button>
+          <button type="button" class="${VSET_CLS.btn}" id="vset-clear-search" style="padding:3px 9px;font-size:11px;">Clear</button>
         </div>
         ${matchedNodes.length > 0
           ? matchedNodes.join('')

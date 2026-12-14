@@ -119,7 +119,7 @@ export function applyBannerToElement(containerEl, bannerValue, options = {}) {
   const existingImg = containerEl.querySelector(':scope > img.vp-banner-img');
   if (parsed.kind === 'image' && parsed.imageUrl) {
     const img = existingImg || document.createElement('img');
-    img.className = 'vp-banner-img';
+    img.className = 'vp-banner-img absolute inset-0 w-full h-full object-cover block pointer-events-none';
     img.alt = 'Profile cover banner';
     img.referrerPolicy = 'no-referrer';
     img.decoding = 'async';

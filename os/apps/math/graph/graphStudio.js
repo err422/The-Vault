@@ -29,6 +29,7 @@ import { differentiateAst, simplifyAst } from '../MathCAS.js';
 import { CURVE_PALETTE, RESERVED_VARS, splitParametric } from './helpers.js';
 import { createGraphRenderer } from './canvasRenderer.js';
 import { createGraphSidebarPanels } from './sidebarPanels.js';
+import { VM_CLS } from '../app/constants.js';
 
 export function mountGraphStudio(containerEl, opts = {}) {
   let angleMode = opts.angleMode || 'rad';
@@ -86,40 +87,40 @@ export function mountGraphStudio(containerEl, opts = {}) {
 
   // Build DOM layout
   containerEl.innerHTML = `
-    <div class="vm-graph-shell">
-      <div class="vm-graph-sidebar">
-        <div class="vm-graph-sec-head">
-          <span class="vm-sec-label">Functions &amp; Curves</span>
-          <button type="button" class="vm-mini-btn vm-accent-btn" data-act="add-curve">+ Add</button>
+    <div class="${VM_CLS.graphShell}">
+      <div class="${VM_CLS.graphSidebar}">
+        <div class="${VM_CLS.graphSecHead}">
+          <span class="${VM_CLS.secLabel}">Functions &amp; Curves</span>
+          <button type="button" class="${VM_CLS.miniBtnAccent}" data-act="add-curve">+ Add</button>
         </div>
-        <div class="vm-curve-list" data-role="curve-list"></div>
+        <div class="${VM_CLS.curveList}" data-role="curve-list"></div>
 
         <div class="vm-graph-sliders-wrap" data-role="sliders-wrap" style="display:none;">
-          <div class="vm-graph-sec-head">
-            <span class="vm-sec-label">Live Parameters</span>
+          <div class="${VM_CLS.graphSecHead}">
+            <span class="${VM_CLS.secLabel}">Live Parameters</span>
           </div>
-          <div class="vm-slider-list" data-role="slider-list"></div>
+          <div class="${VM_CLS.sliderList}" data-role="slider-list"></div>
         </div>
 
         <div class="vm-graph-calc-wrap" data-role="calc-wrap"></div>
       </div>
 
-      <div class="vm-graph-stage">
-        <div class="vm-graph-toolbar">
-          <div class="vm-graph-tool-group">
-            <button type="button" class="vm-mini-btn" data-act="zoom-in" title="Zoom In">+</button>
-            <button type="button" class="vm-mini-btn" data-act="zoom-out" title="Zoom Out">&minus;</button>
-            <button type="button" class="vm-mini-btn" data-act="reset-view" title="Reset View">Reset</button>
+      <div class="${VM_CLS.graphStage}">
+        <div class="${VM_CLS.graphToolbar}">
+          <div class="${VM_CLS.graphToolGroup}">
+            <button type="button" class="${VM_CLS.miniBtn}" data-act="zoom-in" title="Zoom In">+</button>
+            <button type="button" class="${VM_CLS.miniBtn}" data-act="zoom-out" title="Zoom Out">&minus;</button>
+            <button type="button" class="${VM_CLS.miniBtn}" data-act="reset-view" title="Reset View">Reset</button>
           </div>
-          <div class="vm-graph-tool-group">
-            <button type="button" class="vm-mini-btn" data-act="toggle-pi" title="Toggle Pi Grid">&pi; Grid</button>
-            <button type="button" class="vm-mini-btn is-active" data-act="toggle-features" title="Toggle Roots, Intersections &amp; Extrema">Key Points</button>
+          <div class="${VM_CLS.graphToolGroup}">
+            <button type="button" class="${VM_CLS.miniBtn}" data-act="toggle-pi" title="Toggle Pi Grid">&pi; Grid</button>
+            <button type="button" class="${VM_CLS.miniBtn} is-active" data-act="toggle-features" title="Toggle Roots, Intersections &amp; Extrema">Key Points</button>
           </div>
         </div>
-        <div class="vm-canvas-frame" data-role="canvas-frame">
-          <canvas class="vm-graph-canvas" data-role="canvas"></canvas>
+        <div class="${VM_CLS.canvasFrame}" data-role="canvas-frame">
+          <canvas class="${VM_CLS.graphCanvas}" data-role="canvas"></canvas>
         </div>
-        <div class="vm-graph-status" data-role="status">
+        <div class="${VM_CLS.graphStatus}" data-role="status">
           <span>Scroll to zoom &middot; Drag to pan &middot; Click glowing dots for exact roots, extrema &amp; intersections</span>
         </div>
       </div>

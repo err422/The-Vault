@@ -14,7 +14,6 @@ import {
   normalizeAvatarId,
   normalizeAvatarFrame,
 } from '../../ui/IconRegistry.js';
-import './styles/index.css';
 import { clickSfx, el, createVaultPlusCrown, isDraftDirty } from './helpers.js';
 import { renderProfileView } from './profileView.js';
 import { renderFriendsView } from './friendsView.js';

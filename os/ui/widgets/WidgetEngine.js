@@ -21,7 +21,6 @@ import activityTracker from '../../services/ActivityTracker.js';
 import { loadActiveSchedule, loadDayOverride, evaluateSchedule } from '../../services/BellScheduleService.js';
 import { createAvatarEl, createUiIconEl } from '../IconRegistry.js';
 import { getLoadingQuip } from '../LoadingQuips.js';
-import './WidgetEngine.css';
 
 import { WIDGET_SIZE_DIMS, WIDGET_CATALOG, el, _clone, _getGreetingForHour, _getActiveDisplayName } from './catalog.js';
 import { attachPrimaryRenderers } from './renderersPrimary.js';

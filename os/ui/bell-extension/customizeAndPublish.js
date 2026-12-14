@@ -29,7 +29,7 @@ import {
   deletePublishedSchedule
 } from '../../services/BellScheduleService.js';
 
-import { WEEKDAYS, el } from './constants.js';
+import { WEEKDAYS, el, VB_BELL_CLS } from './constants.js';
 
 export function createBellSecondaryTabs(ctx) {
   const { state, body, updateHeader, renderBannerNode, render } = ctx;
@@ -45,7 +45,7 @@ export function createBellSecondaryTabs(ctx) {
     }
 
     // Starter presets row
-    body.appendChild(el('div', 'vb-bell-section-title', 'Starter Templates'));
+    body.appendChild(el('div', VB_BELL_CLS.sectionTitle, 'Starter Templates'));
     const presetRow = el('div');
     presetRow.style.cssText = 'display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;';
     const presets = [
@@ -54,7 +54,7 @@ export function createBellSecondaryTabs(ctx) {
       { label: 'Blank School', create: createBlankPreset }
     ];
     presets.forEach((preset) => {
-      const b = el('button', 'vb-bell-btn', preset.label);
+      const b = el('button', VB_BELL_CLS.btn, preset.label);
       b.type = 'button';
       b.addEventListener('click', () => {
         state.draft = preset.create();
@@ -67,19 +67,19 @@ export function createBellSecondaryTabs(ctx) {
     body.appendChild(presetRow);
 
     // School info
-    body.appendChild(el('div', 'vb-bell-section-title', 'School Details'));
-    const nameField = el('div', 'vb-bell-field');
+    body.appendChild(el('div', VB_BELL_CLS.sectionTitle, 'School Details'));
+    const nameField = el('div', VB_BELL_CLS.field);
     nameField.appendChild(el('label', '', 'School name'));
-    const nameInput = el('input', 'vb-bell-input');
+    const nameInput = el('input', VB_BELL_CLS.input);
     nameInput.maxLength = 80;
     nameInput.placeholder = 'e.g. Lincoln High School';
     nameInput.value = state.draft.schoolName || '';
     nameInput.addEventListener('input', () => { state.draft.schoolName = nameInput.value; });
     nameField.appendChild(nameInput);
 
-    const locField = el('div', 'vb-bell-field');
+    const locField = el('div', VB_BELL_CLS.field);
     locField.appendChild(el('label', '', 'City / State (optional)'));
-    const locInput = el('input', 'vb-bell-input');
+    const locInput = el('input', VB_BELL_CLS.input);
     locInput.maxLength = 60;
     locInput.placeholder = 'e.g. Chicago, IL';
     locInput.value = state.draft.location || '';
@@ -88,12 +88,12 @@ export function createBellSecondaryTabs(ctx) {
     body.append(nameField, locField);
 
     // Weekday Auto-Mapping
-    body.appendChild(el('div', 'vb-bell-section-title', 'Weekday Auto-Schedule'));
-    const wdGrid = el('div', 'vb-bell-weekdays');
+    body.appendChild(el('div', VB_BELL_CLS.sectionTitle, 'Weekday Auto-Schedule'));
+    const wdGrid = el('div', VB_BELL_CLS.weekdays);
     WEEKDAYS.forEach((wd) => {
-      const cell = el('div', 'vb-bell-weekday-cell');
+      const cell = el('div', VB_BELL_CLS.weekdayCell);
       cell.appendChild(el('span', '', wd.short));
-      const sel = el('select', 'vb-bell-select');
+      const sel = el('select', VB_BELL_CLS.select);
       dayKeys.forEach((k) => {
         const opt = el('option', '', state.draft.dayTypes[k].label);
         opt.value = k;
@@ -112,10 +112,10 @@ export function createBellSecondaryTabs(ctx) {
     body.appendChild(wdGrid);
 
     // Day Type selector + management
-    body.appendChild(el('div', 'vb-bell-section-title', 'Day Types & Periods'));
+    body.appendChild(el('div', VB_BELL_CLS.sectionTitle, 'Day Types & Periods'));
     const dtControlRow = el('div');
     dtControlRow.style.cssText = 'display:flex;gap:6px;margin-bottom:8px;';
-    const dtSelect = el('select', 'vb-bell-select');
+    const dtSelect = el('select', VB_BELL_CLS.select);
     dtSelect.style.flex = '1';
     dayKeys.forEach((k) => {
       const opt = el('option', '', state.draft.dayTypes[k].label);
@@ -128,7 +128,7 @@ export function createBellSecondaryTabs(ctx) {
       render();
     });
 
-    const addDtBtn = el('button', 'vb-bell-btn', '+ Day');
+    const addDtBtn = el('button', VB_BELL_CLS.btn, '+ Day');
     addDtBtn.type = 'button';
     addDtBtn.disabled = dayKeys.length >= 8;
     addDtBtn.addEventListener('click', () => {
@@ -141,7 +141,7 @@ export function createBellSecondaryTabs(ctx) {
       render();
     });
 
-    const delDtBtn = el('button', 'vb-bell-btn danger', 'Remove');
+    const delDtBtn = el('button', `${VB_BELL_CLS.btn} danger`, 'Remove');
     delDtBtn.type = 'button';
     delDtBtn.disabled = dayKeys.length <= 1;
     delDtBtn.addEventListener('click', () => {
@@ -161,9 +161,9 @@ export function createBellSecondaryTabs(ctx) {
 
     const activeDayDef = state.draft.dayTypes[state.editDayKey];
     if (activeDayDef) {
-      const dtNameField = el('div', 'vb-bell-field');
+      const dtNameField = el('div', VB_BELL_CLS.field);
       dtNameField.appendChild(el('label', '', 'Day type name'));
-      const dtNameInput = el('input', 'vb-bell-input');
+      const dtNameInput = el('input', VB_BELL_CLS.input);
       dtNameInput.maxLength = 40;
       dtNameInput.value = activeDayDef.label || '';
       dtNameInput.addEventListener('input', () => {
@@ -176,24 +176,24 @@ export function createBellSecondaryTabs(ctx) {
 
       // Periods list
       activeDayDef.periods.forEach((period, idx) => {
-        const row = el('div', 'vb-bell-editor-row');
-        const pName = el('input', 'vb-bell-input');
+        const row = el('div', VB_BELL_CLS.editorRow);
+        const pName = el('input', VB_BELL_CLS.input);
         pName.placeholder = 'Period name';
         pName.maxLength = 48;
         pName.value = period.name || '';
         pName.addEventListener('input', () => { period.name = pName.value; });
 
-        const pStart = el('input', 'vb-bell-input');
+        const pStart = el('input', VB_BELL_CLS.input);
         pStart.type = 'time';
         pStart.value = period.start || '08:00';
         pStart.addEventListener('change', () => { period.start = pStart.value; });
 
-        const pEnd = el('input', 'vb-bell-input');
+        const pEnd = el('input', VB_BELL_CLS.input);
         pEnd.type = 'time';
         pEnd.value = period.end || '08:50';
         pEnd.addEventListener('change', () => { period.end = pEnd.value; });
 
-        const delBtn = el('button', 'vb-bell-icon-btn', '×');
+        const delBtn = el('button', VB_BELL_CLS.iconBtn, '×');
         delBtn.type = 'button';
         delBtn.title = 'Remove period';
         delBtn.addEventListener('click', () => {
@@ -205,7 +205,7 @@ export function createBellSecondaryTabs(ctx) {
         body.appendChild(row);
       });
 
-      const addPeriodBtn = el('button', 'vb-bell-btn', '+ Add Period');
+      const addPeriodBtn = el('button', VB_BELL_CLS.btn, '+ Add Period');
       addPeriodBtn.type = 'button';
       addPeriodBtn.disabled = activeDayDef.periods.length >= 20;
       addPeriodBtn.style.marginTop = '4px';
@@ -222,9 +222,9 @@ export function createBellSecondaryTabs(ctx) {
     }
 
     // Save bar
-    const footer = el('div', 'vb-bell-row-between');
+    const footer = el('div', VB_BELL_CLS.rowBetween);
     footer.style.cssText = 'margin-top:16px;padding-top:12px;border-top:1px solid rgba(255,255,255,0.08);';
-    const cancelBtn = el('button', 'vb-bell-btn', 'Discard');
+    const cancelBtn = el('button', VB_BELL_CLS.btn, 'Discard');
     cancelBtn.type = 'button';
     cancelBtn.addEventListener('click', () => {
       state.draft = null;
@@ -233,7 +233,7 @@ export function createBellSecondaryTabs(ctx) {
       render();
     });
 
-    const saveBtn = el('button', 'vb-bell-btn primary', 'Save Schedule');
+    const saveBtn = el('button', `${VB_BELL_CLS.btn} primary`, 'Save Schedule');
     saveBtn.type = 'button';
     saveBtn.addEventListener('click', () => {
       const err = validateSchedule(state.draft);
@@ -271,14 +271,14 @@ export function createBellSecondaryTabs(ctx) {
 
   function renderDirectoryTab() {
     // Share Code Import
-    body.appendChild(el('div', 'vb-bell-section-title', 'Import by Share Code'));
+    body.appendChild(el('div', VB_BELL_CLS.sectionTitle, 'Import by Share Code'));
     const codeRow = el('div');
     codeRow.style.cssText = 'display:flex;gap:6px;margin-bottom:14px;';
-    const codeInput = el('input', 'vb-bell-input');
+    const codeInput = el('input', VB_BELL_CLS.input);
     codeInput.placeholder = 'Paste code (e.g. ETHS-4K9P)';
     codeInput.maxLength = 16;
     codeInput.style.cssText = 'flex:1;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;text-transform:uppercase;letter-spacing:0.06em;';
-    const importCodeBtn = el('button', 'vb-bell-btn primary', 'Import');
+    const importCodeBtn = el('button', `${VB_BELL_CLS.btn} primary`, 'Import');
     importCodeBtn.type = 'button';
 
     const runCodeImport = async () => {
@@ -305,18 +305,18 @@ export function createBellSecondaryTabs(ctx) {
     body.appendChild(codeRow);
 
     // Community Directory Header + Search
-    const dirHeader = el('div', 'vb-bell-row-between');
+    const dirHeader = el('div', VB_BELL_CLS.rowBetween);
     dirHeader.style.marginBottom = '8px';
-    const dirTitle = el('div', 'vb-bell-section-title', 'Community School Directory');
+    const dirTitle = el('div', VB_BELL_CLS.sectionTitle, 'Community School Directory');
     dirTitle.style.margin = '0';
-    const refreshBtn = el('button', 'vb-bell-btn', 'Refresh');
+    const refreshBtn = el('button', VB_BELL_CLS.btn, 'Refresh');
     refreshBtn.type = 'button';
     refreshBtn.disabled = state.directoryLoading;
     refreshBtn.addEventListener('click', () => loadDirectory());
     dirHeader.append(dirTitle, refreshBtn);
     body.appendChild(dirHeader);
 
-    const searchInput = el('input', 'vb-bell-input');
+    const searchInput = el('input', VB_BELL_CLS.input);
     searchInput.placeholder = 'Search by school name, city, or code…';
     searchInput.value = state.directorySearch;
     searchInput.style.marginBottom = '10px';
@@ -335,13 +335,13 @@ export function createBellSecondaryTabs(ctx) {
     listContainer.textContent = '';
 
     if (state.directoryLoading) {
-      for (let i = 0; i < 3; i++) listContainer.appendChild(el('div', 'vb-bell-skeleton'));
+      for (let i = 0; i < 3; i++) listContainer.appendChild(el('div', VB_BELL_CLS.skeleton));
       return;
     }
 
     if (state.directoryError) {
-      const errBox = el('div', 'vb-bell-banner error', state.directoryError);
-      const retryBtn = el('button', 'vb-bell-btn', 'Try Again');
+      const errBox = el('div', `${VB_BELL_CLS.banner} error`, state.directoryError);
+      const retryBtn = el('button', VB_BELL_CLS.btn, 'Try Again');
       retryBtn.type = 'button';
       retryBtn.addEventListener('click', () => loadDirectory());
       listContainer.append(errBox, retryBtn);
@@ -364,27 +364,27 @@ export function createBellSecondaryTabs(ctx) {
       : combined;
 
     if (filtered.length === 0) {
-      const empty = el('div', 'vb-bell-muted', 'No schools match that search yet. Build yours in Customize and publish it for classmates!');
+      const empty = el('div', VB_BELL_CLS.muted, 'No schools match that search yet. Build yours in Customize and publish it for classmates!');
       empty.style.padding = '16px 0';
       listContainer.appendChild(empty);
       return;
     }
 
     filtered.forEach((item) => {
-      const row = el('div', 'vb-bell-dir-item');
+      const row = el('div', VB_BELL_CLS.dirItem);
       const info = el('div');
       info.style.minWidth = '0';
-      const name = el('div', 'vb-bell-dir-name', item.schoolName);
+      const name = el('div', VB_BELL_CLS.dirName, item.schoolName);
       const dayCount = Object.keys(item.dayTypes || {}).length;
       const parts = [];
       if (item.location) parts.push(item.location);
       parts.push(`${dayCount} ${dayCount === 1 ? 'schedule' : 'schedules'}`);
       if (item.authorName) parts.push(`by ${item.authorName}`);
       if (item.shareCode) parts.push(item.shareCode);
-      const sub = el('div', 'vb-bell-dir-sub', parts.join(' · '));
+      const sub = el('div', VB_BELL_CLS.dirSub, parts.join(' · '));
       info.append(name, sub);
 
-      const useBtn = el('button', 'vb-bell-btn', 'Import');
+      const useBtn = el('button', VB_BELL_CLS.btn, 'Import');
       useBtn.type = 'button';
       useBtn.addEventListener('click', () => {
         state.activeSchedule = saveActiveSchedule(item);
@@ -406,23 +406,23 @@ export function createBellSecondaryTabs(ctx) {
       (sum, dt) => sum + (dt.periods?.length || 0), 0
     );
 
-    body.appendChild(el('div', 'vb-bell-section-title', 'Current Active Schedule'));
-    const summaryName = el('div', 'vb-bell-dir-name', state.activeSchedule.schoolName || 'Untitled School');
+    body.appendChild(el('div', VB_BELL_CLS.sectionTitle, 'Current Active Schedule'));
+    const summaryName = el('div', VB_BELL_CLS.dirName, state.activeSchedule.schoolName || 'Untitled School');
     const summaryParts = [];
     if (state.activeSchedule.location) summaryParts.push(state.activeSchedule.location);
     summaryParts.push(`${dayCount} day ${dayCount === 1 ? 'type' : 'types'}`);
     summaryParts.push(`${periodCount} total periods`);
-    const summaryMeta = el('div', 'vb-bell-dir-sub', summaryParts.join(' · '));
+    const summaryMeta = el('div', VB_BELL_CLS.dirSub, summaryParts.join(' · '));
     body.append(summaryName, summaryMeta);
 
     if (!user?.uid) {
       const guestMsg = el(
         'p',
-        'vb-bell-muted',
+        VB_BELL_CLS.muted,
         'Sign in with Email or Google to publish your school schedule to the community directory and generate a shareable import code.'
       );
       guestMsg.style.margin = '14px 0 12px';
-      const signInBtn = el('button', 'vb-bell-btn primary', 'Sign In to Publish');
+      const signInBtn = el('button', `${VB_BELL_CLS.btn} primary`, 'Sign In to Publish');
       signInBtn.type = 'button';
       signInBtn.addEventListener('click', () => {
         window.AuthUI?.showModal?.('signin');
@@ -434,13 +434,13 @@ export function createBellSecondaryTabs(ctx) {
     const isOwnerPublished = Boolean(state.activeSchedule.publishedId && state.activeSchedule.authorUid === user.uid);
 
     if (isOwnerPublished && state.activeSchedule.shareCode) {
-      const codeBox = el('div', 'vb-bell-code-box');
+      const codeBox = el('div', VB_BELL_CLS.codeBox);
       const codeLeft = el('div');
       codeLeft.append(
-        el('div', 'vb-bell-muted', 'Share code for classmates'),
-        el('div', 'vb-bell-code-val', state.activeSchedule.shareCode)
+        el('div', VB_BELL_CLS.muted, 'Share code for classmates'),
+        el('div', VB_BELL_CLS.codeVal, state.activeSchedule.shareCode)
       );
-      const copyBtn = el('button', 'vb-bell-btn', 'Copy Code');
+      const copyBtn = el('button', VB_BELL_CLS.btn, 'Copy Code');
       copyBtn.type = 'button';
       copyBtn.addEventListener('click', async () => {
         try {
@@ -457,7 +457,7 @@ export function createBellSecondaryTabs(ctx) {
     } else {
       const info = el(
         'p',
-        'vb-bell-muted',
+        VB_BELL_CLS.muted,
         'Publishing makes your school schedule searchable in the directory and creates a short code classmates can paste to import it instantly.'
       );
       info.style.margin = '12px 0';
@@ -469,7 +469,7 @@ export function createBellSecondaryTabs(ctx) {
 
     const publishBtn = el(
       'button',
-      'vb-bell-btn primary',
+      `${VB_BELL_CLS.btn} primary`,
       isOwnerPublished ? 'Update Published Schedule' : 'Publish to Directory'
     );
     publishBtn.type = 'button';
@@ -492,7 +492,7 @@ export function createBellSecondaryTabs(ctx) {
     actionRow.appendChild(publishBtn);
 
     if (isOwnerPublished) {
-      const unpubBtn = el('button', 'vb-bell-btn danger', 'Unpublish');
+      const unpubBtn = el('button', `${VB_BELL_CLS.btn} danger`, 'Unpublish');
       unpubBtn.type = 'button';
       unpubBtn.addEventListener('click', async () => {
         unpubBtn.disabled = true;
