@@ -93,7 +93,7 @@ class HolidayAtmosphereController {
 
   _syncAll() {
     const isLocked = document.body.classList.contains('auth-gated');
-    const isMaximized = document.body.classList.contains('os-window-maximized');
+    const isMaximized = document.body.classList.contains('os-window-maximized') || document.body.classList.contains('os-game-active');
     const isTouchAppOpen = document.body.classList.contains('vault-touch-app-active');
     const isCovered = !isLocked && (isMaximized || isTouchAppOpen);
 

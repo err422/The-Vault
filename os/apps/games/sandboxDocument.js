@@ -23,6 +23,13 @@ export function buildSandboxDocument() {
     gap: 14px;
     padding: 18px;
   }
+  .zg-card,
+  .vault-tile-host {
+    position: relative;
+    content-visibility: auto;
+    contain-intrinsic-size: auto 190px;
+    contain: layout paint style;
+  }
   .zg-card {
     background: rgba(20, 20, 29, 0.88);
     border: 1px solid rgba(255, 255, 255, 0.08);
@@ -67,9 +74,7 @@ export function buildSandboxDocument() {
     height: 28px;
     border-radius: 8px;
     border: 1px solid rgba(255, 255, 255, 0.14);
-    background: rgba(10, 10, 16, 0.78);
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
+    background: rgba(10, 10, 16, 0.9);
     color: #b5b5c4;
     display: inline-flex;
     align-items: center;
@@ -156,9 +161,12 @@ export function buildSandboxDocument() {
 
       let activeQuery = '';
       let filterTimer = 0;
+      let discoverTimer = 0;
       let indexedTiles = [];
+      const seenTileEls = new WeakSet();
       let favoriteTitles = new Set();
       let lastClickedMeta = { title: '', image: '' };
+      let isMutatingDom = false;
 
       const STAR_SVG_EMPTY = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>';
       const STAR_SVG_FILLED = '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>';
@@ -174,9 +182,6 @@ export function buildSandboxDocument() {
 
       function ensureCardStarButton(tile, title, titleLower, image) {
         tile.classList.add('vault-tile-host');
-        if (window.getComputedStyle(tile).position === 'static') {
-          tile.style.position = 'relative';
-        }
         let btn = tile.querySelector(':scope > .vault-card-star');
         if (!btn) {
           btn = document.createElement('button');
@@ -197,66 +202,92 @@ export function buildSandboxDocument() {
       }
 
       function extractTitle(tile, img) {
-        const titleNode = tile.querySelector('.zg-title, h1, h2, h3, h4, figcaption, [class*="title"], [class*="name"]');
-        const raw =
-          (titleNode && (titleNode.innerText || titleNode.textContent)) ||
+        const attrRaw =
           tile.getAttribute('data-title') ||
           tile.getAttribute('aria-label') ||
           tile.getAttribute('title') ||
           (img && (img.alt || img.getAttribute('title'))) ||
-          tile.innerText ||
+          '';
+        if (attrRaw && attrRaw.trim()) {
+          return attrRaw.trim().replace(/\\s+/g, ' ');
+        }
+        const titleNode = tile.querySelector('.zg-title, h1, h2, h3, h4, figcaption, [class*="title"], [class*="name"]');
+        const raw =
+          (titleNode && (titleNode.innerText || titleNode.textContent)) ||
           tile.textContent ||
           '';
         return raw.trim().replace(/\\s+/g, ' ');
       }
 
-      function discoverTiles() {
-        const root = wall && wall.children.length ? wall : document.body;
-        const found = [];
-        const seen = new Set();
-
-        function registerTile(tile, img) {
-          if (!tile || tile === wall || tile === document.body || tile.id === 'zg-empty-state') return;
-          if (seen.has(tile)) return;
-          const title = extractTitle(tile, img);
-          if (!title || title.length > 160) return;
-          seen.add(tile);
-          const lower = title.toLocaleLowerCase();
-          const image = img ? (img.currentSrc || img.src || '') : '';
-          ensureCardStarButton(tile, title, lower, image);
-          found.push({ el: tile, title: title, lower: lower, image: image });
-        }
-
-        // Strategy 1: explicit .zg-card or [data-game] elements
-        root.querySelectorAll('.zg-card, [data-game], [data-game-id]').forEach(function(card) {
-          registerTile(card, card.querySelector('img'));
-        });
-
-        // Strategy 2: any clickable card or ancestor containing an image
-        if (found.length === 0) {
-          root.querySelectorAll('img').forEach(function(img) {
-            if (img.closest('#zg-empty-state')) return;
-            let tile = img.closest('.zg-card, a, button, [role="button"], li, article');
-            if (!tile) {
-              let node = img.parentElement;
-              for (let depth = 0; node && node !== root && depth < 6; depth++, node = node.parentElement) {
-                const txt = (node.innerText || node.textContent || '').trim();
-                if (txt && txt.length <= 160 && node.querySelector('img')) {
-                  tile = node;
-                  break;
-                }
-              }
-            }
-            registerTile(tile || img.parentElement, img);
-          });
-        }
-
-        indexedTiles = found;
-        return found;
+      function optimizeImage(img) {
+        if (!img || img.dataset.vOpt === '1') return;
+        img.dataset.vOpt = '1';
+        img.loading = 'lazy';
+        img.decoding = 'async';
       }
 
-      function applyLiveFilter() {
-        const tiles = discoverTiles();
+      function discoverTiles() {
+        const root = wall && wall.children.length ? wall : document.body;
+        let added = 0;
+
+        isMutatingDom = true;
+        try {
+          function registerTile(tile, img) {
+            if (!tile || tile === wall || tile === document.body || tile.id === 'zg-empty-state') return;
+            if (seenTileEls.has(tile)) return;
+            if (img) optimizeImage(img);
+            const title = extractTitle(tile, img);
+            if (!title || title.length > 160) return;
+            seenTileEls.add(tile);
+            const lower = title.toLocaleLowerCase();
+            const image = img ? (img.currentSrc || img.src || '') : '';
+            ensureCardStarButton(tile, title, lower, image);
+            indexedTiles.push({ el: tile, title: title, lower: lower, image: image });
+            added++;
+          }
+
+          // Strategy 1: explicit .zg-card or [data-game] elements
+          const explicitCards = root.querySelectorAll('.zg-card, [data-game], [data-game-id]');
+          for (let i = 0; i < explicitCards.length; i++) {
+            const card = explicitCards[i];
+            if (seenTileEls.has(card)) continue;
+            registerTile(card, card.querySelector('img'));
+          }
+
+          // Strategy 2: any clickable card or ancestor containing an image
+          if (indexedTiles.length === 0) {
+            const imgs = root.querySelectorAll('img');
+            for (let i = 0; i < imgs.length; i++) {
+              const img = imgs[i];
+              optimizeImage(img);
+              if (img.closest('#zg-empty-state')) continue;
+              let tile = img.closest('.zg-card, a, button, [role="button"], li, article');
+              if (!tile) {
+                let node = img.parentElement;
+                for (let depth = 0; node && node !== root && depth < 6; depth++, node = node.parentElement) {
+                  const txt = (node.textContent || '').trim();
+                  if (txt && txt.length <= 160 && node.querySelector('img')) {
+                    tile = node;
+                    break;
+                  }
+                }
+              }
+              registerTile(tile || img.parentElement, img);
+            }
+          }
+        } finally {
+          isMutatingDom = false;
+        }
+
+        // Prune disconnected nodes only if needed
+        if (added > 0 && indexedTiles.length > 0 && !indexedTiles[0].el.isConnected) {
+          indexedTiles = indexedTiles.filter(function(item) { return item.el.isConnected; });
+        }
+        return indexedTiles;
+      }
+
+      function applyLiveFilter(shouldDiscover) {
+        const tiles = shouldDiscover ? discoverTiles() : indexedTiles;
         const q = activeQuery.trim().toLocaleLowerCase();
         const tokens = q ? q.split(/\\s+/).filter(Boolean) : [];
         let matched = 0;
@@ -328,7 +359,7 @@ export function buildSandboxDocument() {
         if (data.type === 'vault:search') {
           activeQuery = typeof data.query === 'string' ? data.query : '';
           window.clearTimeout(filterTimer);
-          filterTimer = window.setTimeout(applyLiveFilter, 35);
+          filterTimer = window.setTimeout(function() { applyLiveFilter(false); }, 30);
         } else if (data.type === 'vault:random') {
           const tiles = indexedTiles.length ? indexedTiles : discoverTiles();
           const pool = activeQuery.trim()
@@ -362,23 +393,24 @@ export function buildSandboxDocument() {
         }
       });
 
-      // Re-index when third-party catalog injects cards into the DOM
+      // Re-index ONLY when third-party catalog injects new cards (ignore our own star button mutations)
       const observer = new MutationObserver(function() {
-        window.clearTimeout(filterTimer);
-        filterTimer = window.setTimeout(applyLiveFilter, 70);
+        if (isMutatingDom) return;
+        window.clearTimeout(discoverTimer);
+        discoverTimer = window.setTimeout(function() { applyLiveFilter(true); }, 140);
       });
       observer.observe(wall || document.body, { childList: true, subtree: true });
 
-      // Startup hydration poll: catches async script rendering for the first 10s
+      // Startup hydration poll: stops as soon as the catalog stabilizes
       let pollCount = 0;
       const pollId = window.setInterval(function() {
         pollCount++;
         const prevCount = indexedTiles.length;
-        applyLiveFilter();
-        if ((indexedTiles.length > 0 && indexedTiles.length === prevCount && pollCount > 4) || pollCount >= 40) {
+        applyLiveFilter(true);
+        if ((indexedTiles.length > 0 && indexedTiles.length === prevCount && pollCount >= 2) || pollCount >= 14) {
           window.clearInterval(pollId);
         }
-      }, 250);
+      }, 300);
 
       window.addEventListener('zengs:select', function(event) {
         const detail = event.detail || {};

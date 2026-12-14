@@ -167,11 +167,51 @@ export async function fetchUgsCatalog(forceRefresh = false) {
   throw lastErr || new Error('Failed to load the UGS catalog from jsDelivr.');
 }
 
-export async function fetchGameHtml(gameId) {
-  if (htmlCache.has(gameId)) {
+const UGS_HTML_CACHE_NAME = 'vaultos-ugs-html-v1';
+const UGS_MAX_DISK_CACHE = 10;
+const UGS_PERF_BOOST_KEY = 'vaultos_ugs_perf_boost_v1';
+
+export function loadUgsPerfBoost() {
+  try {
+    const raw = localStorage.getItem(UGS_PERF_BOOST_KEY);
+    return raw === null ? true : raw === '1';
+  } catch {
+    return true;
+  }
+}
+
+export function saveUgsPerfBoost(enabled) {
+  try {
+    localStorage.setItem(UGS_PERF_BOOST_KEY, enabled ? '1' : '0');
+  } catch {}
+}
+
+export async function fetchGameHtml(gameId, { bypassCache = false } = {}) {
+  const fileUrl = getUgsFileUrl(gameId);
+  if (!bypassCache && htmlCache.has(gameId)) {
     return htmlCache.get(gameId);
   }
-  const res = await fetch(getUgsFileUrl(gameId));
+
+  // Check persistent Cache API so repeat launches skip multi-MB jsDelivr downloads
+  if (!bypassCache && typeof caches !== 'undefined') {
+    try {
+      const cache = await caches.open(UGS_HTML_CACHE_NAME);
+      const cached = await cache.match(fileUrl);
+      if (cached) {
+        const html = await cached.text();
+        if (html && html.length >= 40) {
+          if (htmlCache.size >= 4) {
+            const oldestKey = htmlCache.keys().next().value;
+            htmlCache.delete(oldestKey);
+          }
+          htmlCache.set(gameId, html);
+          return html;
+        }
+      }
+    } catch {}
+  }
+
+  const res = await fetch(fileUrl, { cache: bypassCache ? 'no-cache' : 'default' });
   if (!res.ok) {
     throw new Error(`Could not download applet file (HTTP ${res.status}).`);
   }
@@ -179,6 +219,21 @@ export async function fetchGameHtml(gameId) {
   if (!html || html.length < 40) {
     throw new Error('Downloaded applet file was empty.');
   }
+
+  // Persist to Cache API (bounded to latest 10 games)
+  if (typeof caches !== 'undefined') {
+    caches.open(UGS_HTML_CACHE_NAME).then(async (cache) => {
+      try {
+        await cache.put(fileUrl, new Response(html, { headers: { 'Content-Type': 'text/html; charset=utf-8' } }));
+        const keys = await cache.keys();
+        if (keys.length > UGS_MAX_DISK_CACHE) {
+          const evict = keys.slice(0, keys.length - UGS_MAX_DISK_CACHE);
+          await Promise.allSettled(evict.map((k) => cache.delete(k)));
+        }
+      } catch {}
+    }).catch(() => {});
+  }
+
   // Keep memory footprint bounded to last 4 played single-file games
   if (htmlCache.size >= 4) {
     const oldestKey = htmlCache.keys().next().value;
@@ -188,11 +243,15 @@ export async function fetchGameHtml(gameId) {
   return html;
 }
 
-// Prepend a safe in-memory Storage polyfill for opaque-origin srcdoc iframes
-// so games that touch window.localStorage / sessionStorage don't throw SecurityError,
-// while staying 100% isolated from VaultOS cookies and Firebase auth tokens.
-export function wrapHtmlForSandboxedFrame(rawHtml) {
-  const storageShim = `<script>(function(){function makeMemStorage(){var d=Object.create(null);return{getItem:function(k){return Object.prototype.hasOwnProperty.call(d,String(k))?d[String(k)]:null;},setItem:function(k,v){d[String(k)]=String(v);},removeItem:function(k){delete d[String(k)];},clear:function(){d=Object.create(null);},key:function(i){return Object.keys(d)[i]||null;},get length(){return Object.keys(d).length;}};}try{void window.localStorage;}catch(e){try{Object.defineProperty(window,'localStorage',{value:makeMemStorage(),configurable:true});}catch(_){}}try{void window.sessionStorage;}catch(e){try{Object.defineProperty(window,'sessionStorage',{value:makeMemStorage(),configurable:true});}catch(_){}}})();<\/script>`;
+// Prepend a safe in-memory Storage polyfill + optional Perf Boost runtime
+// (DPR cap to 1x on Retina displays, WebGL high-performance + antialias off hint,
+// and background rAF auto-pause when the UGS window is minimized/hidden).
+export function wrapHtmlForSandboxedFrame(rawHtml, { perfBoost = true } = {}) {
+  const boostBlock = perfBoost
+    ? `try{if((window.devicePixelRatio||1)>1.15){Object.defineProperty(window,'devicePixelRatio',{get:function(){return 1;},configurable:true});}}catch(_){}try{var _origGetCtx=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(type,attrs){if(type==='webgl'||type==='webgl2'||type==='experimental-webgl'){var next=Object.assign({},attrs||{},{powerPreference:'high-performance',antialias:false});return _origGetCtx.call(this,type,next)||_origGetCtx.call(this,type,attrs);}return _origGetCtx.call(this,type,attrs);};}catch(_){}`
+    : '';
+  const pauseBlock = `try{var _paused=false,_q=[],_raf=window.requestAnimationFrame.bind(window);window.requestAnimationFrame=function(cb){if(_paused){_q.push(cb);return 0;}return _raf(cb);};window.addEventListener('message',function(ev){if(!ev||!ev.data||ev.data.type!=='vault:ugs-pause')return;var next=Boolean(ev.data.paused);if(next===_paused)return;_paused=next;if(!_paused&&_q.length){var batch=_q.splice(0,_q.length);for(var i=0;i<batch.length;i++){_raf(batch[i]);}}});}catch(_){}`;
+  const storageShim = `<script>(function(){function makeMemStorage(){var d=Object.create(null);return{getItem:function(k){return Object.prototype.hasOwnProperty.call(d,String(k))?d[String(k)]:null;},setItem:function(k,v){d[String(k)]=String(v);},removeItem:function(k){delete d[String(k)];},clear:function(){d=Object.create(null);},key:function(i){return Object.keys(d)[i]||null;},get length(){return Object.keys(d).length;}};}try{void window.localStorage;}catch(e){try{Object.defineProperty(window,'localStorage',{value:makeMemStorage(),configurable:true});}catch(_){}}try{void window.sessionStorage;}catch(e){try{Object.defineProperty(window,'sessionStorage',{value:makeMemStorage(),configurable:true});}catch(_){}}${boostBlock}${pauseBlock}})();<\/script>`;
   if (/<head[^>]*>/i.test(rawHtml)) {
     return rawHtml.replace(/<head[^>]*>/i, (m) => `${m}\n${storageShim}`);
   }

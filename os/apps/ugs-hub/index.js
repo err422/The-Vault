@@ -18,6 +18,7 @@
 
 import { getAppIconSvg } from '../../ui/IconRegistry.js';
 import { mountFocusEscapeStrip } from '../../core/ShortcutManager.js';
+import Store from '../../core/Store.js';
 import activityTracker from '../../services/ActivityTracker.js';
 
 import { formatUgsTitle } from './titleFormatter.js';
@@ -38,6 +39,8 @@ import {
   fetchUgsCatalog,
   fetchGameHtml,
   wrapHtmlForSandboxedFrame,
+  loadUgsPerfBoost,
+  saveUgsPerfBoost,
 } from './catalogService.js';
 import {
   SVG_SEARCH,
@@ -105,6 +108,7 @@ const UgsHubApp = {
     const playerOverlay = containerEl.querySelector('#ugs-player-overlay');
     const backBtn = containerEl.querySelector('#ugs-back-btn');
     const playerFavBtn = containerEl.querySelector('#ugs-player-fav');
+    const playerBoostBtn = containerEl.querySelector('#ugs-player-boost');
     const playerReloadBtn = containerEl.querySelector('#ugs-player-reload');
     const playerFsBtn = containerEl.querySelector('#ugs-player-fs');
     const playerPopoutBtn = containerEl.querySelector('#ugs-player-popout');
@@ -393,6 +397,61 @@ const UgsHubApp = {
       playerOverlay.classList.remove('visible');
     }
 
+    let perfBoost = loadUgsPerfBoost();
+
+    const syncBoostBtn = () => {
+      if (!playerBoostBtn) return;
+      const span = playerBoostBtn.querySelector('span');
+      if (span) span.textContent = perfBoost ? 'Boost: On' : 'Boost: Off';
+      playerBoostBtn.style.borderColor = perfBoost ? 'rgba(16, 185, 129, 0.5)' : '';
+      playerBoostBtn.style.color = perfBoost ? '#34d399' : '';
+      playerBoostBtn.setAttribute('aria-pressed', String(perfBoost));
+    };
+    syncBoostBtn();
+
+    playerBoostBtn?.addEventListener('click', () => {
+      perfBoost = !perfBoost;
+      saveUgsPerfBoost(perfBoost);
+      syncBoostBtn();
+      if (activeGame && activeGameHtml) {
+        playerIframe.srcdoc = wrapHtmlForSandboxedFrame(activeGameHtml, { perfBoost });
+      }
+    });
+
+    const setGameGpuActive = (active) => {
+      document.body.classList.toggle('os-game-active', Boolean(active));
+      Store.emit('window:stateChanged', { source: 'ugs-player', gameActive: Boolean(active) });
+    };
+
+    const postIframePause = (paused) => {
+      try {
+        playerIframe.contentWindow?.postMessage({ type: 'vault:ugs-pause', paused: Boolean(paused) }, '*');
+      } catch {}
+    };
+
+    const unsubMin = Store.on('window:minimized', (w) => {
+      if (w?.instanceId === instanceId && activeGame) {
+        setGameGpuActive(false);
+        postIframePause(true);
+      }
+    });
+    const unsubRest = Store.on('window:restored', (w) => {
+      if (w?.instanceId === instanceId && activeGame) {
+        setGameGpuActive(true);
+        postIframePause(false);
+      }
+    });
+    const onVisChange = () => {
+      if (activeGame) postIframePause(document.hidden);
+    };
+    document.addEventListener('visibilitychange', onVisChange);
+    cleanups.push(() => {
+      unsubMin?.();
+      unsubRest?.();
+      document.removeEventListener('visibilitychange', onVisChange);
+      setGameGpuActive(false);
+    });
+
     async function openGameInWindow(item, bypassCache = false) {
       const seq = ++loadSeq;
       activeGame = item;
@@ -402,14 +461,15 @@ const UgsHubApp = {
       syncPlayerFavButton();
       playerEl.classList.add('active');
       playerIframe.removeAttribute('srcdoc');
-      showPlayerOverlay('loading', `Downloading ${item.title}...`);
+      setGameGpuActive(true);
+      showPlayerOverlay('loading', `Loading ${item.title}...`);
 
       try {
         if (bypassCache) htmlCache.delete(item.id);
-        const html = await fetchGameHtml(item.id);
+        const html = await fetchGameHtml(item.id, { bypassCache });
         if (seq !== loadSeq || !activeGame || activeGame.id !== item.id) return;
         activeGameHtml = html;
-        playerIframe.srcdoc = wrapHtmlForSandboxedFrame(html);
+        playerIframe.srcdoc = wrapHtmlForSandboxedFrame(html, { perfBoost });
         hidePlayerOverlay();
         activityTracker.setWindowActivity(instanceId, {
           url: `https://cdn.jsdelivr.net/gh/bubbls/ugs-singlefile@main/${encodeURIComponent(item.id)}`,
@@ -418,6 +478,7 @@ const UgsHubApp = {
         });
       } catch (err) {
         if (seq !== loadSeq) return;
+        setGameGpuActive(false);
         showPlayerOverlay('error', err?.message || String(err));
       }
     }
@@ -428,6 +489,7 @@ const UgsHubApp = {
       activeGameHtml = '';
       playerEl.classList.remove('active');
       playerIframe.srcdoc = '';
+      setGameGpuActive(false);
       hidePlayerOverlay();
       activityTracker.clearWindowActivity(instanceId);
       if (activeView === 'recent') {

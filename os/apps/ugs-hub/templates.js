@@ -99,6 +99,10 @@ export function buildUgsShellHtml() {
               <span class="ugs-player-title font-[var(--vault-font-display,'Plus_Jakarta_Sans',sans-serif)] text-[14px] font-semibold text-[#f4f4f7] whitespace-nowrap overflow-hidden text-ellipsis min-w-0" id="ugs-player-title"></span>
             </div>
             <div class="ugs-player-actions flex items-center gap-[6px] shrink-0">
+              <button type="button" class="${UGS_CLS.playerBtn} ${hideCompactSpan}" id="ugs-player-boost" title="Perf Boost: caps Retina DPR to 1x and enables WebGL high-performance hints">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+                <span>Boost: On</span>
+              </button>
               <button type="button" class="${UGS_CLS.playerBtn} ${hideCompactSpan}" id="ugs-player-fav" title="Toggle Favorite">
                 ${SVG_STAR(false)}
                 <span>Favorite</span>

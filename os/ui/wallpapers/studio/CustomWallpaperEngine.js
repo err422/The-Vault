@@ -339,7 +339,7 @@ class CustomWallpaperEngine {
     if (!this._enabled) return true;
     if (document.hidden) return true;
     const isLocked = document.body.classList.contains('auth-gated');
-    if (document.body.classList.contains('os-window-maximized') && !isLocked) return true;
+    if ((document.body.classList.contains('os-window-maximized') || document.body.classList.contains('os-game-active')) && !isLocked) return true;
     if (settingsManager.get('reducedMotion') || settingsManager.get('potatoMode')) return true;
     return false;
   }
