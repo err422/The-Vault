@@ -194,25 +194,20 @@ class _Mixin {
   /* ================================================================ */
 
   _trySubscribeStore() {
-    try {
-      import('../../core/Store.js').then((mod) => {
-        const Store = mod.default || mod;
-        if (Store && typeof Store.subscribe === 'function') {
-          this._unsubStore = Store.subscribe(
-            (state) => state.windows?.[this._instanceId],
-            (windowState) => {
-              if (!windowState || !this._el) return;
-              if (windowState.zIndex != null) {
-                this._el.style.zIndex = windowState.zIndex;
-              }
-              if (windowState.focused != null) {
-                this._el.classList.toggle('focused', windowState.focused);
-              }
-            }
-          );
+    if (store && typeof store.subscribe === 'function') {
+      this._unsubStore = store.subscribe(
+        (state) => state.windows?.[this._instanceId],
+        (windowState) => {
+          if (!windowState || !this._el) return;
+          if (windowState.zIndex != null) {
+            this._el.style.zIndex = windowState.zIndex;
+          }
+          if (windowState.focused != null) {
+            this._el.classList.toggle('focused', windowState.focused);
+          }
         }
-      }).catch(() => {});
-    } catch {}
+      );
+    }
   }
 
   _commitToStore() {
@@ -321,6 +316,7 @@ class _Mixin {
     }
 
     this._iframeCoverObserver?.disconnect();
+    if (this._iframeCoverRaf) cancelAnimationFrame(this._iframeCoverRaf);
     this._iframeCoverResizeObserver?.disconnect();
     document.removeEventListener('fullscreenchange', this._handlers.onFullscreenCoverChange);
     document.removeEventListener('webkitfullscreenchange', this._handlers.onFullscreenCoverChange);

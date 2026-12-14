@@ -33,7 +33,6 @@ import TaskbarDock from '../ui/TaskbarDock.js';
 import StartLauncher from '../ui/StartLauncher.js';
 import QuickSettings from '../ui/QuickSettings.js';
 import onboardingEngine from '../ui/OnboardingEngine.js';
-import TouchShell from '../ui/TouchShell.js';
 
 import { CORE_APP_MANIFESTS } from './appCatalog.js';
 import musicEngine from './MusicEngine.js';
@@ -471,7 +470,18 @@ function _mountShell() {
   TopMenuBar.init();
   TaskbarDock.init();
   StartLauncher.init();
-  TouchShell.init();
+
+  // Touch shell (phone/tablet UI) is only loaded when actually needed.
+  const loadTouchShell = () => import('../ui/TouchShell.js').then((m) => m.default.init());
+  if (deviceModeManager.isTouchShell()) {
+    loadTouchShell();
+  } else {
+    const offMode = store.on('shell:modeChanged', () => {
+      if (!deviceModeManager.isTouchShell()) return;
+      if (typeof offMode === 'function') offMode();
+      loadTouchShell();
+    });
+  }
 
   console.log('[Kernel] Shell UI mounted successfully.');
 }

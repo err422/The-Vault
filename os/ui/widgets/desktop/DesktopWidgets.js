@@ -15,7 +15,7 @@ import soundEngine from '../../../core/SoundEngine.js';
 import windowManager from '../../../core/WindowManager.js';
 import { createUiIconEl } from '../../IconRegistry.js';
 import widgetEngine, { WIDGET_SIZE_DIMS, WIDGET_CATALOG } from '../../WidgetEngine.js';
-import widgetGallerySheet from '../../WidgetGallerySheet.js';
+import widgetGallerySheet from '../../widgetGalleryLoader.js';
 import { isHolidaySeason } from '../../../core/HolidayManager.js';
 import {
   getGridMetrics,

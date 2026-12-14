@@ -1,6 +1,10 @@
 import store from '../Store.js';
 import windowSwitcher from '../../ui/WindowSwitcher.js';
-import missionControl from '../../ui/MissionControl.js';
+let _missionControl = null;
+const loadMissionControl = async () => {
+  if (!_missionControl) _missionControl = (await import('../../ui/MissionControl.js')).default;
+  return _missionControl;
+};
 import settingsManager from '../SettingsManager.js';
 import soundEngine from '../SoundEngine.js';
 import deviceModeManager from '../DeviceModeManager.js';
@@ -134,7 +138,7 @@ class WindowManager {
       if (e.key === 'Tab' || e.key === '`' || e.code === 'Backquote') {
         if (document.getElementById('auth-required-overlay')) return;
         e.preventDefault();
-        if (missionControl.isOpen) missionControl.close();
+        if (_missionControl?.isOpen) _missionControl.close();
         if (windowSwitcher.isOpen) {
           windowSwitcher.step(e.shiftKey ? -1 : 1);
         } else {
@@ -216,7 +220,7 @@ class WindowManager {
 
   toggleMissionControl() {
     if (windowSwitcher.isOpen) windowSwitcher.cancel();
-    missionControl.toggle(this);
+    loadMissionControl().then((mc) => mc.toggle(this));
   }
 
   openWindowSwitcher({ reverse = false } = {}) {

@@ -24,8 +24,6 @@ import { showContextMenu } from '../ContextMenu.js';
 import { maybeTriggerChaos } from '../../core/VaultChaos.js';
 import { renderIconInto, isAppIconKey, getCrownSvg, getUiIconSvg } from '../IconRegistry.js';
 import ambientWallpaperEngine from '../AmbientWallpaperEngine.js';
-import liveWallpaperEngine from '../LiveWallpaperEngine.js';
-import backgroundVisualizerEngine from '../BackgroundVisualizerEngine.js';
 import desktopWidgets from '../DesktopWidgets.js';
 import { getLoadingQuip } from '../LoadingQuips.js';
 import {

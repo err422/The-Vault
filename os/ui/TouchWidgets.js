@@ -20,7 +20,7 @@ import settingsManager, {
 import soundEngine from '../core/SoundEngine.js';
 import { createUiIconEl } from './IconRegistry.js';
 import widgetEngine, { WIDGET_SIZE_DIMS } from './WidgetEngine.js';
-import widgetGallerySheet from './WidgetGallerySheet.js';
+import widgetGallerySheet from './widgetGalleryLoader.js';
 import { isHolidaySeason } from '../core/HolidayManager.js';
 
 const LONG_PRESS_MS = 480;

@@ -271,7 +271,8 @@ class _Mixin {
   _shouldPause() {
     if (document.hidden) return true;
     if (this._reducedMotion) return true;
-    if (this._autoPause && this._hasMaximizedWindow) return true;
+    if (document.body.classList.contains('vault-custom-wallpaper-active')) return true;
+    if (this._autoPause && (this._hasMaximizedWindow || document.body.classList.contains('os-window-maximized'))) return true;
     return false;
   }
 

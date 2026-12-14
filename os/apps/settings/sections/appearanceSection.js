@@ -57,6 +57,21 @@ export function buildAppearanceSection(s, state) {
             </div>
           </div>
 
+          <div class="${VSET_CLS.group}" data-search="wallpaper studio custom background creator 3d threejs fluid mesh particles click cursor effects share code">
+            <div class="${VSET_CLS.groupLabel}">Wallpaper Studio</div>
+            <div class="${VSET_CLS.panel}">
+              <div class="${VSET_CLS.row}">
+                <div class="${VSET_CLS.rowInfo}">
+                  <div class="${VSET_CLS.rowTitle}">Custom Background Creator ${s.customWallpaperEnabled ? '<span class="ml-1.5 text-[10.5px] font-semibold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300">Active</span>' : ''}</div>
+                  <div class="${VSET_CLS.rowDesc}">Build custom Fluid, Mesh, or Three.js 3D desktops with custom colors, particles, click FX, audio reactivity, and share codes.</div>
+                </div>
+                <div class="${VSET_CLS.rowCtrl}">
+                  <button type="button" id="vset-open-wallpaper-studio" class="${VSET_CLS.btnPrimary}">Open Studio</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
           <div class="${VSET_CLS.group}" data-search="wallpaper background gallery live animated dynamic time of day sakura ocean black hole planet tokyo campfire liquid obsidian topo synthwave video mp4 webm artwork landscape mountain cosmic space abstract 3d night city zen daylight alabaster dim scrim readability url gradient speed performance eco balanced ultra auto pause accent tint">
             <div class="${VSET_CLS.groupLabel}">Wallpaper Gallery</div>
             <div class="${VSET_CLS.panel}">

@@ -11,6 +11,7 @@
  */
 
 import store from '../core/Store.js';
+import ticker from '../core/Ticker.js';
 import windowManager from '../core/WindowManager.js';
 import socialService, {
   getCurrentWeekKey,
@@ -178,8 +179,8 @@ class ActivityTracker {
       this._handleSessionChange(currentSession);
     }
 
-    // 1-second active accumulation loop
-    this._tickTimer = setInterval(() => this._tick(), 1000);
+    // 1-second active accumulation loop (shared ticker pauses when tab is hidden)
+    this._tickTimer = ticker.onSecond(() => this._tick());
     // 30-second batched cloud flush
     this._flushTimer = setInterval(() => this.flushNow(), FLUSH_INTERVAL_MS);
     // 45-second presence heartbeat

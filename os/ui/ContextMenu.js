@@ -3,6 +3,7 @@
 // and nested submenus. Only one menu is visible at a time.
 
 import { renderIconInto } from './IconRegistry.js';
+import store from '../core/Store.js';
 
 const MENU_CLASS = 'vault-ctx-menu fixed z-[9000] min-w-[180px] max-w-[280px] py-1 px-0 m-0 list-none bg-[rgba(18,0,36,0.92)] backdrop-blur-[18px] backdrop-saturate-[140%] border border-solid border-white/10 rounded-[10px] shadow-[0_12px_40px_rgba(0,0,0,0.55),inset_0_0_0_1px_rgba(255,255,255,0.05)] font-sans text-[13px] text-[#e8e0f0] select-none animate-vault-ctx-in';
 const SUB_CLASS = 'vault-ctx-sub hidden group-hover/ctx:block !absolute left-full -top-1';
@@ -76,9 +77,7 @@ function _buildMenu(items) {
         if (typeof item.action === 'function') {
           item.action(item);
         } else if (typeof item.action === 'string') {
-          import('../core/Store.js').then(({ default: store }) => {
-            store.emit(item.action, { item });
-          }).catch(() => {});
+          store.emit(item.action, { item });
           window.dispatchEvent(new CustomEvent(item.action, { detail: item }));
         }
       });

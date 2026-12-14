@@ -76,7 +76,7 @@ export const AS_CLS = {
   edCardTitle: 'vas-ed-card-title text-[16px] font-bold tracking-[-0.02em] text-white',
   edCardSub: 'vas-ed-card-sub text-[12px] text-[#cbd5e1] leading-[1.35]',
   appGrid: 'vas-app-grid grid grid-cols-[repeat(auto-fill,minmax(280px,1fr))] gap-[14px]',
-  appCard: 'vas-app-card p-[14px] rounded-[13px] bg-[#12121b] border border-solid border-white/[0.075] flex items-center gap-[13px] cursor-pointer box-border transition-[background,border-color,transform] duration-140 ease-in-out hover:bg-[#171724] hover:border-white/[0.15] hover:-translate-y-px',
+  appCard: 'vas-app-card [content-visibility:auto] [contain-intrinsic-size:auto_76px] p-[14px] rounded-[13px] bg-[#12121b] border border-solid border-white/[0.075] flex items-center gap-[13px] cursor-pointer box-border transition-[background,border-color,transform] duration-140 ease-in-out hover:bg-[#171724] hover:border-white/[0.15] hover:-translate-y-px',
   appCardIcon: 'vas-app-card-icon w-[52px] h-[52px] shrink-0 flex items-center justify-center',
   appCardInfo: 'vas-app-card-info flex-1 min-w-0 flex flex-col gap-[3px]',
   appCardName: 'vas-app-card-name text-[14px] font-bold text-[#f8fafc] tracking-[-0.01em] whitespace-nowrap overflow-hidden text-ellipsis',

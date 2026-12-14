@@ -211,7 +211,7 @@ export const AppManifest = {
 
       for (const item of filtered) {
         const card = document.createElement('div');
-        card.className = 'vhub-card group/card flex flex-col justify-between bg-[rgba(20,20,29,0.82)] border border-solid border-[rgba(255,255,255,0.08)] rounded-[12px] p-[16px] cursor-pointer [transition:transform_150ms_cubic-bezier(0.16,1,0.3,1),border-color_150ms_cubic-bezier(0.16,1,0.3,1),box-shadow_150ms_cubic-bezier(0.16,1,0.3,1),background_150ms_cubic-bezier(0.16,1,0.3,1)] hover:[transform:translateY(-2px)] hover:bg-[rgba(26,26,38,0.92)] hover:border-[rgba(139,92,246,0.48)] hover:shadow-[0_12px_28px_rgba(0,0,0,0.45)]';
+        card.className = 'vhub-card [content-visibility:auto] [contain-intrinsic-size:auto_170px] group/card flex flex-col justify-between bg-[rgba(20,20,29,0.82)] border border-solid border-[rgba(255,255,255,0.08)] rounded-[12px] p-[16px] cursor-pointer [transition:transform_150ms_cubic-bezier(0.16,1,0.3,1),border-color_150ms_cubic-bezier(0.16,1,0.3,1),box-shadow_150ms_cubic-bezier(0.16,1,0.3,1),background_150ms_cubic-bezier(0.16,1,0.3,1)] hover:[transform:translateY(-2px)] hover:bg-[rgba(26,26,38,0.92)] hover:border-[rgba(139,92,246,0.48)] hover:shadow-[0_12px_28px_rgba(0,0,0,0.45)]';
 
         const ratingStars = item.rating || '★★★★☆';
         const catLabel = item.category || (item.itemType === 'game' ? 'Web App' : 'Website');

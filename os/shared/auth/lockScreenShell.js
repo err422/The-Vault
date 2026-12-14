@@ -5,6 +5,7 @@
  */
 
 import { VAULTOS_VERSION_LABEL } from '../../core/Version.js';
+import ticker from '../../core/Ticker.js';
 import {
   REMEMBERED_PROFILE_KEY,
   LOCK_SVGS as SVGS,
@@ -26,7 +27,7 @@ export function clearRuntimeListeners(state) {
     } catch {}
   }
   if (state.clockTimer) {
-    clearInterval(state.clockTimer);
+    state.clockTimer();
     state.clockTimer = null;
   }
   if (state.usernameTimer) {
@@ -321,7 +322,7 @@ function bindShellInteractions(overlay, isTouchLock, initialSoundOn, state) {
     }
   };
   updateClock();
-  state.clockTimer = setInterval(updateClock, 1000);
+  state.clockTimer = ticker.onSecond(updateClock);
 
   const quipEl = document.getElementById('vdesk-quip');
   if (quipEl) {

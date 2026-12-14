@@ -8,6 +8,7 @@
  */
 
 import notificationManager from '../../core/NotificationManager.js';
+import ticker from '../../core/Ticker.js';
 import { createUiIconEl } from '../IconRegistry.js';
 import {
   createEthsPreset,
@@ -326,11 +327,11 @@ export function mountBellExtension(containerEl, bellBtn) {
     onAuthReady();
   }
 
-  const timer = window.setInterval(updateTodayTick, 1000);
+  const stopTick = ticker.onSecond(updateTodayTick);
   updateTodayTick();
 
   return () => {
-    window.clearInterval(timer);
+    stopTick();
     bellBtn?.removeEventListener('click', togglePopup);
     window.removeEventListener('authProfileReady', onAuthReady);
     popup.remove();

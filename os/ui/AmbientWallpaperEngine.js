@@ -114,6 +114,10 @@ class AmbientWallpaperEngine {
     this._unsubs.push(Store.on('shell:modeChanged', () => {
       this._syncLoop();
     }));
+    const onWinChange = () => this._syncLoop();
+    this._unsubs.push(Store.on('window:stateChanged', onWinChange));
+    this._unsubs.push(Store.on('window:created', onWinChange));
+    this._unsubs.push(Store.on('window:closed', onWinChange));
     this._unsubs.push(Store.on('window:stateChanged', () => {
       this._syncLoop();
     }));

@@ -15,6 +15,7 @@
  */
 
 import store from './Store.js';
+import ticker from './Ticker.js';
 
 const SETTINGS_STORAGE_KEY = 'vault_os_settings_v1';
 const OVERRIDE_STORAGE_KEY = 'vaultos_holiday_override_v1';
@@ -231,13 +232,13 @@ class HolidayManager {
     );
 
     // Re-check periodically in case a long-lived tab crosses Nov 30 -> Dec 1 or Dec 31 -> Jan 1
-    this._midnightTimer = window.setInterval(() => {
+    this._midnightTimer = ticker.onMinute(() => {
       const prev = document.documentElement.dataset.holidaySeason === 'true';
       const next = isHolidaySeason();
       if (prev !== next) {
         this.syncDocumentState({ emit: true });
       }
-    }, 60_000);
+    });
   }
 
   getState(settingsOverride = null) {

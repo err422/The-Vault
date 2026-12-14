@@ -5,12 +5,28 @@
  * @module os/main
  */
 
+import './shared/perfProbe.js';
 import './styles/index.css';
 import { bootSharedServices } from './shared/bootShared.js';
 
 if (window.location.hostname === '127.0.0.1') {
   window.location.replace(window.location.href.replace('//127.0.0.1:', '//localhost:'));
 }
+
+// Auto-recover once when a new deploy invalidates lazy chunk hashes on an open tab.
+window.addEventListener('vite:preloadError', (event) => {
+  event.preventDefault();
+  try {
+    const key = 'vault_preload_reload_at';
+    const last = Number(sessionStorage.getItem(key) || 0);
+    if (Date.now() - last > 15_000) {
+      sessionStorage.setItem(key, String(Date.now()));
+      window.location.reload();
+    }
+  } catch {
+    window.location.reload();
+  }
+});
 
 try {
   localStorage.removeItem('vault_view_mode');

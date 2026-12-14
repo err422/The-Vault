@@ -20,6 +20,7 @@
  */
 
 import store from '../../core/Store.js';
+import ticker from '../../core/Ticker.js';
 import appRegistry from '../../core/AppRegistry.js';
 import windowManager from '../../core/WindowManager.js';
 import settingsManager, { THEMES, ACCENTS } from '../../core/SettingsManager.js';
@@ -101,10 +102,10 @@ class TouchShell {
     this._bindGlobalEvents();
     this._syncAll();
 
-    this._clockTimer = setInterval(() => {
+    this._clockTimer = ticker.onSecond(() => {
       this._updateStatusClock();
       if (this._notifShadeOpen) this._updateShadeClock();
-    }, 1000);
+    });
   }
 
   /* ---------------------------------------------------------------- */

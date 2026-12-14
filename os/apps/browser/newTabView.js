@@ -1,4 +1,5 @@
 import Store from '../../core/Store.js';
+import ticker from '../../core/Ticker.js';
 import settingsManager from '../../core/SettingsManager.js';
 import soundEngine from '../../core/SoundEngine.js';
 import { getAppIconSvg, getUiIconSvg } from '../../ui/IconRegistry.js';
@@ -74,7 +75,7 @@ export function createNewTabController(ctx) {
     }
 
     updateHomeClock();
-    const homeClockTimer = window.setInterval(updateHomeClock, 15000);
+    const stopHomeClock = ticker.on15s(updateHomeClock);
     const onAuthProfileReady = () => updateHomeClock();
     window.addEventListener('authProfileReady', onAuthProfileReady);
 
@@ -349,7 +350,7 @@ export function createNewTabController(ctx) {
     };
 
     const cleanupNewTab = () => {
-      clearInterval(homeClockTimer);
+      stopHomeClock();
       clearTimeout(quipFadeTimer);
     };
 

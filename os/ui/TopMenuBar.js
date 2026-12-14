@@ -13,6 +13,7 @@
 
 import Store from '../core/Store.js';
 import settingsManager from '../core/SettingsManager.js';
+import ticker from '../core/Ticker.js';
 import soundEngine from '../core/SoundEngine.js';
 import WindowManager from '../core/WindowManager.js';
 import AppRegistry from '../core/AppRegistry.js';
@@ -20,7 +21,6 @@ import workspaceManager from '../core/WorkspaceManager.js';
 import { showContextMenu } from './ContextMenu.js';
 import { mountNowPlayingTrigger } from './NowPlayingPopover.js';
 import { mountMusicTrigger } from './MusicMenuPopover.js';
-import { mountHolidayTrigger } from './HolidayAtmosphere.js';
 import { createAppIconEl, createUiIconEl } from './IconRegistry.js';
 
 let _bar = null;
@@ -72,10 +72,13 @@ function _updateClock() {
 }
 
 function _restartClockTimer() {
-  if (_clockInterval) clearInterval(_clockInterval);
+  if (_clockInterval) {
+    _clockInterval();
+    _clockInterval = null;
+  }
   const showSeconds = Boolean(settingsManager.get('clockShowSeconds'));
   _updateClock();
-  _clockInterval = setInterval(_updateClock, showSeconds ? 1000 : 15_000);
+  _clockInterval = showSeconds ? ticker.onSecond(_updateClock) : ticker.on15s(_updateClock);
 }
 
 function _updateBellDnd() {
@@ -339,7 +342,18 @@ export function init() {
   syncStudyBtn();
 
   right.appendChild(studyBtn);
-  _holidayTriggerCleanup = mountHolidayTrigger(right);
+  if (new Date().getMonth() === 11) {
+    const holidaySlot = document.createElement('span');
+    holidaySlot.className = 'contents';
+    right.appendChild(holidaySlot);
+    let cancelled = false;
+    _holidayTriggerCleanup = () => { cancelled = true; };
+    import('./HolidayAtmosphere.js').then(({ mountHolidayTrigger }) => {
+      if (cancelled || !holidaySlot.isConnected) return;
+      const cleanup = mountHolidayTrigger(holidaySlot);
+      _holidayTriggerCleanup = () => { cleanup?.(); holidaySlot.remove(); };
+    });
+  }
   right.appendChild(wsBtn);
   right.appendChild(missionBtn);
   right.appendChild(_bellEl);
@@ -430,7 +444,10 @@ export function init() {
 }
 
 export function destroy() {
-  clearInterval(_clockInterval);
+  if (_clockInterval) {
+    _clockInterval();
+    _clockInterval = null;
+  }
   window.clearTimeout(_peekHideTimer);
   if (_docPointerMoveHandler) {
     document.removeEventListener('pointermove', _docPointerMoveHandler);

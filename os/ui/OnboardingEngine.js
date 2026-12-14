@@ -25,8 +25,6 @@ import soundEngine from '../core/SoundEngine.js';
 import notificationManager from '../core/NotificationManager.js';
 import firebaseSync from '../services/FirebaseSync.js';
 import { VAULTOS_VERSION_LABEL, ONBOARDING_VERSION } from '../core/Version.js';
-import setupWizard from './SetupWizard.js';
-import { showMobileSetupCards } from './MobileOnboarding.js';
 import { runSpotlightTour, cancelActiveSpotlightTour } from './SpotlightTourEngine.js';
 import { getUiIconSvg } from './IconRegistry.js';
 
@@ -294,7 +292,7 @@ class OnboardingEngine {
     await this.checkAndRun({ user, forceGuestCheck: true, force: true });
   }
 
-  _runSignedInFlow({ user, cloudPrefs, bucket, isTablet, skipIdentity, isReminder }) {
+  async _runSignedInFlow({ user, cloudPrefs, bucket, isTablet, skipIdentity, isReminder }) {
     const handleSkip = async () => {
       this._running = false;
       const current = firebaseSync.getOnboardingState()[bucket] || { skippedCount: 0 };
@@ -377,6 +375,7 @@ class OnboardingEngine {
     };
 
     if (bucket === 'mobile') {
+      const { showMobileSetupCards } = await import('./MobileOnboarding.js');
       showMobileSetupCards({
         user,
         cloudPrefs,
@@ -387,6 +386,7 @@ class OnboardingEngine {
         onSkip: handleSkip
       });
     } else {
+      const { default: setupWizard } = await import('./SetupWizard.js');
       setupWizard.show(user, cloudPrefs, {
         skipIdentity,
         isReminder,

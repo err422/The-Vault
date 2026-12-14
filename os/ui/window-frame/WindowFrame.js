@@ -304,7 +304,7 @@ export default class WindowFrame {
     this._handlers.onClose = (e) => {
       e.stopPropagation();
       snapLayoutPicker.hide(true);
-      if (window.VaultAds?.canShowAds?.() === true && SUPPORT_PAGE_URL.startsWith('https://') && !SUPPORT_PAGE_URL.includes('REPLACE_WITH_SUPPORT_LINK')) {
+      if (!window.__vaultPerf && window.VaultAds?.canShowAds?.() === true && SUPPORT_PAGE_URL.startsWith('https://') && !SUPPORT_PAGE_URL.includes('REPLACE_WITH_SUPPORT_LINK')) {
         window.open(SUPPORT_PAGE_URL, '_blank', 'noopener,noreferrer');
       }
       if (this._options.onClose) this._options.onClose(this._instanceId);
@@ -402,7 +402,9 @@ export default class WindowFrame {
    */
   _setupFullscreenIframeCovers() {
     const isFullscreen = () => Boolean(document.fullscreenElement || document.webkitFullscreenElement);
-    const syncCovers = () => {
+    const syncCoversNow = () => {
+      this._iframeCoverRaf = 0;
+      if (!this._contentEl) return;
       const shouldCover = Boolean(settingsManager.get('autoFullscreenOnClick')) && !isFullscreen();
       const frames = [...this._contentEl.querySelectorAll('iframe')];
 
@@ -457,6 +459,13 @@ export default class WindowFrame {
       }
     };
 
+    // Coalesce: the MutationObserver fires on every DOM change inside the app,
+    // so batch all triggers into at most one layout read per frame.
+    const syncCovers = () => {
+      if (this._iframeCoverRaf) return;
+      this._iframeCoverRaf = requestAnimationFrame(syncCoversNow);
+    };
+
     this._syncFullscreenIframeCovers = syncCovers;
     this._iframeCoverObserver = new MutationObserver(syncCovers);
     this._iframeCoverObserver.observe(this._contentEl, { childList: true, subtree: true });
@@ -469,9 +478,7 @@ export default class WindowFrame {
     document.addEventListener('webkitfullscreenchange', syncCovers);
     window.addEventListener('resize', syncCovers);
 
-    import('../../core/Store.js').then(({ default: store }) => {
-      this._iframeCoverSettingsUnsubscribe = store.on('settings:changed', syncCovers);
-    }).catch(() => {});
+    this._iframeCoverSettingsUnsubscribe = store.on('settings:changed', syncCovers);
     syncCovers();
   }
 

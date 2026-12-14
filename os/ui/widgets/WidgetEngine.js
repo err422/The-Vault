@@ -10,6 +10,7 @@
  */
 
 import Store from '../../core/Store.js';
+import ticker from '../../core/Ticker.js';
 import settingsManager, { DEFAULT_WIDGET_DATA } from '../../core/SettingsManager.js';
 import soundEngine from '../../core/SoundEngine.js';
 import musicEngine from '../../core/MusicEngine.js';
@@ -67,7 +68,7 @@ class WidgetEngine {
     this._pomo.totalSec = fMin * 60;
 
     this._refreshVfsCount();
-    this._clockTimer = window.setInterval(() => this._onSecondTick(), 1000);
+    this._clockTimer = ticker.onSecond(() => this._onSecondTick());
 
     Store.on('settings:changed', ({ key }) => {
       if (key === 'desktopWidgetData' || key === null) {

@@ -337,6 +337,20 @@ export const CORE_APP_MANIFESTS = [
 
   createLazyManifest(
     {
+      id: 'wallpaper-studio',
+      name: 'Wallpaper Studio',
+      icon: 'palette',
+      category: 'Personalization',
+      version: '1.0.0',
+      singleton: true,
+      defaultSize: { width: 760, height: 600 },
+      minSize: { width: 340, height: 420 }
+    },
+    () => import('../apps/WallpaperStudioApp.js')
+  ),
+
+  createLazyManifest(
+    {
       id: 'vault-debug',
       name: 'Vault Debug Console',
       icon: 'vault-debug',

@@ -24,9 +24,6 @@ import { showContextMenu } from '../ContextMenu.js';
 import { maybeTriggerChaos } from '../../core/VaultChaos.js';
 import { renderIconInto, isAppIconKey, getCrownSvg, getUiIconSvg } from '../IconRegistry.js';
 import ambientWallpaperEngine from '../AmbientWallpaperEngine.js';
-import liveWallpaperEngine from '../LiveWallpaperEngine.js';
-import backgroundVisualizerEngine from '../BackgroundVisualizerEngine.js';
-import holidayAtmosphere from '../HolidayAtmosphere.js';
 import desktopWidgets from '../DesktopWidgets.js';
 import { getLoadingQuip } from '../LoadingQuips.js';
 import {
@@ -101,6 +98,7 @@ function _onContextMenu(e) {
     { label: 'Edit Widgets', icon: 'layout', action: () => Store.emit('desktop:editWidgets') },
     { label: 'Tidy Up Icons', icon: 'layout', action: tidyUpLayout },
     { label: 'Reset Icon Layout', icon: 'refresh', action: _resetLayout },
+    { label: 'Wallpaper Studio', icon: 'palette', action: () => AppRegistry.launch('wallpaper-studio') },
     { label: 'Personalize Desktop', icon: 'palette', action: () => AppRegistry.launch('settings') },
     { type: 'separator' },
     { label: 'About VaultOS', icon: 'info', action: () => AppRegistry.launch('about') }
@@ -128,9 +126,46 @@ export function init(mountTarget) {
   registerDesktopGridSurface(dState._iconGrid);
   window.VaultStars?.mount?.(dState._root);
   ambientWallpaperEngine.mount(dState._root);
-  liveWallpaperEngine.mount(dState._root);
-  backgroundVisualizerEngine.mount(dState._root);
-  holidayAtmosphere.mountDesktop(dState._root);
+  // Defer WebGL live wallpaper chunk so the critical Kernel boot bundle stays lean.
+  {
+    const root = dState._root;
+    import('../LiveWallpaperEngine.js').then((m) => {
+      if (root?.isConnected) m.default.mount(root);
+    });
+  }
+  // Lazy-load the background audio visualizer only when actually enabled.
+  let _bgVisLoaded = false;
+  const ensureBgVisualizer = () => {
+    if (_bgVisLoaded || !settingsManager.get('bgVisualizerEnabled')) return;
+    _bgVisLoaded = true;
+    const root = dState._root;
+    import('../BackgroundVisualizerEngine.js').then((m) => {
+      if (root?.isConnected) m.default.mount(root);
+    });
+  };
+  ensureBgVisualizer();
+  Store.on('settings:changed', ({ key }) => {
+    if (key === null || key === 'bgVisualizerEnabled') ensureBgVisualizer();
+  });
+  // Lazy-load Wallpaper Studio compositor only when user enables a custom background.
+  let _customWpLoaded = false;
+  const ensureCustomWallpaper = () => {
+    if (_customWpLoaded || !settingsManager.get('customWallpaperEnabled')) return;
+    _customWpLoaded = true;
+    const root = dState._root;
+    import('../wallpapers/studio/CustomWallpaperEngine.js').then((m) => {
+      if (root?.isConnected) m.default.mount(root);
+    });
+  };
+  ensureCustomWallpaper();
+  Store.on('settings:changed', ({ key }) => {
+    if (key === null || key === 'customWallpaperEnabled') ensureCustomWallpaper();
+  });
+  // Holiday atmosphere only exists in December — don't ship it the other 11 months.
+  if (new Date().getMonth() === 11) {
+    const root = dState._root;
+    import('../HolidayAtmosphere.js').then((m) => m.default.mountDesktop(root));
+  }
   dState._root.appendChild(_createGreetingHeader());
   desktopWidgets.init(dState._root);
   // Immediately push current SettingsManager starfield knobs now that stars are mounted!

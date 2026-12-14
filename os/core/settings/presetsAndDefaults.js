@@ -262,6 +262,9 @@ export const DEFAULT_SETTINGS = {
   customAccentHex: '#8b5cf6',
   wallpaper: 'live-liquid-obsidian',
   customWallpaperUrl: '',
+  customWallpaperEnabled: false,
+  customWallpaperRecipe: null,
+  customWallpaperPresets: [],
   wallpaperDim: 0, // 0..70 %
   liveWallpaperSpeed: 1.0, // 0.4..2.0
   liveWallpaperQuality: 'auto', // auto, eco, balanced, ultra

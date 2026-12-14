@@ -8,10 +8,16 @@ import settingsManager, {
 import soundEngine from '../../../core/SoundEngine.js';
 import notificationManager from '../../../core/NotificationManager.js';
 import musicEngine from '../../../core/MusicEngine.js';
+import appRegistry from '../../../core/AppRegistry.js';
 import { escapeHtml, VSET_CLS } from '../constants.js';
 
 export function bindAppearanceHandlers(ctx) {
   const { state, rootEl, mainEl, closePeek, render } = ctx;
+      mainEl.querySelector('#vset-open-wallpaper-studio')?.addEventListener('click', () => {
+        soundEngine.playClick();
+        appRegistry.launch('wallpaper-studio');
+      });
+
       // Appearance bindings
       mainEl.querySelectorAll('[data-theme-val]').forEach(btn => {
         btn.addEventListener('click', () => {

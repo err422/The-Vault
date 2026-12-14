@@ -175,7 +175,12 @@ class LiveWallpaperEngine {
       }
     }));
 
-    this._unsubs.push(Store.on('state:windows', () => this._checkMaximizedWindows()));
+    const onWindowChange = () => this._checkMaximizedWindows();
+    this._unsubs.push(Store.on('window:created', onWindowChange));
+    this._unsubs.push(Store.on('window:closed', onWindowChange));
+    this._unsubs.push(Store.on('window:stateChanged', onWindowChange));
+    this._unsubs.push(Store.on('window:boundsChanged', onWindowChange));
+    this._unsubs.push(Store.on('custom-wallpaper:changed', () => this._syncLoop()));
     this._unsubs.push(Store.on('shell:modeChanged', () => {
       this._checkMaximizedWindows();
       this._handleResize();
@@ -194,7 +199,7 @@ class LiveWallpaperEngine {
         antialias: false,
         depth: false,
         stencil: false,
-        powerPreference: 'high-performance',
+        powerPreference: 'low-power',
         preserveDrawingBuffer: false
       }) || this._glCanvas.getContext('experimental-webgl', { alpha: false, depth: false });
 

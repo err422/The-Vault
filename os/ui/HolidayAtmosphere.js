@@ -16,6 +16,7 @@
  */
 
 import store from '../core/Store.js';
+import ticker from '../core/Ticker.js';
 import settingsManager from '../core/SettingsManager.js';
 import soundEngine from '../core/SoundEngine.js';
 import musicEngine from '../core/MusicEngine.js';
@@ -350,7 +351,14 @@ class HolidayAtmosphereController {
         return;
       }
 
-      const dt = Math.min(0.05, Math.max(0.001, (now - this._lastFrame) / 1000));
+      // Cap ambient snow at ~30 FPS to halve idle paint/CPU cost.
+      const elapsedMs = now - this._lastFrame;
+      if (elapsedMs < 32) {
+        this._snowRaf = requestAnimationFrame(step);
+        return;
+      }
+
+      const dt = Math.min(0.06, Math.max(0.001, elapsedMs / 1000));
       this._lastFrame = now;
 
       const ctx = this._snowCtx;
@@ -808,8 +816,8 @@ export function mountHolidayTrigger(containerEl) {
     renderPopover();
     popover.classList.add('open');
     syncTrigger();
-    window.clearInterval(tickTimer);
-    tickTimer = window.setInterval(updateTickingDigits, 1000);
+    if (typeof tickTimer === 'function') tickTimer();
+    tickTimer = ticker.onSecond(updateTickingDigits);
     soundEngine.playClick();
   };
 
@@ -817,7 +825,7 @@ export function mountHolidayTrigger(containerEl) {
     if (!isOpen) return;
     isOpen = false;
     popover.classList.remove('open');
-    window.clearInterval(tickTimer);
+    if (typeof tickTimer === 'function') tickTimer();
     tickTimer = 0;
     syncTrigger();
   };
@@ -863,14 +871,14 @@ export function mountHolidayTrigger(containerEl) {
   ];
 
   // Refresh topbar day pill every minute
-  const pillTimer = window.setInterval(syncTrigger, 60_000);
+  const stopPillTimer = ticker.onMinute(syncTrigger);
 
   containerEl.appendChild(btn);
   syncTrigger();
 
   return () => {
-    window.clearInterval(tickTimer);
-    window.clearInterval(pillTimer);
+    if (typeof tickTimer === 'function') tickTimer();
+    stopPillTimer();
     document.removeEventListener('pointerdown', onOutsidePointer);
     document.removeEventListener('keydown', onEsc);
     for (const u of unsubs) u();

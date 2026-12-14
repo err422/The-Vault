@@ -270,6 +270,16 @@ export function isPinned(appId) {
 
 const STUDY_HIDDEN_APP_IDS = new Set(['games', 'ugs-hub']);
 
+let _renderRaf = 0;
+
+function _scheduleRender() {
+  if (_renderRaf) return;
+  _renderRaf = requestAnimationFrame(() => {
+    _renderRaf = 0;
+    _render();
+  });
+}
+
 function _render() {
   if (!_pinnedContainer || !_runningContainer) return;
   _pinnedContainer.textContent = '';
@@ -426,14 +436,14 @@ export function init() {
   _syncAutoHideState();
 
   const refresh = () => {
-    _render();
+    _scheduleRender();
     _syncAutoHideState();
   };
   _unsubs.push(Store.on('window:created', refresh));
   _unsubs.push(Store.on('window:closed', refresh));
   _unsubs.push(Store.on('window:focused', refresh));
   _unsubs.push(Store.on('window:stateChanged', (payload) => {
-    _render();
+    _scheduleRender();
     if (payload?.state === 'minimized') _peekBriefly(1100);
     else _syncAutoHideState();
   }));

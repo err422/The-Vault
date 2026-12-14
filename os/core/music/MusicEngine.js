@@ -176,10 +176,20 @@ class MusicEngine {
           this._emitState();
         }
       }
+      this._syncEmbedPollTimer();
     });
 
-    this._embedPollTimer = window.setInterval(() => this._pollActiveProgress(), 500);
     window.addEventListener('resize', () => this._layoutEmbedHost(), { passive: true });
+  }
+
+  _syncEmbedPollTimer() {
+    const shouldPoll = Boolean((this._isPlaying || this._wantPlaying) && !document.hidden);
+    if (shouldPoll && !this._embedPollTimer) {
+      this._embedPollTimer = window.setInterval(() => this._pollActiveProgress(), 500);
+    } else if (!shouldPoll && this._embedPollTimer) {
+      window.clearInterval(this._embedPollTimer);
+      this._embedPollTimer = 0;
+    }
   }
 
   _hydrateFromSettings() {
@@ -219,6 +229,7 @@ class MusicEngine {
   }
 
   _emitState() {
+    this._syncEmbedPollTimer();
     const snap = this.getState();
     for (const fn of this._listeners) {
       try { fn(snap); } catch {}

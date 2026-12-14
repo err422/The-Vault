@@ -210,6 +210,15 @@ class _Mixin {
     }
 
     out.wallpaperDim = Math.max(0, Math.min(70, Math.round(Number(out.wallpaperDim) || 0)));
+    out.customWallpaperEnabled = Boolean(out.customWallpaperEnabled);
+    if (out.customWallpaperRecipe && typeof out.customWallpaperRecipe !== 'object') {
+      out.customWallpaperRecipe = null;
+    }
+    if (!Array.isArray(out.customWallpaperPresets)) {
+      out.customWallpaperPresets = [];
+    } else {
+      out.customWallpaperPresets = out.customWallpaperPresets.slice(0, 24);
+    }
     out.liveWallpaperSpeed = Math.max(0.4, Math.min(2.0, Math.round((Number(out.liveWallpaperSpeed ?? 1) || 1) * 10) / 10));
     if (!['auto', 'eco', 'balanced', 'ultra'].includes(out.liveWallpaperQuality)) out.liveWallpaperQuality = 'auto';
     out.liveWallpaperAutoPause = out.liveWallpaperAutoPause !== false;
