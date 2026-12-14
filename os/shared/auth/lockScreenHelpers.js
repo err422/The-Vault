@@ -9,30 +9,24 @@ export const REMEMBERED_PROFILE_KEY = 'vault_remembered_profile_v1';
 export const SETTINGS_STORAGE_KEY = 'vault_os_settings_v1';
 
 const LOCK_QUIPS = [
-  'Welcome back. Your open tabs missed you.',
-  'Totally doing serious academic research right now.',
-  'Built at 2am. Held together by caffeine and semicolons.',
-  'Your Chromebook fan is already bracing for impact.',
-  'Remember to hydrate. Or do not. I am a lock screen.',
-  'Every single setting actually works now. You are welcome.',
-  'Pro tip: Alt+L locks this desktop before anyone walks past.',
-  'Zero boxed web forms. 100% certified desktop obsidian.',
-  'Session locked. Your unsaved thoughts remain safely in RAM.',
-  'Localhost is quiet. Too quiet.',
-  'Unlocking does not automatically answer your unread messages.',
-  'Password hint: probably not "password123". Hopefully.',
-  'All systems nominal. Coffee levels critically unverified.',
-  'Standing by like a polite 1999 screensaver.',
-  'If you remember burning mix CDs, your back probably hurts today.',
-  'Step away, stretch your shoulders, then come right back.',
-  'No one is judging the 23 tabs waiting behind this screen.',
-  'This lock screen could have been a calendar invite.',
-  'Wait a second before unlocking. Enjoy the quiet.',
-  'Back from the real world? How were the graphics out there?',
-  'Yes, you still have to pay taxes. No, VaultOS cannot do them.',
-  'Keeping your desktop safe from wandering eyes since period 3.',
-  'Somewhere out there, a Windows 98 pipes screensaver is still running.',
-  'Safe mode for your dignity and your open browser windows.'
+  'Locked. Your 24 open tabs are safe from whoever just walked past.',
+  'Alt+L saved your ass again.',
+  'Built at 2 AM on zero sleep and an irresponsible amount of Monster.',
+  'Your Chromebook fan finally quieted down. Do not ruin it.',
+  'Coffee tastes like hot dirt. Grab a cold Monster and lock in.',
+  'Wait five seconds before unlocking. Enjoy not looking at Canvas.',
+  'Back from the real world? Still mid out there?',
+  'Password hint: if it is "password123", please rethink your life choices.',
+  'No one is judging whatever is sitting behind this lock screen.',
+  'If you rotate your phone 5 times and spam the launcher, it probably will not invert colors anymore.',
+  'Locked down tighter than the school Wi-Fi firewall.',
+  'Taking a break or dodging a teacher? Either way, solid play.',
+  'Senior year speedrun: lock screen any%.',
+  'Your unsaved work is still sitting in RAM. Probably.',
+  'Check the bell schedule before you pack up three minutes early.',
+  'Zero blatant bugs. Please do not invent a 14-step edge case right now.',
+  'Standing by. Try not to forget your own password.',
+  'Yes, that assignment is still due at 11:59 PM. No, VaultOS is not writing it for you.'
 ];
 
 const SERIOUS_LOCK_QUIPS = [
@@ -57,6 +51,7 @@ export const LOCK_SVGS = {
   refresh: '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v5h-5"/></svg>',
   terminal: '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4.5" width="18" height="15" rx="2.5"/><path d="M7.2 10l3.2 2.5-3.2 2.5"/><line x1="12.5" y1="15" x2="16.8" y2="15"/></svg>',
   fullscreen: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>',
+  sliders: '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" y1="6" x2="20" y2="6"/><circle cx="9" cy="6" r="2" fill="currentColor"/><line x1="4" y1="12" x2="20" y2="12"/><circle cx="15" cy="12" r="2" fill="currentColor"/><line x1="4" y1="18" x2="20" y2="18"/><circle cx="11" cy="18" r="2" fill="currentColor"/></svg>',
   google: '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="#EA4335" d="M12 10.2v3.9h5.4c-.2 1.3-1.5 3.8-5.4 3.8-3.3 0-6-2.7-6-6s2.7-6 6-6c1.9 0 3.1.8 3.8 1.5l2.6-2.5C16.7 3.3 14.6 2.4 12 2.4 6.7 2.4 2.4 6.7 2.4 12S6.7 21.6 12 21.6c6.9 0 9.2-4.8 9.2-7.3 0-.5-.1-.9-.1-1.3H12z"/><path fill="#34A853" d="M3.5 7.4l3.2 2.3C7.6 7.9 9.6 6.6 12 6.6c1.9 0 3.1.8 3.8 1.5l2.6-2.5C16.7 3.3 14.6 2.4 12 2.4 8.3 2.4 5.1 4.5 3.5 7.4z"/><path fill="#FBBC05" d="M12 21.6c2.5 0 4.6-.8 6.2-2.3l-2.9-2.4c-.8.6-1.8 1-3.3 1-2.5 0-4.7-1.7-5.4-4l-3.2 2.5C5 19.4 8.2 21.6 12 21.6z"/><path fill="#4285F4" d="M21.2 14.3c.1-.4.1-.8.1-1.3 0-.5-.1-.9-.1-1.3H12v3.9h5.4c-.3 1.2-1 2.2-2.1 2.9l2.9 2.4c1.7-1.6 3-3.9 3-6.6z"/></svg>'
 };
 

@@ -9,8 +9,8 @@ import { getAppIconSvg, getUiIconSvg } from '../ui/IconRegistry.js';
 import { VAULTOS_VERSION, VAULTOS_VERSION_LABEL, VAULTOS_RELEASE_DATE } from '../core/Version.js';
 
 const VABOUT_TAB_CLASS =
-  'vabout-tab py-[6px] px-[12px] border-0 rounded-[6px] text-[12px] font-semibold cursor-pointer whitespace-nowrap bg-transparent text-[#a79bc8] [transition:background_140ms_ease,color_140ms_ease] [&.is-active]:bg-[rgba(139,92,246,0.32)] [&.is-active]:text-white';
-const VABOUT_LEGAL_HEADING_CLASS = 'vabout-legal-heading font-bold text-[#f5f3ff] mb-[3px]';
+  'vabout-tab appearance-none py-[6px] px-[12px] border-0 rounded-[6px] text-[12px] font-semibold cursor-pointer whitespace-nowrap bg-transparent text-[var(--vault-text-muted)] [transition:background_140ms_ease,color_140ms_ease] [&.is-active]:bg-[var(--vault-accent-soft)] [&.is-active]:text-[var(--vault-text-primary)]';
+const VABOUT_LEGAL_HEADING_CLASS = 'vabout-legal-heading font-bold text-[var(--vault-text-primary)] mb-[3px]';
 const VABOUT_BADGE_BASE =
   'vabout-badge inline-block shrink-0 mt-[2px] py-[2px] px-[7px] border border-solid rounded-[4px] text-[9px] font-[750] tracking-[0.06em]';
 
@@ -26,7 +26,10 @@ export const AppManifest = {
 
   mount(containerEl, context) {
     const entries = [
-      { label: 'NEW', text: 'VaultOS 4.2.0 — Mobile Vault Chat, Progression & TouchShell Parity: Added iOS Messages-style drill-down navigation, tap-to-react/reply/delete Tapback trays, tap-friendly Public Lounge mini-profile cards, and unread Home Screen/Dock/Notification Shade badges for Vault Chat on phones and iPads; upgraded Profile & Friends on mobile with swipeable 5-tab Customize controls (Flair & Rewards), touch-reliable live player search, and responsive Global Leaderboard standings with tap-to-preview player cards.' },
+      { label: 'NEW', text: 'Lock Screen Customization & Bell Schedule Card: View your live bell countdown, Up Next, or mini schedule right on the lock screen (pulled straight from your Bell Schedule setup), plus customize clock font, clock size, wallpaper blur, custom greeting, quips, and Now Playing live from the lock screen.' },
+      { label: 'IMPROVED', text: 'Warm Paper Light Mode & Launcher Parity: Rebuilt Light Mode with warm off-white paper surfaces, charcoal ink, and muted violet accents, and updated Start Launcher, Vault Chat, Profile, Hub, UGS Hub, and App Store to match cleanly.' },
+      { label: 'FIX', text: 'Vault Chat Message Ordering: Messages now use authoritative Firebase server timestamps with chronological tie-breaking so newer messages always land at the bottom even across devices with different system clocks.' },
+      { label: 'NEW', text: 'VaultOS 4.2.0 Mobile Vault Chat & Touch Parity: iOS-style drill-down navigation, tap-to-react/reply/delete trays, tap-friendly mini-profile cards, and unread badges on phones and iPads.' },
       { label: 'NEW', text: 'VaultOS 4.1.0 — Wallpaper Studio Topography, Lock Screen Continuity & December Controls: Added a customizable Topographic Isolines WebGL shader engine (4 styles, live palette, contour density, and click ripples) to Wallpaper Studio, unified active wallpapers cleanly across Desktop and Lock Screen, added December Holiday Edition toggles to Settings, upgraded drive.html for Tailwind CSS v4 + Three.js ES modules, and tightened Light Mode readability and WebGL resource cleanup.' },
       { label: 'NEW', text: 'VaultOS 4.0.0 — Modular Architecture & Vite Code Splitting: Rebuilt the entire VaultOS file system into focused feature folders, extracted all embedded styles into clean CSS partials, modernized shared auth and boot services into ES modules, and enabled on-demand lazy app loading for faster boot times.' },
       { label: 'NEW', text: 'VaultOS 3.9.0 — iOS-Style Mobile Home Pages: Phones and tablets now swipe horizontally across zero-scroll Home Pages with Today Widgets on the far left, App Library on the far right, interactive page dots + Search pill above the Dock, long-press jiggle edit mode with edge-drag page creation, and independent Firebase mobile layout sync.' },
@@ -69,16 +72,16 @@ export const AppManifest = {
     let activeTab = context?.launchOptions?.tab === 'legal' ? 'legal' : 'whats-new';
 
     containerEl.innerHTML = `
-      <div class="vabout-root h-full flex flex-col overflow-hidden bg-[linear-gradient(145deg,#100b1a,#090611)] text-[#e8e0f0] font-sans">
-        <header class="vabout-header pt-[16px] px-[20px] pb-[12px] border-b border-solid border-[rgba(168,85,247,0.18)] [background:radial-gradient(ellipse_at_top_left,rgba(139,92,246,0.16),transparent_70%)] flex items-center justify-between gap-[12px] flex-wrap">
+      <div class="vabout-root h-full flex flex-col overflow-hidden bg-[var(--vault-window-content-bg)] text-[var(--vault-text-primary)] font-sans">
+        <header class="vabout-header pt-[16px] px-[20px] pb-[12px] border-b border-solid border-[var(--vault-border-subtle)] bg-[var(--vault-surface-base)] flex items-center justify-between gap-[12px] flex-wrap">
           <div class="vabout-brand flex items-center gap-[12px]">
             <div class="vabout-brand-icon flex items-center justify-center">${getAppIconSvg('about', { size: 36, variant: 'tile' })}</div>
             <div>
-              <h2 id="about-window-heading" class="vabout-heading m-0 text-white text-[18px] tracking-[-0.02em]">What's New</h2>
-              <span class="vabout-version block mt-[3px] text-[11px] text-[#9c8bb9] tabular-nums">${VAULTOS_VERSION_LABEL} · ${VAULTOS_RELEASE_DATE}</span>
+              <h2 id="about-window-heading" class="vabout-heading m-0 text-[var(--vault-text-primary)] text-[18px] tracking-[-0.02em]">What's New</h2>
+              <span class="vabout-version block mt-[3px] text-[11px] text-[var(--vault-text-muted)] tabular-nums">${VAULTOS_VERSION_LABEL} · ${VAULTOS_RELEASE_DATE}</span>
             </div>
           </div>
-          <div role="tablist" aria-label="About sections" class="vabout-tabs flex gap-[4px] p-[3px] rounded-[8px] bg-[rgba(255,255,255,0.04)] border border-solid border-[rgba(168,85,247,0.2)]">
+          <div role="tablist" aria-label="About sections" class="vabout-tabs flex gap-[4px] p-[3px] rounded-[8px] bg-[var(--vault-surface-raised)] border border-solid border-[var(--vault-border-subtle)]">
             <button id="about-tab-whatsnew" type="button" role="tab" class="${VABOUT_TAB_CLASS}">What's New</button>
             <button id="about-tab-legal" type="button" role="tab" class="${VABOUT_TAB_CLASS}">Terms &amp; Privacy</button>
           </div>
@@ -86,24 +89,24 @@ export const AppManifest = {
 
         <main class="vabout-main flex-1 overflow-auto py-[16px] px-[20px]">
           <div id="about-panel-whatsnew" class="vabout-panel [&.is-hidden]:hidden">
-            <div class="vabout-discord-card flex items-center justify-between gap-[12px] flex-wrap py-[12px] px-[14px] mb-[14px] rounded-[10px] bg-[linear-gradient(135deg,rgba(88,101,242,0.18),rgba(139,92,246,0.12))] border border-solid border-[rgba(129,140,248,0.34)]">
+            <div class="vabout-discord-card flex items-center justify-between gap-[12px] flex-wrap py-[12px] px-[14px] mb-[14px] rounded-[10px] bg-[linear-gradient(135deg,rgba(88,101,242,0.16),rgba(139,92,246,0.10))] border border-solid border-[rgba(129,140,248,0.34)]">
               <div class="vabout-discord-left flex items-center gap-[11px] min-w-0">
-                <div class="vabout-discord-icon w-[34px] h-[34px] rounded-[9px] bg-[rgba(88,101,242,0.28)] border border-solid border-[rgba(129,140,248,0.45)] text-[#e0e7ff] flex items-center justify-center shrink-0">${getUiIconSvg('discord', { size: 18 })}</div>
+                <div class="vabout-discord-icon w-[34px] h-[34px] rounded-[9px] bg-[rgba(88,101,242,0.24)] border border-solid border-[rgba(129,140,248,0.45)] text-[#818cf8] flex items-center justify-center shrink-0">${getUiIconSvg('discord', { size: 18 })}</div>
                 <div>
-                  <div class="vabout-discord-title text-[13px] font-bold text-white">Join the Official Web Vault Discord</div>
-                  <div class="vabout-discord-sub text-[11.5px] text-[#c7c2e2] mt-[1px]">Updates, app requests, support, and community chat.</div>
+                  <div class="vabout-discord-title text-[13px] font-bold text-[var(--vault-text-primary)]">Join the Official Web Vault Discord</div>
+                  <div class="vabout-discord-sub text-[11.5px] text-[var(--vault-text-secondary)] mt-[1px]">Updates, app requests, support, and community chat.</div>
                 </div>
               </div>
               <a href="https://discord.gg/Gd3UAGHhn" target="_blank" rel="noopener noreferrer" class="vabout-discord-cta inline-flex items-center gap-[6px] py-[7px] px-[14px] rounded-[8px] bg-[#5865f2] text-white text-[12px] font-[650] no-underline whitespace-nowrap">${getUiIconSvg('discord', { size: 14 })}<span>Join Server</span></a>
             </div>
             <ul id="whats-new-entry-list" class="vabout-list list-none p-0 m-0 flex flex-col gap-[10px]"></ul>
-            <div class="vabout-section-label mt-[18px] mb-[10px] pt-[14px] border-t border-solid border-[rgba(168,85,247,0.16)] text-[11px] font-bold tracking-[0.08em] uppercase text-[#9c8bb9]">Earlier in VaultOS 2.5</div>
+            <div class="vabout-section-label mt-[18px] mb-[10px] pt-[14px] border-t border-solid border-[var(--vault-border-subtle)] text-[11px] font-bold tracking-[0.08em] uppercase text-[var(--vault-text-muted)]">Earlier in VaultOS 2.5</div>
             <ul id="whats-new-earlier-list" class="vabout-list vabout-list--earlier list-none p-0 m-0 flex flex-col gap-[9px] opacity-[0.86]"></ul>
           </div>
 
-          <div id="about-panel-legal" class="vabout-panel vabout-legal [&.is-hidden]:hidden text-[13px] leading-[1.6] text-[#d5cde2] is-hidden">
-            <div class="vabout-legal-summary py-[12px] px-[14px] rounded-[10px] bg-[rgba(139,92,246,0.08)] border border-solid border-[rgba(168,85,247,0.22)] mb-[14px]">
-              <div class="vabout-legal-summary-title font-bold text-white mb-[4px]">Privacy &amp; Data Summary (Updated Dec 2026)</div>
+          <div id="about-panel-legal" class="vabout-panel vabout-legal [&.is-hidden]:hidden text-[13px] leading-[1.6] text-[var(--vault-text-secondary)] is-hidden">
+            <div class="vabout-legal-summary py-[12px] px-[14px] rounded-[10px] bg-[var(--vault-accent-soft)] border border-solid border-[var(--vault-accent-border)] mb-[14px]">
+              <div class="vabout-legal-summary-title font-bold text-[var(--vault-text-primary)] mb-[4px]">Privacy &amp; Data Summary (Updated Dec 2026)</div>
               <div>Guest sessions stay strictly in your browser (localStorage &amp; IndexedDB). Optional accounts sync only your username, email, profile, friends, activity/presence (controlled by your privacy toggles), preferences, study decks/notes/grades, and bell schedules via Google Firebase. Shared study codes expire automatically after 24 hours.</div>
             </div>
 
@@ -136,12 +139,12 @@ export const AppManifest = {
           </div>
         </main>
 
-        <footer class="vabout-footer py-[12px] px-[20px] border-t border-solid border-[rgba(168,85,247,0.14)] flex items-center justify-between gap-[12px] flex-wrap">
+        <footer class="vabout-footer py-[12px] px-[20px] border-t border-solid border-[var(--vault-border-subtle)] flex items-center justify-between gap-[12px] flex-wrap">
           <div class="vabout-footer-links flex items-center gap-[14px] flex-wrap">
-            <a href="terms.html" target="_blank" rel="noopener noreferrer" class="vabout-footer-terms text-[12px] text-[#c4b5fd] underline underline-offset-[3px]">Open full Terms &amp; Privacy page</a>
-            <a href="https://discord.gg/Gd3UAGHhn" target="_blank" rel="noopener noreferrer" class="vabout-footer-discord inline-flex items-center gap-[5px] text-[12px] text-[#a5b4fc] no-underline font-semibold">${getUiIconSvg('discord', { size: 13 })}<span>Join Discord</span></a>
+            <a href="terms.html" target="_blank" rel="noopener noreferrer" class="vabout-footer-terms text-[12px] text-[var(--vault-accent-primary)] underline underline-offset-[3px]">Open full Terms &amp; Privacy page</a>
+            <a href="https://discord.gg/Gd3UAGHhn" target="_blank" rel="noopener noreferrer" class="vabout-footer-discord inline-flex items-center gap-[5px] text-[12px] text-[#6366f1] no-underline font-semibold">${getUiIconSvg('discord', { size: 13 })}<span>Join Discord</span></a>
           </div>
-          <button id="whats-new-got-it" type="button" class="vabout-close-btn py-[8px] px-[18px] bg-[rgba(139,92,246,0.16)] text-[#eee7ff] border border-solid border-[rgba(168,85,247,0.35)] rounded-[8px] text-[12px] font-[650] cursor-pointer">Close</button>
+          <button id="whats-new-got-it" type="button" class="vabout-close-btn appearance-none py-[8px] px-[18px] bg-[var(--vault-accent-soft)] text-[var(--vault-text-primary)] border border-solid border-[var(--vault-accent-border)] rounded-[8px] text-[12px] font-[650] cursor-pointer hover:bg-[var(--vault-accent-primary)] hover:text-white transition">Close</button>
         </footer>
       </div>
     `;
@@ -150,7 +153,7 @@ export const AppManifest = {
       if (!targetEl) return;
       for (const entry of items) {
         const item = document.createElement('li');
-        item.className = 'vabout-entry flex items-start gap-[10px] text-[13px] leading-[1.5] text-[#d5cde2]';
+        item.className = 'vabout-entry flex items-start gap-[10px] text-[13px] leading-[1.5] text-[var(--vault-text-secondary)]';
         const badge = document.createElement('span');
         badge.textContent = entry.label;
         badge.className = `${VABOUT_BADGE_BASE} ${badgeClasses[entry.label] || 'bg-[#2a2a2a] text-[#aaaaaa] border-[#444444]'}`.trim();

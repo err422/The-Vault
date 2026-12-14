@@ -47,7 +47,7 @@ function mount(containerEl) {
   let snap = chatService.getSnapshot();
   let socialSnap = socialService.getSnapshot();
   let lastRenderedRoomId = null;
-  let lastRenderedMsgCount = 0;
+  let lastRenderedLastMsgId = null;
 
   const isCompactLayout = () => (
     deviceModeManager.getMode() === 'phone' ||
@@ -618,9 +618,10 @@ function mount(containerEl) {
     hideChatHoverCard();
     const wasNearBottom = messagesEl.scrollHeight - messagesEl.scrollTop - messagesEl.clientHeight < 90;
     const roomChanged = lastRenderedRoomId !== room.id;
-    const countChanged = lastRenderedMsgCount !== room.messages.length;
+    const newestId = room.messages.length ? room.messages[room.messages.length - 1]?.id : null;
+    const hasNewMessage = newestId !== lastRenderedLastMsgId;
     lastRenderedRoomId = room.id;
-    lastRenderedMsgCount = room.messages.length;
+    lastRenderedLastMsgId = newestId;
 
     messagesEl.replaceChildren();
 
@@ -882,7 +883,7 @@ function mount(containerEl) {
       messagesEl.appendChild(row);
     }
 
-    if (roomChanged || (countChanged && wasNearBottom)) {
+    if (roomChanged || (hasNewMessage && wasNearBottom)) {
       messagesEl.scrollTop = messagesEl.scrollHeight;
     }
   };

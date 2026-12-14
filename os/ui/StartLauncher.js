@@ -46,21 +46,21 @@ function _injectStyles() {
 }
 
 const LAUNCHER_KBD_CLASS =
-  'vault-launcher__kbd font-mono text-[10px] py-[2px] px-[6px] rounded-[5px] border border-solid border-[rgba(255,255,255,0.10)] bg-[rgba(255,255,255,0.04)] text-[#8c8ca0] shrink-0';
+  'vault-launcher__kbd font-mono text-[10px] py-[2px] px-[6px] rounded-[5px] border border-solid border-[var(--vault-border-default)] bg-[var(--vault-surface-raised)] text-[var(--vault-text-muted)] shrink-0';
 const LAUNCHER_FOOTER_BTN_CLASS =
-  'vault-launcher__footer-btn inline-flex items-center gap-[5px] py-[6px] px-[12px] rounded-[7px] text-[12px] font-medium cursor-pointer no-underline border border-solid border-[rgba(255,255,255,0.08)] bg-[rgba(255,255,255,0.04)] text-[#c8c8d8] transition-[background,border-color,color] duration-[150ms] ease-[cubic-bezier(0.16,1,0.3,1)] hover:bg-[rgba(139,92,246,0.18)] hover:border-[rgba(139,92,246,0.38)] hover:text-white';
+  'vault-launcher__footer-btn appearance-none inline-flex items-center gap-[5px] py-[6px] px-[12px] rounded-[7px] text-[12px] font-medium cursor-pointer no-underline border border-solid border-[var(--vault-border-subtle)] bg-[var(--vault-surface-raised)] text-[var(--vault-text-secondary)] transition-[background,border-color,color] duration-[150ms] ease-[cubic-bezier(0.16,1,0.3,1)] hover:bg-[var(--vault-accent-soft)] hover:border-[var(--vault-accent-border)] hover:text-[var(--vault-text-primary)]';
 
 // ── Helpers ────────────────────────────────────────────────────────
 function _createAppTile(app) {
   const el = document.createElement('div');
-  el.className = 'vault-launcher__app flex flex-col items-center gap-[6px] py-[10px] px-[6px] rounded-[10px] border border-solid border-transparent cursor-pointer transition-[background,border-color,transform] duration-[150ms] ease-[cubic-bezier(0.16,1,0.3,1)] hover:bg-[rgba(255,255,255,0.06)] hover:border-[rgba(255,255,255,0.08)] hover:[transform:translateY(-1px)]';
+  el.className = 'vault-launcher__app flex flex-col items-center gap-[6px] py-[10px] px-[6px] rounded-[10px] border border-solid border-transparent cursor-pointer transition-[background,border-color,transform] duration-[150ms] ease-[cubic-bezier(0.16,1,0.3,1)] hover:bg-[var(--vault-surface-hover)] hover:border-[var(--vault-border-subtle)] hover:[transform:translateY(-1px)]';
 
   const ico = document.createElement('span');
   ico.className = 'vault-launcher__app-icon leading-none';
   renderIconInto(ico, app.icon || app.id, { size: 36, variant: 'tile' });
 
   const name = document.createElement('span');
-  name.className = 'vault-launcher__app-name text-[11.5px] font-medium text-[#d4d4e0] text-center max-w-[84px] overflow-hidden text-ellipsis whitespace-nowrap';
+  name.className = 'vault-launcher__app-name text-[11.5px] font-medium text-[var(--vault-text-primary)] text-center max-w-[84px] overflow-hidden text-ellipsis whitespace-nowrap';
   name.textContent = app.name;
 
   el.appendChild(ico);
@@ -76,7 +76,7 @@ function _createAppTile(app) {
 function _createAppRow(app, highlightFirst) {
   const el = document.createElement('div');
   el.className =
-    'vault-launcher__all-item flex items-center gap-[11px] py-[8px] px-[10px] rounded-[9px] border border-solid border-transparent cursor-pointer transition-[background,border-color] duration-[150ms] ease-[cubic-bezier(0.16,1,0.3,1)] hover:bg-[rgba(139,92,246,0.14)] hover:border-[rgba(139,92,246,0.28)] [&.top-match]:bg-[rgba(139,92,246,0.14)] [&.top-match]:border-[rgba(139,92,246,0.28)]' +
+    'vault-launcher__all-item flex items-center gap-[11px] py-[8px] px-[10px] rounded-[9px] border border-solid border-transparent cursor-pointer transition-[background,border-color] duration-[150ms] ease-[cubic-bezier(0.16,1,0.3,1)] hover:bg-[var(--vault-accent-soft)] hover:border-[var(--vault-accent-border)] [&.top-match]:bg-[var(--vault-accent-soft)] [&.top-match]:border-[var(--vault-accent-border)]' +
     (highlightFirst ? ' top-match' : '');
 
   const ico = document.createElement('span');
@@ -87,11 +87,11 @@ function _createAppRow(app, highlightFirst) {
   info.className = 'vault-launcher__all-info flex-1 flex items-center justify-between gap-[8px] min-w-0';
 
   const name = document.createElement('span');
-  name.className = 'vault-launcher__all-name text-[13px] font-medium text-[#f4f4f7]';
+  name.className = 'vault-launcher__all-name text-[13px] font-medium text-[var(--vault-text-primary)]';
   name.textContent = app.name;
 
   const cat = document.createElement('span');
-  cat.className = 'vault-launcher__app-cat text-[11px] text-[#78788a] font-medium';
+  cat.className = 'vault-launcher__app-cat text-[11px] text-[var(--vault-text-muted)] font-medium';
   cat.textContent = app.category || '';
 
   info.appendChild(name);
@@ -145,8 +145,8 @@ function _renderApps(filter = '') {
 
   if (sorted.length === 0) {
     const empty = document.createElement('div');
-    empty.className = 'vault-launcher__empty py-[28px] px-[12px] text-center text-[#78788a] text-[12.5px]';
-    empty.textContent = `No apps matched "${filter.trim()}". Maybe you need to build it next!`;
+    empty.className = 'vault-launcher__empty py-[28px] px-[12px] text-center text-[var(--vault-text-muted)] text-[12.5px]';
+    empty.textContent = `Nothing matched "${filter.trim()}".`;
     _allAppsList.appendChild(empty);
     return;
   }
@@ -189,27 +189,27 @@ export function init() {
 
   // Overlay
   _overlay = document.createElement('div');
-  _overlay.className = 'vault-launcher-overlay group fixed inset-0 z-[960] hidden [&.open]:flex items-center justify-center bg-[rgba(4,4,8,0.52)] backdrop-blur-[8px] opacity-0 [&.visible]:opacity-100 transition-opacity duration-[150ms] ease-[cubic-bezier(0.16,1,0.3,1)]';
+  _overlay.className = 'vault-launcher-overlay group fixed inset-0 z-[960] hidden [&.open]:flex items-center justify-center bg-[var(--vault-surface-overlay,rgba(4,4,8,0.52))] backdrop-blur-[8px] opacity-0 [&.visible]:opacity-100 transition-opacity duration-[150ms] ease-[cubic-bezier(0.16,1,0.3,1)]';
   _overlay.addEventListener('pointerdown', (e) => {
     if (e.target === _overlay) close();
   });
 
   // Panel
   _panel = document.createElement('div');
-  _panel.className = 'vault-launcher w-[520px] max-w-[94vw] max-h-[min(620px,84vh)] flex flex-col bg-[rgba(13,13,20,0.94)] [backdrop-filter:blur(26px)_saturate(150%)] [-webkit-backdrop-filter:blur(26px)_saturate(150%)] border border-solid border-[rgba(255,255,255,0.11)] rounded-[16px] shadow-[0_28px_72px_rgba(0,0,0,0.72),0_0_0_1px_rgba(139,92,246,0.18),inset_0_1px_0_rgba(255,255,255,0.08)] overflow-hidden [transform:translateY(10px)_scale(0.97)] opacity-0 group-[.visible]:[transform:translateY(0)_scale(1)] group-[.visible]:opacity-100 transition-[transform,opacity] duration-[150ms] ease-[cubic-bezier(0.16,1,0.3,1)] font-sans text-[#f4f4f7]';
+  _panel.className = 'vault-launcher w-[520px] max-w-[94vw] max-h-[min(620px,84dvh)] flex flex-col bg-[var(--vault-popover-bg,rgba(13,13,20,0.94))] [backdrop-filter:var(--vault-glass-blur-heavy,blur(26px)_saturate(150%))] [-webkit-backdrop-filter:var(--vault-glass-blur-heavy,blur(26px)_saturate(150%))] border border-solid border-[var(--vault-border-default)] rounded-[16px] shadow-[var(--vault-shadow-lg,0_28px_72px_rgba(0,0,0,0.72))] overflow-hidden [transform:translateY(10px)_scale(0.97)] opacity-0 group-[.visible]:[transform:translateY(0)_scale(1)] group-[.visible]:opacity-100 transition-[transform,opacity] duration-[150ms] ease-[cubic-bezier(0.16,1,0.3,1)] font-sans text-[var(--vault-text-primary)]';
   _panel.addEventListener('pointerdown', (e) => e.stopPropagation());
 
   // Search
   const searchWrap = document.createElement('div');
-  searchWrap.className = 'vault-launcher__search py-[14px] px-[16px] border-b border-solid border-[rgba(255,255,255,0.07)] flex items-center gap-[10px] bg-[rgba(255,255,255,0.02)]';
+  searchWrap.className = 'vault-launcher__search py-[14px] px-[16px] border-b border-solid border-[var(--vault-border-subtle)] flex items-center gap-[10px] bg-[var(--vault-surface-base)]';
 
   const searchIco = document.createElement('span');
-  searchIco.className = 'vault-launcher__search-ico inline-flex text-[#78788a] shrink-0';
+  searchIco.className = 'vault-launcher__search-ico inline-flex text-[var(--vault-text-muted)] shrink-0';
   searchIco.appendChild(createUiIconEl('search', { size: 16 }));
 
   _searchInput = document.createElement('input');
   _searchInput.type = 'text';
-  _searchInput.className = 'flex-1 border-0 bg-transparent text-[#f4f4f7] text-[14.5px] font-medium outline-none placeholder:text-[#78788a] placeholder:font-normal';
+  _searchInput.className = 'flex-1 border-0 bg-transparent text-[var(--vault-text-primary)] text-[14.5px] font-medium outline-none placeholder:text-[var(--vault-text-muted)] placeholder:font-normal';
   _searchInput.placeholder = 'Search VaultOS apps...';
   _searchInput.addEventListener('input', () => _renderApps(_searchInput.value));
   _searchInput.addEventListener('keydown', (e) => {
@@ -230,7 +230,7 @@ export function init() {
   _pinnedSection = document.createElement('div');
   _pinnedSection.className = 'vault-launcher__section pt-[12px] px-[16px] pb-[6px]';
   const pinnedHeading = document.createElement('div');
-  pinnedHeading.className = 'vault-launcher__heading text-[10.5px] font-semibold uppercase tracking-[0.08em] text-[#78788a] mb-[8px]';
+  pinnedHeading.className = 'vault-launcher__heading text-[10.5px] font-semibold uppercase tracking-[0.08em] text-[var(--vault-text-muted)] mb-[8px]';
   pinnedHeading.textContent = 'Pinned';
   _pinnedGrid = document.createElement('div');
   _pinnedGrid.className = 'vault-launcher__pinned grid grid-cols-4 gap-[6px]';
@@ -241,16 +241,16 @@ export function init() {
   const allSection = document.createElement('div');
   allSection.className = 'vault-launcher__section pt-[12px] px-[16px] pb-[6px]';
   const allHeading = document.createElement('div');
-  allHeading.className = 'vault-launcher__heading text-[10.5px] font-semibold uppercase tracking-[0.08em] text-[#78788a] mb-[8px]';
+  allHeading.className = 'vault-launcher__heading text-[10.5px] font-semibold uppercase tracking-[0.08em] text-[var(--vault-text-muted)] mb-[8px]';
   allHeading.textContent = 'All Applications';
   allSection.appendChild(allHeading);
 
   _allAppsList = document.createElement('div');
-  _allAppsList.className = 'vault-launcher__all flex-1 overflow-y-auto pt-[4px] px-[12px] pb-[10px] [scrollbar-width:thin] [scrollbar-color:rgba(255,255,255,0.14)_transparent]';
+  _allAppsList.className = 'vault-launcher__all flex-1 overflow-y-auto pt-[4px] px-[12px] pb-[10px] [scrollbar-width:thin]';
 
   // Footer
   const footer = document.createElement('div');
-  footer.className = 'vault-launcher__footer flex justify-between items-center gap-[8px] py-[10px] px-[14px] border-t border-solid border-[rgba(255,255,255,0.07)] bg-[rgba(0,0,0,0.22)]';
+  footer.className = 'vault-launcher__footer flex justify-between items-center gap-[8px] py-[10px] px-[14px] border-t border-solid border-[var(--vault-border-subtle)] bg-[var(--vault-surface-sunken)]';
 
   const leftBtns = document.createElement('div');
   leftBtns.className = 'vault-launcher__footer-group flex gap-[6px]';
@@ -280,7 +280,7 @@ export function init() {
   });
 
   const linkDiscord = document.createElement('a');
-  linkDiscord.className = 'vault-launcher__footer-btn vault-launcher__footer-btn--discord inline-flex items-center gap-[5px] py-[6px] px-[12px] rounded-[7px] text-[12px] font-medium cursor-pointer no-underline border border-solid border-[rgba(88,101,242,0.36)] bg-[rgba(88,101,242,0.14)] text-[#c7d2fe] transition-[background,border-color,color] duration-[150ms] ease-[cubic-bezier(0.16,1,0.3,1)] hover:bg-[rgba(88,101,242,0.30)] hover:border-[rgba(129,140,248,0.58)] hover:text-white';
+  linkDiscord.className = 'vault-launcher__footer-btn vault-launcher__footer-btn--discord inline-flex items-center gap-[5px] py-[6px] px-[12px] rounded-[7px] text-[12px] font-medium cursor-pointer no-underline border border-solid border-[rgba(88,101,242,0.36)] bg-[rgba(88,101,242,0.14)] text-[#818cf8] in-data-[theme=light]:text-[#4f46e5] transition-[background,border-color,color] duration-[150ms] ease-[cubic-bezier(0.16,1,0.3,1)] hover:bg-[#5865F2] hover:border-[#5865F2] hover:text-white';
   linkDiscord.href = 'https://discord.gg/Gd3UAGHhn';
   linkDiscord.target = '_blank';
   linkDiscord.rel = 'noopener noreferrer';

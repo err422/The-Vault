@@ -197,16 +197,16 @@ body.is-dragging-window {
   --vp-subtle: var(--vault-text-muted, #71717a);
 }
 [data-theme="light"] .vp-root {
-  --vp-bg: #f4f5f8;
-  --vp-sidebar: #ffffff;
-  --vp-surface: #ffffff;
-  --vp-surface-2: #f1f3f7;
-  --vp-surface-hover: rgba(15, 23, 42, 0.045);
-  --vp-border: rgba(15, 23, 42, 0.09);
-  --vp-border-strong: rgba(15, 23, 42, 0.16);
-  --vp-text: #0f172a;
-  --vp-muted: #475569;
-  --vp-subtle: #64748b;
+  --vp-bg: #faf9f6;
+  --vp-sidebar: #f2efe9;
+  --vp-surface: #fffefb;
+  --vp-surface-2: #f3f0e8;
+  --vp-surface-hover: rgba(28, 25, 23, 0.05);
+  --vp-border: rgba(28, 25, 23, 0.09);
+  --vp-border-strong: rgba(28, 25, 23, 0.16);
+  --vp-text: #1c1917;
+  --vp-muted: #57534e;
+  --vp-subtle: #78716c;
 }
 [data-theme="amoled"] .vp-root {
   --vp-bg: #000000;

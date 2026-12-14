@@ -239,67 +239,74 @@ body.vault-os-active {
 }
 
 /* --------------------------------------------------------------------------
-   2. LIGHT ALABASTER THEME
+   2. WARM PAPER LIGHT THEME
    -------------------------------------------------------------------------- */
 [data-theme="light"] {
-  --vault-bg-deep:             #f2f1f7;
-  --vault-bg-body:             #f6f5fa;
+  --vault-bg-deep:             #f0ede6;
+  --vault-bg-body:             #f5f3ee;
 
-  --vault-surface-base:        rgba(255, 255, 255, 0.88);
-  --vault-surface-elevated:    rgba(255, 255, 255, 0.96);
-  --vault-surface-active:      rgba(241, 239, 250, 0.96);
-  --vault-surface-sunken:      rgba(235, 233, 244, 0.72);
-  --vault-surface-overlay:     rgba(15, 16, 28, 0.24);
-  --vault-surface-hover:       rgba(15, 16, 28, 0.055);
+  --vault-surface-base:        rgba(246, 244, 239, 0.92);
+  --vault-surface-raised:      rgba(255, 254, 251, 0.94);
+  --vault-surface-elevated:    rgba(255, 255, 253, 0.98);
+  --vault-surface-active:      rgba(238, 234, 226, 0.96);
+  --vault-surface-sunken:      rgba(235, 231, 223, 0.78);
+  --vault-surface-overlay:     rgba(28, 25, 23, 0.24);
+  --vault-surface-hover:       rgba(28, 25, 23, 0.055);
 
-  --vault-window-bg:           rgba(250, 250, 253, 0.94);
-  --vault-window-bg-unfocused: rgba(243, 243, 248, 0.92);
-  --vault-window-content-bg:   #fafafe;
-  --vault-titlebar-bg:         rgba(244, 244, 249, 0.96);
-  --vault-titlebar-bg-blur:    rgba(236, 236, 242, 0.92);
-  --vault-window-border:       rgba(18, 20, 34, 0.10);
-  --vault-window-border-focused: rgba(18, 20, 34, 0.18);
-  --vault-window-bevel:        rgba(255, 255, 255, 0.68);
-  --vault-window-bevel-focused: rgba(255, 255, 255, 0.96);
-  --vault-topbar-bg:           rgba(248, 247, 252, 0.86);
-  --vault-dock-bg:             rgba(255, 255, 255, 0.84);
-  --vault-popover-bg:          rgba(255, 255, 255, 0.97);
-  --vault-input-bg:            #ffffff;
-  --vault-card-bg:             rgba(15, 16, 28, 0.03);
-  --vault-sidebar-bg:          #f1f0f7;
+  --vault-window-bg:           rgba(250, 249, 246, 0.95);
+  --vault-window-bg-unfocused: rgba(243, 241, 236, 0.93);
+  --vault-window-content-bg:   #faf9f6;
+  --vault-titlebar-bg:         rgba(243, 240, 234, 0.96);
+  --vault-titlebar-bg-blur:    rgba(237, 234, 228, 0.92);
+  --vault-window-border:       rgba(28, 25, 23, 0.10);
+  --vault-window-border-focused: rgba(28, 25, 23, 0.18);
+  --vault-window-bevel:        rgba(255, 254, 251, 0.72);
+  --vault-window-bevel-focused: rgba(255, 255, 253, 0.96);
+  --vault-topbar-bg:           rgba(247, 245, 240, 0.88);
+  --vault-dock-bg:             rgba(252, 251, 248, 0.86);
+  --vault-popover-bg:          rgba(253, 252, 249, 0.98);
+  --vault-input-bg:            #fffefb;
+  --vault-card-bg:             rgba(28, 25, 23, 0.032);
+  --vault-sidebar-bg:          #f2efe9;
 
-  --vault-glass-tint:          rgba(255, 255, 255, 0.65);
+  --vault-glass-tint:          rgba(253, 252, 249, 0.72);
 
-  --vault-border-subtle:       rgba(20, 20, 40, 0.08);
-  --vault-border-default:      rgba(20, 20, 40, 0.14);
-  --vault-border-muted:        rgba(20, 20, 40, 0.06);
+  --vault-border-subtle:       rgba(28, 25, 23, 0.085);
+  --vault-border-default:      rgba(28, 25, 23, 0.14);
+  --vault-border-strong:       rgba(28, 25, 23, 0.22);
+  --vault-border-muted:        rgba(28, 25, 23, 0.06);
 
-  --vault-text-primary:        #161622;
-  --vault-text-secondary:      #4d4d64;
-  --vault-text-muted:          #74748c;
-  --vault-text-disabled:       #a5a5ba;
+  --vault-text-primary:        #1c1917;
+  --vault-text-secondary:      #57534e;
+  --vault-text-muted:          #78716c;
+  --vault-text-disabled:       #a8a29e;
   --vault-text-inverse:        #ffffff;
 
-  --vault-shadow-sm:           0 1px 3px rgba(15, 16, 30, 0.07), 0 1px 2px rgba(15, 16, 30, 0.04);
-  --vault-shadow-md:           0 6px 16px rgba(15, 16, 30, 0.09), 0 2px 5px rgba(15, 16, 30, 0.05);
-  --vault-shadow-lg:           0 14px 32px rgba(15, 16, 30, 0.12), 0 4px 10px rgba(15, 16, 30, 0.06);
-  --vault-shadow-window:       0 12px 30px rgba(15, 18, 34, 0.11), 0 3px 8px rgba(15, 18, 34, 0.06);
-  --vault-shadow-focused:      0 24px 58px rgba(15, 18, 34, 0.18), 0 8px 20px rgba(15, 18, 34, 0.09);
-  --vault-shadow-dragging:     0 34px 76px rgba(15, 18, 34, 0.22), 0 12px 28px rgba(15, 18, 34, 0.11);
-  --vault-shadow-dock:         0 10px 30px rgba(15, 16, 30, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.9);
-  --vault-shadow-menubar:      0 1px 0 rgba(15, 16, 30, 0.08);
-  --vault-shadow-notification: 0 10px 26px rgba(15, 16, 30, 0.12), 0 2px 6px rgba(15, 16, 30, 0.06);
+  --vault-accent-primary:      #7c3aed;
+  --vault-accent-secondary:    #6d28d9;
+  --vault-accent-soft:         rgba(124, 58, 237, 0.11);
+  --vault-accent-border:       rgba(124, 58, 237, 0.32);
 
-  --vault-scrollbar-thumb:     rgba(20, 20, 40, 0.16);
+  --vault-shadow-sm:           0 1px 3px rgba(28, 25, 23, 0.07), 0 1px 2px rgba(28, 25, 23, 0.04);
+  --vault-shadow-md:           0 6px 16px rgba(28, 25, 23, 0.09), 0 2px 5px rgba(28, 25, 23, 0.05);
+  --vault-shadow-lg:           0 14px 32px rgba(28, 25, 23, 0.12), 0 4px 10px rgba(28, 25, 23, 0.06);
+  --vault-shadow-window:       0 12px 30px rgba(28, 25, 23, 0.10), 0 3px 8px rgba(28, 25, 23, 0.05);
+  --vault-shadow-focused:      0 24px 58px rgba(28, 25, 23, 0.16), 0 8px 20px rgba(28, 25, 23, 0.08);
+  --vault-shadow-dragging:     0 34px 76px rgba(28, 25, 23, 0.20), 0 12px 28px rgba(28, 25, 23, 0.10);
+  --vault-shadow-dock:         0 10px 30px rgba(28, 25, 23, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  --vault-shadow-menubar:      0 1px 0 rgba(28, 25, 23, 0.08);
+  --vault-shadow-notification: 0 10px 26px rgba(28, 25, 23, 0.11), 0 2px 6px rgba(28, 25, 23, 0.05);
+
+  --vault-scrollbar-thumb:     rgba(28, 25, 23, 0.16);
 }
 
 [data-theme="light"][data-glass-solid="true"] {
-  --vault-window-bg:           #fafafe;
-  --vault-titlebar-bg:         #f1f0f7;
-  --vault-titlebar-bg-blur:    #e9e8f1;
-  --vault-topbar-bg:           #f4f3f9;
-  --vault-dock-bg:             #ffffff;
-  --vault-popover-bg:          #ffffff;
+  --vault-window-bg:           #faf9f6;
+  --vault-titlebar-bg:         #f2efe9;
+  --vault-titlebar-bg-blur:    #ebe7df;
+  --vault-topbar-bg:           #f4f2ec;
+  --vault-dock-bg:             #fffefb;
+  --vault-popover-bg:          #fffefb;
 }
 
 /* --------------------------------------------------------------------------

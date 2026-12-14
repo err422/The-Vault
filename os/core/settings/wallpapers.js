@@ -11,11 +11,11 @@ export const THEMES = [
   },
   {
     id: 'light',
-    name: 'Light Alabaster',
-    shortLabel: 'Alabaster',
-    desc: 'Clean daylight alabaster & ink slate',
-    description: 'Clean daylight alabaster & ink slate',
-    previewBg: 'linear-gradient(135deg, #ffffff 0%, #ede9fe 100%)'
+    name: 'Warm Paper',
+    shortLabel: 'Paper',
+    desc: 'Soft off-white paper, warm charcoal ink & muted violet',
+    description: 'Soft off-white paper, warm charcoal ink & muted violet',
+    previewBg: 'linear-gradient(135deg, #fffefb 0%, #ede8df 100%)'
   },
   {
     id: 'amoled',

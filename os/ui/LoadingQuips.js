@@ -1,18 +1,9 @@
 /**
- * ============================================================================
- *  LoadingQuips.js — Unified VaultOS Personality & Quips Engine
- * ============================================================================
- *
- *  Serves rotating, zero-emoji quips across every surface of VaultOS:
- *    - Browser New Tab hero (`newTab`)
- *    - Lock & Sign-In Screen (`lock`)
- *    - Retro BIOS / TTY1 Boot Screen (`boot`)
- *    - Desktop Greeting & Focus Widget (`desktop`)
- *    - Loading screens (`games`, `browser`, `hub`, `store`, `generic`)
- *
- *  Respects `seriousMode` in `vault_os_settings_v1` so teachers, demos, or
- *  clean presentations automatically receive calm, understated status copy.
- * ============================================================================
+ * @fileoverview VaultOS Quips & Status Copy Engine.
+ * Serves rotating lines across Browser New Tab, Lock Screen, BIOS Boot,
+ * Desktop, and app loaders. Automatically switches to clean copy when
+ * Serious Mode is enabled.
+ * @module os/ui/LoadingQuips
  */
 
 import { VAULTOS_VERSION_LABEL } from '../core/Version.js';
@@ -104,459 +95,198 @@ function dedupeDeck(lines) {
 
 export const LOADING_DECKS = {
   newTab: dedupeDeck([
-    // Class-clown school & Chromebook humor
-    'Look busy. The syllabus is definitely in another tab.',
-    'Your Chromebook fan just shifted into third gear.',
-    '4GB of RAM and a dream. Mostly a dream.',
-    'Doing very important research that requires full-screen mode.',
-    'The school Wi-Fi has two moods: offline and also offline.',
-    'Window switching reflexes sharpened to perfection.',
-    'Yes, this counts as computer science coursework.',
-    'Currently running on 11% battery and pure optimism.',
-    'Definitely finishing that slide deck in five minutes.',
+    // Senior year & school survival
+    'Canvas says 11:59 PM. That means you do not start until 11:12.',
+    'Your Chromebook fan just hit takeoff speed. Clear the runway.',
+    '4GB of RAM and a prayer. Mostly a prayer.',
+    'School Wi-Fi has two moods: blocked and timed out.',
+    'Alt+Tab reflexes faster than the human eye.',
+    'Yes, this definitely counts as computer science.',
+    'Senioritis hit in October and never left.',
+    'That group project partner is not going to open the doc. Just accept it.',
+    'Checking your grade calculator to see the exact minimum you need to pass.',
+    'Running on 9% battery, zero sleep, and a cold White Monster.',
+    'Teacher walking by? Study Mode is literally one click away. You are welcome.',
+    'First period should be illegal under the Geneva Conventions.',
+    'If you stare at the bell countdown hard enough, it still moves at 1x speed.',
+    'Half of high school is pretending your laptop froze while you switch tabs.',
+    'AP exams are temporary. A clean desktop is forever.',
+    'You have 19 tabs open and you are only using one of them.',
+    'Not procrastinating, just letting the ideas marinate until 2 AM.',
+    'The substitute teacher does not care. Open whatever you want.',
+    'Currently calculating if skipping lunch gives me enough time to finish this.',
+    'School Chromebooks were built to run Google Docs and suffer.',
+    'One more tab and this thing is going to start smelling like burnt plastic.',
+    'Coffee tastes like hot dirt. Crack a Monster and lock in.',
+    'Powered by White Monster and terrible time management.',
+    'If it is due tomorrow, it is a tomorrow problem. Wait. It is 1 AM.',
+    'Do not ask why this site has a whole operating system. I was bored in 4th period.',
 
-    // Late-night dev & coding inside jokes
-    'Works on my machine. Please do not test it on yours.',
-    'It is not a bug. It is an undocumented side quest.',
-    'Committed directly to main. Living dangerously today.',
-    'One missing semicolon away from a completely different evening.',
-    'Built at 2am with questionable posture and zero regrets.',
-    'git blame says it was me. git blame is a snitch.',
-    'Deploying on a Friday afternoon is a lifestyle choice.',
-    'Refactored three files to avoid doing the actual task.',
-    'Cleared the cache. Emotionally, not just in the browser.',
-
-    // Dry deadpan tech sarcasm (SimCity / Discord / Unix fortune energy)
-    'Reticulating splines since 1993.',
-    'Now with 14% more pixels than legally required.',
-    'Have you tried turning it off and pretending it never happened?',
-    'A clean new tab is just a blank canvas for 47 open tabs.',
-    'Your bookmarks bar is a museum of things you will read someday.',
-    'Loading faster than a meeting that could have been an email.',
-    'All tabs are equal, except the one playing audio somewhere.',
-    'Zero popups, zero tracking pixels, mild existential commentary.',
-
-    // Older-teen & adult nostalgia, coffee, and life
-    'Remember when 128MB of RAM felt like infinite power?',
-    'If real life had Ctrl+Z, half of Tuesday would be undone.',
-    'Do not pick up the kitchen phone; this page is still loading.',
-    'Powered by iced coffee and the illusion of inbox zero.',
-    'Somewhere out there, a Windows 98 pipes screensaver is still running.',
-    'You have survived 100% of your browser crashes so far.',
-    'Please hold while we blow dust out of the cartridge.',
-    'Your knees remember dial-up, even if your browser does not.',
-    'Adulting is mostly remembering which password needed a symbol.',
-    'Wait until you hear how long an MP3 used to take to download.',
-    'Check your posture. Unclench your jaw. Drink some water.',
-    'Somewhere, a forgotten Neopet is still waiting for an omelet.',
-
-    // Unhinged expansion
-    'Another tab. Your Chromebook just sighed in binary.',
-    'Welcome back to the void. Tabs multiply when you\'re not looking.',
-    'This is fine. Everything is fine. The fan disagrees.',
-    'You could close some tabs. Or you could not. Chaos wins.',
-    'New tab, same existential dread, same dying battery.',
-    'Your browser history called. It wants a restraining order.',
-    'Loading the illusion of productivity...',
-    'One more tab won\'t hurt. Famous last words of every student.',
-    'The void stares back and asks for more RAM.',
-    'Fresh tab energy. It will not last.',
-    'Congratulations, you found the least useful button.',
-    'Your attention span just filed for divorce.',
-    'Another window into the abyss. Enjoy the view.',
-    'Tabs are free. Dignity is not.',
-    'You opened this for a reason. Neither of us remembers it.',
-    'The desktop is judging you from behind this tab.',
-    'New tab protocol: deny, deflect, doomscroll.',
-    'This tab will outlive your current motivation.',
-    'Welcome to the party. The party is tabs.'
+    // Dev & playtester lore
+    'Zero blatant bugs. Do not rotate your phone 5 times and spam the launcher though.',
+    'If you find a bug that requires 14 exact steps on a Tuesday, no you did not.',
+    'Works on my Mac. If it breaks on your Chromebook, blame Google.',
+    'Built at 2 AM while ignoring an essay that was due three days ago.',
+    'My playtesters only find bugs that sound like GTA cheat codes.',
+    'Allegedly fixed the bug that stretched the whole site and inverted the colors. Allegedly.',
+    'Every time I fix one thing, something completely unrelated starts acting weird.',
+    'No frameworks, no investors, just vibes and way too much Monster Energy.',
+    'If the UI glitches out, refresh it and pretend we never saw that.',
+    'Shipped to production directly from study hall.'
   ]),
 
   incognito: dedupeDeck([
-    'Sure, "gift shopping." We will both pretend to believe that.',
-    'Ah yes, the "I swear I know how to spell this word" window.',
-    'Relax. Nobody needs to know you are about to Google "what is 7 times 8".',
-    'Oh, going off the grid? Very mysterious. Very dramatic.',
-    'Do not worry. We already forgot whatever you are about to type.',
-    'Your secret is safe with us. Mostly because we are not writing it down.',
-    'Checking how to spell "definitely" in private like a true professional.',
-    'No judgment here. Well, maybe a tiny bit of silent eyebrow raising.',
-    'Totally normal behavior opening an incognito window right now. Totally normal.',
-    'Look at you, international person of mystery on school Wi-Fi.',
-    'Whatever weird question you are about to ask, the internet has heard worse.',
-    'We hid your Vault Hub status so your friends think you are touching grass.',
-    'Do not look over your shoulder. Actually, maybe look over your shoulder.',
-    'Ah, the witness protection program for embarrassing search queries.',
-    'This window will self-destruct the second you close it. Zero evidence left behind.',
-    'Go ahead, look up that symptom you definitely should not self-diagnose.',
-    'Not saying you are procrastinating, just noticing the trench coat and sunglasses.',
-    'Nothing saved, nothing remembered. Your dignity remains statistically intact.',
-    'Opening incognito just to check if your own site works logged out. Classic.',
-    'We will keep your secret. Unless you forget to mute the tab.',
-    'Private session enabled. History and cookies stay clear.',
-    'Private mode engaged. Try not to type your password into the search bar.',
-    'Incognito mode: because your regular history is already a war crime.',
-    'Nobody is watching. Except the website, the ISP, and your own shame.',
-    'Private browsing is just public browsing with extra steps and denial.',
-    'This tab dies when you close it. Your search history does not.',
-    'You really thought this protected you from yourself?',
-    'Incognito: the digital equivalent of whispering in an empty room.',
-    'Whatever you\'re about to do, history will still judge you later.',
-    'Nice try. The cookies still know.',
-    'Private mode activated. Dignity mode remains offline.',
-    'Your secrets are safe here. From everyone except the internet.',
-    'Incognito doesn\'t make the regret temporary.',
-    'We both know this isn\'t for \'research.\'',
-    'Closing this tab will not erase what just happened.',
-    'The only thing private here is how little you care about privacy.',
-    'Incognito: for when regular tabs feel too honest.',
-    'Your mom\'s old advice still applies. The browser just lies better.',
-    'This mode exists so you can pretend the algorithm doesn\'t know you.',
-    'Private browsing: theater for the chronically online.',
-    'Whatever you searched, the fan spun up in solidarity.'
+    'Incognito active. Whatever you are doing stays between you and the RAM.',
+    'No history, no presence, no snitching.',
+    'Ghost mode on. Even VaultOS is looking the other way.',
+    'Nothing in this window gets saved. Close it and it never happened.',
+    'Private session running. Go nuts, I am not logging any of this.',
+    'Off the record. Your friends list thinks you are being productive.'
   ]),
 
   lock: dedupeDeck([
-    // School & Chromebook
-    'Welcome back. Your open tabs missed you.',
-    'Totally doing serious academic research right now.',
-    'Your Chromebook fan is already bracing for impact.',
-    'Pro tip: Alt+L locks this desktop before anyone walks past.',
-    'Keeping your desktop safe from wandering eyes since period 3.',
-
-    // Late-night dev
-    'Built at 2am. Held together by caffeine and semicolons.',
-    'Every single setting actually works now. You are welcome.',
-    'Session locked. Your unsaved thoughts remain safely in RAM.',
-    'Localhost is quiet. Too quiet.',
-    'Zero boxed web forms. 100% certified desktop obsidian.',
-
-    // Deadpan tech
-    'Remember to hydrate. Or do not. I am a lock screen.',
-    'Unlocking does not automatically answer your unread messages.',
-    'Password hint: probably not "password123". Hopefully.',
-    'All systems nominal. Coffee levels critically unverified.',
-    'Standing by like a polite 1999 screensaver.',
-
-    // Older-teen & adult
-    'If you remember burning mix CDs, your back probably hurts today.',
-    'Step away, stretch your shoulders, then come right back.',
-    'No one is judging the 23 tabs waiting behind this screen.',
-    'This lock screen could have been a calendar invite.',
-    'Wait a second before unlocking. Enjoy the quiet.',
-    'Back from the real world? How were the graphics out there?',
-    'Yes, you still have to pay taxes. No, VaultOS cannot do them.',
-    'Safe mode for your dignity and your open browser windows.',
-
-    // Unhinged expansion
-    'The lock screen missed you. Mostly the free CPU cycles.',
-    'Password or die trying. The Chromebook prefers the second option.',
-    'Welcome back. Your tabs are still open and still judging.',
-    'Time away from the screen did not fix the thermal throttling.',
-    'The desktop waited. It has questions about your life choices.',
-    'Locked for your protection. Mostly from yourself.',
-    'Enter password to resume the slow-motion crash.',
-    'The real world has better refresh rates. You came back anyway.',
-    'Unlock to continue existing in low power mode.',
-    'Your session missed you. The battery did not.',
-    'Back already? The void kept your place.',
-    'Password accepted. Chaos resumes.',
-    'The lock screen is the only part of this OS still functional.',
-    'You left. The tabs multiplied. Classic.',
-    'Welcome home. Nothing has improved.',
-    'Authentication successful. Motivation still pending.',
-    'The real world was a side quest. Main story continues here.',
-    'Lock screen energy: pure judgment in dark mode.',
-    'You returned. The Chromebook is not impressed.'
+    'Locked. Your 24 open tabs are safe from whoever just walked past.',
+    'Alt+L saved your ass again.',
+    'Back from the real world? Still mid out there?',
+    'No one is judging whatever is sitting behind this lock screen.',
+    'Built at 2 AM on zero sleep and an irresponsible amount of Monster.',
+    'Coffee is overrated. Hydrate or grab a Monster, then unlock.',
+    'Wait five seconds before unlocking. Enjoy not looking at Canvas.',
+    'Password hint: if it is "password123", please rethink your life choices.',
+    'If you rotate your phone 5 times and spam the launcher, it probably will not invert colors anymore.',
+    'Locked down tighter than the school Wi-Fi firewall.',
+    'Your Chromebook fan finally quieted down. Do not ruin it.',
+    'Taking a break or dodging a teacher? Either way, solid play.',
+    'Senior year speedrun: lock screen any%.',
+    'Your unsaved work is still sitting in RAM. Probably.',
+    'Do not forget to check the bell schedule before you pack up early.',
+    'Standing by. Try not to forget your own password.'
   ]),
 
   boot: dedupeDeck([
-    'fortune: Never deploy to production on a Friday unless you hate weekends.',
-    'fortune: 640K ought to be enough for anybody. (Narrator: It was not.)',
-    'fortune: The cloud is just somebody else\'s computer with better AC.',
-    'fortune: Warning — coffee buffer underflow detected on /dev/brain0.',
-    'fortune: Real programmers count from zero and forget to eat lunch.',
-    'fortune: If it compiles on the first try, be deeply suspicious.',
-    'fortune: Please refrain from feeding the Chromebook after midnight.',
-    'fortune: Press any key to continue. No, not the power button.',
-    'fortune: Back in 1999, this boot screen cost $1,899 plus monitor.',
-    'fortune: Ctrl+Z does not work on real-world conversations. Verified.',
-    'fortune: Have you checked if it is plugged in? Classic.',
-    'fortune: Tip — Alt+L locks VaultOS faster than minimizing four windows.',
-    'fortune: Loading nostalgia.ko ... 56k modem handshake skipped for your ears.',
-    'fortune: Your future self will appreciate a clean desk and a saved file.',
-    'fortune: Unix is user-friendly; it is just picky about its friends.',
-    'fortune: Notice — three tabs are still playing lo-fi beats somewhere.',
-    'fortune: Memory check failed. Continuing anyway because we have standards.',
-    'fortune: Initializing the illusion that this Chromebook can run anything.',
-    'fortune: Kernel panic avoided by pure spite and duct tape.',
-    'fortune: Mounting /dev/null as your future plans.',
-    'fortune: Loading drivers for hardware that gave up years ago.',
-    'fortune: BIOS version: \'please stop opening tabs\'.',
-    'fortune: Checking for updates... none exist that will save you.',
-    'fortune: The system is ready. You are not.',
-    'fortune: Boot sequence complete. Existential dread loaded successfully.',
-    'fortune: RAM detected: insufficient. Proceeding with confidence.',
-    'fortune: Thermal sensors report the laptop is already done with you.',
-    'fortune: Starting services: procrastination, denial, Chrome tabs.',
-    'fortune: Welcome to VaultOS. Please lower your expectations.',
-    'fortune: Hardware self-test: everything is on fire but functional.',
-    'fortune: Loading user profile: sleep-deprived and optimistic.',
-    'fortune: The fan has entered the chat and it is not happy.',
-    'fortune: System clock set to \'later\'.',
-    'fortune: Initializing dark mode as a lifestyle choice.',
-    'fortune: Boot complete. The void awaits your password.'
+    'fortune: 0 blatant bugs detected. 17 hyper-specific edge cases ignored.',
+    'fortune: Monster Energy levels nominal. Coffee rejected at kernel level.',
+    'fortune: Checking Chromebook thermal paste ... status: liquefied.',
+    'fortune: Loading 4GB of ambition into 512MB of school RAM.',
+    'fortune: Warning - senioritis daemon consuming 94% of CPU.',
+    'fortune: Do not rotate your phone 5 times during POST. We fixed it, mostly.',
+    'fortune: Bypassing boredom since period 2.',
+    'fortune: Canvas assignment due in 14 minutes. Booting games anyway.',
+    'fortune: All systems green. Sleep schedule remains permanently offline.',
+    'fortune: If this hangs, blame the school Wi-Fi, not my code.'
   ]),
 
   desktop: dedupeDeck([
-    'Focus on what matters today. Or reorganize your dock twice.',
-    'One task at a time. Forty-two browser tabs optional.',
-    'Uncurl your shoulders. Your spine will send a thank-you note.',
-    'Small wins still count, even after midnight.',
-    'You made it this far without a blue screen of death.',
-    'Clean desktop energy. Keep the chaos inside a folder named "Misc 2".',
-    'Coffee is not a personality trait, yet here we are.',
-    'Reminder: done beats perfect, especially at 11:58pm.',
-    'If today feels slow, remember Windows 95 defragging a hard drive.',
-    'Ship something small today. Break nothing important.',
-    'Everything on your to-do list looks smaller once you start one item.',
-    'A calm workspace is half the battle. Snacks are the other half.',
-    'Check your water bottle. Yes, the one sitting three feet away.',
-    'Quiet focus mode. Notifications can wait five minutes.',
-    'Somewhere out there, your 2007 self thinks this setup is sci-fi.',
-    'Take a breath. Close the tabs you opened three days ago.',
-    'Your wallpaper is the only organized part of this setup.',
-    'Desktop icons are just unresolved trauma with shortcuts.',
-    'Focus mode activated. The tabs are already plotting against it.',
-    'Welcome to the desktop. Please ignore the thermal warnings.',
-    'Your files are sorted alphabetically by the order you gave up.',
-    'This desktop has seen things. Mostly unfinished assignments.',
-    'Minimalism is just procrastination with better aesthetics.',
-    'The dock is full of good intentions and abandoned apps.',
-    'Desktop cleared. Clutter relocated to your mental RAM.',
-    'You organized once. The icons have since staged a coup.',
-    'Wallpaper: the only high-resolution thing still working.',
-    'Focus banner: you will not maintain this.',
-    'Clean surface, chaotic soul. Classic student setup.',
-    'The desktop is judging the number of open windows behind it.',
-    'Icons arranged by denial and alphabetical regret.',
-    'This is your command center. The command is mostly \'later\'.',
-    'Desktop ready. Motivation still compiling.',
-    'You have a beautiful empty desktop and 47 open tabs. Balance.',
-    'The only thing more empty than this desktop is your sleep schedule.'
+    'Do something productive. Or do not. I am not your guidance counselor.',
+    'Clean desktop. Chaotic life. Balanced as hell.',
+    'Zero coffee, two Monsters, questionable decisions.',
+    'Senior year is 10% learning and 90% staring at the bell countdown.',
+    'Whatever is due at midnight can wait another ten minutes.',
+    'Everything is working right now, so please do not click anything weird.',
+    'Look busy. Open Notes next to whatever you are actually doing.',
+    'At least your desktop looks like you have your shit together.'
   ]),
 
   games: dedupeDeck([
-    'Preparing interactive modules and catalog tiles...',
-    'Warming up the sandboxed canvas environment...',
-    'Syncing your saved favorites and recent items...',
-    'Loading interactive catalog index...',
-    'Initializing WebGL and HTML5 canvas layers...',
-    'Organizing thumbnails and quick-search metadata...',
-    'Checking sandbox isolation and viewport scaling...',
-    'Almost ready to open your interactive library...'
+    'Loading Activity Hub... definitely a study tool.',
+    'Waking up the Chromebook GPU. Pray for it.',
+    'Pulling the catalog... look busy if someone walks by.',
+    'Loading games so you do not have to stare at a blank Google Doc.',
+    'Spinning up the canvas... try not to let the fan give you away.',
+    'Fetching the good stuff. Do not blame me if you miss the bell.',
+    'Initializing... yes, your GPA can survive one round.',
+    'Loading... if this lags, close your 30 background tabs first.'
   ]),
 
   hub: dedupeDeck([
-    'Waking up the Community Hub servers... someone probably forgot to feed them.',
-    'Fetching unread messages and dramatic friend requests...',
-    'Connecting to the Lounge... act natural.',
-    'Polishing everyone\'s custom avatar frames...',
-    'Syncing live presence... yes, they can see you are online.',
-    'Checking who is "studying" vs. actually playing Slope...',
-    'Brewing fresh group-chat chaos...',
-    'Loading messages that definitely could have been one text...',
-    'Dusting off the virtual breakroom couch...',
-    'Synchronizing inside jokes across multiple time zones...',
-    'Dialing into the chatroom without kicking anyone off the landline...',
-    'Checking who changed their nickname again...',
-    'Syncing friend statuses: online, idle, or lying...',
-    'Loading the group chat where no one is actually listening...',
-    'Fetching messages from people who are also not doing homework...',
-    'Scanning for anyone still awake at this hour...',
-    'Updating presence: focused and in the zone...',
-    'Connecting to the workspace where friends pretend to be productive...',
-    'Loading DMs that should have stayed unread...',
-    'Checking who left you on read for academic reasons...',
-    'Fetching the channel where everyone shares links...',
-    'Syncing notifications you will ignore until tomorrow...',
-    'Loading the friends list. Most of them are ghosts now...',
-    'Verifying who is actually online and who just forgot to log off...',
-    'Pulling status updates from the chronically online...',
-    'Connecting to the group that only talks at 2 AM...',
-    'Loading chat history. Regret included free of charge...',
-    'Scanning for study buddies who are currently online...',
-    'Fetching the channel where productivity goes to die...',
-    'Updating the roster of people who said \'five more minutes\'...',
-    'Hub ready. Social battery is not.'
+    'Loading Vault Hub... grabbing the whole catalog.',
+    'Pulling links and apps... faster than school Wi-Fi deserves.',
+    'Rounding up everything worth opening during a free period.',
+    'Syncing the hub... hang tight.',
+    'Checking what still loads on this network...',
+    'Loading the vault... grab a Monster while this finishes.'
   ]),
 
   browser: dedupeDeck([
-    'Opening a fresh browsing session...',
-    'Preparing your workspace tab...',
-    'Warming up the page renderer...',
-    'Negotiating TLS handshakes with extreme politeness...',
-    'Sweeping away cookie banners so you do not have to...',
-    'Asking DNS politely where that website lives...',
-    'Untangling fiber-optic cables one millisecond at a time...',
-    'Remembering dial-up so you appreciate this two-second load...',
-    'Establishing a fast connection to the web page...',
-    'Summoning HTML, CSS, and at least 14 megabytes of JavaScript...',
-    'Fetching the internet. All of it looks fine, mostly...',
-    'Warming up the browser tab engine...',
-    'Loading the page. Your patience is the real bottleneck...',
-    'Fetching resources from a server that also needs a nap...',
-    'Parsing scripts that could have been a static image...',
-    'Downloading trackers so the internet can know you better...',
-    'Rendering a site designed by someone who hates batteries...',
-    'Waiting for the CDN to remember it exists...',
-    'Loading ads first, content never...',
-    'Compiling enough JavaScript to heat a small room...',
-    'Resolving DNS while your attention span expires...',
-    'Fetching the page. Estimated time: one existential crisis...',
-    'Loading fonts that weigh more than the actual content...',
-    'Connecting to the internet. The internet is unimpressed...',
-    'Downloading the same 3MB of framework code for the 40th time...',
-    'Waiting for the spinner to finish spinning into the void...',
-    'Parsing cookies that know more about you than your parents...',
-    'Loading the site. Please do not refresh. It will only make it worse...',
-    'Fetching more JavaScript. Always more JavaScript...',
-    'Initializing the part where the page pretends to be fast...',
-    'Browser ready. The web is not.'
+    'Loading page... arguing with the school Wi-Fi.',
+    'Opening tab... hopefully this one is not blocked.',
+    'Negotiating with a router from 2011...',
+    'Fetching the web... faster than Canvas ever loads.',
+    'Rendering page... please hold while Chrome eats another gig of RAM.',
+    'Connecting... if it times out, the Wi-Fi gave up again.'
   ]),
 
   store: dedupeDeck([
-    'Stocking the Vault App Store shelves...',
-    'Polishing shiny new desktop icons...',
-    'Checking which apps you forgot to pin to your dock...',
-    'Sorting utilities from distractions... poorly...',
-    'Inspecting packages for unnecessary subscription tiers (found zero)...',
-    'Unpacking fresh software without a single "restart required" prompt...',
-    'Curating tools that actually fit inside 100% of your screen...',
-    'Organizing the digital aisle by vibes and utility...',
-    'Loading apps you will install and never open again...',
-    'Fetching recommendations based on your worst habits...',
-    'Cataloging software that will further destroy your battery...',
-    'Scanning for tools that promise productivity and deliver tabs...',
-    'Loading the store. Your free space is already scared...',
-    'Sorting by \'most likely to be abandoned in a week\'...',
-    'Fetching updates for apps you forgot existed...',
-    'Preparing the illusion of choice among identical utilities...',
-    'Loading featured apps. Featured in how quickly they drain RAM...',
-    'Checking for anything that does not require an account...',
-    'Sorting free from freemium from \'why is this $4.99\'...',
-    'Loading the section where good intentions go to die...',
-    'Fetching the apps that will sit in your dock forever unused...',
-    'Scanning categories: utilities, web apps, and pure focus...',
-    'Preparing install buttons that lead to disappointment...',
-    'Loading reviews written by people who never used the app...',
-    'Sorting by size so you know which one kills the Chromebook first...',
-    'Fetching the storefront of broken promises...',
-    'Store ready. Your storage is not.'
+    'Loading the App Store... zero paywalls, zero bullshit.',
+    'Stocking the shelves... everything here is free anyway.',
+    'Pulling apps... no account required to browse.',
+    'Checking what is new... probably something I coded at 1 AM.'
   ]),
 
   generic: dedupeDeck([
-    'Bootstrapping modules... totally knew what we were doing at 2am.',
-    'Loading... please do not aggressively spam-click the dock.',
-    'Spinning up the VaultOS runtime...',
-    'Reticulating splines and double-checking the semicolons...',
-    'Brewing digital espresso for the main thread...',
-    'Teaching the CPU to count to 60 every second...',
-    'Aligning glassmorphism layers to sub-pixel perfection...',
-    'Consulting the ancient Stack Overflow scrolls...',
-    'Waiting politely for the garbage collector to finish sweeping...',
-    'Almost there. Appreciate the brief pause in a noisy world...',
-    'Almost ready. Or at least close enough to pretend.',
-    'Processing... the universe is still compiling.',
-    'Please wait while nothing particularly useful happens...',
-    'Loading in progress. Your expectations should not be.',
-    'Working on it. Define \'it\' however you like.',
-    'Still loading. The spinner is the only honest part of this OS.',
-    'Please stand by while the application considers existing...',
-    'Loading... this may take longer than your remaining battery.',
-    'Almost there. \'There\' is a flexible concept.',
-    'Please wait. Or don\'t. The result will be the same.',
-    'Loading sequence initiated. Hope is optional.',
-    'Still thinking. Or at least the progress bar is.',
-    'Please hold. The app is having a moment.',
-    'Loading... do not refresh. It already hates you.',
-    'Working... results may vary and probably will.',
-    'Please wait while we pretend this is optimized...',
-    'Loading complete is a myth we tell ourselves.',
-    'Still going. The fan is the real progress indicator.',
-    'Almost done. Famous last words of every loading screen.'
+    'Loading... give it a second.',
+    'Booting app... fueled by Monster and spite.',
+    'Hang on, waking up the JS bundle...',
+    'Loading... still faster than booting a school Chromebook.',
+    'Spinning up... if this breaks in some bizarre niche way, tell my playtesters.',
+    'Almost there... try not to click it six more times.',
+    'Warming up... zero coffee involved in the making of this app.',
+    'Loading... pretending to be a real operating system since senior year.'
   ])
 };
 
 export const HOLIDAY_DECKS = {
   newTab: dedupeDeck([
-    'Warm lights, quiet snow, and at least 14 tabs still open before winter break.',
-    'Untangling 400 feet of warm-white fairy lights in the background.',
-    'Compiling snowballs at 60 frames per second.',
-    'Running on peppermint cocoa and the faint hope of a snow day.',
-    'The fireplace is crackling. Your laptop fan is harmonizing with it.',
-    'Definitely finishing that last assignment before winter break starts.',
-    'Checking the weather forecast for a 0.2-inch miracle.',
-    'All is calm, all is bright, except the 28 tabs waiting in the background.',
-    'Warm mug nearby. Cold glass outside. Clean obsidian inside.',
-    'Wrapped in a blanket, debugging by fairy light.'
+    'Winter break countdown is the only math I care about right now.',
+    'Snowing outside, finals week inside. Brutal combo.',
+    'December mode on. Crack a cold Monster and survive until break.',
+    'Fairy lights up, motivation officially checked out until January.',
+    'Finals week is temporary. Winter break sleep schedules are legendary.',
+    'Cozy snow vibes while you cram a semester of notes in one night.'
   ]),
   lock: dedupeDeck([
-    'Step back into the warmth. Your tabs kept the fireplace going.',
-    'Quiet winter evening. Enter your credentials to return.',
-    'Snow is still falling gently behind this lock screen.',
-    'Keeping your workspace cozy and safe from wandering eyes.',
-    'Warm cocoa status: unverified. Desktop status: ready.'
+    'Snowing on the lock screen. Still have to go to 1st period though.',
+    'December Edition active. Counting down the days to winter break.',
+    'Quiet snowfall outside, 20 tabs of finals panic behind this screen.',
+    'Locked up for a minute. Go grab something cold and take a breather.'
   ]),
   boot: dedupeDeck([
-    'fortune: Mounting /dev/northpole ... 24.12 TB of holiday cheer verified.',
-    'fortune: Checking Naughty/Nice ledger ... entry marked "ships clean code".',
-    'fortune: Warning — hot cocoa buffer critically low on /dev/mug0.',
-    'fortune: Untangling /etc/fairy-lights.conf without a single knot.',
-    'fortune: Snowfall daemon calibrated for quiet winter nights.',
-    'fortune: Wishing you zero merge conflicts and a warm December.',
-    'fortune: Sleigh telemetry nominal. Local fireplace crackling softly.'
+    'fortune: December mode active. Finals week survival probability: 62%.',
+    'fortune: Snowfall daemon running. Motivation daemon stopped until January.',
+    'fortune: Untangling /etc/fairy-lights.conf without losing my mind.',
+    'fortune: Winter break countdown verified. Hang in there.'
   ]),
   desktop: dedupeDeck([
-    'Quiet snowfall, warm lights, and one calm task at a time.',
-    'Cozy December mode active. Open Winter Lounge in the top bar for Hearth Lofi.',
-    'Unclench your shoulders, grab something warm, and enjoy the quiet.',
-    'Fairy lights up, distractions down. Cozy focus season.',
-    'A calm winter desk makes December nights feel twice as peaceful.',
-    'Warm tungsten glow, crisp snow outside, clean obsidian inside.',
-    'Slow down for a minute. Even the snowflakes are taking their time.'
+    'Snowfall up, stress down. Almost at winter break.',
+    'December mode active. Open Winter Lounge in the top bar for Hearth Lofi.',
+    'Survive finals, then sleep for 14 hours straight.'
   ]),
   hub: dedupeDeck([
-    'Warming up the winter lounge... cocoa mugs queued.',
-    'Syncing December presence across snowy time zones...',
-    'Checking who is studying and who already clocked out for winter break...',
-    'Hanging virtual fairy lights across the group chat...'
+    'Loading the hub... half the school already mentally left for winter break.',
+    'Syncing December mode... snow physics looking clean.'
   ]),
   browser: dedupeDeck([
-    'Gliding across snowy fiber-optic cables...',
-    'Warming up the renderer by the fireplace...',
-    'Negotiating a very polite winter TLS handshake...'
+    'Loading through winter Wi-Fi... somehow slower when it snows.',
+    'Opening tab... stay warm out there.'
   ]),
   store: dedupeDeck([
-    'Dusting light snow off the Vault App Store shelves...',
-    'Wrapping fresh desktop tools with zero subscription strings attached...'
+    'Loading the App Store... zero holiday microtransactions.',
+    'Checking the shelves... everything is still free.'
   ]),
   generic: dedupeDeck([
-    'Warming up the hot cocoa buffer...',
-    'Untangling warm-white fairy lights...',
-    'Calibrating gentle snowfall physics...',
-    'Cozying up the VaultOS runtime...'
+    'Loading... winter break is right around the corner.',
+    'Calibrating snowfall physics... hang tight.'
   ])
 };
 
 /**
  * Pick a random quip from a named deck without repeating the previous one.
  * Automatically switches to calm professional copy when Serious Mode is enabled,
- * and blends cozy December quips during Holiday Mode.
+ * and mixes in December lines during Holiday Mode.
  */
 export function getLoadingQuip(deck = 'generic', previous = '') {
   const serious = isSeriousMode();
-  const useHoliday = !serious && isHolidayEnabled() && HOLIDAY_DECKS[deck] && Math.random() < 0.72;
+  const useHoliday = !serious && isHolidayEnabled() && HOLIDAY_DECKS[deck] && Math.random() < 0.4;
   const source = serious ? SERIOUS_DECKS : (useHoliday ? HOLIDAY_DECKS : LOADING_DECKS);
   const list = source[deck] || source.generic || SERIOUS_DECKS.generic;
   if (!list || list.length === 0) return 'Loading...';
@@ -583,7 +313,7 @@ export function attachQuipShuffler(targetEl, deck = 'generic', options = {}) {
   const {
     fadeMs = 135,
     onShuffle = null,
-    title = 'Click for a fresh quote'
+    title = 'Click for another line'
   } = options;
 
   let current = targetEl.textContent?.trim() || getLoadingQuip(deck);
@@ -651,7 +381,6 @@ export function attachQuipShuffler(targetEl, deck = 'generic', options = {}) {
 /**
  * Attach a smooth rotating quip cycle to a DOM element (e.g. a loading screen).
  * Also allows clicking the quip to immediately skip to a fresh line.
- * Returns a stop() cleanup function that clears timers and click listeners.
  */
 export function startQuipCycle(targetEl, deck = 'generic', intervalMs = 2400) {
   if (!targetEl) return () => {};
@@ -661,7 +390,7 @@ export function startQuipCycle(targetEl, deck = 'generic', intervalMs = 2400) {
   targetEl.textContent = current;
   targetEl.style.transition = 'opacity 180ms ease';
   targetEl.style.cursor = 'pointer';
-  targetEl.title = 'Click for another quip';
+  targetEl.title = 'Click for another line';
 
   const advance = () => {
     if (!targetEl.isConnected) {

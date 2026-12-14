@@ -112,7 +112,6 @@ export function createCardsAndModal(ctx) {
           <span class="${AS_CLS.syncDot} ${signedIn ? '' : 'vas-sync-dot--local'}"></span>
           <span>${signedIn ? 'Cloud sync active' : 'Saved locally'}</span>
         </div>
-        <div class="${AS_CLS.quip}">${storeQuip}</div>
       `;
     };
 

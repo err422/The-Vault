@@ -209,10 +209,12 @@ class ChatService {
 
     const msgRef = db.ref('chat/public/messages').orderByChild('createdAt').limitToLast(MAX_ROOM_MESSAGES);
     msgRef.on('value', (snap) => {
-      const val = snap.val() || {};
-      const list = Object.values(val)
-        .filter((m) => m && m.id && m.createdAt)
-        .sort((a, b) => a.createdAt - b.createdAt);
+      const list = [];
+      snap.forEach((child) => {
+        const m = child.val();
+        if (m && m.id && m.createdAt) list.push(m);
+      });
+      list.sort((a, b) => (Number(a.createdAt) - Number(b.createdAt)) || String(a.id).localeCompare(String(b.id)));
 
       const wasHydrated = this._hydratedRooms.has(PUBLIC_ROOM_ID);
       if (!wasHydrated) {
@@ -314,10 +316,12 @@ class ChatService {
     const onMsg = (snap) => {
       const r = this._privateRooms.get(roomId);
       if (!r) return;
-      const val = snap.val() || {};
-      const list = Object.values(val)
-        .filter((m) => m && m.id && m.createdAt)
-        .sort((a, b) => a.createdAt - b.createdAt);
+      const list = [];
+      snap.forEach((child) => {
+        const m = child.val();
+        if (m && m.id && m.createdAt) list.push(m);
+      });
+      list.sort((a, b) => (Number(a.createdAt) - Number(b.createdAt)) || String(a.id).localeCompare(String(b.id)));
 
       const wasHydrated = this._hydratedRooms.has(roomId);
       if (!wasHydrated) {
@@ -463,7 +467,7 @@ class ChatService {
       isAdmin: Boolean(snap.myIsAdmin),
       profileVisibility: p.privacy?.profileVisibility || 'friends',
       text: cleanText,
-      createdAt: now,
+      createdAt: window.firebase?.database?.ServerValue?.TIMESTAMP || now,
     };
 
     if (replyTo && replyTo.id) {
@@ -497,7 +501,7 @@ class ChatService {
     if (!val) return;
     const sorted = Object.values(val)
       .filter((m) => m && m.id && m.createdAt)
-      .sort((a, b) => a.createdAt - b.createdAt);
+      .sort((a, b) => (Number(a.createdAt) - Number(b.createdAt)) || String(a.id).localeCompare(String(b.id)));
     if (sorted.length <= MAX_ROOM_MESSAGES) return;
     const toRemove = sorted.slice(0, sorted.length - MAX_ROOM_MESSAGES);
     await Promise.allSettled(

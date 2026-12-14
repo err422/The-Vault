@@ -151,19 +151,19 @@ export function buildSystemSection(s, state) {
           </div>
 
           <div class="${VSET_CLS.group}" data-search="serious mode study mode focus hide ugs activity hub quotes quips jokes humor teacher demo clean professional">
-            <div class="${VSET_CLS.groupLabel}">Personality &amp; Study Focus</div>
+            <div class="${VSET_CLS.groupLabel}">Focus &amp; Tone</div>
             <div class="${VSET_CLS.panel}">
               <div class="${VSET_CLS.row}">
                 <div class="${VSET_CLS.rowInfo}">
                   <div class="${VSET_CLS.rowTitle}">Study Mode</div>
-                  <div class="${VSET_CLS.rowDesc}">One-click distraction blocker that hides Activity Hub and UGS Hub across your Desktop, Dock, and Launcher without removing your pins.</div>
+                  <div class="${VSET_CLS.rowDesc}">Hides Activity Hub and UGS Hub across your Desktop, Dock, and Launcher without deleting your pins. Handier than panic-closing tabs.</div>
                 </div>
                 ${renderSwitch('vset-study-mode', Boolean(s.studyMode), 'Study Mode')}
               </div>
               <div class="${VSET_CLS.row}">
                 <div class="${VSET_CLS.rowInfo}">
                   <div class="${VSET_CLS.rowTitle}">Serious Mode</div>
-                  <div class="${VSET_CLS.rowDesc}">Swap playful VaultOS quips across the Browser New Tab, Lock Screen, Boot screen, Desktop, and loading screens for calm professional copy. Great for teachers or demos.</div>
+                  <div class="${VSET_CLS.rowDesc}">Replaces VaultOS quips with plain, teacher-safe status lines across the Lock Screen, New Tab, Boot screen, and loaders.</div>
                 </div>
                 ${renderSwitch('vset-serious-mode', Boolean(s.seriousMode), 'Serious Mode')}
               </div>
@@ -171,19 +171,19 @@ export function buildSystemSection(s, state) {
           </div>
 
           <div class="${VSET_CLS.group}" data-search="boot skip animation startup apps restore open windows reload">
-            <div class="${VSET_CLS.groupLabel}">Boot &amp; Startup Session</div>
+            <div class="${VSET_CLS.groupLabel}">Boot &amp; Startup</div>
             <div class="${VSET_CLS.panel}">
               <div class="${VSET_CLS.row}">
                 <div class="${VSET_CLS.rowInfo}">
-                  <div class="${VSET_CLS.rowTitle}">Skip Retro Boot Animation</div>
-                  <div class="${VSET_CLS.rowDesc}">Jump straight into the desktop on return visits (add ?boot=1 to the URL anytime if you miss the 1999 BIOS).</div>
+                  <div class="${VSET_CLS.rowTitle}">Skip Retro Boot Screen</div>
+                  <div class="${VSET_CLS.rowDesc}">Go straight to the desktop on return visits. Add ?boot=1 to the URL anytime if you want the 1999 BIOS back.</div>
                 </div>
                 ${renderSwitch('vset-skip-boot', Boolean(s.skipBootAnimation), 'Skip Boot Animation')}
               </div>
               <div class="${VSET_CLS.row}">
                 <div class="${VSET_CLS.rowInfo}">
-                  <div class="${VSET_CLS.rowTitle}">Restore Open Windows on Reload</div>
-                  <div class="${VSET_CLS.rowDesc}">Remember which apps were open and reopen them in place next time you load VaultOS.</div>
+                  <div class="${VSET_CLS.rowTitle}">Restore Open Windows</div>
+                  <div class="${VSET_CLS.rowDesc}">Reopen whatever you had running last time you closed VaultOS.</div>
                 </div>
                 ${renderSwitch('vset-restore-wins', Boolean(s.restoreOpenWindows), 'Restore Open Windows')}
               </div>

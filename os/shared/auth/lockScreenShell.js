@@ -19,6 +19,13 @@ import {
   VDESK_CLS
 } from './lockScreenHelpers.js';
 import { renderStage } from './lockScreenStage.js';
+import {
+  readLockPrefs,
+  applyLockVisualPrefs,
+  renderLockBellCard,
+  renderLockNowPlaying,
+  mountLockCustomizePopover,
+} from './lockScreenWidgets.js';
 
 export function clearRuntimeListeners(state) {
   while (state.runtimeCleanups.length) {
@@ -172,6 +179,9 @@ export function createDesktopShell(initialMode, state) {
         <span class="vdesk-touch-status-right">
           <span class="${VDESK_CLS.netDot} ${navigator.onLine ? '' : 'offline'}" id="vdesk-net-dot"></span>
           <span id="vdesk-net-text">${navigator.onLine ? 'Online' : 'Offline'}</span>
+          <button type="button" class="${VDESK_CLS.iconBtn}" id="vdesk-customize-btn" title="Customize Lock Screen" aria-label="Customize Lock Screen">
+            ${SVGS.sliders}
+          </button>
           <button type="button" class="${VDESK_CLS.iconBtn}" id="vdesk-audio-btn" title="Toggle UI Sounds" aria-label="Toggle UI Sounds">
             ${soundOn ? SVGS.volume : SVGS.volumeX}
           </button>
@@ -181,10 +191,14 @@ export function createDesktopShell(initialMode, state) {
       <main class="vdesk-touch-main">
         <div class="vdesk-touch-lock-hero">
           <div class="vdesk-touch-lock-glyph" aria-hidden="true">${SVGS.lock}</div>
+          <div id="vdesk-greeting" class="text-[12px] font-medium text-white/80 mb-1" style="display:none;"></div>
           <div class="vdesk-touch-lock-date" id="vdesk-date"></div>
           <div class="vdesk-touch-lock-time" id="vdesk-time">00:00</div>
           <div class="${VDESK_CLS.quipTouch}" id="vdesk-quip" role="button" tabindex="0" title="Click for a fresh quote">${escapeHtml(state.activeQuip)}</div>
         </div>
+
+        <div id="vdesk-now-playing" class="flex justify-center"></div>
+        <div id="vdesk-bell-card" class="flex justify-center"></div>
 
         <div class="${VDESK_CLS.stage} vdesk-touch-stage" id="vdesk-stage"></div>
 
@@ -208,6 +222,10 @@ export function createDesktopShell(initialMode, state) {
             <span class="${VDESK_CLS.netDot} ${navigator.onLine ? '' : 'offline'}" id="vdesk-net-dot"></span>
             <span id="vdesk-net-text">${navigator.onLine ? 'Online' : 'Offline'}</span>
           </span>
+          <button type="button" class="${VDESK_CLS.iconBtn}" id="vdesk-customize-btn" title="Customize Lock Screen" aria-label="Customize Lock Screen">
+            ${SVGS.sliders}
+            <span>Customize</span>
+          </button>
           <button type="button" class="${VDESK_CLS.iconBtn}" id="vdesk-audio-btn" title="Toggle UI Sounds" aria-label="Toggle UI Sounds">
             ${soundOn ? SVGS.volume : SVGS.volumeX}
           </button>
@@ -216,10 +234,13 @@ export function createDesktopShell(initialMode, state) {
 
       <main class="${VDESK_CLS.center}">
         <div class="${VDESK_CLS.clockBlock}">
+          <div id="vdesk-greeting" class="text-[12.5px] font-medium text-white/80 mb-1 [text-shadow:0_2px_10px_rgba(0,0,0,0.65)]" style="display:none;"></div>
           <div class="${VDESK_CLS.date}" id="vdesk-date"></div>
           <div class="${VDESK_CLS.time}" id="vdesk-time">00:00</div>
           <div class="${VDESK_CLS.quip}" id="vdesk-quip" role="button" tabindex="0" title="Click for a fresh quote">${escapeHtml(state.activeQuip)}</div>
         </div>
+        <div id="vdesk-now-playing" class="flex justify-center"></div>
+        <div id="vdesk-bell-card" class="flex justify-center"></div>
         <div class="${VDESK_CLS.stage}" id="vdesk-stage"></div>
       </main>
 
@@ -302,6 +323,12 @@ function bindShellInteractions(overlay, isTouchLock, initialSoundOn, state) {
     });
   }
 
+  let lockPrefs = readLockPrefs();
+  applyLockVisualPrefs(overlay, lockPrefs);
+
+  const bellCardHost = overlay.querySelector('#vdesk-bell-card');
+  const nowPlayingHost = overlay.querySelector('#vdesk-now-playing');
+
   const updateClock = () => {
     const timeEl = document.getElementById('vdesk-time');
     const dateEl = document.getElementById('vdesk-date');
@@ -320,9 +347,23 @@ function bindShellInteractions(overlay, isTouchLock, initialSoundOn, state) {
         day: 'numeric'
       });
     }
+    renderLockBellCard(bellCardHost, lockPrefs, now);
+    renderLockNowPlaying(nowPlayingHost, lockPrefs);
   };
   updateClock();
   state.clockTimer = ticker.onSecond(updateClock);
+
+  const customizeCleanup = mountLockCustomizePopover(
+    overlay,
+    overlay.querySelector('#vdesk-customize-btn'),
+    (nextPrefs) => {
+      lockPrefs = nextPrefs;
+      applyLockVisualPrefs(overlay, lockPrefs);
+      renderLockBellCard(bellCardHost, lockPrefs, new Date());
+      renderLockNowPlaying(nowPlayingHost, lockPrefs);
+    }
+  );
+  state.runtimeCleanups.push(customizeCleanup);
 
   const quipEl = document.getElementById('vdesk-quip');
   if (quipEl) {
