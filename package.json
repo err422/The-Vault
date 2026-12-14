@@ -2,6 +2,9 @@
   "name": "the-vault",
   "version": "2.0.0",
   "private": true,
+  "engines": {
+    "node": ">=22.0.0"
+  },
   "scripts": {
     "dev": "node server.js",
     "start": "NODE_ENV=production node server.js",
