@@ -6,7 +6,8 @@ import socialService, {
   resolveCardEffectClass,
   resolveTitleLabel,
 } from '../../services/SocialService.js';
-import { createAvatarEl } from '../../ui/IconRegistry.js';
+import { createAvatarEl, createUiIconEl } from '../../ui/IconRegistry.js';
+import { UI } from '../../ui/uiPrimitives.js';
 import {
   clickSfx,
   el,
@@ -43,7 +44,7 @@ function showMiniProfileCard(anchorEl, row, ctx, { pinned = false } = {}) {
 
   const card = document.createElement('div');
   const fxCls = resolveCardEffectClass(row.cardEffect, row.rewards);
-  card.className = `fixed z-[9500] w-[min(300px,calc(100vw-24px))] rounded-[13px] overflow-hidden border border-solid border-white/15 bg-[#11121b]/96 shadow-[0_20px_50px_rgba(0,0,0,0.72)] text-[#f4f4f7] font-[var(--vault-font-sans,system-ui,sans-serif)] pointer-events-auto ${fxCls}`;
+  card.className = `fixed z-[9500] w-[min(300px,calc(100vw-24px))] rounded-[13px] overflow-hidden ${UI.popover} text-[var(--vault-text-primary,#f4f4f7)] font-[var(--vault-font-sans,system-ui,sans-serif)] pointer-events-auto ${fxCls}`;
   card.style.setProperty('--vp-accent', row.accentColor || '#8b5cf6');
   card.addEventListener('click', (e) => e.stopPropagation());
 
@@ -54,7 +55,7 @@ function showMiniProfileCard(anchorEl, row, ctx, { pinned = false } = {}) {
 
   // Banner
   const banner = document.createElement('div');
-  banner.className = 'relative h-[66px] bg-cover bg-center border-0 border-b border-solid border-white/10';
+  banner.className = 'relative h-[66px] bg-cover bg-center border-0 border-b border-solid border-[var(--vault-border-subtle,rgba(255,255,255,0.1))]';
   applyBannerToElement(banner, row.banner || 'nebula');
   const scrim = document.createElement('div');
   scrim.className = 'absolute inset-0 [background:linear-gradient(to_top,rgba(12,13,20,0.78),rgba(12,13,20,0.12))]';
@@ -80,7 +81,7 @@ function showMiniProfileCard(anchorEl, row, ctx, { pinned = false } = {}) {
   const topRow = document.createElement('div');
   topRow.className = 'flex items-end justify-between gap-2';
   const avAnchor = document.createElement('div');
-  avAnchor.className = '-mt-7 relative z-[2] rounded-[14px] p-[3px] bg-[#11121b] shadow-lg';
+  avAnchor.className = '-mt-7 relative z-[2] rounded-[14px] p-[3px] bg-[var(--vault-surface-elevated,#11121b)] shadow-lg';
   const status = row.online ? (row.presence?.state === 'playing' ? 'playing' : 'online') : null;
   avAnchor.appendChild(createAvatarEl(row.avatar || 'av_cipher', {
     size: 48,
@@ -105,7 +106,7 @@ function showMiniProfileCard(anchorEl, row, ctx, { pinned = false } = {}) {
   idBlock.appendChild(nameLine);
 
   const subLine = document.createElement('div');
-  subLine.className = 'text-[11px] text-[#9e9eb8] flex items-center gap-1.5 flex-wrap';
+  subLine.className = 'text-[11px] text-[var(--vault-text-muted,#9696ac)] flex items-center gap-1.5 flex-wrap';
   const titleLabel = resolveTitleLabel(row.title);
   subLine.textContent = titleLabel ? `@${row.username} · ${titleLabel}` : `@${row.username}`;
   idBlock.appendChild(subLine);
@@ -121,7 +122,7 @@ function showMiniProfileCard(anchorEl, row, ctx, { pinned = false } = {}) {
 
   // Stats grid
   const statsGrid = document.createElement('div');
-  statsGrid.className = 'grid grid-cols-3 gap-1.5 p-2 rounded-[9px] bg-white/[0.04] border border-solid border-white/[0.07] text-center';
+  statsGrid.className = 'grid grid-cols-3 gap-1.5 p-2 rounded-[9px] bg-[var(--vault-surface-raised,rgba(255,255,255,0.04))] border border-solid border-[var(--vault-border-subtle,rgba(255,255,255,0.07))] text-center';
   [
     ['This Week', formatDuration(row.weeklySeconds)],
     ['All-Time', formatDuration(row.totalSeconds)],
@@ -129,10 +130,10 @@ function showMiniProfileCard(anchorEl, row, ctx, { pinned = false } = {}) {
   ].forEach(([lbl, val]) => {
     const cell = document.createElement('div');
     const v = document.createElement('div');
-    v.className = 'text-[12px] font-bold font-mono text-white';
+    v.className = 'text-[12px] font-bold font-mono text-[var(--vault-text-primary,#f4f4f7)]';
     v.textContent = val;
     const l = document.createElement('div');
-    l.className = 'text-[10px] text-[#9e9eb8]';
+    l.className = 'text-[10px] text-[var(--vault-text-muted,#9696ac)]';
     l.textContent = lbl;
     cell.append(v, l);
     statsGrid.appendChild(cell);
@@ -398,15 +399,24 @@ export function renderLeaderboardView(ctx) {
   // Reward Tiers info strip
   if (isGlobal) {
     const strip = document.createElement('div');
-    strip.className = 'vp-rewards-strip flex items-center gap-1.5 overflow-x-auto sm:flex-wrap px-3.5 py-2 rounded-[10px] border border-solid border-white/[0.08] bg-white/[0.02] text-[11px] text-[#a6a6bd]';
-    strip.innerHTML = `
-      <span class="font-semibold text-white/90 whitespace-nowrap shrink-0">Weekly Rewards:</span>
-      <span class="whitespace-nowrap shrink-0 px-2 py-0.5 rounded bg-yellow-500/15 text-yellow-200 border border-solid border-yellow-400/35">🥇 #1 Reigning Crown + 500 XP</span>
-      <span class="whitespace-nowrap shrink-0 px-2 py-0.5 rounded bg-slate-400/15 text-slate-200 border border-solid border-slate-400/30">🥈 #2 +350 XP</span>
-      <span class="whitespace-nowrap shrink-0 px-2 py-0.5 rounded bg-amber-600/15 text-amber-200 border border-solid border-amber-500/35">🥉 #3 +250 XP</span>
-      <span class="whitespace-nowrap shrink-0 px-2 py-0.5 rounded bg-violet-500/15 text-violet-200 border border-solid border-violet-400/30">★ #4–#5 Evolving Top 5</span>
-      <span class="whitespace-nowrap shrink-0 px-2 py-0.5 rounded bg-cyan-500/15 text-cyan-200 border border-solid border-cyan-400/30">✦ #6–#10 Top 10 Badge</span>
-    `;
+    strip.className = 'vp-rewards-strip flex items-center gap-1.5 overflow-x-auto sm:flex-wrap px-3.5 py-2 rounded-[10px] border border-solid border-[var(--vp-border)] bg-[var(--vp-surface)] text-[11px] text-[var(--vp-muted)]';
+    const label = document.createElement('span');
+    label.className = 'inline-flex items-center gap-1 font-semibold text-[var(--vp-text)] whitespace-nowrap shrink-0';
+    label.append(createUiIconEl('trophy', { size: 13 }), document.createTextNode('Weekly Rewards:'));
+    strip.appendChild(label);
+    const tiers = [
+      { text: '#1 Reigning Crown + 500 XP', cls: 'bg-yellow-500/15 text-yellow-300 in-data-[theme=light]:text-amber-700 border-yellow-400/35' },
+      { text: '#2 +350 XP', cls: 'bg-slate-400/15 text-slate-300 in-data-[theme=light]:text-slate-700 border-slate-400/30' },
+      { text: '#3 +250 XP', cls: 'bg-amber-600/15 text-amber-300 in-data-[theme=light]:text-amber-800 border-amber-500/35' },
+      { text: '#4-#5 Evolving Top 5', cls: 'bg-violet-500/15 text-violet-300 in-data-[theme=light]:text-violet-700 border-violet-400/30' },
+      { text: '#6-#10 Top 10 Badge', cls: 'bg-cyan-500/15 text-cyan-300 in-data-[theme=light]:text-cyan-700 border-cyan-400/30' },
+    ];
+    for (const t of tiers) {
+      const chip = document.createElement('span');
+      chip.className = `whitespace-nowrap shrink-0 px-2 py-0.5 rounded border border-solid font-medium ${t.cls}`;
+      chip.textContent = t.text;
+      strip.appendChild(chip);
+    }
     stack.appendChild(strip);
   }
 
@@ -431,10 +441,13 @@ export function renderLeaderboardView(ctx) {
     for (const row of ordered) {
       const fxCls = resolveCardEffectClass(row.cardEffect, row.rewards);
       const card = el('div', `vp-podium-card rank-${row.rank}`);
+      card.setAttribute('role', 'button');
+      card.setAttribute('tabindex', '0');
+      card.setAttribute('aria-label', `Inspect ${row.displayName || row.username}, rank ${row.rank}`);
       if (fxCls) card.classList.add(fxCls);
       attachHoverPreview(card, row, ctx);
-      card.addEventListener('click', (e) => {
-        e.stopPropagation();
+      const activatePodium = (e) => {
+        if (e) e.stopPropagation();
         clickSfx();
         if (row.isSelf) {
           removeHoverCard();
@@ -448,6 +461,13 @@ export function renderLeaderboardView(ctx) {
           inspectUserByUid(row.uid, row.username);
         } else {
           showMiniProfileCard(card, row, ctx, { pinned: true });
+        }
+      };
+      card.addEventListener('click', activatePodium);
+      card.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          activatePodium();
         }
       });
 
@@ -521,11 +541,14 @@ export function renderLeaderboardView(ctx) {
 
   const appendRow = (row, isPinnedEleventh = false) => {
     const tr = el('tr', row.isSelf ? 'is-self' : '');
+    tr.setAttribute('tabindex', '0');
+    tr.setAttribute('role', 'button');
+    tr.setAttribute('aria-label', `Inspect ${row.displayName || row.username}, rank ${row.rank}`);
     if (isPinnedEleventh) {
       tr.style.borderTop = '2px dashed rgba(139, 92, 246, 0.45)';
     }
-    tr.addEventListener('click', (e) => {
-      e.stopPropagation();
+    const activateRow = (e) => {
+      if (e) e.stopPropagation();
       clickSfx();
       if (row.isSelf) {
         removeHoverCard();
@@ -539,6 +562,13 @@ export function renderLeaderboardView(ctx) {
         inspectUserByUid(row.uid, row.username);
       } else {
         showMiniProfileCard(tr, row, ctx, { pinned: true });
+      }
+    };
+    tr.addEventListener('click', activateRow);
+    tr.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        activateRow();
       }
     });
 
@@ -574,7 +604,7 @@ export function renderLeaderboardView(ctx) {
     pName.appendChild(createLevelBadgeEl(row.xp || 0, row.rebirths || 0));
     if (row.isReigningChamp) pName.appendChild(createReigningChampBadge());
     if (row.isVaultPlus) pName.appendChild(createVaultPlusCrown());
-    const tagPills = createTagPillsEl(row.tags, row.crewTag);
+    const tagPills = createTagPillsEl(row.tags, row.crewTag, 1);
     if (tagPills.childNodes.length) pName.appendChild(tagPills);
 
     const pSub = el('div', 'vp-friend-act');
@@ -585,7 +615,7 @@ export function renderLeaderboardView(ctx) {
     pWrap.appendChild(pInfo);
     tdPlayer.appendChild(pWrap);
 
-    const tdTop = el('td', 'vp-col-hide-mobile', row.topItem || '—');
+    const tdTop = el('td', 'vp-col-hide-mobile', row.topItem || '-');
 
     const tdBar = el('td', 'vp-col-hide-mobile');
     const barWrap = el('div', 'vp-lb-bar');

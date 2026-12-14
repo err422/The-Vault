@@ -87,6 +87,7 @@ class _Mixin {
   _applyGlassBlur() {
     const doc = document.documentElement;
     const blurPx = Math.max(0, Math.min(28, Number(this._settings.glassBlur ?? 18)));
+    doc.setAttribute('data-reduce-transparency', this._settings.reduceTransparency ? 'true' : 'false');
     doc.style.setProperty('--vault-glass-blur-px', `${blurPx}px`);
     if (blurPx <= 0) {
       doc.style.setProperty('--vault-glass-blur', 'none');
@@ -323,6 +324,7 @@ class _Mixin {
       }
 
       case 'glassBlur':
+      case 'reduceTransparency':
         this._applyGlassBlur();
         break;
 

@@ -4433,7 +4433,7 @@ body.vault-touch-app-active .vts-statusbar {
   left: 50%;
   bottom: 18px;
   width: min(620px, calc(100vw - 28px));
-  max-height: min(560px, calc(100vh - 96px));
+  max-height: min(560px, calc(100dvh - 96px));
   z-index: 990;
   display: flex;
   flex-direction: column;
@@ -4487,7 +4487,7 @@ body.vault-touch-app-active .vts-statusbar {
 .vwg-sheet[data-gallery-mode="tablet"] {
   bottom: calc(24px + var(--safe-bottom, 0px));
   width: min(560px, calc(100vw - 32px));
-  max-height: min(600px, calc(100vh - 104px));
+  max-height: min(600px, calc(100dvh - 104px));
 }
 
 [data-theme="light"] .vwg-sheet {

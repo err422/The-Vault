@@ -246,7 +246,7 @@ export function init() {
       nodes.push(cnt);
     }
     wsBtn.replaceChildren(...nodes);
-    wsBtn.title = `${lbl.textContent} — Click for Task View (F3), right-click to switch, scroll to cycle`;
+    wsBtn.title = `${lbl.textContent}: Click for Task View (F3), right-click to switch, scroll to cycle`;
     wsBtn.setAttribute('aria-label', `Active workspace: ${lbl.textContent}`);
   };
   wsBtn.addEventListener('click', () => {
@@ -303,12 +303,21 @@ export function init() {
 
   const missionBtn = document.createElement('span');
   missionBtn.className = `${TOPBAR_BELL_CLASS} vault-topbar__mission-trigger`;
+  missionBtn.setAttribute('role', 'button');
+  missionBtn.setAttribute('tabindex', '0');
   missionBtn.appendChild(createUiIconEl('layout', { size: 14 }));
   missionBtn.title = 'Task View & Virtual Desktops (F3 / Alt+M)';
   missionBtn.setAttribute('aria-label', 'Task View');
   missionBtn.addEventListener('click', () => {
     soundEngine.playClick();
     Store.emit('mission-control:toggle');
+  });
+  missionBtn.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      soundEngine.playClick();
+      Store.emit('mission-control:toggle');
+    }
   });
   _unsubs.push(Store.on('mission-control:changed', ({ open }) => {
     missionBtn.classList.toggle('is-active', Boolean(open));
@@ -321,13 +330,17 @@ export function init() {
   const syncStudyBtn = () => {
     const active = Boolean(settingsManager.get('studyMode'));
     studyBtn.classList.toggle('is-active', active);
+    const studyLbl = document.createElement('span');
+    studyLbl.className = 'max-[1120px]:hidden';
+    studyLbl.textContent = active ? 'Study On' : 'Study';
     studyBtn.replaceChildren(
       createUiIconEl('graduation-cap', { size: 13 }),
-      document.createTextNode(active ? 'Study On' : 'Study')
+      studyLbl
     );
     studyBtn.title = active
-      ? 'Study Mode active — Activity Hub & UGS Hub hidden (click to exit)'
-      : 'Enable Study Mode — hide Activity Hub & UGS Hub';
+      ? 'Study Mode active: Activity Hub & UGS Hub hidden (click to exit)'
+      : 'Enable Study Mode: hide Activity Hub & UGS Hub';
+    studyBtn.setAttribute('aria-label', active ? 'Disable Study Mode' : 'Enable Study Mode');
     studyBtn.setAttribute('aria-pressed', active ? 'true' : 'false');
   };
   const toggleStudyMode = () => {
@@ -354,6 +367,8 @@ export function init() {
       _holidayTriggerCleanup = () => { cleanup?.(); holidaySlot.remove(); };
     });
   }
+  wsBtn.classList.add('max-[1020px]:hidden');
+  _userEl.classList.add('max-[940px]:hidden');
   right.appendChild(wsBtn);
   right.appendChild(missionBtn);
   right.appendChild(_bellEl);

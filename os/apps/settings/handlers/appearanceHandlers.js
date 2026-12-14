@@ -336,6 +336,7 @@ export function bindAppearanceHandlers(ctx) {
         if (blurVal) blurVal.textContent = v === 0 ? 'Solid' : `${v}px`;
         settingsManager.set('glassBlur', v);
       });
+      bindToggle('vset-reduce-transparency', 'reduceTransparency');
       bindToggle('vset-mono-controls', 'monochromeWindowControls');
 
       mainEl.querySelectorAll('[data-font-id]').forEach(btn => {

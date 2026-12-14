@@ -15,6 +15,7 @@ import socialService, {
   getEvolvingTier,
 } from '../../services/SocialService.js';
 import activityTracker from '../../services/ActivityTracker.js';
+import { createUiIconEl } from '../../ui/IconRegistry.js';
 import { clickSfx, el } from './helpers.js';
 
 export function renderBannerAndPrivacySubTabs(ctx) {
@@ -163,8 +164,8 @@ export function renderBannerAndPrivacySubTabs(ctx) {
 
         if (isAdmin) {
           const adminBanner = document.createElement('div');
-          adminBanner.className = 'px-4 py-2.5 rounded-[10px] border border-solid border-emerald-400/40 bg-emerald-500/12 text-[12px] text-emerald-200 flex items-center justify-between gap-2';
-          adminBanner.innerHTML = '<span><strong>Admin &amp; Playtester Perks Active</strong> — Exclusive OWNER, DEV, PLAYTESTER tags, titles, Dev Matrix &amp; Admin Prismatic styles unlocked.</span>';
+          adminBanner.className = 'px-4 py-2.5 rounded-[10px] border border-solid border-emerald-400/40 bg-emerald-500/12 text-[12px] text-emerald-200 in-data-[theme=light]:text-emerald-800 flex items-center justify-between gap-2';
+          adminBanner.innerHTML = '<span><strong>Admin &amp; Playtester Perks Active:</strong> Exclusive OWNER, DEV, PLAYTESTER tags, titles, Dev Matrix &amp; Admin Prismatic styles unlocked.</span>';
           stack.appendChild(adminBanner);
         }
 
@@ -187,11 +188,11 @@ export function renderBannerAndPrivacySubTabs(ctx) {
           btn.disabled = !unlocked;
           btn.className = `appearance-none flex items-center gap-2.5 p-2.5 rounded-[9px] border border-solid text-left transition cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed ${
             selected
-              ? 'border-[var(--vp-accent,#8b5cf6)] bg-[var(--vp-accent,#8b5cf6)]/20 text-white'
-              : 'border-white/10 bg-white/[0.03] text-[#d4d4e0] hover:bg-white/[0.08]'
+              ? 'border-[var(--vp-accent,#8b5cf6)] bg-[var(--vp-accent,#8b5cf6)]/20 text-[var(--vp-text)]'
+              : 'border-[var(--vp-border)] bg-[var(--vp-surface-2)] text-[var(--vp-text)] hover:bg-[var(--vp-surface-hover)]'
           }`;
           const sw = document.createElement('span');
-          sw.className = 'w-5 h-5 rounded-full shrink-0 border border-solid border-white/25';
+          sw.className = 'w-5 h-5 rounded-full shrink-0 border border-solid border-[var(--vp-border-strong)]';
           sw.style.background = st.swatch;
           const meta = document.createElement('div');
           meta.className = 'min-w-0 flex-1';
@@ -199,8 +200,12 @@ export function renderBannerAndPrivacySubTabs(ctx) {
           lbl.className = 'text-[12px] font-semibold truncate';
           lbl.textContent = st.name;
           const sub = document.createElement('div');
-          sub.className = 'text-[10px] text-[#9e9eb8] truncate';
-          sub.textContent = unlocked ? (selected ? 'Equipped' : 'Unlocked') : `🔒 ${st.unlock.label}`;
+          sub.className = 'text-[10px] text-[var(--vp-muted)] truncate flex items-center gap-1';
+          if (unlocked) {
+            sub.textContent = selected ? 'Equipped' : 'Unlocked';
+          } else {
+            sub.append(createUiIconEl('lock', { size: 10 }), document.createTextNode(st.unlock.label));
+          }
           meta.append(lbl, sub);
           btn.append(sw, meta);
           btn.addEventListener('click', () => {
@@ -230,12 +235,16 @@ export function renderBannerAndPrivacySubTabs(ctx) {
           btn.type = 'button';
           btn.disabled = !unlocked;
           btn.title = unlocked ? t.label : `Unlock: ${t.unlock.label}`;
-          btn.className = `appearance-none px-3 py-1.5 rounded-[8px] border border-solid text-[12px] font-semibold transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
+          btn.className = `appearance-none inline-flex items-center gap-1 px-3 py-1.5 rounded-[8px] border border-solid text-[12px] font-semibold transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
             selected
-              ? 'border-[var(--vp-accent,#8b5cf6)] bg-[var(--vp-accent,#8b5cf6)]/22 text-white'
-              : 'border-white/10 bg-white/[0.04] text-[#d4d4e0] hover:bg-white/[0.09]'
+              ? 'border-[var(--vp-accent,#8b5cf6)] bg-[var(--vp-accent,#8b5cf6)]/22 text-[var(--vp-text)]'
+              : 'border-[var(--vp-border)] bg-[var(--vp-surface-2)] text-[var(--vp-text)] hover:bg-[var(--vp-surface-hover)]'
           }`;
-          btn.textContent = unlocked ? t.label : `🔒 ${t.label}`;
+          if (unlocked) {
+            btn.textContent = t.label;
+          } else {
+            btn.append(createUiIconEl('lock', { size: 11 }), document.createTextNode(t.label));
+          }
           btn.addEventListener('click', () => {
             clickSfx();
             state.customizeDraft.title = t.id;
@@ -283,12 +292,16 @@ export function renderBannerAndPrivacySubTabs(ctx) {
           btn.type = 'button';
           btn.disabled = !unlocked || (!selected && curTags.length >= 3);
           btn.title = unlocked ? tag.label : `Unlock: ${tag.unlock.label}`;
-          btn.className = `appearance-none px-2.5 py-1 rounded-[7px] border border-solid text-[11px] font-bold tracking-[0.04em] transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
+          btn.className = `appearance-none inline-flex items-center gap-1 px-2.5 py-1 rounded-[7px] border border-solid text-[11px] font-bold tracking-[0.04em] transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
             selected
-              ? 'border-[var(--vp-accent,#8b5cf6)] bg-[var(--vp-accent,#8b5cf6)]/25 text-white'
-              : 'border-white/12 bg-white/[0.04] text-[#c8c8dc] hover:bg-white/[0.09]'
+              ? 'border-[var(--vp-accent,#8b5cf6)] bg-[var(--vp-accent,#8b5cf6)]/25 text-[var(--vp-text)]'
+              : 'border-[var(--vp-border)] bg-[var(--vp-surface-2)] text-[var(--vp-text)] hover:bg-[var(--vp-surface-hover)]'
           }`;
-          btn.textContent = unlocked ? tag.label : `🔒 ${tag.label}`;
+          if (unlocked) {
+            btn.textContent = tag.label;
+          } else {
+            btn.append(createUiIconEl('lock', { size: 10 }), document.createTextNode(tag.label));
+          }
           btn.addEventListener('click', () => {
             clickSfx();
             const next = selected ? curTags.filter((id) => id !== tag.id) : [...curTags, tag.id].slice(0, 3);
@@ -318,15 +331,19 @@ export function renderBannerAndPrivacySubTabs(ctx) {
           btn.disabled = !unlocked;
           btn.className = `appearance-none p-2.5 rounded-[9px] border border-solid text-left transition cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed ${
             selected
-              ? 'border-[var(--vp-accent,#8b5cf6)] bg-[var(--vp-accent,#8b5cf6)]/20 text-white'
-              : 'border-white/10 bg-white/[0.03] text-[#d4d4e0] hover:bg-white/[0.08]'
+              ? 'border-[var(--vp-accent,#8b5cf6)] bg-[var(--vp-accent,#8b5cf6)]/20 text-[var(--vp-text)]'
+              : 'border-[var(--vp-border)] bg-[var(--vp-surface-2)] text-[var(--vp-text)] hover:bg-[var(--vp-surface-hover)]'
           }`;
           const lbl = document.createElement('div');
           lbl.className = 'text-[12px] font-semibold truncate';
           lbl.textContent = fx.name;
           const sub = document.createElement('div');
-          sub.className = 'text-[10px] text-[#9e9eb8] truncate mt-0.5';
-          sub.textContent = unlocked ? (selected ? 'Equipped' : 'Unlocked') : `🔒 ${fx.unlock.label}`;
+          sub.className = 'text-[10px] text-[var(--vp-muted)] truncate mt-0.5 flex items-center gap-1';
+          if (unlocked) {
+            sub.textContent = selected ? 'Equipped' : 'Unlocked';
+          } else {
+            sub.append(createUiIconEl('lock', { size: 10 }), document.createTextNode(fx.unlock.label));
+          }
           btn.append(lbl, sub);
           btn.addEventListener('click', () => {
             clickSfx();

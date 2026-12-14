@@ -133,7 +133,7 @@ export function renderProfileView(ctx) {
         const notice = el('div', 'vp-banner-notice');
         const msgWrap = el('div');
         msgWrap.append(
-          el('div', 'vp-section-title', 'Guest Mode — Local Tracking Only'),
+          el('div', 'vp-section-title', 'Guest Mode · Local Tracking Only'),
           el('div', 'vp-section-sub', 'Sign in to unlock custom banners, Emblem Studio, mutual friends, and the weekly leaderboard.')
         );
         const signBtn = el('button', 'vp-btn primary', 'Sign In');
@@ -366,7 +366,11 @@ export function renderProfileView(ctx) {
           });
           xpTop.appendChild(rbBtn);
         } else if (profile.rewards?.top5Finishes > 0 || profile.rewards?.champWins > 0) {
-          const rewSub = el('span', 'vp-section-sub vp-num', `🏆 ${profile.rewards.champWins || 0}× Champ · ★ ${profile.rewards.top5Finishes || 0}× Top 5 · ✦ ${profile.rewards.top10Finishes || 0}× Top 10`);
+          const rewSub = el('span', 'vp-section-sub vp-num inline-flex items-center gap-1');
+          rewSub.append(
+            createUiIconEl('trophy', { size: 12 }),
+            document.createTextNode(`${profile.rewards.champWins || 0}× Champ · ${profile.rewards.top5Finishes || 0}× Top 5 · ${profile.rewards.top10Finishes || 0}× Top 10`)
+          );
           xpTop.appendChild(rewSub);
         }
 

@@ -53,7 +53,7 @@ class NotificationManager {
 
   _buildNotificationCenter() {
     _center = document.createElement('div');
-    _center.className = 'vault-notif-center fixed top-[38px] right-[10px] w-[min(344px,calc(100vw-20px))] max-h-[calc(100vh-110px)] bg-vault-popover [backdrop-filter:var(--vault-glass-blur-heavy,blur(24px)_saturate(150%))] border border-solid border-vault-border rounded-[14px] shadow-[var(--vault-shadow-lg,0_16px_40px_rgba(0,0,0,0.6))] z-[9980] flex flex-col overflow-hidden translate-x-[360px] opacity-0 transition-[transform,opacity] duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] pointer-events-none font-sans text-vault-text [&.open]:translate-x-0 [&.open]:opacity-100 [&.open]:pointer-events-auto';
+    _center.className = 'vault-notif-center fixed top-[38px] right-[10px] w-[min(344px,calc(100vw-20px))] max-h-[calc(100dvh-110px)] bg-vault-popover [backdrop-filter:var(--vault-glass-blur-heavy,blur(24px)_saturate(150%))] border border-solid border-vault-border rounded-[14px] shadow-[var(--vault-shadow-lg,0_16px_40px_rgba(0,0,0,0.6))] z-[9980] flex flex-col overflow-hidden translate-x-[360px] opacity-0 transition-[transform,opacity] duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] pointer-events-none font-sans text-vault-text [&.open]:translate-x-0 [&.open]:opacity-100 [&.open]:pointer-events-auto';
 
     const header = document.createElement('div');
     header.className = 'vault-notif-center__header flex items-center justify-between py-[13px] px-4 border-b border-solid border-vault-border-subtle';

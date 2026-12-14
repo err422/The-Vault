@@ -19,30 +19,30 @@ import activityTracker from '../services/ActivityTracker.js';
 import { createAvatarEl, createCrownEl, createUiIconEl } from './IconRegistry.js';
 
 const VNP_CLS = {
-  trigger: 'vnp-trigger inline-flex items-center gap-[6px] h-[22px] px-2 rounded-[5px] border border-solid border-white/10 bg-white/[0.05] text-[#f3f0fa] text-[11.5px] font-semibold cursor-pointer whitespace-nowrap tabular-nums transition-[background,border-color] duration-[140ms] hover:bg-white/[0.12] hover:border-white/20 [&.open]:bg-white/[0.12] [&.open]:border-white/20',
+  trigger: 'vnp-trigger appearance-none inline-flex items-center gap-[6px] h-[22px] px-2 rounded-[5px] border border-solid border-[var(--vault-border-default,rgba(255,255,255,0.1))] bg-[var(--vault-surface-raised,rgba(255,255,255,0.05))] text-[var(--vault-text-primary,#f3f0fa)] text-[11.5px] font-semibold cursor-pointer whitespace-nowrap tabular-nums transition-[background,border-color] duration-[140ms] hover:bg-[var(--vault-surface-hover,rgba(255,255,255,0.12))] hover:border-[var(--vault-border-strong,rgba(255,255,255,0.2))] [&.open]:bg-[var(--vault-surface-hover,rgba(255,255,255,0.12))] [&.open]:border-[var(--vault-border-strong,rgba(255,255,255,0.2))]',
   dot: 'vnp-dot w-[6px] h-[6px] rounded-full flex-none',
-  popover: 'vnp-popover fixed top-[38px] right-3 w-[320px] max-w-[calc(100vw-24px)] max-h-[min(490px,calc(100vh-70px))] flex flex-col bg-[rgba(17,13,30,0.97)] border border-solid border-white/[0.12] rounded-[11px] shadow-[0_18px_44px_rgba(0,0,0,0.55)] text-[#f3f0fa] font-sans text-[12.5px] z-[9500] overflow-hidden backdrop-blur-[18px]',
-  head: 'vnp-head py-3 px-[14px] border-b border-solid border-white/[0.08] flex flex-col gap-2',
+  popover: 'vnp-popover fixed top-[38px] right-3 w-[320px] max-w-[calc(100vw-24px)] max-h-[min(490px,calc(100dvh-70px))] flex flex-col bg-[var(--vault-popover-bg,rgba(17,13,30,0.97))] border border-solid border-[var(--vault-border-default)] rounded-[14px] shadow-[var(--vault-shadow-lg,0_18px_44px_rgba(0,0,0,0.55))] text-[var(--vault-text-primary)] font-sans text-[12.5px] z-[9500] overflow-hidden [backdrop-filter:var(--vault-glass-blur)]',
+  head: 'vnp-head py-3 px-[14px] border-b border-solid border-[var(--vault-border-subtle,rgba(255,255,255,0.08))] flex flex-col gap-2',
   headTop: 'vnp-head-top flex items-center justify-between gap-2',
   me: 'vnp-me flex items-center gap-2 min-w-0 font-semibold',
-  seg: 'vnp-seg inline-flex bg-white/[0.06] rounded-[6px] p-[2px] gap-[2px]',
-  segBtn: 'vnp-seg-btn border-0 bg-transparent text-[#9a91b8] text-[11px] font-semibold py-[3px] px-[7px] rounded-[4px] cursor-pointer [&.active]:bg-white/[0.14] [&.active]:text-white',
-  myAct: 'vnp-my-act text-[11.5px] text-[#9a91b8] whitespace-nowrap overflow-hidden text-ellipsis',
+  seg: 'vnp-seg inline-flex bg-[var(--vault-surface-raised,rgba(255,255,255,0.06))] rounded-[6px] p-[2px] gap-[2px]',
+  segBtn: 'vnp-seg-btn appearance-none border-0 bg-transparent text-[var(--vault-text-muted,#9a91b8)] text-[11px] font-semibold py-[3px] px-[7px] rounded-[4px] cursor-pointer [&.active]:bg-[var(--vault-surface-hover,rgba(255,255,255,0.14))] [&.active]:text-[var(--vault-text-primary,#ffffff)]',
+  myAct: 'vnp-my-act text-[11.5px] text-[var(--vault-text-muted,#9a91b8)] whitespace-nowrap overflow-hidden text-ellipsis',
   scroll: 'vnp-scroll flex-1 overflow-y-auto',
-  secLabel: 'vnp-sec-label pt-2 px-[14px] pb-1 text-[10.5px] font-bold uppercase tracking-[0.05em] text-[#7c729b]',
-  row: 'vnp-row flex items-center justify-between gap-2 py-2 px-[14px] border-b border-solid border-white/[0.05] last:border-b-0 hover:bg-white/[0.03]',
+  secLabel: 'vnp-sec-label pt-2 px-[14px] pb-1 text-[10.5px] font-bold uppercase tracking-[0.05em] text-[var(--vault-text-muted,#7c729b)]',
+  row: 'vnp-row flex items-center justify-between gap-2 py-2 px-[14px] border-b border-solid border-[var(--vault-border-subtle,rgba(255,255,255,0.05))] last:border-b-0 hover:bg-[var(--vault-surface-hover,rgba(255,255,255,0.03))]',
   rowLeft: 'vnp-row-left flex items-center gap-[9px] min-w-0 flex-1',
-  av: 'vnp-av w-7 h-7 rounded-[7px] bg-white/[0.05] flex items-center justify-center overflow-visible flex-none',
+  av: 'vnp-av w-7 h-7 rounded-[7px] bg-[var(--vault-surface-raised,rgba(255,255,255,0.05))] flex items-center justify-center overflow-visible flex-none',
   info: 'vnp-info min-w-0 flex-1',
   name: 'vnp-name flex items-center gap-[5px] font-semibold text-[12px] whitespace-nowrap overflow-hidden text-ellipsis',
-  sub: 'vnp-sub text-[11px] text-[#9a91b8] whitespace-nowrap overflow-hidden text-ellipsis tabular-nums',
+  sub: 'vnp-sub text-[11px] text-[var(--vault-text-muted,#9a91b8)] whitespace-nowrap overflow-hidden text-ellipsis tabular-nums',
   actions: 'vnp-actions flex items-center gap-1 flex-none',
-  btn: 'vnp-btn inline-flex items-center justify-center gap-1 h-6 px-2 rounded-[5px] border border-solid border-white/[0.14] bg-white/[0.06] text-[#f3f0fa] text-[11px] font-semibold cursor-pointer enabled:hover:bg-white/[0.13] disabled:opacity-45 disabled:cursor-not-allowed',
-  btnJoin: 'vnp-btn join inline-flex items-center justify-center gap-1 h-6 px-2 rounded-[5px] border border-solid border-[rgba(22,163,74,0.5)] bg-[rgba(22,163,74,0.2)] text-[#86efac] text-[11px] font-semibold cursor-pointer hover:bg-[rgba(22,163,74,0.3)]',
-  btnPrimary: 'vnp-btn primary inline-flex items-center justify-center gap-1 h-6 px-2 rounded-[5px] border border-solid border-transparent bg-[#8b5cf6] text-white text-[11px] font-semibold cursor-pointer hover:bg-[#7c3aed]',
-  empty: 'vnp-empty py-4 px-[14px] text-center text-[#8a81a8] text-[11.5px] leading-[1.45]',
-  foot: 'vnp-foot py-[9px] px-3 border-t border-solid border-white/[0.08] flex gap-[6px]',
-  footBtn: 'vnp-foot-btn inline-flex items-center justify-center gap-[6px] flex-1 h-7 rounded-[6px] border border-solid border-white/[0.12] bg-white/[0.05] text-[#f3f0fa] text-[11.5px] font-semibold cursor-pointer hover:bg-white/[0.11]'
+  btn: 'vnp-btn appearance-none inline-flex items-center justify-center gap-1 h-6 px-2 rounded-[5px] border border-solid border-[var(--vault-border-default,rgba(255,255,255,0.14))] bg-[var(--vault-surface-raised,rgba(255,255,255,0.06))] text-[var(--vault-text-primary,#f3f0fa)] text-[11px] font-semibold cursor-pointer enabled:hover:bg-[var(--vault-surface-hover,rgba(255,255,255,0.13))] disabled:opacity-45 disabled:cursor-not-allowed',
+  btnJoin: 'vnp-btn join appearance-none inline-flex items-center justify-center gap-1 h-6 px-2 rounded-[5px] border border-solid border-[rgba(22,163,74,0.5)] bg-[rgba(22,163,74,0.2)] text-[#4ade80] in-data-[theme=light]:text-[#15803d] text-[11px] font-semibold cursor-pointer hover:bg-[rgba(22,163,74,0.3)]',
+  btnPrimary: 'vnp-btn primary appearance-none inline-flex items-center justify-center gap-1 h-6 px-2 rounded-[5px] border border-solid border-transparent bg-[var(--vault-accent-primary,#8b5cf6)] text-white text-[11px] font-semibold cursor-pointer hover:brightness-110',
+  empty: 'vnp-empty py-4 px-[14px] text-center text-[var(--vault-text-muted,#8a81a8)] text-[11.5px] leading-[1.45]',
+  foot: 'vnp-foot py-[9px] px-3 border-t border-solid border-[var(--vault-border-subtle,rgba(255,255,255,0.08))] flex gap-[6px]',
+  footBtn: 'vnp-foot-btn appearance-none inline-flex items-center justify-center gap-[6px] flex-1 h-7 rounded-[6px] border border-solid border-[var(--vault-border-default,rgba(255,255,255,0.12))] bg-[var(--vault-surface-raised,rgba(255,255,255,0.05))] text-[var(--vault-text-primary,#f3f0fa)] text-[11.5px] font-semibold cursor-pointer hover:bg-[var(--vault-surface-hover,rgba(255,255,255,0.11))]'
 };
 
 const STYLE_ID = 'vault-nowplaying-styles';

@@ -5,25 +5,25 @@ import {
   computeLevelInfo,
   resolveTagObjects,
 } from '../../services/SocialService.js';
-import { createCrownEl, normalizeAvatarId, normalizeAvatarFrame } from '../../ui/IconRegistry.js';
+import { createCrownEl, createUiIconEl, normalizeAvatarId, normalizeAvatarFrame } from '../../ui/IconRegistry.js';
 
 const VP_CLASS_MAP = {
-  'vp-root': "flex h-full w-full min-h-0 min-w-0 bg-[var(--vp-bg)] text-[var(--vp-text)] font-[var(--vault-font-sans,'Plus_Jakarta_Sans',-apple-system,BlinkMacSystemFont,'Segoe_UI',sans-serif)] text-[13px] leading-[1.45] overflow-hidden box-border [&_*]:box-border [&_*::before]:box-border [&_*::after]:box-border",
+  'vp-root': "flex max-[680px]:flex-col h-full w-full min-h-0 min-w-0 bg-[var(--vp-bg)] text-[var(--vp-text)] font-[var(--vault-font-sans,'Plus_Jakarta_Sans',-apple-system,BlinkMacSystemFont,'Segoe_UI',sans-serif)] text-[13px] leading-[1.45] overflow-hidden box-border [&_*]:box-border [&_*::before]:box-border [&_*::after]:box-border",
   'vp-num': "tabular-nums font-[var(--vault-font-mono,'JetBrains_Mono',ui-monospace,SFMono-Regular,Menlo,monospace)]",
 
-  'vp-sidebar': 'w-[212px] flex-[0_0_212px] max-[820px]:w-[184px] max-[820px]:basis-[184px] min-h-0 bg-[var(--vp-sidebar)] border-0 border-r border-solid border-[var(--vp-border)] flex flex-col pt-[14px] px-[10px] pb-[12px] gap-[12px] overflow-y-auto',
-  'vp-me-tile': 'flex items-center gap-[10px] py-[9px] px-[10px] rounded-[10px] bg-[var(--vp-surface-2)] border border-solid border-[var(--vp-border)] cursor-pointer text-left w-full text-inherit shrink-0 transition-[background,border-color] duration-[150ms] ease-[cubic-bezier(0.16,1,0.3,1)] hover:bg-[var(--vp-surface-hover)] hover:border-[var(--vp-border-strong)]',
+  'vp-sidebar': 'w-[212px] flex-[0_0_212px] max-[820px]:w-[184px] max-[820px]:basis-[184px] max-[680px]:w-full max-[680px]:basis-auto max-[680px]:border-r-0 max-[680px]:border-b max-[680px]:py-2 max-[680px]:px-3 max-[680px]:gap-2 min-h-0 bg-[var(--vp-sidebar)] border-0 border-r border-solid border-[var(--vp-border)] flex flex-col pt-[14px] px-[10px] pb-[12px] gap-[12px] overflow-y-auto',
+  'vp-me-tile': 'flex max-[680px]:hidden items-center gap-[10px] py-[9px] px-[10px] rounded-[10px] bg-[var(--vp-surface-2)] border border-solid border-[var(--vp-border)] cursor-pointer text-left w-full text-inherit shrink-0 transition-[background,border-color] duration-[150ms] ease-[cubic-bezier(0.16,1,0.3,1)] hover:bg-[var(--vp-surface-hover)] hover:border-[var(--vp-border-strong)]',
   'vp-me-avatar': 'w-[38px] h-[38px] flex items-center justify-center flex-[0_0_38px] overflow-visible',
   'vp-me-meta': 'min-w-0 flex-1',
   'vp-me-handle': 'font-[650] text-[13px] whitespace-nowrap overflow-hidden text-ellipsis flex items-center gap-[5px] text-[var(--vp-text)]',
   'vp-me-sub': 'text-[11px] text-[var(--vp-muted)] whitespace-nowrap overflow-hidden text-ellipsis mt-[1px]',
 
-  'vp-nav': 'flex flex-col gap-[3px] shrink-0',
-  'vp-nav-btn': 'flex items-center justify-between gap-[8px] w-full h-[35px] px-[10px] border border-solid border-transparent rounded-[8px] bg-transparent text-[var(--vp-muted)] text-[13px] font-medium font-[inherit] cursor-pointer text-left whitespace-nowrap transition-[background,color,border-color] duration-[140ms] hover:bg-[var(--vp-surface-hover)] hover:text-[var(--vp-text)] [&.active]:bg-[var(--vp-surface-2)] [&.active]:border-[var(--vp-border-strong)] [&.active]:text-[var(--vp-text)] [&.active]:font-semibold',
+  'vp-nav': 'flex flex-col max-[680px]:flex-row max-[680px]:overflow-x-auto gap-[3px] shrink-0',
+  'vp-nav-btn': 'flex items-center justify-between gap-[8px] w-full max-[680px]:w-auto max-[680px]:shrink-0 h-[35px] max-[680px]:h-[32px] px-[10px] border border-solid border-transparent rounded-[8px] bg-transparent text-[var(--vp-muted)] text-[13px] font-medium font-[inherit] cursor-pointer text-left whitespace-nowrap transition-[background,color,border-color] duration-[140ms] hover:bg-[var(--vp-surface-hover)] hover:text-[var(--vp-text)] [&.active]:bg-[var(--vp-surface-2)] [&.active]:border-[var(--vp-border-strong)] [&.active]:text-[var(--vp-text)] [&.active]:font-semibold',
   'vp-nav-left': 'flex items-center gap-[9px] min-w-0',
   'vp-nav-count': 'text-[11px] font-semibold text-[var(--vp-muted)] [&.alert]:text-[#f59e0b]',
 
-  'vp-tracker-box': 'mt-auto shrink-0 pt-[11px] px-[10px] pb-[2px] border-0 border-t border-solid border-[var(--vp-border)] text-[11.5px] text-[var(--vp-muted)] leading-[1.45]',
+  'vp-tracker-box': 'mt-auto max-[680px]:hidden shrink-0 pt-[11px] px-[10px] pb-[2px] border-0 border-t border-solid border-[var(--vp-border)] text-[11.5px] text-[var(--vp-muted)] leading-[1.45]',
   'vp-tracker-label': 'flex items-center gap-[7px] font-semibold text-[var(--vp-text)] mb-[3px]',
   'vp-dot': 'w-[7px] h-[7px] rounded-full inline-block flex-none [&.online]:bg-[#16a34a] [&.playing]:bg-[#22c55e] [&.idle]:bg-[#d97706] [&.offline]:bg-[#64748b]',
 
@@ -193,16 +193,16 @@ const TAG_TONE_CLASSES = {
   prism:   'bg-sky-500/25 text-cyan-100 border-fuchsia-400/55',
 };
 
-export function createTagPillsEl(tagIds = [], crewTag = '') {
+export function createTagPillsEl(tagIds = [], crewTag = '', maxTags = 3) {
   const wrap = document.createElement('span');
   wrap.className = 'inline-flex items-center gap-1 flex-wrap';
   if (crewTag) {
     const crew = document.createElement('span');
-    crew.className = 'inline-flex items-center px-1.5 py-[1px] rounded text-[10px] font-bold tracking-[0.04em] border border-solid border-white/20 bg-white/10 text-white/90 font-mono';
+    crew.className = 'inline-flex items-center px-1.5 py-[1px] rounded text-[10px] font-bold tracking-[0.04em] border border-solid border-[var(--vp-border-strong,rgba(255,255,255,0.2))] bg-[var(--vp-surface-2,rgba(255,255,255,0.1))] text-[var(--vp-text,#f4f4f7)] font-mono';
     crew.textContent = `[${crewTag}]`;
     wrap.appendChild(crew);
   }
-  for (const tag of resolveTagObjects(tagIds)) {
+  for (const tag of resolveTagObjects(tagIds).slice(0, maxTags)) {
     const pill = document.createElement('span');
     pill.className = `inline-flex items-center px-1.5 py-[1px] rounded text-[9.5px] font-bold tracking-[0.05em] border border-solid ${TAG_TONE_CLASSES[tag.tone] || TAG_TONE_CLASSES.slate}`;
     pill.textContent = tag.label;
@@ -214,7 +214,7 @@ export function createTagPillsEl(tagIds = [], crewTag = '') {
 export function createLevelBadgeEl(xp = 0, rebirths = 0) {
   const info = computeLevelInfo(xp, rebirths);
   const badge = document.createElement('span');
-  badge.className = 'inline-flex items-center gap-1 px-1.5 py-[1px] rounded text-[10px] font-bold font-mono border border-solid border-white/15 bg-white/[0.06] text-[#d8d8ec]';
+  badge.className = 'inline-flex items-center gap-1 px-1.5 py-[1px] rounded text-[10px] font-bold font-mono border border-solid border-[var(--vp-border-strong,rgba(255,255,255,0.15))] bg-[var(--vp-surface-2,rgba(255,255,255,0.06))] text-[var(--vp-text,#d8d8ec)]';
   badge.textContent = info.rebirths > 0 ? `★${info.rebirths} Lv.${info.level}` : `Lv.${info.level}`;
   badge.title = info.rebirths > 0 ? `Rebirth ${info.rebirths} · Level ${info.level} (${info.xp} XP)` : `Level ${info.level} (${info.xp} XP)`;
   return badge;
@@ -222,8 +222,8 @@ export function createLevelBadgeEl(xp = 0, rebirths = 0) {
 
 export function createReigningChampBadge() {
   const badge = document.createElement('span');
-  badge.className = 'inline-flex items-center gap-1 px-1.5 py-[1px] rounded text-[9.5px] font-bold tracking-[0.04em] border border-solid border-yellow-400/55 bg-yellow-500/20 text-yellow-200';
-  badge.textContent = '👑 REIGNING CHAMP';
+  badge.className = 'inline-flex items-center gap-1 px-1.5 py-[1px] rounded text-[9.5px] font-bold tracking-[0.04em] border border-solid border-yellow-400/55 bg-yellow-500/20 text-yellow-200 in-data-[theme=light]:text-amber-700';
+  badge.append(createUiIconEl('crown', { size: 11 }), document.createTextNode('REIGNING CHAMP'));
   badge.title = 'Last week\'s #1 Global Weekly Champion';
   return badge;
 }

@@ -19,6 +19,7 @@ class _Mixin {
     out.customAccentHex = sanitizeHexColor(out.customAccentHex, '#8b5cf6');
     out.customWallpaperUrl = sanitizeWallpaperUrl(out.customWallpaperUrl);
     out.glassBlur = Math.max(0, Math.min(28, Number(out.glassBlur ?? 18) || 0));
+    out.reduceTransparency = Boolean(out.reduceTransparency);
     out.uiScale = Math.max(90, Math.min(115, Math.round(Number(out.uiScale ?? 100) || 100)));
     out.starDensity = Math.max(30, Math.min(220, Math.round(Number(out.starDensity ?? 115) || 115)));
     out.starSpeed = Math.max(0.4, Math.min(2.5, Number(out.starSpeed ?? 1) || 1));

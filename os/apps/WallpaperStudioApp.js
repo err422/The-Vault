@@ -427,7 +427,7 @@ function mount(containerEl, context = {}) {
               </div>
             `).join('')}
           </div>
-        ` : `<p class="text-[11.5px] text-[var(--vault-text-muted,#8f8fa6)] m-0">No saved presets yet — customize your wallpaper and save it here.</p>`}
+        ` : `<p class="text-[11.5px] text-[var(--vault-text-muted,#8f8fa6)] m-0">No saved presets yet. Customize your wallpaper and save it here.</p>`}
       </div>
 
       <div class="${CLS.card}">

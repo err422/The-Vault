@@ -277,6 +277,7 @@ export const DEFAULT_SETTINGS = {
   bgVisualizerColorMode: 'accent', // accent, album, mono, prism
   bgVisualizerReactShaders: true,
   glassBlur: 18, // 0..28 px
+  reduceTransparency: false,
   monochromeWindowControls: false,
   fontFamily: 'obsidian',
   uiScale: 100, // 90..115

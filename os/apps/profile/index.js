@@ -101,7 +101,7 @@ export const AppManifest = {
     lookupForm.append(lookupInput, lookupBtn);
 
     const searchDropdown = document.createElement('div');
-    searchDropdown.className = 'hidden absolute left-0 right-0 top-[38px] z-[60] max-h-[260px] overflow-y-auto rounded-[10px] border border-solid border-white/15 bg-[#12131e]/98 shadow-[0_18px_40px_rgba(0,0,0,0.68)] py-1';
+    searchDropdown.className = 'hidden absolute left-0 right-0 top-[38px] z-[60] max-h-[260px] overflow-y-auto rounded-[10px] border border-solid border-[var(--vault-border-strong,rgba(255,255,255,0.16))] bg-[var(--vault-surface-elevated,rgba(18,19,30,0.98))] shadow-[0_18px_40px_rgba(0,0,0,0.5)] py-1';
     lookupWrap.append(lookupForm, searchDropdown);
     header.append(headerLeft, lookupWrap);
 
@@ -125,14 +125,14 @@ export const AppManifest = {
         searchDropdown.replaceChildren();
         if (!matches.length) {
           const emptyRow = document.createElement('div');
-          emptyRow.className = 'px-3 py-2.5 text-[11.5px] text-[#9e9eb8]';
-          emptyRow.textContent = `No players matching "${q}" — press Enter for exact lookup`;
+          emptyRow.className = 'px-3 py-2.5 text-[11.5px] text-[var(--vault-text-muted,#9696ac)]';
+          emptyRow.textContent = `No players matching "${q}". Press Enter for exact lookup.`;
           searchDropdown.appendChild(emptyRow);
         } else {
           for (const m of matches) {
             const item = document.createElement('button');
             item.type = 'button';
-            item.className = 'w-full min-h-[44px] flex items-center gap-2.5 px-3 py-2 text-left bg-transparent border-0 text-[#f4f4f7] hover:bg-white/[0.08] active:bg-white/[0.14] cursor-pointer transition';
+            item.className = 'w-full min-h-[44px] flex items-center gap-2.5 px-3 py-2 text-left bg-transparent border-0 text-[var(--vault-text-primary,#f4f4f7)] hover:bg-[var(--vault-surface-hover,rgba(255,255,255,0.08))] active:bg-[var(--vault-surface-hover,rgba(255,255,255,0.14))] cursor-pointer transition';
             item.appendChild(createAvatarEl(m.avatar || 'av_cipher', { size: 28 }));
             const meta = document.createElement('div');
             meta.className = 'min-w-0 flex-1';
@@ -140,7 +140,7 @@ export const AppManifest = {
             n.className = `text-[12.5px] font-semibold truncate ${resolveNameStyleClass(m.nameColor)}`;
             n.textContent = m.displayName || m.username;
             const u = document.createElement('div');
-            u.className = 'text-[10.5px] text-[#9e9eb8] truncate';
+            u.className = 'text-[10.5px] text-[var(--vault-text-muted,#9696ac)] truncate';
             u.textContent = `@${m.username}${m.isFriend ? ' · Friend' : ''}`;
             meta.append(n, u);
             item.appendChild(meta);

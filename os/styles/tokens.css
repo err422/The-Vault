@@ -82,15 +82,17 @@ body.vault-os-active {
 
   /* --- Color: Crisp 1px Obsidian Borders -------------------------------- */
   --vault-border-subtle:       rgba(255, 255, 255, 0.08);
-  --vault-border-default:      rgba(255, 255, 255, 0.12);
-  --vault-border-focused:      rgba(139, 92, 246, 0.48);
+  --vault-border-default:      rgba(255, 255, 255, 0.13);
+  --vault-border-strong:       rgba(255, 255, 255, 0.22);
+  --vault-border-focused:      rgba(139, 92, 246, 0.55);
   --vault-border-muted:        rgba(255, 255, 255, 0.06);
+  --vault-surface-raised:      rgba(255, 255, 255, 0.055);
 
-  /* --- Color: Text ------------------------------------------------------ */
+  /* --- Color: Text (WCAG AA compliant on Obsidian) ---------------------- */
   --vault-text-primary:        #f4f4f7;
-  --vault-text-secondary:      #b5b5c4;
-  --vault-text-muted:          #78788a;
-  --vault-text-disabled:       #4b4b5c;
+  --vault-text-secondary:      #c2c2d4;
+  --vault-text-muted:          #9696ac;
+  --vault-text-disabled:       #5a5a6e;
   --vault-text-inverse:        #0c0c12;
   --vault-text-link:           #a78bfa;
   --vault-text-on-accent:      #ffffff;
@@ -448,11 +450,59 @@ body ::-webkit-scrollbar-thumb:hover {
 }
 
 /* --------------------------------------------------------------------------
-   7. FOCUS UTILITIES
+   7. FOCUS UTILITIES, INTERACTION AFFORDANCES & REDUCE TRANSPARENCY
    -------------------------------------------------------------------------- */
 .vault-focusable:focus-visible,
-.os-desktop *:focus-visible {
-  outline: 2px solid var(--vault-accent-primary);
+body.vault-os-active button:focus-visible,
+body.vault-os-active a[href]:focus-visible,
+body.vault-os-active input:focus-visible,
+body.vault-os-active select:focus-visible,
+body.vault-os-active textarea:focus-visible,
+body.vault-os-active [tabindex]:focus-visible,
+body.vault-os-active [role="button"]:focus-visible,
+body.vault-os-active [role="tab"]:focus-visible,
+body.vault-os-active [role="switch"]:focus-visible {
+  outline: 2px solid var(--vault-accent-primary, #8b5cf6) !important;
   outline-offset: 2px;
-  border-radius: var(--vault-radius-xs);
+}
+
+body.vault-os-active button:not(:disabled),
+body.vault-os-active a[href],
+body.vault-os-active select:not(:disabled),
+body.vault-os-active summary,
+body.vault-os-active [role="button"]:not([aria-disabled="true"]),
+body.vault-os-active [role="tab"],
+body.vault-os-active [role="switch"] {
+  cursor: pointer;
+}
+
+body.vault-os-active button:disabled,
+body.vault-os-active input:disabled,
+body.vault-os-active select:disabled {
+  cursor: not-allowed;
+}
+
+/* Reduce Transparency mode: removes stacked GPU backdrop-filter blur */
+[data-reduce-transparency="true"] {
+  --vault-glass-blur: none;
+  --vault-glass-blur-heavy: none;
+  --vault-glass-blur-light: none;
+  --vault-window-bg: #10111a;
+  --vault-window-bg-unfocused: #0d0e15;
+  --vault-topbar-bg: #0c0d14;
+  --vault-dock-bg: #12131d;
+  --vault-popover-bg: #141520;
+}
+
+[data-theme="light"][data-reduce-transparency="true"] {
+  --vault-window-bg: #f6f7fb;
+  --vault-window-bg-unfocused: #eef0f6;
+  --vault-topbar-bg: #f1f3f8;
+  --vault-dock-bg: #f4f5fa;
+  --vault-popover-bg: #ffffff;
+}
+
+[data-reduce-transparency="true"] * {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
 }

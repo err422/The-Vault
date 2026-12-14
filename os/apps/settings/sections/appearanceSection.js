@@ -415,6 +415,13 @@ export function buildAppearanceSection(s, state) {
               </div>
               <div class="${VSET_CLS.row}">
                 <div class="${VSET_CLS.rowInfo}">
+                  <div class="${VSET_CLS.rowTitle}">Reduce Transparency</div>
+                  <div class="${VSET_CLS.rowDesc}">Disable stacked backdrop blur across windows, top bar, dock, and popovers for sharper contrast and faster GPU performance.</div>
+                </div>
+                ${renderSwitch('vset-reduce-transparency', Boolean(s.reduceTransparency), 'Reduce Transparency')}
+              </div>
+              <div class="${VSET_CLS.row}">
+                <div class="${VSET_CLS.rowInfo}">
                   <div class="${VSET_CLS.rowTitle}">Monochrome Window Controls</div>
                   <div class="${VSET_CLS.rowDesc}">Render titlebar traffic lights in understated precision graphite instead of classic red, amber, and green.</div>
                 </div>
