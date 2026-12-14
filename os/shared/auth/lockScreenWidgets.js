@@ -97,13 +97,8 @@ export function renderLockBellCard(hostEl, prefs, now = new Date(), { onPrefsCha
   if (!hostEl) return;
   if (!prefs.lockShowBell) {
     hostEl.style.display = 'none';
+    hostEl.dataset.structKey = '';
     hostEl.replaceChildren();
-    return;
-  }
-
-  // Avoid clobbering the day-override <select> while the user has it open
-  const activeEl = document.activeElement;
-  if (activeEl && hostEl.contains(activeEl) && activeEl.tagName === 'SELECT') {
     return;
   }
 
@@ -119,54 +114,77 @@ export function renderLockBellCard(hostEl, prefs, now = new Date(), { onPrefsCha
 
   const mode = prefs.lockBellDetail || 'upnext';
   const dayKeys = Object.keys(schedule.dayTypes || {});
+  const countdownText = ev.countdown === '—' ? '--:--' : ev.countdown;
+  const nextLine = ev.nextText || ev.caption || '';
 
-  let extraHtml = '';
-  if (mode === 'upnext' || mode === 'mini') {
-    extraHtml += `
-      <div class="flex items-center justify-between gap-2 text-[11px] text-[rgba(226,226,238,0.74)] mt-1">
-        <span class="truncate">${escapeHtml(ev.nextText || ev.caption || '')}</span>
-        <span class="shrink-0 text-[10px] uppercase tracking-[0.04em] text-[rgba(200,200,220,0.62)]">${escapeHtml(ev.dayLabel || '')}</span>
-      </div>
-    `;
-  }
-
+  // Compute the 3-period slice key so we only rebuild DOM when structure changes
+  let slice = [];
   if (mode === 'mini' && Array.isArray(ev.periods) && ev.periods.length > 0) {
-    let slice;
     if (ev.activePeriodIndex >= 0) {
       const start = Math.max(0, Math.min(ev.activePeriodIndex, ev.periods.length - 3));
       slice = ev.periods.slice(start, start + 3);
     } else {
       const nextIdx = ev.periods.findIndex((p) => p.endAt > now);
-      if (nextIdx >= 0) {
-        slice = ev.periods.slice(nextIdx, nextIdx + 3);
-      } else {
-        // End of day: show the last 3 periods
-        slice = ev.periods.slice(-3);
-      }
+      slice = nextIdx >= 0 ? ev.periods.slice(nextIdx, nextIdx + 3) : ev.periods.slice(-3);
     }
-    if (slice.length) {
-      extraHtml += `
-        <div class="mt-2 pt-1.5 border-0 border-t border-solid border-white/10 flex flex-col gap-1">
-          ${slice.map((p) => {
-            const isNow = p.index === ev.activePeriodIndex;
-            return `
-              <div class="flex items-center justify-between gap-2 text-[11px] ${isNow ? 'text-white font-semibold' : 'text-[rgba(216,216,230,0.7)]'}">
-                <span class="truncate">${isNow ? '• ' : ''}${escapeHtml(p.name)}</span>
-                <span class="font-mono tabular-nums shrink-0 text-[10.5px] opacity-85">${escapeHtml(formatTime12h(p.start))} - ${escapeHtml(formatTime12h(p.end))}</span>
-              </div>
-            `;
-          }).join('')}
-        </div>
-      `;
+  }
+  const sliceKey = slice.map((p) => `${p.index}:${p.name}`).join(',');
+  const structKey = `${schedule.id}|${dayOverride}|${mode}|${ev.dayKey}|${ev.activePeriodIndex}|${ev.progress > 0 ? 1 : 0}|${sliceKey}`;
+
+  // Fast in-place update on 1-second ticks so the <select> dropdown is never destroyed or closed
+  if (hostEl.dataset.structKey === structKey && hostEl.firstElementChild) {
+    const dotEl = hostEl.querySelector('#vdesk-bell-dot');
+    if (dotEl) {
+      dotEl.style.background = dotColor;
+      dotEl.style.boxShadow = `0 0 8px ${dotColor}`;
     }
+    const hlEl = hostEl.querySelector('#vdesk-bell-headline');
+    if (hlEl) hlEl.textContent = ev.headline;
+    const cdEl = hostEl.querySelector('#vdesk-bell-countdown');
+    if (cdEl) cdEl.textContent = countdownText;
+    const prEl = hostEl.querySelector('#vdesk-bell-progress');
+    if (prEl) prEl.style.width = `${Math.round(ev.progress)}%`;
+    const nxEl = hostEl.querySelector('#vdesk-bell-next');
+    if (nxEl) nxEl.textContent = nextLine;
+    const dlEl = hostEl.querySelector('#vdesk-bell-daylbl');
+    if (dlEl) dlEl.textContent = ev.dayLabel || '';
+    return;
+  }
+
+  hostEl.dataset.structKey = structKey;
+
+  let extraHtml = '';
+  if (mode === 'upnext' || mode === 'mini') {
+    extraHtml += `
+      <div class="flex items-center justify-between gap-2 text-[11px] text-[rgba(226,226,238,0.74)] mt-1">
+        <span id="vdesk-bell-next" class="truncate">${escapeHtml(nextLine)}</span>
+        <span id="vdesk-bell-daylbl" class="shrink-0 text-[10px] uppercase tracking-[0.04em] text-[rgba(200,200,220,0.62)]">${escapeHtml(ev.dayLabel || '')}</span>
+      </div>
+    `;
+  }
+
+  if (mode === 'mini' && slice.length) {
+    extraHtml += `
+      <div class="mt-2 pt-1.5 border-0 border-t border-solid border-white/10 flex flex-col gap-1">
+        ${slice.map((p) => {
+          const isNow = p.index === ev.activePeriodIndex;
+          return `
+            <div class="flex items-center justify-between gap-2 text-[11px] ${isNow ? 'text-white font-semibold' : 'text-[rgba(216,216,230,0.7)]'}">
+              <span class="truncate">${isNow ? '• ' : ''}${escapeHtml(p.name)}</span>
+              <span class="font-mono tabular-nums shrink-0 text-[10.5px] opacity-85">${escapeHtml(formatTime12h(p.start))} - ${escapeHtml(formatTime12h(p.end))}</span>
+            </div>
+          `;
+        }).join('')}
+      </div>
+    `;
   }
 
   const daySelectHtml = (mode === 'mini' && dayKeys.length > 1) ? `
     <div class="mt-1.5 flex items-center justify-between gap-2 text-[10.5px] text-[rgba(200,200,220,0.68)]">
       <span class="truncate">${escapeHtml(schedule.schoolName || 'Bell Schedule')}</span>
-      <select id="vdesk-bell-day-sel" aria-label="Bell schedule day override" class="bg-white/10 border border-solid border-white/15 rounded-[6px] text-white text-[10.5px] px-1.5 py-0.5 outline-none cursor-pointer">
-        <option value="auto" ${dayOverride === 'auto' ? 'selected' : ''}>Auto</option>
-        ${dayKeys.map((k) => `<option value="${escapeHtml(k)}" ${dayOverride === k ? 'selected' : ''}>${escapeHtml(schedule.dayTypes[k]?.label || k)}</option>`).join('')}
+      <select id="vdesk-bell-day-sel" aria-label="Bell schedule day override" class="bg-[#181826] border border-solid border-white/18 rounded-[6px] text-white text-[10.5px] px-1.5 py-0.5 outline-none cursor-pointer">
+        <option value="auto" class="bg-[#141422] text-white" ${dayOverride === 'auto' ? 'selected' : ''}>Auto</option>
+        ${dayKeys.map((k) => `<option value="${escapeHtml(k)}" class="bg-[#141422] text-white" ${dayOverride === k ? 'selected' : ''}>${escapeHtml(schedule.dayTypes[k]?.label || k)}</option>`).join('')}
       </select>
     </div>
   ` : '';
@@ -175,17 +193,17 @@ export function renderLockBellCard(hostEl, prefs, now = new Date(), { onPrefsCha
     <div class="w-[min(316px,92vw)] mx-auto mb-[16px] px-3.5 py-2.5 rounded-[14px] bg-[rgba(12,12,22,0.56)] border border-solid border-white/14 [backdrop-filter:blur(16px)_saturate(1.35)] shadow-[0_12px_32px_rgba(0,0,0,0.42)] text-left text-[#f4f4f7]">
       <div class="flex items-center justify-between gap-2">
         <div class="flex items-center gap-2 min-w-0">
-          <span class="w-[7px] h-[7px] rounded-full shrink-0" style="background:${dotColor};box-shadow:0 0 8px ${dotColor};"></span>
-          <span class="text-[12.5px] font-semibold truncate text-white">${escapeHtml(ev.headline)}</span>
+          <span id="vdesk-bell-dot" class="w-[7px] h-[7px] rounded-full shrink-0" style="background:${dotColor};box-shadow:0 0 8px ${dotColor};"></span>
+          <span id="vdesk-bell-headline" class="text-[12.5px] font-semibold truncate text-white">${escapeHtml(ev.headline)}</span>
         </div>
         <div class="flex items-center gap-1.5 shrink-0">
-          <span class="font-mono tabular-nums text-[14px] font-bold text-white tracking-[-0.02em]">${escapeHtml(ev.countdown === '—' ? '--:--' : ev.countdown)}</span>
+          <span id="vdesk-bell-countdown" class="font-mono tabular-nums text-[14px] font-bold text-white tracking-[-0.02em]">${escapeHtml(countdownText)}</span>
           <button type="button" id="vdesk-bell-cycle" title="Switch card detail" aria-label="Switch bell card detail" class="appearance-none w-5 h-5 rounded-full bg-white/10 hover:bg-white/20 border-0 text-white/80 text-[10px] inline-flex items-center justify-center cursor-pointer">${mode === 'mini' ? '−' : '+'}</button>
         </div>
       </div>
       ${ev.progress > 0 ? `
         <div class="mt-1.5 h-[3px] w-full rounded-full bg-white/12 overflow-hidden">
-          <div class="h-full rounded-full bg-[var(--vault-accent-primary,#8b5cf6)] transition-[width] duration-300" style="width:${Math.round(ev.progress)}%"></div>
+          <div id="vdesk-bell-progress" class="h-full rounded-full bg-[var(--vault-accent-primary,#8b5cf6)] transition-[width] duration-300" style="width:${Math.round(ev.progress)}%"></div>
         </div>
       ` : ''}
       ${extraHtml}
@@ -201,11 +219,18 @@ export function renderLockBellCard(hostEl, prefs, now = new Date(), { onPrefsCha
     else renderLockBellCard(hostEl, updated, new Date(), { onPrefsChange });
   });
 
-  hostEl.querySelector('#vdesk-bell-day-sel')?.addEventListener('change', (e) => {
-    e.stopPropagation();
-    saveDayOverride(e.target.value);
-    renderLockBellCard(hostEl, prefs, new Date(), { onPrefsChange });
-  });
+  const daySel = hostEl.querySelector('#vdesk-bell-day-sel');
+  if (daySel) {
+    daySel.addEventListener('click', (e) => e.stopPropagation());
+    daySel.addEventListener('pointerdown', (e) => e.stopPropagation());
+    daySel.addEventListener('mousedown', (e) => e.stopPropagation());
+    daySel.addEventListener('change', (e) => {
+      e.stopPropagation();
+      saveDayOverride(e.target.value);
+      hostEl.dataset.structKey = '';
+      renderLockBellCard(hostEl, prefs, new Date(), { onPrefsChange });
+    });
+  }
 }
 
 export function renderLockNowPlaying(hostEl, prefs) {
