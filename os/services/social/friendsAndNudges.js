@@ -631,14 +631,31 @@ class _Mixin {
       throw new Error('Admin permissions required.');
     }
     const weekKey = getCurrentWeekKey();
-    const [profilesSnap, usersSnap] = await Promise.all([
-      window.database.ref('profiles').once('value'),
-      window.database.ref('users').once('value').catch(() => null),
-    ]);
-    const profiles = profilesSnap.val() || {};
+
+    // Try reading /profiles directly; if /profiles root .read isn't published yet,
+    // fall back to /usernames -> per-uid /profiles/$uid reads (which admins can always read).
+    let profiles = null;
+    try {
+      const profilesSnap = await window.database.ref('profiles').once('value');
+      profiles = profilesSnap.val() || {};
+    } catch {
+      const usernamesSnap = await window.database.ref('usernames').once('value');
+      const unameMap = usernamesSnap.val() || {};
+      const uids = [...new Set(Object.values(unameMap).filter((v) => typeof v === 'string'))];
+      profiles = {};
+      const results = await Promise.allSettled(
+        uids.map((uid) => window.database.ref(`profiles/${uid}`).once('value').then((s) => [uid, s.val()]))
+      );
+      for (const r of results) {
+        if (r.status === 'fulfilled' && r.value[1]) {
+          profiles[r.value[0]] = r.value[1];
+        }
+      }
+    }
+
+    const usersSnap = await window.database.ref('users').once('value').catch(() => null);
     const users = usersSnap?.val() || {};
-    const updates = {};
-    let count = 0;
+    const entries = [];
 
     for (const [uid, raw] of Object.entries(profiles)) {
       if (!raw || typeof raw !== 'object') continue;
@@ -646,7 +663,7 @@ class _Mixin {
       const p = normalizeProfile(raw, uid, raw.username || 'user');
       const stats = p.stats || {};
       const weeklySeconds = stats.weekKey === weekKey
-        ? Math.min(604800, Math.max(0, Number(stats.weeklySeconds) || 0))
+        ? Math.min(604800, Math.max(0, Math.floor(Number(stats.weeklySeconds) || 0)))
         : 0;
       const gamesArr = Object.values(stats.games || {}).sort((a, b) => (b.seconds || 0) - (a.seconds || 0));
       const sitesArr = Object.values(stats.sites || {}).sort((a, b) => (b.seconds || 0) - (a.seconds || 0));
@@ -654,10 +671,10 @@ class _Mixin {
       const rewards = p.rewards || {};
       const userRec = users[uid] || {};
 
-      updates[uid] = {
+      entries.push([uid, {
         uid,
-        username: p.username || 'user',
-        displayName: p.displayName || p.username || 'Vault User',
+        username: String(p.username || 'user').trim().slice(0, 30) || 'user',
+        displayName: String(p.displayName || p.username || 'Vault User').trim().slice(0, 40) || 'Vault User',
         avatar: p.avatar || 'av_cipher',
         avatarFrame: p.avatarFrame || 'none',
         banner: p.banner || 'nebula',
@@ -668,8 +685,8 @@ class _Mixin {
         crewTag: p.crewTag || '',
         cardEffect: p.cardEffect || 'none',
         weeklySeconds,
-        totalSeconds: Math.max(0, Number(stats.totalSeconds) || 0),
-        currentStreak: Math.max(0, Number(stats.currentStreak) || 0),
+        totalSeconds: Math.max(0, Math.floor(Number(stats.totalSeconds) || 0)),
+        currentStreak: Math.max(0, Math.floor(Number(stats.currentStreak) || 0)),
         xp: Math.max(0, Math.floor(Number(stats.xp) || 0)),
         rebirths: Math.max(0, Math.floor(Number(stats.rebirths) || 0)),
         champWins: Math.max(0, Math.floor(Number(rewards.champWins) || 0)),
@@ -681,14 +698,21 @@ class _Mixin {
         profileVisibility: p.privacy?.profileVisibility || 'friends',
         topItem,
         updatedAt: Date.now(),
-      };
-      count += 1;
+      }]);
     }
 
-    if (count > 0) {
-      await window.database.ref(`leaderboard/weekly/${weekKey}`).update(updates);
+    // Write each user's row independently so one odd legacy row never blocks the rest
+    const writes = await Promise.allSettled(
+      entries.map(([uid, payload]) =>
+        window.database.ref(`leaderboard/weekly/${weekKey}/${uid}`).set(payload)
+      )
+    );
+    const okCount = writes.filter((w) => w.status === 'fulfilled').length;
+    if (okCount === 0 && writes.length > 0) {
+      const firstErr = writes.find((w) => w.status === 'rejected')?.reason;
+      throw firstErr || new Error('Permission denied writing leaderboard entries.');
     }
-    return count;
+    return okCount;
   }
 
   /**

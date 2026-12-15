@@ -149,6 +149,7 @@
       "weekly": {
         "$weekKey": {
           ".read": "auth != null",
+          ".write": "auth != null && root.child('users').child(auth.uid).child('admin').val() === true",
           ".indexOn": ["weeklySeconds"],
           "$uid": {
             ".write": "auth != null && ($uid === auth.uid || root.child('users').child(auth.uid).child('admin').val() === true)",
