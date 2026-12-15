@@ -292,6 +292,37 @@ export function renderLeaderboardView(ctx) {
       render();
     });
     sRight.appendChild(refreshBtn);
+
+    if (state.socialSnap.myIsAdmin) {
+      const syncBtn = el('button', 'vp-btn primary sm', state.adminSyncingLb ? 'Syncing...' : 'Sync All Accounts');
+      syncBtn.type = 'button';
+      syncBtn.disabled = Boolean(state.adminSyncingLb);
+      syncBtn.title = 'Admin: populate this week\'s global leaderboard from all existing opted-in profiles';
+      syncBtn.addEventListener('click', async () => {
+        clickSfx();
+        state.adminSyncingLb = true;
+        render();
+        try {
+          const count = await socialService.adminBackfillGlobalLeaderboard();
+          notificationManager.notify({
+            title: 'Global Leaderboard Synced',
+            message: `Populated ${count} opted-in accounts onto this week's board.`,
+            type: 'success',
+          });
+          state.globalLbFetchedAt = 0;
+        } catch (err) {
+          notificationManager.notify({
+            title: 'Sync Failed',
+            message: err?.message || 'Make sure the updated database.rules.json is published in Firebase Console.',
+            type: 'error',
+          });
+        } finally {
+          state.adminSyncingLb = false;
+          render();
+        }
+      });
+      sRight.appendChild(syncBtn);
+    }
   }
   summary.append(sLeft, sRight);
   stack.appendChild(summary);

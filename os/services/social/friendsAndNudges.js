@@ -622,6 +622,76 @@ class _Mixin {
   }
 
   /**
+   * Admin-only one-click backfill: populates /leaderboard/weekly/$currentWeek
+   * from all existing opted-in /profiles accounts so the Top 10 isn't empty
+   * before other users log in again.
+   */
+  async adminBackfillGlobalLeaderboard() {
+    if (!this._uid || !window.database || !this.state.myIsAdmin) {
+      throw new Error('Admin permissions required.');
+    }
+    const weekKey = getCurrentWeekKey();
+    const [profilesSnap, usersSnap] = await Promise.all([
+      window.database.ref('profiles').once('value'),
+      window.database.ref('users').once('value').catch(() => null),
+    ]);
+    const profiles = profilesSnap.val() || {};
+    const users = usersSnap?.val() || {};
+    const updates = {};
+    let count = 0;
+
+    for (const [uid, raw] of Object.entries(profiles)) {
+      if (!raw || typeof raw !== 'object') continue;
+      if (raw.privacy && raw.privacy.showOnLeaderboard === false) continue;
+      const p = normalizeProfile(raw, uid, raw.username || 'user');
+      const stats = p.stats || {};
+      const weeklySeconds = stats.weekKey === weekKey
+        ? Math.min(604800, Math.max(0, Number(stats.weeklySeconds) || 0))
+        : 0;
+      const gamesArr = Object.values(stats.games || {}).sort((a, b) => (b.seconds || 0) - (a.seconds || 0));
+      const sitesArr = Object.values(stats.sites || {}).sort((a, b) => (b.seconds || 0) - (a.seconds || 0));
+      const topItem = (gamesArr[0]?.title || sitesArr[0]?.title || '—').slice(0, 60);
+      const rewards = p.rewards || {};
+      const userRec = users[uid] || {};
+
+      updates[uid] = {
+        uid,
+        username: p.username || 'user',
+        displayName: p.displayName || p.username || 'Vault User',
+        avatar: p.avatar || 'av_cipher',
+        avatarFrame: p.avatarFrame || 'none',
+        banner: p.banner || 'nebula',
+        accentColor: p.accentColor || '#8b5cf6',
+        nameColor: p.nameColor || 'default',
+        title: p.title || 'none',
+        tags: Array.isArray(p.tags) ? p.tags.slice(0, 3) : [],
+        crewTag: p.crewTag || '',
+        cardEffect: p.cardEffect || 'none',
+        weeklySeconds,
+        totalSeconds: Math.max(0, Number(stats.totalSeconds) || 0),
+        currentStreak: Math.max(0, Number(stats.currentStreak) || 0),
+        xp: Math.max(0, Math.floor(Number(stats.xp) || 0)),
+        rebirths: Math.max(0, Math.floor(Number(stats.rebirths) || 0)),
+        champWins: Math.max(0, Math.floor(Number(rewards.champWins) || 0)),
+        top5Finishes: Math.max(0, Math.floor(Number(rewards.top5Finishes) || 0)),
+        top10Finishes: Math.max(0, Math.floor(Number(rewards.top10Finishes) || 0)),
+        lastReigningWeek: rewards.lastReigningWeek || '',
+        isVaultPlus: Boolean(userRec.membership?.active === true),
+        isAdmin: Boolean(userRec.admin === true),
+        profileVisibility: p.privacy?.profileVisibility || 'friends',
+        topItem,
+        updatedAt: Date.now(),
+      };
+      count += 1;
+    }
+
+    if (count > 0) {
+      await window.database.ref(`leaderboard/weekly/${weekKey}`).update(updates);
+    }
+    return count;
+  }
+
+  /**
    * Auto-claims previous week's Top 5 / Top 10 rewards on Monday rollover.
    */
   async checkAndClaimWeeklyRewards() {

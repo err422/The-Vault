@@ -72,6 +72,7 @@
       }
     },
     "profiles": {
+      ".read": "auth != null && root.child('users').child(auth.uid).child('admin').val() === true",
       "$uid": {
         ".read": "auth != null && ($uid === auth.uid || root.child('users').child(auth.uid).child('admin').val() === true || root.child('friends').child($uid).child(auth.uid).val() === true || data.child('privacy').child('profileVisibility').val() === 'public')",
         ".write": "auth != null && $uid === auth.uid",
