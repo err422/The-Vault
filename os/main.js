@@ -32,10 +32,34 @@ try {
   localStorage.removeItem('vault_view_mode');
 } catch {}
 
-bootSharedServices();
+// Make sure deferred Firebase compat scripts have actually executed before
+// bootSharedServices() tries to grab window.firebase.auth / database.
+function waitForFirebaseSdk(timeoutMs = 2000) {
+  if (window.firebase?.auth && window.firebase?.database) {
+    return Promise.resolve(true);
+  }
+  return new Promise((resolve) => {
+    const start = Date.now();
+    const check = () => {
+      if (window.firebase?.auth && window.firebase?.database) {
+        resolve(true);
+        return;
+      }
+      if (Date.now() - start >= timeoutMs) {
+        resolve(false);
+        return;
+      }
+      setTimeout(check, 25);
+    };
+    check();
+  });
+}
 
 async function startVaultOS() {
   try {
+    await waitForFirebaseSdk();
+    bootSharedServices();
+
     const { boot } = await import('./core/Kernel.js');
     if (document.readyState === 'loading') {
       document.addEventListener('DOMContentLoaded', () => boot(), { once: true });

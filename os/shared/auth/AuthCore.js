@@ -267,6 +267,9 @@ const AuthCore = {
     const emailErr = this.validateEmail(email);
     if (emailErr) throw new Error(emailErr);
     if (!password) throw new Error('Please enter your password.');
+    if (!window.auth) {
+      throw new Error('Authentication service is unavailable right now. Check your connection and reload.');
+    }
 
     try {
       return await window.auth.signInWithEmailAndPassword(email.trim(), password);
