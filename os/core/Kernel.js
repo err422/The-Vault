@@ -20,11 +20,14 @@ import deviceModeManager from './DeviceModeManager.js';
 import notificationManager from './NotificationManager.js';
 import shortcutManager from './ShortcutManager.js';
 import debugTelemetryHub from './DebugTelemetryHub.js';
+import cacheManager from './CacheManager.js';
+import BootRunner from './BootRunner.js';
 import holidayManager, { isHolidayEnabled, getChristmasCountdown } from './HolidayManager.js';
 import { VAULTOS_VERSION, VAULTOS_VERSION_LABEL } from './Version.js';
 import firebaseSync from '../services/FirebaseSync.js';
 import socialService from '../services/SocialService.js';
 import activityTracker from '../services/ActivityTracker.js';
+import { loadActiveSchedule } from '../services/BellScheduleService.js';
 
 import BootScreen from '../ui/BootScreen.js';
 import Desktop from '../ui/Desktop.js';
@@ -120,100 +123,238 @@ export async function boot() {
   const safeMode = mode === 'safe';
   _safeMode = safeMode;
 
-  // --- STAGE 3: KERNEL 2.2 & CLASSIC SYSVINIT CONSOLE ---
+  // --- STAGE 3: REAL DIAGNOSTIC BOOT & PRELOAD SEQUENCE ---
+  // Every single row on the boot screen is a real async check now. No fake 56k modem lies.
   const t0 = performance.now();
   if (!skipBootPref) {
     await bootScreenUi.startSysVinit({ safeMode });
   }
 
-  /* ---- Unit 1: Global error boundary ---- */
-  _installErrorBoundary();
-  bootScreenUi.logSysVinit('OK', 'Starting system logger (syslogd / klogd):');
-  await bootScreenUi.paceUnit(60);
+  const bootTasks = [
+    {
+      id: 'core',
+      label: 'System Core & IPC',
+      required: true,
+      run: () => {
+        _installErrorBoundary();
+        _initStoreDefaults();
+        debugTelemetryHub.init();
+        shortcutManager.init();
+        store.setState('system.safeMode', safeMode);
+        store.setState('system.hardware', hardware);
+        return 'Store, IPC & error boundary ready';
+      }
+    },
+    {
+      id: 'storage',
+      label: 'Local Storage & VaultFS',
+      required: true,
+      run: async () => {
+        const health = cacheManager.inspectHealth();
+        await virtualFS.init();
+        if (!health.available) {
+          return { status: 'warn', detail: 'localStorage blocked; VaultFS mounted' };
+        }
+        const purgedNote = health.purgedStale > 0 ? `, purged ${health.purgedStale} stale` : '';
+        const kb = (health.totalBytes / 1024).toFixed(1);
+        return `${health.vaultCacheEntries} cached (${kb}KB${purgedNote}) · VaultFS mounted`;
+      }
+    },
+    {
+      id: 'firebase',
+      label: 'Firebase Connectivity',
+      required: false,
+      parallelGroup: 'net',
+      timeoutMs: 3000,
+      run: async () => {
+        if (navigator.onLine === false) {
+          return { status: 'warn', detail: 'Offline - using local cache' };
+        }
+        if (!window.database) {
+          return { status: 'warn', detail: 'Firebase SDK unavailable - local mode' };
+        }
+        const snap = await window.database.ref('.info/connected').once('value');
+        const connected = snap.val() === true;
+        return connected
+          ? 'Realtime DB reachable'
+          : { status: 'warn', detail: 'Connecting in background - local cache active' };
+      }
+    },
+    {
+      id: 'auth',
+      label: 'Authentication State',
+      required: false,
+      parallelGroup: 'net',
+      timeoutMs: 2500,
+      run: async () => {
+        if (window.AuthCore?.currentUser) {
+          const u = window.AuthCore.currentUsername || window.AuthCore.currentUser.email?.split('@')[0] || 'user';
+          return `Restored @${u}`;
+        }
+        if (!window.auth || typeof window.auth.onAuthStateChanged !== 'function') {
+          return { status: 'skip', detail: 'Guest session' };
+        }
+        const user = await new Promise((resolve) => {
+          const unsub = window.auth.onAuthStateChanged((u) => {
+            try { unsub(); } catch {}
+            resolve(u || null);
+          });
+        });
+        if (!user) return 'Guest session';
+        const name = window.AuthCore?.currentUsername || user.displayName || user.email?.split('@')[0] || 'user';
+        return `Restored @${name}`;
+      }
+    },
+    {
+      id: 'config',
+      label: 'User Config & Compact Codec',
+      required: true,
+      run: async () => {
+        await settingsManager.init();
+        holidayManager.init();
+        deviceModeManager.init();
+        firebaseSync.init();
 
-  /* ---- Unit 2: Initialize Store defaults ---- */
-  _initStoreDefaults();
-  debugTelemetryHub.init();
-  store.setState('system.safeMode', safeMode);
-  store.setState('system.hardware', hardware);
-  bootScreenUi.logSysVinit('OK', 'Initializing kernel IPC & reactive store:');
-  await bootScreenUi.paceUnit(60);
+        if (window.AuthCore?.currentUser || window.auth?.currentUser) {
+          await firebaseSync.waitForCloudPreferences(2500);
+        }
 
-  /* ---- Unit 3: Initialize Virtual Filesystem ---- */
-  try {
-    await virtualFS.init();
-    bootScreenUi.logSysVinit('OK', 'Checking root filesystem & mounting /dev/hda1 (VaultFS):');
-  } catch (err) {
-    bootScreenUi.logSysVinit('FAILED', `VaultFS mount error (/dev/hda1): ${err.message}`);
-  }
-  await bootScreenUi.paceUnit(65);
-
-  /* ---- Unit 4: Initialize Settings & Shell Form-Factor Engine ---- */
-  try {
-    await settingsManager.init();
-    holidayManager.init();
-    deviceModeManager.init();
-    if (safeMode) {
-      _applySafeModeRuntime();
-      bootScreenUi.logSysVinit('OK', 'Loading /etc/rc.conf (VGA Safe Mode fallback active):');
-    } else {
-      _installAutoFullscreenOnClick();
-      bootScreenUi.logSysVinit('OK', 'Loading /etc/rc.conf & X11 theme preferences:');
+        const tel = firebaseSync.getLastSyncTelemetry();
+        if (tel.source === 'cache') {
+          return `Cache hit (${tel.bytes}B · 0 cloud reads)`;
+        }
+        if (tel.source === 'offline-cache') {
+          return { status: 'warn', detail: `Offline cache (${tel.bytes}B)` };
+        }
+        if (tel.source === 'cloud') {
+          return `Cloud synced (${tel.bytes}B)`;
+        }
+        return safeMode ? 'Safe Mode defaults loaded' : 'Local settings ready';
+      }
+    },
+    {
+      id: 'gfx',
+      label: 'Graphics & Wallpaper Prep',
+      required: false,
+      parallelGroup: 'preload',
+      run: () => {
+        if (safeMode) {
+          _applySafeModeRuntime();
+          return 'VGA Safe Mode active';
+        }
+        _installAutoFullscreenOnClick();
+        // Quick WebGL capability check (and immediately drop the context so we don't leak one).
+        let webglOk = false;
+        try {
+          const c = document.createElement('canvas');
+          const gl = c.getContext('webgl2') || c.getContext('webgl');
+          if (gl) {
+            webglOk = true;
+            gl.getExtension('WEBGL_lose_context')?.loseContext();
+          }
+        } catch {}
+        const wp = settingsManager.get('wallpaper') || 'default';
+        return webglOk ? `WebGL ready · wallpaper: ${wp}` : { status: 'warn', detail: `Software fallback · wallpaper: ${wp}` };
+      }
+    },
+    {
+      id: 'preload',
+      label: 'Asset & Data Preload',
+      required: false,
+      parallelGroup: 'preload',
+      timeoutMs: 2500,
+      run: async () => {
+        const warmed = [];
+        try {
+          loadActiveSchedule();
+          warmed.push('bell schedule');
+        } catch {}
+        // Warm the browser HTTP cache for games.json so Activity Hub doesn't stutter on first open.
+        if (navigator.onLine !== false && typeof fetch === 'function') {
+          try {
+            const res = await fetch('./Data/games.json', { cache: 'force-cache' });
+            if (res.ok) warmed.push('games catalog');
+          } catch {}
+        }
+        return warmed.length ? `Preloaded ${warmed.join(' + ')}` : { status: 'skip', detail: 'Skipped (offline)' };
+      }
+    },
+    {
+      id: 'shell',
+      label: 'Shell & App Modules',
+      required: true,
+      run: () => {
+        notificationManager.init();
+        musicEngine.init();
+        store.on('music:openStudio', () => {
+          if (appRegistry.hasApp('music')) {
+            appRegistry.launch('music');
+          }
+        });
+        QuickSettings.init();
+        socialService.init();
+        activityTracker.init();
+        _registerCoreApps();
+        _mountShell();
+        if (safeMode) {
+          _applySafeModeRuntime();
+        }
+        const count = appRegistry.getAllApps().length;
+        return `${count} apps registered · shell mounted`;
+      }
+    },
+    {
+      id: 'verify',
+      label: 'Final Readiness Check',
+      required: true,
+      run: () => {
+        const hasDesktop = Boolean(document.getElementById('vault-desktop'));
+        const hasWindows = Boolean(document.getElementById('vault-windows-layer'));
+        if (!hasDesktop || !hasWindows) {
+          throw new Error('Shell DOM containers missing');
+        }
+        const holidayNote = (!safeMode && isHolidayEnabled()) ? ' · WinterFS active' : '';
+        return `Desktop & window manager verified${holidayNote}`;
+      }
     }
-  } catch (err) {
-    deviceModeManager.init();
-    bootScreenUi.logSysVinit('FAILED', `SettingsManager init error: ${err.message}`);
-  }
-  await bootScreenUi.paceUnit(60);
+  ];
 
-  /* ---- Unit 5: Initialize Notifications, Music Engine & QuickSettings ---- */
-  notificationManager.init();
-  musicEngine.init();
-  store.on('music:openStudio', () => {
-    if (appRegistry.hasApp('music')) {
-      appRegistry.launch('music');
+  const runner = new BootRunner(bootTasks, {
+    onUpdate: (snap, changed) => {
+      if (skipBootPref) return;
+      if (changed) {
+        bootScreenUi.updateDiagRow(changed.id, {
+          status: changed.status,
+          label: changed.label,
+          detail: changed.detail,
+          durationMs: changed.durationMs
+        });
+      }
+      bootScreenUi.updateProgress(snap.completed, snap.total);
     }
   });
-  QuickSettings.init();
-  shortcutManager.init();
-  bootScreenUi.logSysVinit('OK', 'Starting inetd, portmap & local notification daemon:');
-  await bootScreenUi.paceUnit(60);
 
-  /* ---- Unit 6: Initialize Firebase bridge & Social/Activity services ---- */
-  firebaseSync.init();
-  socialService.init();
-  activityTracker.init();
-  bootScreenUi.logSysVinit(
-    'OK',
-    hardware?.online === false
-      ? 'Configuring local loopback lo0 (offline mode):'
-      : 'Dialing isp0 via pppd (56,600 bps V.90)... CONNECT 56600:'
-  );
-  await bootScreenUi.paceUnit(75);
+  let bootReport = await runner.run();
 
-  /* ---- Unit 7: Register all built-in apps ---- */
-  _registerCoreApps();
-  bootScreenUi.logSysVinit('OK', 'Registering X11 application packages (/usr/local/vault):');
-  await bootScreenUi.paceUnit(60);
-
-  /* ---- Unit 8: Mount Shell UI components ---- */
-  _mountShell();
-  if (safeMode) {
-    _applySafeModeRuntime();
-  }
-  bootScreenUi.logSysVinit(
-    'OK',
-    safeMode
-      ? 'Starting XFree86 3.3.6 VGA16 Fallback Display Server:'
-      : 'Starting XFree86 3.3.6 Display Server (SVGA):'
-  );
-  if (!safeMode && isHolidayEnabled()) {
-    bootScreenUi.logSysVinit('OK', 'Mounting /dev/northpole (WinterFS) & fairy-light daemon:');
+  // If a required check failed during visible boot, let the user retry instead of hanging or crashing blind.
+  while (!bootReport.ok && !skipBootPref) {
+    const choice = await bootScreenUi.awaitBootRecovery(bootReport.failedRequired);
+    if (choice === 'retry') {
+      bootReport = await runner.retryFailed();
+    } else {
+      break;
+    }
   }
 
   const bootMs = Math.round(performance.now() - t0);
-  bootScreenUi.logKernel(`INIT: Entering runlevel ${safeMode ? '1' : '5'} — boot completed in ${bootMs}ms.`);
-  await bootScreenUi.paceUnit(180);
+  store.setState('system.bootReport', { ...bootReport, bootMs });
+
+  if (!skipBootPref) {
+    bootScreenUi.logKernel(
+      `INIT: Runlevel ${safeMode ? '1' : '5'} ready - ${bootReport.completed}/${bootReport.total} checks finished in ${bootMs}ms.`
+    );
+    await bootScreenUi.paceUnit(160);
+  }
 
   // --- STAGE 4: BRIEF TTY1 LOGIN & XFREE86 SCREEN-SYNC FLICKER ---
   const activeUser =

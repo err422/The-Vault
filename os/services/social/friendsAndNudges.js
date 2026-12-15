@@ -111,14 +111,13 @@ class _Mixin {
     }
 
     // Mirror rich avatar, frame, and banner into users/$uid/webos so Lock Screen, Settings & Profile always sync
-    const webosMirror = {};
+    // Also bump `_rev` so other devices know to pull fresh identity/cosmetics on next boot.
+    const webosMirror = { _rev: Date.now() };
     if (updates.avatar) webosMirror.avatar = updates.avatar;
     if (updates.avatarFrame !== undefined) webosMirror.avatarFrame = updates.avatarFrame;
     if (updates.banner !== undefined) webosMirror.banner = updates.banner;
     if (updates.displayName) webosMirror.displayName = updates.displayName;
-    if (Object.keys(webosMirror).length > 0) {
-      window.database.ref(`users/${this._uid}/webos`).update(webosMirror).catch(() => {});
-    }
+    window.database.ref(`users/${this._uid}/webos`).update(webosMirror).catch(() => {});
 
     try {
       await window.database.ref(`profiles/${this._uid}`).update(updates);

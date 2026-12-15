@@ -1,6 +1,7 @@
 import store from '../../core/Store.js';
 import notificationManager from '../../core/NotificationManager.js';
 import AppRegistry from '../../core/AppRegistry.js';
+import cacheManager from '../../core/CacheManager.js';
 import { normalizeAvatarId, normalizeAvatarFrame } from '../../ui/IconRegistry.js';
 import {
   AVATARS,
@@ -271,11 +272,18 @@ class SocialService {
       return;
     }
 
+    // Hydrate from local compact cache first so TopMenuBar / Profile don't flash default grey
+    // while Firebase is still waking up on school Wi-Fi.
+    const cachedProf = cacheManager.readProfile(nextUid);
+    const initialProfile = cachedProf?.profile
+      ? normalizeProfile(cachedProf.profile, nextUid, nextUsername || 'user')
+      : normalizeProfile(null, nextUid, nextUsername || 'user');
+
     this.state = {
-      ready: false,
+      ready: Boolean(cachedProf?.profile),
       isLoggedIn: true,
       uid: nextUid,
-      myProfile: normalizeProfile(null, nextUid, nextUsername || 'user'),
+      myProfile: initialProfile,
       myVaultPlus: false,
       myIsAdmin: false,
       friends: {},
@@ -382,6 +390,7 @@ class SocialService {
         }
         this.state.myProfile = norm;
         this.state.ready = true;
+        cacheManager.writeProfile(uid, norm, norm.updatedAt || Date.now());
         this._syncRememberedAvatar(norm);
         this._notify();
       }

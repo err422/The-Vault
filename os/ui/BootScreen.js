@@ -170,6 +170,7 @@ export class BootScreen {
     );
     this._sleepResolvers = new Set();
     this._activeKeyHandler = null;
+    this._diagRows = new Map();
     this.hardware = null;
 
     this._buildDom();
@@ -257,12 +258,22 @@ export class BootScreen {
           </div>
         </section>
 
-        <!-- STAGE 3: KERNEL 2.2 & CLASSIC SYSVINIT CONSOLE -->
-        <section class="vb-stage vb-console-stage" data-stage="console" aria-label="Linux SysVinit Boot Console">
-          <div class="vb-console-scroll" id="vb-console-scroll" role="log" aria-live="off"></div>
+        <!-- STAGE 3: KERNEL 2.2 & CLASSIC SYSVINIT DIAGNOSTIC CONSOLE -->
+        <section class="vb-stage vb-console-stage" data-stage="console" aria-label="VaultOS System Initialization Console">
+          <div class="vb-console-scroll" id="vb-console-scroll" role="log" aria-live="polite"></div>
+          <div class="hidden flex-wrap items-center justify-between gap-2 border-t border-red-500/40 bg-red-950/50 px-3 py-2 text-xs font-mono text-red-200" id="vb-console-recovery">
+            <span id="vb-recovery-msg">Required initialization checks failed.</span>
+            <div class="flex items-center gap-2">
+              <button type="button" class="vb-vga-link" id="vb-retry-btn">[R] Retry Failed Checks</button>
+              <button type="button" class="vb-vga-link" id="vb-continue-btn">[C] Continue Anyway</button>
+            </div>
+          </div>
           <div class="vb-console-bar">
-            <span id="vb-console-status">VaultOS Linux 2.2.19-vault · init 2.78 · tty1</span>
-            <button type="button" class="vb-skip-btn" id="vb-skip-btn">[SPACE / ESC] Skip boot animation</button>
+            <div class="flex items-center gap-3 min-w-0">
+              <span id="vb-console-status">VaultOS Linux 2.2.19-vault · init 2.78 · tty1</span>
+              <span class="text-xs font-mono text-purple-300/90 whitespace-nowrap" id="vb-console-progress" aria-live="polite"></span>
+            </div>
+            <button type="button" class="vb-skip-btn" id="vb-skip-btn">[SPACE / ESC] Fast-forward</button>
           </div>
         </section>
 
@@ -295,6 +306,11 @@ export class BootScreen {
       liloBootBtn: this.root.querySelector('#vb-lilo-boot-btn'),
       consoleScroll: this.root.querySelector('#vb-console-scroll'),
       consoleStatus: this.root.querySelector('#vb-console-status'),
+      consoleProgress: this.root.querySelector('#vb-console-progress'),
+      consoleRecovery: this.root.querySelector('#vb-console-recovery'),
+      recoveryMsg: this.root.querySelector('#vb-recovery-msg'),
+      retryBtn: this.root.querySelector('#vb-retry-btn'),
+      continueBtn: this.root.querySelector('#vb-continue-btn'),
       skipBtn: this.root.querySelector('#vb-skip-btn'),
       handoffLines: this.root.querySelector('#vb-handoff-lines')
     };
@@ -728,10 +744,95 @@ export class BootScreen {
   }
 
   /**
+   * Live-updating diagnostic row tied to a real BootRunner task.
+   * Updates in-place as the task transitions: pending -> running -> ok/warn/fail/skip.
+   */
+  updateDiagRow(id, { status = 'running', label = '', detail = '', durationMs = null } = {}) {
+    if (!this.els.consoleScroll) return;
+    let row = this._diagRows.get(id);
+    if (!row) {
+      row = document.createElement('div');
+      row.className = 'vb-log-line vb-sysv-row';
+      row.dataset.diagId = id;
+      this.els.consoleScroll.appendChild(row);
+      this._diagRows.set(id, row);
+    }
+
+    const badge =
+      status === 'ok'
+        ? '[<span class="vb-ok">  OK  </span>]'
+        : status === 'warn'
+        ? '[<span class="vb-warn"> WARN </span>]'
+        : status === 'fail'
+        ? '[<span class="vb-fail">FAILED</span>]'
+        : status === 'skip'
+        ? '[<span class="vb-dim"> SKIP </span>]'
+        : '[<span class="vb-purple-bright"> RUN  </span>]';
+
+    const timeTag = typeof durationMs === 'number'
+      ? `<span class="vb-dim ml-2">${durationMs}ms</span>`
+      : '';
+    const detailHtml = detail
+      ? `<span class="vb-dim"> · ${escapeHtml(detail)}</span>`
+      : '';
+
+    row.innerHTML =
+      `<span class="vb-sysv-text">${escapeHtml(label)}${detailHtml}</span>` +
+      `<span class="vb-sysv-status whitespace-nowrap">${timeTag} ${badge}</span>`;
+    this.els.consoleScroll.scrollTop = this.els.consoleScroll.scrollHeight;
+  }
+
+  /**
+   * Real progress readout based on actual completed/total BootRunner checks.
+   * No fake percentages pulled out of thin air.
+   */
+  updateProgress(completed, total) {
+    if (!this.els.consoleProgress || !total) return;
+    const filled = Math.round((completed / total) * 12);
+    const bar = '#'.repeat(Math.max(0, Math.min(12, filled))) + '-'.repeat(Math.max(0, 12 - filled));
+    this.els.consoleProgress.textContent = `[${bar}] ${completed}/${total}`;
+  }
+
+  /**
+   * Shows the interactive recovery bar if one or more required boot checks fail.
+   * Resolves with 'retry' or 'continue'.
+   */
+  awaitBootRecovery(failedChecks = []) {
+    if (!this.els.consoleRecovery) return Promise.resolve('continue');
+    const names = failedChecks.map((f) => f.label).join(', ');
+    if (this.els.recoveryMsg) {
+      this.els.recoveryMsg.textContent = `Boot halted: ${names || 'required check'} failed.`;
+    }
+    this.els.consoleRecovery.classList.remove('hidden');
+    this.els.consoleRecovery.classList.add('flex');
+
+    return new Promise((resolve) => {
+      const cleanup = (choice) => {
+        this.els.retryBtn?.removeEventListener('click', onRetry);
+        this.els.continueBtn?.removeEventListener('click', onContinue);
+        window.removeEventListener('keydown', onKey);
+        this.els.consoleRecovery?.classList.add('hidden');
+        this.els.consoleRecovery?.classList.remove('flex');
+        resolve(choice);
+      };
+      const onRetry = () => cleanup('retry');
+      const onContinue = () => cleanup('continue');
+      const onKey = (e) => {
+        if (e.key === 'r' || e.key === 'R') { e.preventDefault(); cleanup('retry'); }
+        if (e.key === 'c' || e.key === 'C') { e.preventDefault(); cleanup('continue'); }
+      };
+      this.els.retryBtn?.addEventListener('click', onRetry);
+      this.els.continueBtn?.addEventListener('click', onContinue);
+      window.addEventListener('keydown', onKey);
+    });
+  }
+
+  /**
    * Stage 3: Uncompress Linux 2.2 kernel and stream real hardware detection lines,
-   * followed by classic INIT runlevel 5 banner.
+   * followed by real BootRunner diagnostic rows.
    */
   async startSysVinit({ safeMode = false } = {}) {
+    this._diagRows.clear();
     if (this.els.consoleScroll) this.els.consoleScroll.innerHTML = '';
     if (this.els.consoleStatus) {
       this.els.consoleStatus.textContent = safeMode
@@ -743,23 +844,18 @@ export class BootScreen {
     this.enableSkipControls();
 
     const hw = this.hardware || (await probeHardware());
+    // Real hardware telemetry only — no more fake 56k modem strings.
     const kernelLines = [
-      `<span class="vb-white">Loading ${safeMode ? 'vault-safe' : 'vault-linux'}.........................</span>`,
-      `<span class="vb-white">Uncompressing Linux... Ok, booting the kernel.</span>`,
-      `Linux version 2.2.19-vault (root@vault-build) (gcc version egcs-2.91.66) #1 SMP`,
-      `Console: colour VGA+ 80x25 · Framebuffer ${escapeHtml(hw.resolution)} @ ${escapeHtml(hw.dpr)}x`,
-      `Calibrating delay loop... ${(hw.cpuCores * 265.4).toFixed(2)} BogoMIPS (${hw.cpuCores} CPU thread${hw.cpuCores === 1 ? '' : 's'})`,
-      `Memory: ${escapeHtml(hw.memoryGb)} available`,
-      `VGA: ${escapeHtml(hw.gpuRenderer)} (${escapeHtml(hw.gpuVendor)})`,
-      `hda: VAULT-VFS VIRTUAL IDE DISK, ${escapeHtml(hw.storageText)}`,
-      `PPP: version 2.3.7 (demand dialling) · ttyS2 at 0x03e8 (irq = 4) is a 16550A`,
-      `<span class="vb-purple-bright">INIT: version 2.78 booting${safeMode ? ' into runlevel 1 (Safe Mode)' : ' into runlevel 5 (XFree86 Multiuser)'}</span>`,
-      `<span class="vb-white">Welcome to <span class="vb-purple-bright">VaultOS Linux ${VAULTOS_VERSION}</span> (${isHolidayEnabled() && !safeMode ? 'Cozy December Release' : 'Dial-Up Release'})</span>`
+      `<span class="vb-white">VaultOS Linux ${VAULTOS_VERSION} (${isHolidayEnabled() && !safeMode ? 'Cozy December Build' : 'Diagnostic Init'})</span>`,
+      `Hardware: ${hw.cpuCores} threads · ${escapeHtml(hw.memoryGb)} · ${escapeHtml(hw.resolution)} @ ${escapeHtml(hw.dpr)}x`,
+      `Graphics: ${escapeHtml(hw.gpuRenderer)} (${escapeHtml(hw.gpuVendor)})`,
+      `Storage: ${escapeHtml(hw.storageText)} · Network: ${hw.online ? 'Online' : 'Offline'}`,
+      `<span class="vb-purple-bright">INIT: Starting real system initialization checks${safeMode ? ' (Safe Mode)' : ''}...</span>`
     ];
 
     for (const html of kernelLines) {
       this._appendLine(html);
-      await this._sleep(68);
+      await this._sleep(35);
     }
   }
 

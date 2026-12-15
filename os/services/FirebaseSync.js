@@ -23,6 +23,12 @@ import settingsManager from '../core/SettingsManager.js';
 import deviceModeManager from '../core/DeviceModeManager.js';
 import notificationManager from '../core/NotificationManager.js';
 import { ONBOARDING_VERSION, BROWSER_GUIDE_VERSION } from '../core/Version.js';
+import {
+  CODEC_VERSION,
+  encodeSettings,
+  decodeSettings
+} from '../core/CompactCodec.js';
+import cacheManager from '../core/CacheManager.js';
 
 /**
  * Settings shared across every device a user logs into.
@@ -70,7 +76,15 @@ const ACCOUNT_WIDE_SETTING_KEYS = [
   'musicAmbientEnabled',
   'musicVolume',
   'keyboardShortcuts',
-  'showDebugAppOnDesktop'
+  'showDebugAppOnDesktop',
+  'lockShowBell',
+  'lockBellDetail',
+  'lockClockFont',
+  'lockClockSize',
+  'lockShowQuip',
+  'lockShowNowPlaying',
+  'lockBackdropBlur',
+  'lockGreeting'
 ];
 
 /**
@@ -94,6 +108,7 @@ export const DEVICE_ISOLATED_SETTING_KEYS = [
   // 2. Performance mode and animations
   'potatoMode',
   'reducedMotion',
+  'reduceTransparency',
   'glassBlur',
   'liveWallpaperQuality',
   'liveWallpaperAutoPause',
@@ -109,6 +124,8 @@ export const DEVICE_ISOLATED_SETTING_KEYS = [
   // 4. Wallpaper and live shaders
   'wallpaper',
   'customWallpaperUrl',
+  'customWallpaperEnabled',
+  'customWallpaperRecipe',
   'wallpaperDim',
   'liveWallpaperSpeed',
   'liveWallpaperMatchAccent',
@@ -190,6 +207,14 @@ class FirebaseSync {
     this._preferencesPromise = Promise.resolve({});
     this._applyingCloud = false;
     this._activeBucket = 'desktop';
+    // Tracks whether the last boot sync hit local cache or actually pulled from Firebase.
+    this._lastSyncTelemetry = {
+      source: 'idle',
+      rev: 0,
+      bytes: 0,
+      savedPct: 0,
+      durationMs: 0
+    };
   }
 
   init() {
@@ -367,12 +392,114 @@ class FirebaseSync {
       this._preferencesPromise = this._pullCloudPreferences(user.uid);
     } else {
       this._cloudPrefs = {};
+      this._lastSyncTelemetry = { source: 'guest', rev: 0, bytes: 0, savedPct: 0, durationMs: 0 };
       this._onboarding = _normalizeOnboarding(this._readLocalOnboardingCache('__guest__') || {});
       this._preferencesPromise = Promise.resolve({});
     }
   }
 
-  async _pullCloudPreferences(uid) {
+  /**
+   * Peek ONLY at the tiny ~13-byte `_rev` timestamp in Firebase.
+   * Way cheaper than downloading the whole user blob just to find out nothing changed.
+   */
+  async _fetchRemoteRev(uid, timeoutMs = 2500) {
+    if (!window.database || !uid) return { ok: false, rev: null };
+    try {
+      const result = await Promise.race([
+        window.database.ref(`users/${uid}/webos/_rev`).once('value').then((snap) => ({
+          ok: true,
+          rev: Number(snap.val()) || 0
+        })),
+        new Promise((resolve) => setTimeout(() => resolve({ ok: false, rev: null, timedOut: true }), timeoutMs))
+      ]);
+      return result;
+    } catch {
+      return { ok: false, rev: null };
+    }
+  }
+
+  /**
+   * Apply a cached compact prefs snapshot locally without touching the network.
+   */
+  _hydrateFromLocalCache(uid, cached, sourceLabel, t0) {
+    const decodedAccount = decodeSettings(cached.account || {});
+    const desktopDecoded = decodeSettings(cached.deviceProfiles?.desktop || {});
+    const mobileDecoded = decodeSettings(cached.deviceProfiles?.mobile || {});
+
+    if (cached.meta) {
+      if (cached.meta.displayName) store.setState('session.displayName', cached.meta.displayName);
+      if (cached.meta.avatar) store.setState('session.avatar', cached.meta.avatar);
+      if (cached.meta.avatarFrame) store.setState('session.avatarFrame', cached.meta.avatarFrame);
+    }
+
+    const localOnboarding = this._readLocalOnboardingCache(uid);
+    if (localOnboarding) {
+      this._onboarding = _normalizeOnboarding(localOnboarding, cached.meta || {});
+    }
+
+    this._deviceProfiles = {
+      desktop: desktopDecoded,
+      mobile: mobileDecoded
+    };
+    this._saveLocalDeviceProfiles();
+
+    this._activeBucket = this.getDeviceBucket();
+    const activeProfile = this._deviceProfiles[this._activeBucket] || {};
+    const patch = {};
+    for (const key of ACCOUNT_WIDE_SETTING_KEYS) {
+      if (Object.prototype.hasOwnProperty.call(decodedAccount, key)) {
+        patch[key] = decodedAccount[key];
+      }
+    }
+    for (const key of DEVICE_ISOLATED_SETTING_KEYS) {
+      if (Object.prototype.hasOwnProperty.call(activeProfile, key)) {
+        patch[key] = activeProfile[key];
+      }
+    }
+
+    if (Object.keys(patch).length) {
+      this._applyingCloud = true;
+      try {
+        settingsManager.setMultiple(patch);
+      } finally {
+        this._applyingCloud = false;
+      }
+    }
+
+    let cacheBytes = 0;
+    try { cacheBytes = JSON.stringify(cached).length; } catch {}
+    this._lastSyncTelemetry = {
+      source: sourceLabel,
+      rev: cached.rev || 0,
+      bytes: cacheBytes,
+      savedPct: 0,
+      durationMs: Math.round(performance.now() - t0)
+    };
+
+    store.emit('onboarding:stateSynced', this.getOnboardingState());
+    return { ...decodedAccount, deviceProfiles: this._deviceProfiles, _fromCache: true };
+  }
+
+  async _pullCloudPreferences(uid, { forceCloud = false } = {}) {
+    const t0 = performance.now();
+    const cached = cacheManager.readPrefs(uid);
+
+    // Step 1: If we have a valid local cache and nobody forced a full refresh,
+    // check ONLY the tiny `_rev` timestamp first. If it matches, we're done in <2ms.
+    if (cached && !forceCloud) {
+      if (!window.database || navigator.onLine === false) {
+        return this._hydrateFromLocalCache(uid, cached, 'offline-cache', t0);
+      }
+      const probe = await this._fetchRemoteRev(uid, 2500);
+      if (!probe.ok) {
+        // School Wi-Fi hiccupped or timed out — serve local cache instead of hanging boot.
+        return this._hydrateFromLocalCache(uid, cached, 'offline-cache', t0);
+      }
+      if (probe.rev > 0 && probe.rev === cached.rev) {
+        return this._hydrateFromLocalCache(uid, cached, 'cache', t0);
+      }
+    }
+
     if (!window.database) return {};
     try {
       const snap = await window.database.ref(`users/${uid}/webos`).once('value');
@@ -383,12 +510,18 @@ class FirebaseSync {
       if (cloudPrefs.avatar) store.setState('session.avatar', cloudPrefs.avatar);
       if (cloudPrefs.avatarFrame) store.setState('session.avatarFrame', cloudPrefs.avatarFrame);
 
-      this._rememberProfile({
+      const identity = {
         displayName: cloudPrefs.displayName || store.getState('session.displayName'),
-        username: store.getState('session.username'),
-        email: store.getState('session.email'),
         avatar: cloudPrefs.avatar || 'av_cipher',
         avatarFrame: cloudPrefs.avatarFrame || 'none'
+      };
+
+      this._rememberProfile({
+        displayName: identity.displayName,
+        username: store.getState('session.username'),
+        email: store.getState('session.email'),
+        avatar: identity.avatar,
+        avatarFrame: identity.avatarFrame
       });
 
       // Merge cloud onboarding state with any offline local cache (prefer higher progress)
@@ -422,13 +555,27 @@ class FirebaseSync {
       }
       this._writeLocalOnboardingCache(uid, this._onboarding);
 
-      // Extract isolated device profiles (with backward-compatible Desktop migration)
+      // Decode account-wide settings: supports both new compact `c` envelope and legacy root keys
+      // without ever overwriting someone's old Firebase data just from reading it.
+      const decodedCompactAccount = (cloudPrefs.c && typeof cloudPrefs.c === 'object')
+        ? decodeSettings(cloudPrefs.c)
+        : {};
+      const decodedAccount = {};
+      for (const key of ACCOUNT_WIDE_SETTING_KEYS) {
+        if (Object.prototype.hasOwnProperty.call(decodedCompactAccount, key)) {
+          decodedAccount[key] = decodedCompactAccount[key];
+        } else if (Object.prototype.hasOwnProperty.call(cloudPrefs, key)) {
+          decodedAccount[key] = cloudPrefs[key];
+        }
+      }
+
+      // Extract isolated device profiles (auto-decodes both compact and legacy buckets)
       const cloudProfiles = cloudPrefs.deviceProfiles && typeof cloudPrefs.deviceProfiles === 'object'
         ? cloudPrefs.deviceProfiles
         : {};
 
       const desktopProfile = cloudProfiles.desktop && typeof cloudProfiles.desktop === 'object'
-        ? { ...cloudProfiles.desktop }
+        ? decodeSettings(cloudProfiles.desktop)
         : {};
       // Legacy fallback ONLY for desktop if deviceProfiles.desktop doesn't exist yet
       if (Object.keys(desktopProfile).length === 0) {
@@ -440,7 +587,7 @@ class FirebaseSync {
       }
 
       const mobileProfile = cloudProfiles.mobile && typeof cloudProfiles.mobile === 'object'
-        ? { ...cloudProfiles.mobile }
+        ? decodeSettings(cloudProfiles.mobile)
         : {};
 
       this._deviceProfiles = {
@@ -455,8 +602,8 @@ class FirebaseSync {
       const patch = {};
 
       for (const key of ACCOUNT_WIDE_SETTING_KEYS) {
-        if (Object.prototype.hasOwnProperty.call(cloudPrefs, key)) {
-          patch[key] = cloudPrefs[key];
+        if (Object.prototype.hasOwnProperty.call(decodedAccount, key)) {
+          patch[key] = decodedAccount[key];
         }
       }
       for (const key of DEVICE_ISOLATED_SETTING_KEYS) {
@@ -479,14 +626,55 @@ class FirebaseSync {
         });
       }
 
+      // Stash the compact version in localStorage so the next boot skips this whole round-trip.
+      const remoteRev = Number(cloudPrefs._rev || cloudPrefs.lastSynced) || Date.now();
+      const compactAccount = encodeSettings(decodedAccount, ACCOUNT_WIDE_SETTING_KEYS);
+      const compactDesktop = encodeSettings(desktopProfile, DEVICE_ISOLATED_SETTING_KEYS);
+      const compactMobile = encodeSettings(mobileProfile, DEVICE_ISOLATED_SETTING_KEYS);
+      cacheManager.writePrefs(uid, {
+        rev: remoteRev,
+        account: compactAccount,
+        deviceProfiles: { desktop: compactDesktop, mobile: compactMobile },
+        meta: identity
+      });
+
+      let rawBytes = 0;
+      try { rawBytes = JSON.stringify(cloudPrefs).length; } catch {}
+      this._lastSyncTelemetry = {
+        source: 'cloud',
+        rev: remoteRev,
+        bytes: rawBytes,
+        savedPct: 0,
+        durationMs: Math.round(performance.now() - t0)
+      };
+
       store.emit('onboarding:stateSynced', this.getOnboardingState());
       return cloudPrefs;
     } catch (err) {
       console.warn('[FirebaseSync] Could not pull cloud preferences (falling back to local):', err);
+      if (cached) {
+        return this._hydrateFromLocalCache(uid, cached, 'offline-cache', t0);
+      }
       const localCached = this._readLocalOnboardingCache(uid);
       if (localCached) this._onboarding = _normalizeOnboarding(localCached);
+      this._lastSyncTelemetry = {
+        source: 'error',
+        rev: 0,
+        bytes: 0,
+        savedPct: 0,
+        durationMs: Math.round(performance.now() - t0)
+      };
       return {};
     }
+  }
+
+  getLastSyncTelemetry() {
+    return { ...this._lastSyncTelemetry };
+  }
+
+  async forceCloudPull() {
+    if (!this._user?.uid) return {};
+    return this._pullCloudPreferences(this._user.uid, { forceCloud: true });
   }
 
   getCloudPreferences() {
@@ -566,10 +754,12 @@ class FirebaseSync {
 
     if (uid && window.database && Object.keys(patch).length) {
       try {
+        const rev = Date.now();
         await window.database.ref(`users/${uid}/webos`).update({
           ...patch,
           'onboarding/profileInitialized': true,
-          updatedAt: Date.now()
+          _rev: rev,
+          updatedAt: rev
         });
       } catch (err) {
         console.warn('[FirebaseSync] Could not save profile identity:', err);
@@ -647,25 +837,61 @@ class FirebaseSync {
       const settings = settingsManager.getAll();
       const bucket = this.getDeviceBucket();
       this._activeBucket = bucket;
+      const rev = Date.now();
 
-      const updates = { lastSynced: Date.now() };
-      for (const key of ACCOUNT_WIDE_SETTING_KEYS) {
-        if (settings[key] !== undefined) {
-          updates[key] = settings[key];
-        }
-      }
+      // Pack both buckets through CompactCodec so we're not shipping 8KB of default bloat to Firebase.
+      const compactAccount = encodeSettings(settings, ACCOUNT_WIDE_SETTING_KEYS);
+      const compactBucket = encodeSettings(settings, DEVICE_ISOLATED_SETTING_KEYS);
+      let compactBytes = 0;
+      let rawBytes = 0;
+      try {
+        compactBytes = JSON.stringify(compactAccount).length + JSON.stringify(compactBucket).length;
+        rawBytes = JSON.stringify(settings).length;
+      } catch {}
+      const savedPct = rawBytes > 0 ? Math.max(0, Math.round((1 - compactBytes / rawBytes) * 100)) : 0;
 
-      const bucketPayload = { updatedAt: Date.now() };
+      const localBucketSnap = { updatedAt: rev };
       for (const key of DEVICE_ISOLATED_SETTING_KEYS) {
         if (settings[key] !== undefined) {
-          bucketPayload[key] = settings[key];
+          localBucketSnap[key] = settings[key];
         }
       }
-      this._deviceProfiles[bucket] = { ...(this._deviceProfiles[bucket] || {}), ...bucketPayload };
+      this._deviceProfiles[bucket] = { ...(this._deviceProfiles[bucket] || {}), ...localBucketSnap };
       this._saveLocalDeviceProfiles();
 
-      updates[`deviceProfiles/${bucket}`] = bucketPayload;
+      // Update local cache right away with the same `_rev` so reloading this tab is a free cache hit.
+      const otherBucket = bucket === 'mobile' ? 'desktop' : 'mobile';
+      const compactOther = encodeSettings(this._deviceProfiles[otherBucket] || {}, DEVICE_ISOLATED_SETTING_KEYS);
+      cacheManager.writePrefs(this._user.uid, {
+        rev,
+        account: compactAccount,
+        deviceProfiles: {
+          [bucket]: compactBucket,
+          [otherBucket]: compactOther
+        },
+        meta: {
+          displayName: store.getState('session.displayName'),
+          avatar: store.getState('session.avatar') || 'av_cipher',
+          avatarFrame: store.getState('session.avatarFrame') || 'none'
+        }
+      });
+
+      const updates = {
+        _v: CODEC_VERSION,
+        _rev: rev,
+        lastSynced: rev,
+        c: compactAccount,
+        [`deviceProfiles/${bucket}`]: compactBucket
+      };
       await window.database.ref(`users/${this._user.uid}/webos`).update(updates);
+
+      this._lastSyncTelemetry = {
+        source: 'cloud',
+        rev,
+        bytes: compactBytes,
+        savedPct,
+        durationMs: 0
+      };
     } catch (err) {
       console.warn('[FirebaseSync] Cloud sync update failed (using local cache):', err);
     }

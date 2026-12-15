@@ -22,6 +22,16 @@ import {
 } from '../os/ui/wallpapers/studio/recipe.js';
 import { CORE_APP_MANIFESTS, MINI_APP_MANIFESTS } from '../os/core/appCatalog.js';
 import { isAppIconKey } from '../os/ui/IconRegistry.js';
+import {
+  CODEC_VERSION,
+  encodeSettings,
+  decodeSettings,
+  encodeProfileCache,
+  decodeProfileCache,
+  getCodecStats
+} from '../os/core/CompactCodec.js';
+import cacheManager from '../os/core/CacheManager.js';
+import BootRunner from '../os/core/BootRunner.js';
 
 test('VaultOS version follows 3-digit semantic versioning and consistent label', () => {
   assert.match(VAULTOS_VERSION, /^\d+\.\d+\.\d+$/);
@@ -170,4 +180,200 @@ test('Every app in appCatalog has a bespoke dark-glass tile icon', () => {
   const allApps = [...CORE_APP_MANIFESTS, ...MINI_APP_MANIFESTS.values()];
   const missing = allApps.filter((m) => !isAppIconKey(m.icon)).map((m) => `${m.id} (${m.icon})`);
   assert.deepEqual(missing, []);
+});
+
+test('CompactCodec compresses settings, elides defaults, rounds sliders, and decodes legacy blobs', () => {
+  const sample = {
+    theme: 'light',
+    accent: 'emerald',
+    wallpaper: 'live-northern-aurora',
+    customWallpaperUrl: 'https://cdn.example.com/my-cool-bg.webp',
+    wallpaperDim: 0.34567,
+    liveWallpaperSpeed: 1.2599,
+    potatoMode: true,
+    dockPosition: 'left',
+    fontFamily: 'mono',
+    lockClockFont: 'pixel',
+    lockBackdropBlur: 18
+  };
+
+  const packed = encodeSettings(sample, Object.keys(sample));
+  assert.equal(packed._v, CODEC_VERSION);
+  assert.equal(packed.th, 'th:lt');
+  assert.equal(packed.ac, 'ac:em');
+  assert.equal(packed.wp, 'wp:02');
+  assert.equal(packed.wu, 'https://cdn.example.com/my-cool-bg.webp');
+  assert.equal(packed.wd, 0.35);
+  assert.equal(packed.ls, 1.26);
+  assert.equal(packed.pm, true);
+
+  const unpacked = decodeSettings(packed);
+  assert.equal(unpacked.theme, 'light');
+  assert.equal(unpacked.accent, 'emerald');
+  assert.equal(unpacked.wallpaper, 'live-northern-aurora');
+  assert.equal(unpacked.customWallpaperUrl, 'https://cdn.example.com/my-cool-bg.webp');
+  assert.equal(unpacked.wallpaperDim, 0.35);
+  assert.equal(unpacked.potatoMode, true);
+  assert.equal(unpacked.dockPosition, 'left');
+  assert.equal(unpacked.fontFamily, 'mono');
+
+  // Legacy verbose Firebase record decodes cleanly without data loss
+  const legacy = {
+    theme: 'dark',
+    accent: 'crimson',
+    wallpaper: 'cyberpunk-grid',
+    potatoMode: false
+  };
+  const decodedLegacy = decodeSettings(legacy);
+  assert.equal(decodedLegacy.theme, 'dark');
+  assert.equal(decodedLegacy.accent, 'crimson');
+  assert.equal(decodedLegacy.wallpaper, 'cyberpunk-grid');
+  assert.equal(decodedLegacy.potatoMode, false);
+
+  // Unknown shorthand falls back cleanly to default instead of passing a broken code
+  const unknown = decodeSettings({ _v: 1, wp: 'wp:999', th: 'th:weird' });
+  assert.equal(unknown.wallpaper, 'live-liquid-obsidian');
+  assert.equal(unknown.theme, 'dark');
+
+  // Profile cache round-trip
+  const prof = encodeProfileCache({
+    username: 'ashur',
+    displayName: 'Ashur',
+    avatar: 'av_cipher',
+    avatarFrame: 'neon',
+    banner: 'nebula',
+    accentColor: '#8b5cf6',
+    nameColor: 'gold',
+    title: 'founder',
+    tags: ['dev', 'og'],
+    crewTag: 'VLT',
+    cardEffect: 'holo'
+  });
+  const profDecoded = decodeProfileCache(prof);
+  assert.equal(profDecoded.username, 'ashur');
+  assert.equal(profDecoded.avatar, 'av_cipher');
+  assert.equal(profDecoded.crewTag, 'VLT');
+  assert.deepEqual(profDecoded.tags, ['dev', 'og']);
+
+  // Byte savings & registry stats check
+  const compactBytes = JSON.stringify(packed).length;
+  const verboseBytes = JSON.stringify(sample).length;
+  assert.ok(compactBytes < verboseBytes, `Expected compact (${compactBytes}B) < verbose (${verboseBytes}B)`);
+  const stats = getCodecStats();
+  assert.equal(stats.version, CODEC_VERSION);
+  assert.ok(stats.mappedKeys > 60);
+  assert.ok(stats.mappedWallpapers >= 30);
+});
+
+test('CacheManager stores prefs/profile with 7-day TTL, detects expiry, and purges corrupt entries', () => {
+  const mem = new Map();
+  const prevStorage = globalThis.localStorage;
+  globalThis.localStorage = {
+    get length() { return mem.size; },
+    key(i) { return [...mem.keys()][i] ?? null; },
+    getItem(k) { return mem.has(k) ? mem.get(k) : null; },
+    setItem(k, v) { mem.set(k, String(v)); },
+    removeItem(k) { mem.delete(k); }
+  };
+
+  try {
+    const rev = 1770000000000;
+    assert.equal(cacheManager.writePrefs('uid_1', { rev, account: { _v: 1, th: 'lt' } }), true);
+    const hit = cacheManager.readPrefs('uid_1');
+    assert.equal(hit.rev, rev);
+    assert.equal(hit.account.th, 'lt');
+
+    assert.equal(cacheManager.writeProfile('uid_1', { username: 'ashur', displayName: 'Ashur', avatar: 'av_cipher' }, rev), true);
+    const profHit = cacheManager.readProfile('uid_1');
+    assert.equal(profHit.profile.username, 'ashur');
+    assert.equal(profHit.profile.avatar, 'av_cipher');
+
+    // Inject a corrupt entry and an expired entry, then inspectHealth should purge both
+    mem.set('vaultos_cache_prefs_v1:broken', '{not valid json');
+    mem.set('vaultos_cache_prefs_v1:old', JSON.stringify({
+      s: 1,
+      cv: CODEC_VERSION,
+      uid: 'old',
+      ts: Date.now() - cacheManager.TTL_MS * 3,
+      rev: 1,
+      acc: {}
+    }));
+
+    const health = cacheManager.inspectHealth();
+    assert.equal(health.available, true);
+    assert.equal(health.purgedStale, 2);
+    assert.equal(health.vaultCacheEntries, 4);
+
+    cacheManager.clearUser('uid_1');
+    assert.equal(cacheManager.readPrefs('uid_1'), null);
+    assert.equal(cacheManager.readProfile('uid_1'), null);
+  } finally {
+    if (prevStorage === undefined) delete globalThis.localStorage;
+    else globalThis.localStorage = prevStorage;
+  }
+});
+
+test('BootRunner handles parallel groups, optional timeouts, required failures, and retryFailed', async () => {
+  let failOnce = true;
+  const startedParallel = [];
+
+  const runner = new BootRunner([
+    {
+      id: 'core',
+      label: 'Core',
+      required: true,
+      run: () => 'Core ok'
+    },
+    {
+      id: 'p1',
+      label: 'Parallel A',
+      required: false,
+      parallelGroup: 'net',
+      run: async () => {
+        startedParallel.push('p1');
+        await new Promise((r) => setTimeout(r, 15));
+        return 'A done';
+      }
+    },
+    {
+      id: 'p2',
+      label: 'Parallel B (slow optional)',
+      required: false,
+      parallelGroup: 'net',
+      timeoutMs: 25,
+      run: async () => {
+        startedParallel.push('p2');
+        await new Promise((r) => setTimeout(r, 120));
+        return 'too late';
+      }
+    },
+    {
+      id: 'flaky-req',
+      label: 'Flaky Required',
+      required: true,
+      run: () => {
+        if (failOnce) {
+          failOnce = false;
+          throw new Error('Temporary hiccup');
+        }
+        return 'Recovered';
+      }
+    }
+  ]);
+
+  const first = await runner.run();
+  assert.deepEqual(startedParallel, ['p1', 'p2']);
+  assert.equal(first.ok, false);
+  assert.equal(first.failedRequired.length, 1);
+  assert.equal(first.failedRequired[0].id, 'flaky-req');
+
+  const p2Task = first.tasks.find((t) => t.id === 'p2');
+  assert.equal(p2Task.status, 'warn');
+
+  const retried = await runner.retryFailed();
+  assert.equal(retried.ok, true);
+  assert.equal(retried.failedRequired.length, 0);
+  const reqTask = retried.tasks.find((t) => t.id === 'flaky-req');
+  assert.equal(reqTask.status, 'ok');
+  assert.equal(reqTask.detail, 'Recovered');
 });
