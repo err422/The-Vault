@@ -389,6 +389,11 @@ class CustomWallpaperEngine {
   _syncLoop() {
     if (this._shouldPause()) {
       this._stopLoop();
+      // Paint one frozen still frame when paused (Potato Mode / Reduced Motion) so the
+      // desktop never collapses to a black void.
+      if (this._enabled && this._activeEngine?.step) {
+        try { this._activeEngine.step(0.016, this._recipe, 0); } catch {}
+      }
       if (this._mediaEl?.tagName === 'VIDEO') {
         try { this._mediaEl.pause(); } catch {}
       }

@@ -129,6 +129,7 @@ export function createFluidEngine(hostEl) {
     depth: false,
     stencil: false,
     powerPreference: 'low-power',
+    preserveDrawingBuffer: true,
   });
 
   if (!gl) {

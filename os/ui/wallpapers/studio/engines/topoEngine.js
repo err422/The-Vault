@@ -192,6 +192,7 @@ export function createTopoEngine(hostEl) {
     depth: false,
     stencil: false,
     powerPreference: 'low-power',
+    preserveDrawingBuffer: true,
   });
 
   if (!gl) {

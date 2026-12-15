@@ -187,8 +187,10 @@ class LiveWallpaperEngine {
         depth: false,
         stencil: false,
         powerPreference: 'low-power',
-        preserveDrawingBuffer: false
-      }) || this._glCanvas.getContext('experimental-webgl', { alpha: false, depth: false });
+        // Must be true so Potato Mode / Reduced Motion / game auto-pause keeps the frozen frame
+        // instead of Chromium wiping the paused canvas straight to black on the next composite.
+        preserveDrawingBuffer: true
+      }) || this._glCanvas.getContext('experimental-webgl', { alpha: false, depth: false, preserveDrawingBuffer: true });
 
       if (!gl) {
         this._glUnavailable = true;

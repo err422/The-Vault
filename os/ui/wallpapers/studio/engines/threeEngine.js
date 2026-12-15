@@ -12,6 +12,7 @@ export function createThreeEngine(hostEl, initialRecipe) {
     antialias: true,
     alpha: false,
     powerPreference: 'low-power',
+    preserveDrawingBuffer: true,
   });
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.setPixelRatio(Math.min(1.5, window.devicePixelRatio || 1));
