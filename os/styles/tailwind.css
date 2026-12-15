@@ -2866,16 +2866,172 @@ body.vault-touch-app-active .vts-statusbar {
 
 [data-shell-mode="phone"] .vp-body,
 [data-touch-layout="tablet-slideover"] .vp-body {
-  padding: 14px !important;
+  padding: 12px !important;
 }
 
-[data-shell-mode="phone"] .vp-stats-grid,
+[data-shell-mode="phone"] .vp-lookup-wrap,
+[data-touch-layout="tablet-slideover"] .vp-lookup-wrap,
+[data-shell-mode="phone"] .vp-lookup-form,
+[data-touch-layout="tablet-slideover"] .vp-lookup-form {
+  max-width: 100% !important;
+  width: 100% !important;
+}
+
+[data-shell-mode="phone"] .vp-input,
+[data-shell-mode="phone"] .vp-select,
+[data-shell-mode="phone"] .vp-textarea {
+  font-size: 16px !important;
+}
+
+[data-shell-mode="phone"] .vp-hero-banner,
+[data-touch-layout="tablet-slideover"] .vp-hero-banner {
+  height: 118px !important;
+}
+
+[data-shell-mode="phone"] .vp-hero-lower,
+[data-touch-layout="tablet-slideover"] .vp-hero-lower {
+  padding: 0 14px 14px !important;
+}
+
+[data-shell-mode="phone"] .vp-stats-strip,
+[data-touch-layout="tablet-slideover"] .vp-stats-strip {
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+}
+
 [data-shell-mode="phone"] .vp-two-col,
-[data-shell-mode="phone"] .vp-podium,
-[data-touch-layout="tablet-slideover"] .vp-stats-grid,
+[data-shell-mode="phone"] .vp-podium-grid,
 [data-touch-layout="tablet-slideover"] .vp-two-col,
-[data-touch-layout="tablet-slideover"] .vp-podium {
+[data-touch-layout="tablet-slideover"] .vp-podium-grid {
   grid-template-columns: 1fr !important;
+}
+
+[data-shell-mode="phone"] .vp-podium-card.rank-1,
+[data-touch-layout="tablet-slideover"] .vp-podium-card.rank-1 {
+  order: -1;
+}
+
+[data-shell-mode="phone"] .vp-seg-bar.full,
+[data-touch-layout="tablet-slideover"] .vp-seg-bar.full {
+  overflow-x: auto !important;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  justify-content: flex-start !important;
+}
+
+[data-shell-mode="phone"] .vp-seg-bar.full::-webkit-scrollbar,
+[data-touch-layout="tablet-slideover"] .vp-seg-bar.full::-webkit-scrollbar,
+.vp-rewards-strip::-webkit-scrollbar {
+  display: none;
+}
+
+[data-shell-mode="phone"] .vp-seg-bar.full .vp-seg-btn,
+[data-touch-layout="tablet-slideover"] .vp-seg-bar.full .vp-seg-btn {
+  flex: 0 0 auto !important;
+  min-height: 36px !important;
+  padding: 0 13px !important;
+}
+
+[data-shell-mode="phone"] .vp-col-hide-mobile,
+[data-touch-layout="tablet-slideover"] .vp-col-hide-mobile {
+  display: none !important;
+}
+
+[data-shell-mode="phone"] .vp-table th,
+[data-shell-mode="phone"] .vp-table td,
+[data-touch-layout="tablet-slideover"] .vp-table th,
+[data-touch-layout="tablet-slideover"] .vp-table td {
+  padding: 9px 10px !important;
+}
+
+[data-shell-mode="phone"] .vp-section-head,
+[data-touch-layout="tablet-slideover"] .vp-section-head {
+  flex-wrap: wrap !important;
+  padding: 10px 14px !important;
+}
+
+[data-shell-mode="phone"] .vp-banner-notice,
+[data-touch-layout="tablet-slideover"] .vp-banner-notice,
+[data-shell-mode="phone"] .vp-toggle-row,
+[data-touch-layout="tablet-slideover"] .vp-toggle-row {
+  flex-wrap: wrap !important;
+  gap: 10px !important;
+}
+
+[data-shell-mode="phone"] .vp-toggle-row .vp-select,
+[data-touch-layout="tablet-slideover"] .vp-toggle-row .vp-select {
+  width: 100% !important;
+}
+
+[data-shell-mode="phone"] .vp-save-bar,
+[data-touch-layout="tablet-slideover"] .vp-save-bar {
+  flex-wrap: wrap !important;
+  padding: 10px 14px !important;
+  gap: 8px !important;
+}
+
+[data-shell-mode="phone"] .vp-add-friend-inline,
+[data-touch-layout="tablet-slideover"] .vp-add-friend-inline {
+  min-width: 0 !important;
+  max-width: 100% !important;
+  width: 100% !important;
+}
+
+/* --- 9A-2. Vault Chat App (.vc-root) — Phone & Slide-Over Drill-Down UX --- */
+.vc-mobile-back,
+.vc-room-chevron {
+  display: none;
+}
+
+[data-shell-mode="phone"] .vc-root .vc-sidebar,
+[data-touch-layout="tablet-slideover"] .vc-root .vc-sidebar {
+  width: 100% !important;
+  max-width: 100% !important;
+  border-right: none !important;
+}
+
+[data-shell-mode="phone"] .vc-root:not(.vc-mobile-thread) .vc-main,
+[data-touch-layout="tablet-slideover"] .vc-root:not(.vc-mobile-thread) .vc-main {
+  display: none !important;
+}
+
+[data-shell-mode="phone"] .vc-root.vc-mobile-thread .vc-sidebar,
+[data-touch-layout="tablet-slideover"] .vc-root.vc-mobile-thread .vc-sidebar {
+  display: none !important;
+}
+
+[data-shell-mode="phone"] .vc-mobile-back,
+[data-touch-layout="tablet-slideover"] .vc-mobile-back,
+[data-shell-mode="phone"] .vc-room-chevron,
+[data-touch-layout="tablet-slideover"] .vc-room-chevron {
+  display: inline-flex !important;
+}
+
+[data-shell-mode="phone"] .vc-desktop-msg-acts,
+[data-touch-layout="tablet-slideover"] .vc-desktop-msg-acts {
+  display: none !important;
+}
+
+[data-shell-mode="phone"] .vc-composer,
+[data-touch-layout="tablet-slideover"] .vc-composer {
+  padding-bottom: max(10px, var(--safe-bottom, 0px)) !important;
+}
+
+@media (max-width: 600px) {
+  .vc-root .vc-sidebar {
+    width: 100% !important;
+    max-width: 100% !important;
+    border-right: none !important;
+  }
+  .vc-root:not(.vc-mobile-thread) .vc-main {
+    display: none !important;
+  }
+  .vc-root.vc-mobile-thread .vc-sidebar {
+    display: none !important;
+  }
+  .vc-mobile-back,
+  .vc-room-chevron {
+    display: inline-flex !important;
+  }
 }
 
 /* --- 9B. Settings App (.vset-root) — Phone Drill-Down UX ----------------- */
@@ -6764,4 +6920,30 @@ html.vault-safe-mode *::after {
 [data-reduced-motion="true"] .vp-name-dev-matrix,
 [data-reduced-motion="true"] .vp-name-admin-glitch {
   animation: none !important;
+}
+
+/* ── TouchShell App Icon Unread Badge (Vault Chat / Social) ── */
+.vts-app-icon,
+.vts-dock-icon-wrap {
+  position: relative;
+}
+
+.vts-app-badge {
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  min-width: 19px;
+  height: 19px;
+  padding: 0 5px;
+  border-radius: 9999px;
+  background: #ff3b30;
+  color: #ffffff;
+  font-size: 10.5px;
+  font-weight: 700;
+  line-height: 19px;
+  text-align: center;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+  border: 1.5px solid rgba(10, 11, 18, 0.85);
+  pointer-events: none;
+  z-index: 4;
 }

@@ -300,6 +300,8 @@ class _Mixin {
       const groups = new Map();
       const mapCat = (cat) => {
         const c = String(cat || 'Utilities').toLowerCase();
+        if (c.includes('social')) return 'Social';
+        if (c.includes('personal') || c.includes('creative')) return 'Creative';
         if (c.includes('game') || c.includes('media') || c.includes('entertain') || c.includes('web')) return 'Entertainment';
         if (c.includes('edu') || c.includes('math') || c.includes('study')) return 'Education';
         if (c.includes('system') || c.includes('util')) return 'System';

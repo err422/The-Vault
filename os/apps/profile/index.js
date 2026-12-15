@@ -89,7 +89,7 @@ export const AppManifest = {
     const header = el('header', 'vp-header');
     const headerLeft = el('div', 'vp-header-left');
     const lookupWrap = document.createElement('div');
-    lookupWrap.className = 'relative max-w-[320px] w-full';
+    lookupWrap.className = 'vp-lookup-wrap relative max-w-[320px] w-full';
     const lookupForm = el('form', 'vp-lookup-form');
     const lookupInput = el('input', 'vp-input');
     lookupInput.type = 'text';
@@ -101,7 +101,7 @@ export const AppManifest = {
     lookupForm.append(lookupInput, lookupBtn);
 
     const searchDropdown = document.createElement('div');
-    searchDropdown.className = 'hidden absolute left-0 right-0 top-[38px] z-[60] rounded-[10px] border border-solid border-white/15 bg-[#12131e]/98 shadow-[0_18px_40px_rgba(0,0,0,0.68)] overflow-hidden py-1';
+    searchDropdown.className = 'hidden absolute left-0 right-0 top-[38px] z-[60] max-h-[260px] overflow-y-auto rounded-[10px] border border-solid border-white/15 bg-[#12131e]/98 shadow-[0_18px_40px_rgba(0,0,0,0.68)] py-1';
     lookupWrap.append(lookupForm, searchDropdown);
     header.append(headerLeft, lookupWrap);
 
@@ -125,15 +125,15 @@ export const AppManifest = {
         searchDropdown.replaceChildren();
         if (!matches.length) {
           const emptyRow = document.createElement('div');
-          emptyRow.className = 'px-3 py-2 text-[11.5px] text-[#9e9eb8]';
+          emptyRow.className = 'px-3 py-2.5 text-[11.5px] text-[#9e9eb8]';
           emptyRow.textContent = `No players matching "${q}" — press Enter for exact lookup`;
           searchDropdown.appendChild(emptyRow);
         } else {
           for (const m of matches) {
             const item = document.createElement('button');
             item.type = 'button';
-            item.className = 'w-full flex items-center gap-2.5 px-3 py-2 text-left bg-transparent border-0 text-[#f4f4f7] hover:bg-white/[0.08] cursor-pointer transition';
-            item.appendChild(createAvatarEl(m.avatar || 'av_cipher', { size: 26 }));
+            item.className = 'w-full min-h-[44px] flex items-center gap-2.5 px-3 py-2 text-left bg-transparent border-0 text-[#f4f4f7] hover:bg-white/[0.08] active:bg-white/[0.14] cursor-pointer transition';
+            item.appendChild(createAvatarEl(m.avatar || 'av_cipher', { size: 28 }));
             const meta = document.createElement('div');
             meta.className = 'min-w-0 flex-1';
             const n = document.createElement('div');
@@ -144,20 +144,22 @@ export const AppManifest = {
             u.textContent = `@${m.username}${m.isFriend ? ' · Friend' : ''}`;
             meta.append(n, u);
             item.appendChild(meta);
-            item.addEventListener('mousedown', (ev) => {
+            const pickMatch = (ev) => {
               ev.preventDefault();
               clickSfx();
               hideSearchDropdown();
               lookupInput.value = '';
+              lookupInput.blur();
               inspectUserByUid(m.uid, m.username);
-            });
+            };
+            item.addEventListener('pointerdown', pickMatch);
             searchDropdown.appendChild(item);
           }
         }
         searchDropdown.classList.remove('hidden');
       }, 150);
     });
-    lookupInput.addEventListener('blur', () => window.setTimeout(hideSearchDropdown, 140));
+    lookupInput.addEventListener('blur', () => window.setTimeout(hideSearchDropdown, 220));
     lookupInput.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') hideSearchDropdown();
     });

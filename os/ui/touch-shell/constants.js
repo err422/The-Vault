@@ -1,5 +1,5 @@
 export const PHONE_DOCK_IDS = ['browser', 'music', 'games', 'settings'];
-export const IPAD_DOCK_PINNED_IDS = ['browser', 'music', 'games', 'ugs-hub', 'profile', 'notes', 'file-explorer', 'settings'];
+export const IPAD_DOCK_PINNED_IDS = ['browser', 'music', 'games', 'ugs-hub', 'profile', 'vault-chat', 'notes', 'settings'];
 export const HOME_APP_ORDER = [
   'vault-hub',
   'browser',
@@ -7,6 +7,8 @@ export const HOME_APP_ORDER = [
   'games',
   'ugs-hub',
   'profile',
+  'vault-chat',
+  'wallpaper-studio',
   'notes',
   'file-explorer',
   'vault-math',

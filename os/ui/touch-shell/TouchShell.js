@@ -30,6 +30,7 @@ import soundEngine from '../../core/SoundEngine.js';
 import musicEngine from '../../core/MusicEngine.js';
 import virtualFS from '../../core/VirtualFS.js';
 import socialService from '../../services/SocialService.js';
+import chatService from '../../services/ChatService.js';
 import { createAppIconEl, createUiIconEl, renderIconInto } from '../IconRegistry.js';
 import { TouchWidgetDeck } from '../TouchWidgets.js';
 import { isHolidayEnabled } from '../../core/HolidayManager.js';
@@ -207,7 +208,8 @@ class TouchShell {
 
     const history = notificationManager.getHistory();
     const unreadSocial = socialService.getSnapshot().unreadCount || 0;
-    this._statusNotifDot?.classList.toggle('active', history.length > 0 || unreadSocial > 0);
+    const unreadChat = chatService.getTotalUnread?.() || 0;
+    this._statusNotifDot?.classList.toggle('active', history.length > 0 || unreadSocial > 0 || unreadChat > 0);
   }
 
   /* ---------------------------------------------------------------- */

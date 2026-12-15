@@ -18,9 +18,14 @@ import {
 
 let _hoverCardEl = null;
 let _hoverHideTimer = 0;
+let _outsideCleanup = null;
 
 function removeHoverCard() {
   window.clearTimeout(_hoverHideTimer);
+  if (_outsideCleanup) {
+    _outsideCleanup();
+    _outsideCleanup = null;
+  }
   if (_hoverCardEl) {
     _hoverCardEl.remove();
     _hoverCardEl = null;
@@ -32,17 +37,20 @@ function scheduleHideHoverCard() {
   _hoverHideTimer = window.setTimeout(removeHoverCard, 180);
 }
 
-function showMiniProfileCard(anchorEl, row, ctx) {
+function showMiniProfileCard(anchorEl, row, ctx, { pinned = false } = {}) {
   window.clearTimeout(_hoverHideTimer);
   removeHoverCard();
 
   const card = document.createElement('div');
   const fxCls = resolveCardEffectClass(row.cardEffect, row.rewards);
-  card.className = `fixed z-[9500] w-[290px] rounded-[13px] overflow-hidden border border-solid border-white/15 bg-[#11121b]/96 shadow-[0_20px_50px_rgba(0,0,0,0.72)] text-[#f4f4f7] font-[var(--vault-font-sans,system-ui,sans-serif)] pointer-events-auto ${fxCls}`;
+  card.className = `fixed z-[9500] w-[min(300px,calc(100vw-24px))] rounded-[13px] overflow-hidden border border-solid border-white/15 bg-[#11121b]/96 shadow-[0_20px_50px_rgba(0,0,0,0.72)] text-[#f4f4f7] font-[var(--vault-font-sans,system-ui,sans-serif)] pointer-events-auto ${fxCls}`;
   card.style.setProperty('--vp-accent', row.accentColor || '#8b5cf6');
+  card.addEventListener('click', (e) => e.stopPropagation());
 
-  card.addEventListener('pointerenter', () => window.clearTimeout(_hoverHideTimer));
-  card.addEventListener('pointerleave', scheduleHideHoverCard);
+  if (!pinned) {
+    card.addEventListener('pointerenter', () => window.clearTimeout(_hoverHideTimer));
+    card.addEventListener('pointerleave', scheduleHideHoverCard);
+  }
 
   // Banner
   const banner = document.createElement('div');
@@ -51,6 +59,18 @@ function showMiniProfileCard(anchorEl, row, ctx) {
   const scrim = document.createElement('div');
   scrim.className = 'absolute inset-0 [background:linear-gradient(to_top,rgba(12,13,20,0.78),rgba(12,13,20,0.12))]';
   banner.appendChild(scrim);
+  if (pinned) {
+    const closeBtn = document.createElement('button');
+    closeBtn.type = 'button';
+    closeBtn.setAttribute('aria-label', 'Close preview');
+    closeBtn.className = 'appearance-none absolute top-2 right-2 z-[3] w-7 h-7 rounded-full bg-black/55 hover:bg-black/75 text-white/90 text-[12px] border border-solid border-white/20 flex items-center justify-center cursor-pointer';
+    closeBtn.textContent = '✕';
+    closeBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      removeHoverCard();
+    });
+    banner.appendChild(closeBtn);
+  }
   card.appendChild(banner);
 
   // Body
@@ -189,25 +209,50 @@ function showMiniProfileCard(anchorEl, row, ctx) {
   // Position cleanly near anchor without clipping off viewport
   const rect = anchorEl.getBoundingClientRect();
   const cardRect = card.getBoundingClientRect();
-  let left = rect.left + 12;
+  const vw = window.innerWidth;
+  const vh = window.innerHeight;
+  let left = vw < 520 ? Math.max(12, (vw - cardRect.width) / 2) : rect.left + 12;
   let top = rect.bottom + 8;
-  if (left + cardRect.width > window.innerWidth - 12) {
-    left = Math.max(12, window.innerWidth - cardRect.width - 12);
+  if (left + cardRect.width > vw - 12) {
+    left = Math.max(12, vw - cardRect.width - 12);
   }
-  if (top + cardRect.height > window.innerHeight - 12) {
-    top = Math.max(12, rect.top - cardRect.height - 8);
+  if (top + cardRect.height > vh - 16) {
+    top = Math.max(16, rect.top - cardRect.height - 8);
+  }
+  if (top + cardRect.height > vh - 16) {
+    top = Math.max(16, Math.round((vh - cardRect.height) / 2));
   }
   card.style.left = `${Math.round(left)}px`;
   card.style.top = `${Math.round(top)}px`;
+
+  const onOutside = (ev) => {
+    if (_hoverCardEl && !_hoverCardEl.contains(ev.target) && !anchorEl.contains(ev.target)) {
+      removeHoverCard();
+    }
+  };
+  const onEsc = (ev) => {
+    if (ev.key === 'Escape') removeHoverCard();
+  };
+  window.setTimeout(() => {
+    if (_hoverCardEl !== card) return;
+    document.addEventListener('pointerdown', onOutside, true);
+    document.addEventListener('keydown', onEsc);
+    _outsideCleanup = () => {
+      document.removeEventListener('pointerdown', onOutside, true);
+      document.removeEventListener('keydown', onEsc);
+    };
+  }, 0);
 }
 
 function attachHoverPreview(targetEl, row, ctx) {
   let enterTimer = 0;
-  targetEl.addEventListener('pointerenter', () => {
+  targetEl.addEventListener('pointerenter', (e) => {
+    if (e.pointerType === 'touch') return;
     window.clearTimeout(enterTimer);
-    enterTimer = window.setTimeout(() => showMiniProfileCard(targetEl, row, ctx), 140);
+    enterTimer = window.setTimeout(() => showMiniProfileCard(targetEl, row, ctx, { pinned: false }), 140);
   });
-  targetEl.addEventListener('pointerleave', () => {
+  targetEl.addEventListener('pointerleave', (e) => {
+    if (e.pointerType === 'touch') return;
     window.clearTimeout(enterTimer);
     scheduleHideHoverCard();
   });
@@ -353,14 +398,14 @@ export function renderLeaderboardView(ctx) {
   // Reward Tiers info strip
   if (isGlobal) {
     const strip = document.createElement('div');
-    strip.className = 'flex items-center gap-2 flex-wrap px-3.5 py-2 rounded-[10px] border border-solid border-white/[0.08] bg-white/[0.02] text-[11px] text-[#a6a6bd]';
+    strip.className = 'vp-rewards-strip flex items-center gap-1.5 overflow-x-auto sm:flex-wrap px-3.5 py-2 rounded-[10px] border border-solid border-white/[0.08] bg-white/[0.02] text-[11px] text-[#a6a6bd]';
     strip.innerHTML = `
-      <span class="font-semibold text-white/90">Weekly Rewards:</span>
-      <span class="px-2 py-0.5 rounded bg-yellow-500/15 text-yellow-200 border border-solid border-yellow-400/35">🥇 #1 Reigning Crown + 500 XP</span>
-      <span class="px-2 py-0.5 rounded bg-slate-400/15 text-slate-200 border border-solid border-slate-400/30">🥈 #2 +350 XP</span>
-      <span class="px-2 py-0.5 rounded bg-amber-600/15 text-amber-200 border border-solid border-amber-500/35">🥉 #3 +250 XP</span>
-      <span class="px-2 py-0.5 rounded bg-violet-500/15 text-violet-200 border border-solid border-violet-400/30">★ #4–#5 Evolving Top 5</span>
-      <span class="px-2 py-0.5 rounded bg-cyan-500/15 text-cyan-200 border border-solid border-cyan-400/30">✦ #6–#10 Top 10 Badge</span>
+      <span class="font-semibold text-white/90 whitespace-nowrap shrink-0">Weekly Rewards:</span>
+      <span class="whitespace-nowrap shrink-0 px-2 py-0.5 rounded bg-yellow-500/15 text-yellow-200 border border-solid border-yellow-400/35">🥇 #1 Reigning Crown + 500 XP</span>
+      <span class="whitespace-nowrap shrink-0 px-2 py-0.5 rounded bg-slate-400/15 text-slate-200 border border-solid border-slate-400/30">🥈 #2 +350 XP</span>
+      <span class="whitespace-nowrap shrink-0 px-2 py-0.5 rounded bg-amber-600/15 text-amber-200 border border-solid border-amber-500/35">🥉 #3 +250 XP</span>
+      <span class="whitespace-nowrap shrink-0 px-2 py-0.5 rounded bg-violet-500/15 text-violet-200 border border-solid border-violet-400/30">★ #4–#5 Evolving Top 5</span>
+      <span class="whitespace-nowrap shrink-0 px-2 py-0.5 rounded bg-cyan-500/15 text-cyan-200 border border-solid border-cyan-400/30">✦ #6–#10 Top 10 Badge</span>
     `;
     stack.appendChild(strip);
   }
@@ -388,15 +433,21 @@ export function renderLeaderboardView(ctx) {
       const card = el('div', `vp-podium-card rank-${row.rank}`);
       if (fxCls) card.classList.add(fxCls);
       attachHoverPreview(card, row, ctx);
-      card.addEventListener('click', () => {
+      card.addEventListener('click', (e) => {
+        e.stopPropagation();
         clickSfx();
-        removeHoverCard();
         if (row.isSelf) {
+          removeHoverCard();
           state.inspectedData = null;
           state.activeTab = 'profile';
           render();
+        } else if (window.matchMedia?.('(pointer: coarse)').matches) {
+          showMiniProfileCard(card, row, ctx, { pinned: true });
         } else if (row.isFriend || row.profileVisibility === 'public' || state.socialSnap.myIsAdmin) {
+          removeHoverCard();
           inspectUserByUid(row.uid, row.username);
+        } else {
+          showMiniProfileCard(card, row, ctx, { pinned: true });
         }
       });
 
@@ -437,7 +488,7 @@ export function renderLeaderboardView(ctx) {
   const totalCount = isGlobal ? (globalLb?.totalPlayers || displayRows.length) : friendsLb.rows.length;
   head.append(
     el('span', 'vp-section-title', isGlobal ? 'Global Top 10 Standings' : 'Friends Standings'),
-    el('span', 'vp-section-sub vp-num', `${totalCount} ${totalCount === 1 ? 'player' : 'players'} · Hover any name to preview`)
+    el('span', 'vp-section-sub vp-num', `${totalCount} ${totalCount === 1 ? 'player' : 'players'} · Tap or hover to preview`)
   );
   sec.appendChild(head);
 
@@ -447,12 +498,20 @@ export function renderLeaderboardView(ctx) {
     return;
   }
 
+  const tableWrap = el('div', 'vp-table-wrap overflow-x-auto');
   const table = el('table', 'vp-table');
   const thead = el('thead');
   const hr = el('tr');
-  ['Rank', 'Player', 'Top App / Site', 'Activity', 'Streak', 'This Week'].forEach((label, i) => {
-    const th = el('th', '', label);
-    if (i >= 4) th.style.textAlign = 'right';
+  [
+    { label: 'Rank', hideMobile: false },
+    { label: 'Player', hideMobile: false },
+    { label: 'Top App / Site', hideMobile: true },
+    { label: 'Activity', hideMobile: true },
+    { label: 'Streak', hideMobile: false, right: true },
+    { label: 'This Week', hideMobile: false, right: true },
+  ].forEach((col) => {
+    const th = el('th', col.hideMobile ? 'vp-col-hide-mobile' : '', col.label);
+    if (col.right) th.style.textAlign = 'right';
     hr.appendChild(th);
   });
   thead.appendChild(hr);
@@ -465,15 +524,21 @@ export function renderLeaderboardView(ctx) {
     if (isPinnedEleventh) {
       tr.style.borderTop = '2px dashed rgba(139, 92, 246, 0.45)';
     }
-    tr.addEventListener('click', () => {
+    tr.addEventListener('click', (e) => {
+      e.stopPropagation();
       clickSfx();
-      removeHoverCard();
       if (row.isSelf) {
+        removeHoverCard();
         state.inspectedData = null;
         state.activeTab = 'profile';
         render();
+      } else if (window.matchMedia?.('(pointer: coarse)').matches) {
+        showMiniProfileCard(tr, row, ctx, { pinned: true });
       } else if (row.isFriend || row.profileVisibility === 'public' || state.socialSnap.myIsAdmin) {
+        removeHoverCard();
         inspectUserByUid(row.uid, row.username);
+      } else {
+        showMiniProfileCard(tr, row, ctx, { pinned: true });
       }
     });
 
@@ -492,6 +557,11 @@ export function renderLeaderboardView(ctx) {
       frame: row.avatarFrame || 'none',
       status
     }));
+    lbAv.addEventListener('click', (e) => {
+      e.stopPropagation();
+      clickSfx();
+      showMiniProfileCard(lbAv, row, ctx, { pinned: true });
+    });
     pWrap.appendChild(lbAv);
 
     const pInfo = el('div', 'vp-friend-info');
@@ -510,14 +580,14 @@ export function renderLeaderboardView(ctx) {
     const pSub = el('div', 'vp-friend-act');
     const titleLabel = resolveTitleLabel(row.title);
     pSub.appendChild(el('span', '', titleLabel ? `@${row.username} · ${titleLabel}` : `@${row.username}`));
-    pSub.appendChild(el('span', '', `All-time ${formatDuration(row.totalSeconds)}`));
+    pSub.appendChild(el('span', 'vp-col-hide-mobile', `All-time ${formatDuration(row.totalSeconds)}`));
     pInfo.append(pName, pSub);
     pWrap.appendChild(pInfo);
     tdPlayer.appendChild(pWrap);
 
-    const tdTop = el('td', '', row.topItem || '—');
+    const tdTop = el('td', 'vp-col-hide-mobile', row.topItem || '—');
 
-    const tdBar = el('td');
+    const tdBar = el('td', 'vp-col-hide-mobile');
     const barWrap = el('div', 'vp-lb-bar');
     const track = el('div', 'vp-bar-track');
     const fill = el('div', 'vp-bar-fill');
@@ -546,6 +616,7 @@ export function renderLeaderboardView(ctx) {
   }
 
   table.appendChild(tbody);
-  sec.appendChild(table);
+  tableWrap.appendChild(table);
+  sec.appendChild(tableWrap);
   stack.appendChild(sec);
 }

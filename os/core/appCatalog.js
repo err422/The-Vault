@@ -344,7 +344,7 @@ export const CORE_APP_MANIFESTS = [
       version: '1.0.0',
       singleton: true,
       defaultSize: { width: 840, height: 590 },
-      minSize: { width: 520, height: 420 }
+      minSize: { width: 340, height: 400 }
     },
     () => import('../apps/chat/index.js')
   ),

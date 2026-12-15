@@ -30,6 +30,7 @@ import musicEngine from '../../core/MusicEngine.js';
 import virtualFS from '../../core/VirtualFS.js';
 import { isSafeHttpUrl } from '../../services/SocialService.js';
 import socialService from '../../services/SocialService.js';
+import chatService from '../../services/ChatService.js';
 import { createAppIconEl, createUiIconEl, renderIconInto } from '../IconRegistry.js';
 import { TouchWidgetDeck } from '../TouchWidgets.js';
 import holidayManager, {
@@ -463,6 +464,25 @@ class _Mixin {
     bar.appendChild(actions);
 
     const list = el('div', 'vts-shade-list');
+
+    // Vault Chat Unread Summary
+    const unreadChat = chatService.getTotalUnread?.() || 0;
+    if (unreadChat > 0) {
+      const card = el('div', 'vts-notif-card');
+      const body = el('div', 'vts-notif-card-body');
+      body.append(
+        el('div', 'vts-notif-card-title', 'Vault Chat'),
+        el('div', 'vts-notif-card-msg', `${unreadChat} unread ${unreadChat === 1 ? 'message' : 'messages'}`)
+      );
+      const openBtn = el('button', 'vts-chip-btn primary', 'Open');
+      openBtn.type = 'button';
+      openBtn.addEventListener('click', () => {
+        this.closeNotificationShade();
+        this._launchOrFocusApp('vault-chat');
+      });
+      card.append(body, openBtn);
+      list.appendChild(card);
+    }
 
     // Social Requests & Nudges
     for (const req of social.incomingRequests.slice(0, 4)) {

@@ -1,5 +1,5 @@
 /**
- * @fileoverview Public Lounge hover mini-profile preview card & Shareable Rich Cards
+ * @fileoverview Public Lounge hover/tap mini-profile preview card & Shareable Rich Cards
  * (Wallpaper Studio VWS1 recipes + Game Invites) for Vault Chat.
  * @module os/apps/chat/hoverAndCards
  */
@@ -22,9 +22,14 @@ import { createTagPillsEl, createLevelBadgeEl, createVaultPlusCrown } from '../p
 
 let _hoverEl = null;
 let _hideTimer = 0;
+let _outsideCleanup = null;
 
 export function hideChatHoverCard() {
   window.clearTimeout(_hideTimer);
+  if (_outsideCleanup) {
+    _outsideCleanup();
+    _outsideCleanup = null;
+  }
   if (_hoverEl) {
     _hoverEl.remove();
     _hoverEl = null;
@@ -38,17 +43,26 @@ function scheduleHide() {
 
 export function attachChatHoverPreview(anchorEl, msg) {
   let enterTimer = 0;
-  anchorEl.addEventListener('pointerenter', () => {
+  anchorEl.style.cursor = 'pointer';
+  anchorEl.addEventListener('pointerenter', (e) => {
+    if (e.pointerType === 'touch') return;
     window.clearTimeout(enterTimer);
-    enterTimer = window.setTimeout(() => showHoverCard(anchorEl, msg), 150);
+    enterTimer = window.setTimeout(() => showHoverCard(anchorEl, msg, { pinned: false }), 150);
   });
-  anchorEl.addEventListener('pointerleave', () => {
+  anchorEl.addEventListener('pointerleave', (e) => {
+    if (e.pointerType === 'touch') return;
     window.clearTimeout(enterTimer);
     scheduleHide();
   });
+  anchorEl.addEventListener('click', (e) => {
+    e.stopPropagation();
+    window.clearTimeout(enterTimer);
+    try { soundEngine.playClick(); } catch {}
+    showHoverCard(anchorEl, msg, { pinned: true });
+  });
 }
 
-function showHoverCard(anchorEl, msg) {
+function showHoverCard(anchorEl, msg, { pinned = false } = {}) {
   window.clearTimeout(_hideTimer);
   hideChatHoverCard();
 
@@ -59,10 +73,13 @@ function showHoverCard(anchorEl, msg) {
 
   const card = document.createElement('div');
   const fxCls = resolveCardEffectClass(msg.cardEffect);
-  card.className = `fixed z-[9600] w-[280px] rounded-[14px] overflow-hidden border border-solid border-white/15 bg-[#11121b]/96 shadow-[0_20px_50px_rgba(0,0,0,0.74)] text-[#f4f4f7] font-[var(--vault-font-sans,system-ui,sans-serif)] pointer-events-auto ${fxCls}`;
+  card.className = `fixed z-[9600] w-[min(296px,calc(100vw-24px))] rounded-[14px] overflow-hidden border border-solid border-white/15 bg-[#11121b]/96 shadow-[0_20px_50px_rgba(0,0,0,0.74)] text-[#f4f4f7] font-[var(--vault-font-sans,system-ui,sans-serif)] pointer-events-auto ${fxCls}`;
   card.style.setProperty('--vp-accent', msg.accentColor || '#8b5cf6');
-  card.addEventListener('pointerenter', () => window.clearTimeout(_hideTimer));
-  card.addEventListener('pointerleave', scheduleHide);
+  card.addEventListener('click', (e) => e.stopPropagation());
+  if (!pinned) {
+    card.addEventListener('pointerenter', () => window.clearTimeout(_hideTimer));
+    card.addEventListener('pointerleave', scheduleHide);
+  }
 
   const banner = document.createElement('div');
   banner.className = 'relative h-[60px] bg-cover bg-center border-0 border-b border-solid border-white/10';
@@ -70,6 +87,19 @@ function showHoverCard(anchorEl, msg) {
   const scrim = document.createElement('div');
   scrim.className = 'absolute inset-0 [background:linear-gradient(to_top,rgba(12,13,20,0.78),rgba(12,13,20,0.1))]';
   banner.appendChild(scrim);
+
+  if (pinned) {
+    const closeBtn = document.createElement('button');
+    closeBtn.type = 'button';
+    closeBtn.setAttribute('aria-label', 'Close profile preview');
+    closeBtn.className = 'appearance-none absolute top-2 right-2 z-[3] w-7 h-7 rounded-full bg-black/55 hover:bg-black/75 text-white/90 text-[12px] border border-solid border-white/20 flex items-center justify-center cursor-pointer';
+    closeBtn.textContent = '✕';
+    closeBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      hideChatHoverCard();
+    });
+    banner.appendChild(closeBtn);
+  }
   card.appendChild(banner);
 
   const body = document.createElement('div');
@@ -87,11 +117,11 @@ function showHoverCard(anchorEl, msg) {
   body.appendChild(topRow);
 
   const idBox = document.createElement('div');
-  idBox.className = 'flex flex-col gap-0.5';
+  idBox.className = 'flex flex-col gap-0.5 min-w-0';
   const nLine = document.createElement('div');
   nLine.className = 'flex items-center gap-1.5 flex-wrap';
   const nSpan = document.createElement('span');
-  nSpan.className = `text-[13.5px] font-bold ${resolveNameStyleClass(msg.nameColor)}`;
+  nSpan.className = `text-[13.5px] font-bold truncate ${resolveNameStyleClass(msg.nameColor)}`;
   nSpan.textContent = msg.displayName || msg.username;
   nLine.appendChild(nSpan);
   if (msg.isVaultPlus) nLine.appendChild(createVaultPlusCrown());
@@ -99,7 +129,7 @@ function showHoverCard(anchorEl, msg) {
 
   const titleLbl = resolveTitleLabel(msg.title);
   const sub = document.createElement('div');
-  sub.className = 'text-[11px] text-[#9e9eb8]';
+  sub.className = 'text-[11px] text-[#9e9eb8] truncate';
   sub.textContent = titleLbl ? `@${msg.username} · ${titleLbl}` : `@${msg.username}`;
   idBox.appendChild(sub);
 
@@ -135,13 +165,13 @@ function showHoverCard(anchorEl, msg) {
 
     if (isFriend) {
       const tag = document.createElement('span');
-      tag.className = 'flex-1 text-center text-[11px] font-semibold text-emerald-300 py-1 px-2 rounded-lg bg-emerald-500/15 border border-solid border-emerald-400/30';
+      tag.className = 'flex-1 text-center text-[11px] font-semibold text-emerald-300 py-1.5 px-2 rounded-lg bg-emerald-500/15 border border-solid border-emerald-400/30';
       tag.textContent = 'Friends ✓';
       actions.appendChild(tag);
     } else {
       const addBtn = document.createElement('button');
       addBtn.type = 'button';
-      addBtn.className = 'appearance-none flex-1 py-1 px-2.5 rounded-lg text-[11.5px] font-semibold bg-[var(--vault-accent-primary,#8b5cf6)] text-white border-0 cursor-pointer hover:brightness-110';
+      addBtn.className = 'appearance-none flex-1 min-h-[34px] py-1.5 px-2.5 rounded-lg text-[11.5px] font-semibold bg-[var(--vault-accent-primary,#8b5cf6)] text-white border-0 cursor-pointer hover:brightness-110';
       addBtn.textContent = 'Add Friend';
       addBtn.addEventListener('click', async (e) => {
         e.stopPropagation();
@@ -162,7 +192,7 @@ function showHoverCard(anchorEl, msg) {
     if (isAdminViewer && !msg.isAdmin) {
       const muteBtn = document.createElement('button');
       muteBtn.type = 'button';
-      muteBtn.className = 'appearance-none py-1 px-2 rounded-lg text-[11px] font-semibold bg-rose-500/20 text-rose-200 border border-solid border-rose-400/40 cursor-pointer hover:bg-rose-500/30';
+      muteBtn.className = 'appearance-none min-h-[34px] py-1.5 px-2.5 rounded-lg text-[11px] font-semibold bg-rose-500/20 text-rose-200 border border-solid border-rose-400/40 cursor-pointer hover:bg-rose-500/30';
       muteBtn.textContent = 'Mute 10m';
       muteBtn.addEventListener('click', async (e) => {
         e.stopPropagation();
@@ -186,12 +216,33 @@ function showHoverCard(anchorEl, msg) {
 
   const rect = anchorEl.getBoundingClientRect();
   const cRect = card.getBoundingClientRect();
-  let left = rect.left + 8;
+  const vw = window.innerWidth;
+  const vh = window.innerHeight;
+  let left = vw < 520 ? Math.max(12, (vw - cRect.width) / 2) : rect.left + 8;
   let top = rect.bottom + 6;
-  if (left + cRect.width > window.innerWidth - 12) left = Math.max(12, window.innerWidth - cRect.width - 12);
-  if (top + cRect.height > window.innerHeight - 12) top = Math.max(12, rect.top - cRect.height - 6);
+  if (left + cRect.width > vw - 12) left = Math.max(12, vw - cRect.width - 12);
+  if (top + cRect.height > vh - 16) top = Math.max(16, rect.top - cRect.height - 6);
+  if (top + cRect.height > vh - 16) top = Math.max(16, Math.round((vh - cRect.height) / 2));
   card.style.left = `${Math.round(left)}px`;
   card.style.top = `${Math.round(top)}px`;
+
+  const onOutsidePointer = (ev) => {
+    if (_hoverEl && !_hoverEl.contains(ev.target) && !anchorEl.contains(ev.target)) {
+      hideChatHoverCard();
+    }
+  };
+  const onEsc = (ev) => {
+    if (ev.key === 'Escape') hideChatHoverCard();
+  };
+  window.setTimeout(() => {
+    if (_hoverEl !== card) return;
+    document.addEventListener('pointerdown', onOutsidePointer, true);
+    document.addEventListener('keydown', onEsc);
+    _outsideCleanup = () => {
+      document.removeEventListener('pointerdown', onOutsidePointer, true);
+      document.removeEventListener('keydown', onEsc);
+    };
+  }, 0);
 }
 
 export function renderRichCard(card) {
@@ -199,7 +250,7 @@ export function renderRichCard(card) {
 
   if (card.kind === 'wallpaper' && card.code) {
     const wrap = document.createElement('div');
-    wrap.className = 'mt-1.5 w-[236px] rounded-[12px] overflow-hidden border border-solid border-white/15 bg-black/35';
+    wrap.className = 'mt-1.5 w-[min(236px,100%)] max-w-full rounded-[12px] overflow-hidden border border-solid border-white/15 bg-black/35';
     const preview = document.createElement('div');
     preview.className = 'h-[58px] w-full flex items-end p-2';
     const c1 = card.c1 || '#8b5cf6';
@@ -225,7 +276,7 @@ export function renderRichCard(card) {
 
     const btn = document.createElement('button');
     btn.type = 'button';
-    btn.className = 'appearance-none shrink-0 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-white/15 hover:bg-white/25 text-white border border-solid border-white/20 cursor-pointer';
+    btn.className = 'appearance-none shrink-0 min-h-[32px] px-3 py-1 rounded-lg text-[11.5px] font-semibold bg-white/15 hover:bg-white/25 text-white border border-solid border-white/20 cursor-pointer';
     btn.textContent = 'Apply';
     btn.addEventListener('click', async (e) => {
       e.stopPropagation();
@@ -253,7 +304,7 @@ export function renderRichCard(card) {
 
   if (card.kind === 'game' && isSafeHttpUrl(card.url)) {
     const wrap = document.createElement('div');
-    wrap.className = 'mt-1.5 w-[236px] rounded-[12px] p-2.5 border border-solid border-emerald-400/30 bg-emerald-950/35 flex items-center justify-between gap-2';
+    wrap.className = 'mt-1.5 w-[min(236px,100%)] max-w-full rounded-[12px] p-2.5 border border-solid border-emerald-400/30 bg-emerald-950/35 flex items-center justify-between gap-2';
     const meta = document.createElement('div');
     meta.className = 'min-w-0';
     const lbl = document.createElement('div');
@@ -266,7 +317,7 @@ export function renderRichCard(card) {
 
     const btn = document.createElement('button');
     btn.type = 'button';
-    btn.className = 'appearance-none shrink-0 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-emerald-500/85 hover:bg-emerald-400 text-black border-0 cursor-pointer';
+    btn.className = 'appearance-none shrink-0 min-h-[32px] px-3 py-1 rounded-lg text-[11.5px] font-semibold bg-emerald-500/85 hover:bg-emerald-400 text-black border-0 cursor-pointer';
     btn.textContent = 'Join';
     btn.addEventListener('click', (e) => {
       e.stopPropagation();

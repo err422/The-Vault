@@ -29,6 +29,7 @@ import soundEngine from '../../core/SoundEngine.js';
 import musicEngine from '../../core/MusicEngine.js';
 import virtualFS from '../../core/VirtualFS.js';
 import socialService from '../../services/SocialService.js';
+import chatService from '../../services/ChatService.js';
 import { createAppIconEl, createUiIconEl, renderIconInto } from '../IconRegistry.js';
 import { TouchWidgetDeck } from '../TouchWidgets.js';
 
@@ -244,7 +245,16 @@ class _Mixin {
       if (this._controlCenterOpen) this._renderControlCenter();
     });
 
+    chatService.init();
+
+    store.on('chat:unreadChanged', () => {
+      this._updateAppBadges();
+      this._updateStatusIcons();
+      if (this._notifShadeOpen) this._renderNotificationShade();
+    });
+
     socialService.subscribe(() => {
+      this._updateAppBadges();
       this._updateStatusIcons();
       if (this._notifShadeOpen) this._renderNotificationShade();
     });

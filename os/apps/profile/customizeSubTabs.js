@@ -83,8 +83,8 @@ export function renderBannerAndPrivacySubTabs(ctx) {
         const urlInput = el('input', 'vp-input');
         urlInput.type = 'url';
         urlInput.placeholder = 'https://example.com/banner.jpg';
-        urlInput.style.flex = '1';
-        urlInput.style.minWidth = '220px';
+        urlInput.style.flex = '1 1 160px';
+        urlInput.style.minWidth = '0';
         urlInput.value = parsedCurrent.kind === 'image' ? parsedCurrent.imageUrl : '';
         const applyUrlBtn = el('button', 'vp-btn primary', 'Apply Image');
         applyUrlBtn.type = 'submit';
@@ -178,7 +178,7 @@ export function renderBannerAndPrivacySubTabs(ctx) {
         nameSec.appendChild(nHead);
         const nPad = el('div', 'vp-form-pad');
         const nGrid = document.createElement('div');
-        nGrid.className = 'grid grid-cols-2 sm:grid-cols-3 gap-2';
+        nGrid.className = 'grid grid-cols-1 min-[380px]:grid-cols-2 sm:grid-cols-3 gap-2';
         for (const st of NAME_STYLES) {
           const unlocked = isCosmeticUnlocked(st, me, isAdmin);
           const selected = (state.customizeDraft.nameColor || 'default') === st.id;
@@ -309,7 +309,7 @@ export function renderBannerAndPrivacySubTabs(ctx) {
         fxSec.appendChild(fxHead);
         const fxPad = el('div', 'vp-form-pad');
         const fxGrid = document.createElement('div');
-        fxGrid.className = 'grid grid-cols-2 sm:grid-cols-3 gap-2';
+        fxGrid.className = 'grid grid-cols-1 min-[380px]:grid-cols-2 sm:grid-cols-3 gap-2';
         for (const fx of CARD_EFFECTS) {
           const unlocked = isCosmeticUnlocked(fx, me, isAdmin);
           const selected = (state.customizeDraft.cardEffect || 'none') === fx.id;
@@ -446,8 +446,8 @@ export function renderBannerAndPrivacySubTabs(ctx) {
         uInput.type = 'text';
         uInput.placeholder = 'New @username (3–20 characters)';
         uInput.maxLength = 20;
-        uInput.style.flex = '1';
-        uInput.style.minWidth = '200px';
+        uInput.style.flex = '1 1 160px';
+        uInput.style.minWidth = '0';
         const uBtn = el('button', 'vp-btn', 'Change @username');
         uBtn.type = 'submit';
         uForm.append(uInput, uBtn);
