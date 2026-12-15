@@ -18,6 +18,7 @@
 
 import { getAppIconSvg } from '../../ui/IconRegistry.js';
 import { mountFocusEscapeStrip } from '../../core/ShortcutManager.js';
+import activityTracker from '../../services/ActivityTracker.js';
 
 import { formatUgsTitle } from './titleFormatter.js';
 import {
@@ -64,8 +65,8 @@ const UgsHubApp = {
   minSize: { width: 640, height: 440 },
   singleton: true,
 
-  mount(containerEl) {
-
+  mount(containerEl, context = {}) {
+    const instanceId = context?.instanceId || containerEl.closest('.vault-window')?.dataset?.instanceId || 'ugs-hub';
     const cleanups = [];
     let catalog = [];
     let filtered = [];
@@ -410,6 +411,11 @@ const UgsHubApp = {
         activeGameHtml = html;
         playerIframe.srcdoc = wrapHtmlForSandboxedFrame(html);
         hidePlayerOverlay();
+        activityTracker.setWindowActivity(instanceId, {
+          url: `https://cdn.jsdelivr.net/gh/bubbls/ugs-singlefile@main/${encodeURIComponent(item.id)}`,
+          title: item.title,
+          source: 'game',
+        });
       } catch (err) {
         if (seq !== loadSeq) return;
         showPlayerOverlay('error', err?.message || String(err));
@@ -423,6 +429,7 @@ const UgsHubApp = {
       playerEl.classList.remove('active');
       playerIframe.srcdoc = '';
       hidePlayerOverlay();
+      activityTracker.clearWindowActivity(instanceId);
       if (activeView === 'recent') {
         applyFilters();
       }
@@ -626,6 +633,7 @@ const UgsHubApp = {
     mountedCleanup.set(containerEl, () => {
       loadSeq++;
       playerIframe.srcdoc = '';
+      activityTracker.clearWindowActivity(instanceId);
       for (const fn of cleanups) {
         try { fn(); } catch {}
       }
