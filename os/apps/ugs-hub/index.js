@@ -5,6 +5,7 @@
  */
 
 import { getAppIconSvg } from '../../ui/IconRegistry.js';
+import { renderSkeletonCards } from '../../ui/uiPrimitives.js';
 import { mountFocusEscapeStrip } from '../../core/ShortcutManager.js';
 import Store from '../../core/Store.js';
 import activityTracker from '../../services/ActivityTracker.js';
@@ -659,10 +660,11 @@ const UgsHubApp = {
     window.addEventListener('keydown', onKeydown);
     cleanups.push(() => window.removeEventListener('keydown', onKeydown));
 
-    // Initial catalog load
+    // Initial catalog load — show shimmer skeletons immediately while jsDelivr responds.
     async function initCatalog(force = false) {
       countEl.textContent = 'Loading library...';
-      showEmptyState('Loading UGS Hub...', 'Fetching the UGS catalog from jsDelivr.');
+      gridEl.innerHTML = `<div class="col-span-full p-2">${renderSkeletonCards(12)}</div>`;
+      loadMoreBtn.hidden = true;
       try {
         catalog = await fetchUgsCatalog(force);
         updateAlphaAvailability();

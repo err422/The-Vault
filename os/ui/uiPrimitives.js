@@ -1,8 +1,7 @@
 /**
- * @fileoverview Shared VaultOS Obsidian UI component class primitives.
- * Single source of truth for buttons, inputs, tabs, cards, modals, and popovers
- * across Dark Obsidian, Light Alabaster, and Midnight AMOLED themes.
- * @module os/ui/uiPrimitives
+ * uiPrimitives.js - Shared VaultOS Obsidian UI component class primitives,
+ * shimmer skeleton loaders, and clean empty-state builders so every app
+ * feels like part of the same OS instead of five different side projects.
  */
 
 export const UI = Object.freeze({
@@ -27,6 +26,49 @@ export const UI = Object.freeze({
   modalBackdrop: 'fixed inset-0 z-[9500] bg-[var(--vault-surface-overlay)] flex items-center justify-center p-4',
   modalPanel: 'w-full max-w-[420px] rounded-[14px] border border-solid border-[var(--vault-border-default)] bg-[var(--vault-popover-bg)] text-[var(--vault-text-primary)] shadow-[var(--vault-shadow-lg,0_20px_50px_rgba(0,0,0,0.65))] p-4 flex flex-col gap-3',
   popover: 'rounded-[14px] border border-solid border-[var(--vault-border-default)] bg-[var(--vault-popover-bg)] text-[var(--vault-text-primary)] shadow-[var(--vault-shadow-lg,0_18px_44px_rgba(0,0,0,0.62))]',
+
+  // Empty states & skeleton containers
+  emptyWrap: 'flex flex-col items-center justify-center text-center py-10 px-6 gap-2.5 text-[var(--vault-text-muted)]',
+  emptyIcon: 'w-11 h-11 rounded-[12px] border border-solid border-[var(--vault-border-subtle)] bg-[var(--vault-surface-raised)] flex items-center justify-center text-[var(--vault-text-secondary)] mb-1',
 });
+
+function _esc(str) {
+  return String(str ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+/**
+ * Render a clean, uniform empty state with optional monochrome icon and primary CTA button.
+ */
+export function renderEmptyState({ iconSvg = '', title = 'Nothing here yet', subtitle = '', actionId = '', actionLabel = '' } = {}) {
+  return `
+    <div class="${UI.emptyWrap}">
+      ${iconSvg ? `<div class="${UI.emptyIcon}">${iconSvg}</div>` : ''}
+      <div class="text-[14px] font-semibold text-[var(--vault-text-primary)]">${_esc(title)}</div>
+      ${subtitle ? `<div class="text-[12.5px] text-[var(--vault-text-muted)] max-w-[300px] leading-relaxed">${_esc(subtitle)}</div>` : ''}
+      ${actionLabel ? `<button type="button" ${actionId ? `id="${_esc(actionId)}"` : ''} class="${UI.btnPrimary} mt-1.5">${_esc(actionLabel)}</button>` : ''}
+    </div>
+  `;
+}
+
+/**
+ * Render a shimmer skeleton grid for catalog/card loaders (Vault Hub, UGS Hub, App Store).
+ */
+export function renderSkeletonCards(count = 8) {
+  const items = [];
+  for (let i = 0; i < count; i++) {
+    items.push(`
+      <div class="rounded-[12px] border border-solid border-[var(--vault-border-subtle)] bg-[var(--vault-card-bg)] p-3 flex flex-col gap-2.5">
+        <div class="vault-skeleton w-full h-[92px]"></div>
+        <div class="vault-skeleton h-[14px] w-[72%]"></div>
+        <div class="vault-skeleton h-[11px] w-[46%]"></div>
+      </div>
+    `);
+  }
+  return `<div class="grid grid-cols-[repeat(auto-fill,minmax(170px,1fr))] gap-3 p-1">${items.join('')}</div>`;
+}
 
 export default UI;

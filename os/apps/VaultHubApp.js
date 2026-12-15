@@ -23,6 +23,7 @@
 import appRegistry from '../core/AppRegistry.js';
 import { getUiIconSvg, createUiIconEl, getCategoryIconKey } from '../ui/IconRegistry.js';
 import { startQuipCycle } from '../ui/LoadingQuips.js';
+import { renderSkeletonCards, renderEmptyState } from '../ui/uiPrimitives.js';
 
 const hubCleanup = new WeakMap();
 const HUB_TAB_BTN_CLASS =
@@ -115,10 +116,12 @@ export const AppManifest = {
         </div>
 
         <div id="hub-grid" class="vhub-grid flex-1 overflow-y-auto p-[18px] grid grid-cols-[repeat(auto-fill,minmax(248px,1fr))] gap-[14px] content-start">
-          <div class="vhub-loader col-span-full flex flex-col items-center justify-center gap-[12px] py-[72px] px-[20px] text-center">
-            <div class="vhub-spinner w-[28px] h-[28px] rounded-full border-[2.5px] border-solid border-[var(--vault-border-default,rgba(255,255,255,0.08))] border-t-[var(--vault-accent-primary,#8b5cf6)] [animation:spin_0.75s_linear_infinite]"></div>
-            <div class="text-[13.5px] font-semibold text-[var(--vault-text-primary,#f4f4f7)]">Opening Vault Hub</div>
-            <div id="hub-loader-quip" class="text-[12px] text-[var(--vault-accent-primary,#a78bfa)]"></div>
+          <div class="col-span-full space-y-3">
+            <div class="flex items-center justify-between px-1">
+              <div class="text-[12.5px] font-semibold text-[var(--vault-text-primary,#f4f4f7)]">Loading Vault Hub...</div>
+              <div id="hub-loader-quip" class="text-[11.5px] text-[var(--vault-accent-primary,#a78bfa)]"></div>
+            </div>
+            ${renderSkeletonCards(8)}
           </div>
         </div>
       </div>
@@ -200,13 +203,20 @@ export const AppManifest = {
       });
 
       if (filtered.length === 0) {
-        grid.innerHTML = `
-          <div class="col-span-full text-center py-[64px] px-[20px] text-[var(--vault-text-muted,#9696ac)]">
-            <div class="inline-flex items-center justify-center mb-[10px] text-[var(--vault-text-muted,#9696ac)]">${getUiIconSvg('search', { size: 28 })}</div>
-            <div class="text-[14.5px] font-semibold text-[var(--vault-text-primary,#f4f4f7)]">No matching titles found</div>
-            <div class="text-[12px] mt-[4px]">Try another keyword or switch categories.</div>
-          </div>
-        `;
+        grid.innerHTML = `<div class="col-span-full">${renderEmptyState({
+          iconSvg: getUiIconSvg('search', { size: 22 }),
+          title: 'No matching titles found',
+          subtitle: 'Try another keyword or clear your active filter.',
+          actionId: 'hub-clear-filters-btn',
+          actionLabel: 'Reset Search'
+        })}</div>`;
+        grid.querySelector('#hub-clear-filters-btn')?.addEventListener('click', () => {
+          searchInput.value = '';
+          searchQuery = '';
+          currentTab = 'all';
+          currentCategory = 'all';
+          renderGrid();
+        });
         return;
       }
 

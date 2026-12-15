@@ -39,15 +39,16 @@ const TABS = [
 ];
 
 const CLS = {
-  root: 'h-full flex flex-col bg-[var(--vault-window-content-bg,#0c0d13)] text-[var(--vault-text-primary,#f4f4f7)] font-[var(--vault-font-sans,system-ui,sans-serif)] select-none overflow-hidden',
-  header: 'shrink-0 flex flex-wrap items-center justify-between gap-2 px-4 py-3 border-0 border-b border-solid border-[var(--vault-border-subtle,rgba(255,255,255,0.08))] bg-[var(--vault-surface-base,rgba(16,17,26,0.92))]',
-  btn: 'appearance-none inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-[8px] text-[12px] font-semibold font-[inherit] border border-solid border-[var(--vault-border-default,rgba(255,255,255,0.12))] bg-[var(--vault-surface-raised,rgba(255,255,255,0.06))] text-[var(--vault-text-primary,#f4f4f7)] hover:bg-[var(--vault-surface-hover,rgba(255,255,255,0.11))] hover:border-[var(--vault-border-strong,rgba(255,255,255,0.2))] active:scale-[0.98] transition-[background,border-color,transform] duration-150 cursor-pointer',
-  btnPrimary: 'appearance-none inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-[8px] text-[12px] font-semibold font-[inherit] border border-solid border-[var(--vault-accent-primary,#8b5cf6)] bg-[var(--vault-accent-primary,#8b5cf6)] text-white hover:brightness-[1.08] active:scale-[0.98] transition-[background,border-color,transform,filter] duration-150 cursor-pointer',
-  tabs: 'shrink-0 flex items-center gap-1 px-3 py-2 border-0 border-b border-solid border-[var(--vault-border-subtle,rgba(255,255,255,0.06))] overflow-x-auto bg-[var(--vault-surface-base,rgba(13,14,22,0.9))]',
-  tab: 'appearance-none px-3 py-1.5 rounded-[7px] text-[12px] font-semibold font-[inherit] border border-solid border-transparent bg-transparent text-[var(--vault-text-secondary,#9e9eb2)] hover:text-[var(--vault-text-primary,#f4f4f7)] hover:bg-[var(--vault-surface-hover,rgba(255,255,255,0.06))] transition-[background,color,border-color] duration-150 whitespace-nowrap cursor-pointer',
-  tabActive: 'appearance-none px-3 py-1.5 rounded-[7px] text-[12px] font-semibold font-[inherit] border border-solid border-[var(--vault-accent-border,rgba(139,92,246,0.45))] bg-[var(--vault-accent-soft,rgba(139,92,246,0.18))] text-[var(--vault-text-primary,#f4f4f7)] whitespace-nowrap cursor-pointer',
-  body: 'flex-1 overflow-y-auto p-4 space-y-4',
-  card: 'rounded-[12px] border border-solid border-[var(--vault-border-subtle,rgba(255,255,255,0.08))] bg-[var(--vault-surface-base,rgba(255,255,255,0.025))] p-3.5 space-y-3',
+  // Translucent floating-sheet glass so you can actually see your wallpaper react behind the controls.
+  root: 'h-full flex flex-col bg-[var(--vault-popover-bg,rgba(14,15,24,0.78))] [backdrop-filter:blur(22px)_saturate(150%)] text-[var(--vault-text-primary,#f4f4f7)] font-[var(--vault-font-sans,system-ui,sans-serif)] select-none overflow-hidden',
+  header: 'shrink-0 flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 border-0 border-b border-solid border-[var(--vault-border-subtle,rgba(255,255,255,0.08))] bg-[var(--vault-surface-base,rgba(16,17,26,0.55))]',
+  btn: 'appearance-none inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-[8px] text-[11.5px] font-semibold font-[inherit] border border-solid border-[var(--vault-border-default,rgba(255,255,255,0.12))] bg-[var(--vault-surface-raised,rgba(255,255,255,0.06))] text-[var(--vault-text-primary,#f4f4f7)] hover:bg-[var(--vault-surface-hover,rgba(255,255,255,0.11))] hover:border-[var(--vault-border-strong,rgba(255,255,255,0.2))] active:scale-[0.98] transition-[background,border-color,transform] duration-150 cursor-pointer',
+  btnPrimary: 'appearance-none inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-[8px] text-[11.5px] font-semibold font-[inherit] border border-solid border-[var(--vault-accent-primary,#8b5cf6)] bg-[var(--vault-accent-primary,#8b5cf6)] text-white hover:brightness-[1.08] active:scale-[0.98] transition-[background,border-color,transform,filter] duration-150 cursor-pointer',
+  tabs: 'shrink-0 flex items-center gap-1 px-3 py-2 border-0 border-b border-solid border-[var(--vault-border-subtle,rgba(255,255,255,0.06))] overflow-x-auto bg-[var(--vault-surface-base,rgba(13,14,22,0.45))]',
+  tab: 'appearance-none px-2.5 py-1.5 rounded-[7px] text-[11.5px] font-semibold font-[inherit] border border-solid border-transparent bg-transparent text-[var(--vault-text-secondary,#9e9eb2)] hover:text-[var(--vault-text-primary,#f4f4f7)] hover:bg-[var(--vault-surface-hover,rgba(255,255,255,0.06))] transition-[background,color,border-color] duration-150 whitespace-nowrap cursor-pointer',
+  tabActive: 'appearance-none px-2.5 py-1.5 rounded-[7px] text-[11.5px] font-semibold font-[inherit] border border-solid border-[var(--vault-accent-border,rgba(139,92,246,0.45))] bg-[var(--vault-accent-soft,rgba(139,92,246,0.18))] text-[var(--vault-text-primary,#f4f4f7)] whitespace-nowrap cursor-pointer',
+  body: 'flex-1 overflow-y-auto p-3.5 space-y-3.5',
+  card: 'rounded-[12px] border border-solid border-[var(--vault-border-subtle,rgba(255,255,255,0.08))] bg-[var(--vault-card-bg,rgba(255,255,255,0.03))] p-3 space-y-2.5',
   cardTitle: 'text-[11px] font-semibold uppercase tracking-[0.06em] text-[var(--vault-text-muted,#8f8fa6)]',
   chip: 'appearance-none px-2.5 py-1.5 rounded-[8px] text-[12px] font-medium font-[inherit] border border-solid border-[var(--vault-border-default,rgba(255,255,255,0.1))] bg-[var(--vault-surface-raised,rgba(255,255,255,0.04))] text-[var(--vault-text-secondary,#c8c8d8)] hover:bg-[var(--vault-surface-hover,rgba(255,255,255,0.09))] hover:text-[var(--vault-text-primary,#f4f4f7)] hover:border-[var(--vault-border-strong,rgba(255,255,255,0.18))] transition-[background,color,border-color] duration-150 cursor-pointer text-left',
   chipActive: 'appearance-none px-2.5 py-1.5 rounded-[8px] text-[12px] font-semibold font-[inherit] border border-solid border-[var(--vault-accent-border,rgba(139,92,246,0.55))] bg-[var(--vault-accent-soft,rgba(139,92,246,0.2))] text-[var(--vault-text-primary,#f4f4f7)] cursor-pointer text-left',
@@ -89,7 +90,9 @@ function mount(containerEl, context = {}) {
   let savedPresets = Array.isArray(settingsManager.get('customWallpaperPresets'))
     ? [...settingsManager.get('customWallpaperPresets')]
     : [];
-  let dockedSide = false;
+  // Open docked as a sleek floating side overlay by default so you see your live desktop immediately.
+  let dockedSide = true;
+  let peeking = false;
   let saveTimer = 0;
 
   const commitLive = (immediateSave = false) => {
@@ -127,20 +130,25 @@ function mount(containerEl, context = {}) {
   containerEl.textContent = '';
   containerEl.appendChild(root);
 
-  const toggleSideDrawer = () => {
+  const applyOverlayDock = (isDocked) => {
     if (!instanceId) return;
-    dockedSide = !dockedSide;
     const wa = windowManager.getWorkArea(false, false);
-    if (dockedSide) {
-      const w = Math.min(390, Math.max(320, Math.round(wa.width * 0.36)));
+    const frame = windowManager.getFrame(instanceId);
+    const hostWin = containerEl.closest('.vault-window');
+    if (hostWin) {
+      hostWin.style.background = isDocked ? 'transparent' : '';
+      hostWin.style.transition = 'opacity 180ms ease';
+    }
+    if (isDocked) {
+      const w = Math.min(392, Math.max(330, Math.round(wa.width * 0.34)));
       const bounds = {
         x: wa.x + wa.width - w - 12,
-        y: wa.y + 12,
+        y: wa.y + 10,
         width: w,
-        height: Math.max(440, wa.height - 24),
+        height: Math.max(440, wa.height - 20),
       };
       windowManager.updateBounds(instanceId, bounds);
-      windowManager.getFrame(instanceId)?.updateBounds(bounds, true);
+      frame?.updateBounds(bounds, true);
     } else {
       const w = Math.min(760, wa.width - 40);
       const h = Math.min(600, wa.height - 40);
@@ -151,10 +159,32 @@ function mount(containerEl, context = {}) {
         height: h,
       };
       windowManager.updateBounds(instanceId, bounds);
-      windowManager.getFrame(instanceId)?.updateBounds(bounds, true);
+      frame?.updateBounds(bounds, true);
     }
+  };
+
+  const toggleSideDrawer = () => {
+    dockedSide = !dockedSide;
+    applyOverlayDock(dockedSide);
     render();
   };
+
+  const setPeekMode = (active) => {
+    peeking = active;
+    const hostWin = containerEl.closest('.vault-window');
+    if (hostWin) hostWin.style.opacity = peeking ? '0.12' : '1';
+  };
+
+  // Dock cleanly to the right edge right after the window finishes mounting.
+  const rafId = window.requestAnimationFrame(() => applyOverlayDock(true));
+  scope.add(() => window.cancelAnimationFrame(rafId));
+  scope.add(() => {
+    const hostWin = containerEl.closest('.vault-window');
+    if (hostWin) {
+      hostWin.style.opacity = '';
+      hostWin.style.background = '';
+    }
+  });
 
   const renderTabContent = () => {
     if (activeTab === 'base') {
@@ -453,10 +483,11 @@ function mount(containerEl, context = {}) {
           <span class="text-[11px] px-2 py-0.5 rounded-full bg-[var(--vault-surface-raised,rgba(255,255,255,0.06))] text-[var(--vault-text-secondary,#a6a6bd)] border border-solid border-[var(--vault-border-subtle,rgba(255,255,255,0.08))]">${esc(recipe.engine.toUpperCase())}</span>
         </div>
         <div class="flex items-center gap-1.5">
+          <button type="button" data-peek class="${peeking ? CLS.btnPrimary : CLS.btn}" title="Hold or click to peek at your desktop">Peek</button>
           <button type="button" data-randomize class="${CLS.btn}">Randomize</button>
-          <button type="button" data-test-click class="${CLS.btn}">Test Click</button>
-          <button type="button" data-side-drawer class="${dockedSide ? CLS.btnPrimary : CLS.btn}">
-            ${dockedSide ? 'Center Window' : 'Live Side Preview'}
+          <button type="button" data-test-click class="${CLS.btn}">Click FX</button>
+          <button type="button" data-side-drawer class="${CLS.btn}" title="Switch between floating side drawer and centered window">
+            ${dockedSide ? 'Expand' : 'Overlay'}
           </button>
         </div>
       </div>
@@ -503,6 +534,12 @@ function mount(containerEl, context = {}) {
       customWallpaperEngine.previewRecipe(recipe, true);
       customWallpaperEngine.triggerTestClick();
       soundEngine.playClick();
+      return;
+    }
+    if (btn.hasAttribute('data-peek')) {
+      soundEngine.playClick();
+      setPeekMode(!peeking);
+      render();
       return;
     }
     if (btn.hasAttribute('data-side-drawer')) {
@@ -743,7 +780,7 @@ export default {
   category: 'Personalization',
   version: '1.0.0',
   singleton: true,
-  defaultSize: { width: 760, height: 600 },
-  minSize: { width: 340, height: 420 },
+  defaultSize: { width: 392, height: 640 },
+  minSize: { width: 330, height: 420 },
   mount,
 };
