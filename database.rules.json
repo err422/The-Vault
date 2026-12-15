@@ -64,6 +64,7 @@
       }
     },
     "usernames": {
+      ".read": "auth != null",
       "$username": {
         ".read": true,
         ".write": "auth != null && ((!data.exists() && newData.val() === auth.uid) || (data.exists() && data.val() === auth.uid && (!newData.exists() || newData.val() === auth.uid)))",
@@ -80,6 +81,21 @@
         "avatarFrame": { ".validate": "newData.isString() && newData.val().length <= 32" },
         "banner": { ".validate": "newData.isString() && newData.val().length <= 2048" },
         "accentColor": { ".validate": "newData.isString() && newData.val().matches(/^#[0-9a-fA-F]{6}$/)" },
+        "nameColor": {
+          ".validate": "newData.isString() && newData.val().length <= 32 && ((newData.val() !== 'admin-glitch' && newData.val() !== 'dev-matrix') || root.child('users').child(auth.uid).child('admin').val() === true)"
+        },
+        "title": {
+          ".validate": "newData.isString() && newData.val().length <= 36 && ((newData.val() !== 'vault-architect' && newData.val() !== 'core-dev' && newData.val() !== 'lead-playtester') || root.child('users').child(auth.uid).child('admin').val() === true)"
+        },
+        "tags": {
+          "$idx": {
+            ".validate": "newData.isString() && newData.val().length <= 24 && ((newData.val() !== 'owner' && newData.val() !== 'dev' && newData.val() !== 'playtester' && newData.val() !== 'staff') || root.child('users').child(auth.uid).child('admin').val() === true)"
+          }
+        },
+        "crewTag": { ".validate": "newData.isString() && newData.val().length <= 4 && newData.val().matches(/^[A-Za-z0-9]*$/)" },
+        "cardEffect": {
+          ".validate": "newData.isString() && newData.val().length <= 32 && ((newData.val() !== 'admin-matrix' && newData.val() !== 'admin-prism') || root.child('users').child(auth.uid).child('admin').val() === true)"
+        },
         "bio": { ".validate": "newData.isString() && newData.val().length <= 160" },
         "customStatus": { ".validate": "newData.isString() && newData.val().length <= 60" },
         "privacy": {
@@ -87,22 +103,57 @@
           "showNowPlaying": { ".validate": "newData.val() === 'friends' || newData.val() === 'everyone' || newData.val() === 'hidden'" },
           "allowJoin": { ".validate": "newData.isBoolean()" },
           "showSites": { ".validate": "newData.isBoolean()" },
+          "showOnLeaderboard": { ".validate": "newData.isBoolean()" },
           "$other": { ".validate": false }
         },
         "pinnedItems": { ".validate": "!newData.exists() || newData.hasChildren()" },
         "stats": {
-          "totalSeconds": { ".validate": "newData.isNumber() && newData.val() >= 0" },
-          "weeklySeconds": { ".validate": "newData.isNumber() && newData.val() >= 0" },
+          "totalSeconds": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && (!data.exists() || (newData.val() >= data.val() && newData.val() <= data.val() + 360))"
+          },
+          "weeklySeconds": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 604800 && (!data.exists() || newData.parent().child('weekKey').val() !== data.parent().child('weekKey').val() || (newData.val() >= data.val() && newData.val() <= data.val() + 360))"
+          },
           "weekKey": { ".validate": "newData.isString() && newData.val().length <= 16" },
-          "currentStreak": { ".validate": "newData.isNumber() && newData.val() >= 0" },
-          "longestStreak": { ".validate": "newData.isNumber() && newData.val() >= 0" },
+          "xp": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && (!data.exists() || (newData.val() >= data.val() && newData.val() <= data.val() + 600) || (newData.val() === 0 && data.val() >= 47775 && newData.parent().child('rebirths').val() === (data.parent().child('rebirths').exists() ? data.parent().child('rebirths').val() : 0) + 1))"
+          },
+          "rebirths": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 99 && ((!data.exists() && newData.val() === 0) || (data.exists() && (newData.val() === data.val() || (newData.val() === data.val() + 1 && data.parent().child('xp').val() >= 47775))))"
+          },
+          "currentStreak": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 3650" },
+          "longestStreak": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 3650" },
           "lastActiveDate": { ".validate": "newData.isString() && newData.val().length <= 16" },
           "games": { ".validate": true },
           "sites": { ".validate": true },
           "$other": { ".validate": false }
         },
+        "rewards": {
+          "champWins": { ".validate": "newData.isNumber() && newData.val() >= 0 && (!data.exists() || (newData.val() >= data.val() && newData.val() <= data.val() + 1))" },
+          "top5Finishes": { ".validate": "newData.isNumber() && newData.val() >= 0 && (!data.exists() || (newData.val() >= data.val() && newData.val() <= data.val() + 1))" },
+          "top10Finishes": { ".validate": "newData.isNumber() && newData.val() >= 0 && (!data.exists() || (newData.val() >= data.val() && newData.val() <= data.val() + 1))" },
+          "lastReigningWeek": { ".validate": "newData.isString() && newData.val().length <= 16" },
+          "claimedWeeks": {
+            "$weekKey": {
+              ".validate": "!data.exists() && newData.isNumber() && newData.val() >= 1 && newData.val() <= 10"
+            }
+          },
+          "$other": { ".validate": false }
+        },
         "updatedAt": { ".validate": "newData.isNumber()" },
         "$other": { ".validate": false }
+      }
+    },
+    "leaderboard": {
+      "weekly": {
+        "$weekKey": {
+          ".read": "auth != null",
+          ".indexOn": ["weeklySeconds"],
+          "$uid": {
+            ".write": "auth != null && ($uid === auth.uid || root.child('users').child(auth.uid).child('admin').val() === true)",
+            ".validate": "!newData.exists() || (newData.hasChildren(['uid', 'username', 'displayName', 'weeklySeconds', 'updatedAt']) && newData.child('uid').val() === $uid && newData.child('username').isString() && newData.child('username').val().length <= 30 && newData.child('displayName').isString() && newData.child('displayName').val().length <= 40 && newData.child('weeklySeconds').isNumber() && newData.child('weeklySeconds').val() >= 0 && newData.child('weeklySeconds').val() <= 604800 && (!data.exists() || newData.child('weeklySeconds').val() <= data.child('weeklySeconds').val() + 360 || root.child('users').child(auth.uid).child('admin').val() === true) && (!newData.child('isAdmin').exists() || newData.child('isAdmin').val() === false || root.child('users').child(auth.uid).child('admin').val() === true) && newData.child('updatedAt').isNumber())"
+          }
+        }
       }
     },
     "friendRequests": {

@@ -13,6 +13,17 @@ export function normalizeProfile(raw, uid, fallbackUsername = '') {
   const data = raw && typeof raw === 'object' ? raw : {};
   const priv = data.privacy && typeof data.privacy === 'object' ? data.privacy : {};
   const stats = data.stats && typeof data.stats === 'object' ? data.stats : {};
+  const rewardsRaw = data.rewards && typeof data.rewards === 'object' ? data.rewards : {};
+  const tagsRaw = Array.isArray(data.tags)
+    ? data.tags
+    : (data.tags && typeof data.tags === 'object' ? Object.values(data.tags) : []);
+  const tags = tagsRaw
+    .filter((t) => typeof t === 'string' && t.trim())
+    .map((t) => t.trim().slice(0, 24))
+    .slice(0, 3);
+  const crewTag = typeof data.crewTag === 'string'
+    ? data.crewTag.replace(/[^A-Za-z0-9]/g, '').toUpperCase().slice(0, 4)
+    : '';
   const pinnedRaw = Array.isArray(data.pinnedItems)
     ? data.pinnedItems
     : (data.pinnedItems && typeof data.pinnedItems === 'object' ? Object.values(data.pinnedItems) : []);
@@ -44,24 +55,39 @@ export function normalizeProfile(raw, uid, fallbackUsername = '') {
     accentColor: (typeof data.accentColor === 'string' && VALID_ACCENTS.has(data.accentColor.toLowerCase()))
       ? data.accentColor.toLowerCase()
       : '#8b5cf6',
+    nameColor: typeof data.nameColor === 'string' && data.nameColor.trim() ? data.nameColor.trim().slice(0, 32) : 'default',
+    title: typeof data.title === 'string' && data.title.trim() ? data.title.trim().slice(0, 36) : 'none',
+    tags,
+    crewTag,
+    cardEffect: typeof data.cardEffect === 'string' && data.cardEffect.trim() ? data.cardEffect.trim().slice(0, 32) : 'none',
     bio: typeof data.bio === 'string' ? data.bio.slice(0, 160) : '',
     customStatus: typeof data.customStatus === 'string' ? data.customStatus.slice(0, 60) : '',
     privacy: {
       profileVisibility: priv.profileVisibility === 'public' ? 'public' : 'friends',
       showNowPlaying: ['friends', 'everyone', 'hidden'].includes(priv.showNowPlaying) ? priv.showNowPlaying : 'friends',
       allowJoin: typeof priv.allowJoin === 'boolean' ? priv.allowJoin : true,
-      showSites: typeof priv.showSites === 'boolean' ? priv.showSites : true
+      showSites: typeof priv.showSites === 'boolean' ? priv.showSites : true,
+      showOnLeaderboard: typeof priv.showOnLeaderboard === 'boolean' ? priv.showOnLeaderboard : true
     },
     pinnedItems,
     stats: {
       totalSeconds: Math.max(0, Number(stats.totalSeconds) || 0),
       weeklySeconds,
       weekKey: typeof stats.weekKey === 'string' ? stats.weekKey : currentWeek,
+      xp: Math.max(0, Math.floor(Number(stats.xp) || 0)),
+      rebirths: Math.max(0, Math.min(99, Math.floor(Number(stats.rebirths) || 0))),
       currentStreak: Math.max(0, Number(stats.currentStreak) || 0),
       longestStreak: Math.max(0, Number(stats.longestStreak) || 0),
       lastActiveDate: typeof stats.lastActiveDate === 'string' ? stats.lastActiveDate : '',
       games: stats.games && typeof stats.games === 'object' ? stats.games : {},
       sites: stats.sites && typeof stats.sites === 'object' ? stats.sites : {}
+    },
+    rewards: {
+      champWins: Math.max(0, Math.floor(Number(rewardsRaw.champWins) || 0)),
+      top5Finishes: Math.max(0, Math.floor(Number(rewardsRaw.top5Finishes) || 0)),
+      top10Finishes: Math.max(0, Math.floor(Number(rewardsRaw.top10Finishes) || 0)),
+      lastReigningWeek: typeof rewardsRaw.lastReigningWeek === 'string' ? rewardsRaw.lastReigningWeek.slice(0, 16) : '',
+      claimedWeeks: rewardsRaw.claimedWeeks && typeof rewardsRaw.claimedWeeks === 'object' ? rewardsRaw.claimedWeeks : {}
     },
     updatedAt: Number(data.updatedAt) || 0
   };

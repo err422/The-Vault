@@ -1,173 +1,520 @@
-import socialService, { formatDuration } from '../../services/SocialService.js';
+import notificationManager from '../../core/NotificationManager.js';
+import socialService, {
+  formatDuration,
+  applyBannerToElement,
+  resolveNameStyleClass,
+  resolveCardEffectClass,
+  resolveTitleLabel,
+} from '../../services/SocialService.js';
 import { createAvatarEl } from '../../ui/IconRegistry.js';
-import { clickSfx, el, createVaultPlusCrown } from './helpers.js';
+import {
+  clickSfx,
+  el,
+  createVaultPlusCrown,
+  createTagPillsEl,
+  createLevelBadgeEl,
+  createReigningChampBadge,
+} from './helpers.js';
+
+let _hoverCardEl = null;
+let _hoverHideTimer = 0;
+
+function removeHoverCard() {
+  window.clearTimeout(_hoverHideTimer);
+  if (_hoverCardEl) {
+    _hoverCardEl.remove();
+    _hoverCardEl = null;
+  }
+}
+
+function scheduleHideHoverCard() {
+  window.clearTimeout(_hoverHideTimer);
+  _hoverHideTimer = window.setTimeout(removeHoverCard, 180);
+}
+
+function showMiniProfileCard(anchorEl, row, ctx) {
+  window.clearTimeout(_hoverHideTimer);
+  removeHoverCard();
+
+  const card = document.createElement('div');
+  const fxCls = resolveCardEffectClass(row.cardEffect, row.rewards);
+  card.className = `fixed z-[9500] w-[290px] rounded-[13px] overflow-hidden border border-solid border-white/15 bg-[#11121b]/96 shadow-[0_20px_50px_rgba(0,0,0,0.72)] text-[#f4f4f7] font-[var(--vault-font-sans,system-ui,sans-serif)] pointer-events-auto ${fxCls}`;
+  card.style.setProperty('--vp-accent', row.accentColor || '#8b5cf6');
+
+  card.addEventListener('pointerenter', () => window.clearTimeout(_hoverHideTimer));
+  card.addEventListener('pointerleave', scheduleHideHoverCard);
+
+  // Banner
+  const banner = document.createElement('div');
+  banner.className = 'relative h-[66px] bg-cover bg-center border-0 border-b border-solid border-white/10';
+  applyBannerToElement(banner, row.banner || 'nebula');
+  const scrim = document.createElement('div');
+  scrim.className = 'absolute inset-0 [background:linear-gradient(to_top,rgba(12,13,20,0.78),rgba(12,13,20,0.12))]';
+  banner.appendChild(scrim);
+  card.appendChild(banner);
+
+  // Body
+  const body = document.createElement('div');
+  body.className = 'p-3 pt-0 flex flex-col gap-2';
+
+  const topRow = document.createElement('div');
+  topRow.className = 'flex items-end justify-between gap-2';
+  const avAnchor = document.createElement('div');
+  avAnchor.className = '-mt-7 relative z-[2] rounded-[14px] p-[3px] bg-[#11121b] shadow-lg';
+  const status = row.online ? (row.presence?.state === 'playing' ? 'playing' : 'online') : null;
+  avAnchor.appendChild(createAvatarEl(row.avatar || 'av_cipher', {
+    size: 48,
+    frame: row.avatarFrame || 'none',
+    status,
+  }));
+  topRow.appendChild(avAnchor);
+  topRow.appendChild(createLevelBadgeEl(row.xp || 0, row.rebirths || 0));
+  body.appendChild(topRow);
+
+  // Identity
+  const idBlock = document.createElement('div');
+  idBlock.className = 'flex flex-col gap-0.5 min-w-0';
+  const nameLine = document.createElement('div');
+  nameLine.className = 'flex items-center gap-1.5 flex-wrap';
+  const nameSpan = document.createElement('span');
+  const nameStyleCls = resolveNameStyleClass(row.nameColor, row.rewards);
+  nameSpan.className = `text-[14px] font-bold truncate ${nameStyleCls}`;
+  nameSpan.textContent = row.displayName || row.username;
+  nameLine.appendChild(nameSpan);
+  if (row.isVaultPlus) nameLine.appendChild(createVaultPlusCrown());
+  idBlock.appendChild(nameLine);
+
+  const subLine = document.createElement('div');
+  subLine.className = 'text-[11px] text-[#9e9eb8] flex items-center gap-1.5 flex-wrap';
+  const titleLabel = resolveTitleLabel(row.title);
+  subLine.textContent = titleLabel ? `@${row.username} · ${titleLabel}` : `@${row.username}`;
+  idBlock.appendChild(subLine);
+
+  const pillsWrap = document.createElement('div');
+  pillsWrap.className = 'flex items-center gap-1 flex-wrap pt-0.5';
+  if (row.isReigningChamp) pillsWrap.appendChild(createReigningChampBadge());
+  const tagEl = createTagPillsEl(row.tags, row.crewTag);
+  if (tagEl.childNodes.length) pillsWrap.appendChild(tagEl);
+  if (pillsWrap.childNodes.length) idBlock.appendChild(pillsWrap);
+
+  body.appendChild(idBlock);
+
+  // Stats grid
+  const statsGrid = document.createElement('div');
+  statsGrid.className = 'grid grid-cols-3 gap-1.5 p-2 rounded-[9px] bg-white/[0.04] border border-solid border-white/[0.07] text-center';
+  [
+    ['This Week', formatDuration(row.weeklySeconds)],
+    ['All-Time', formatDuration(row.totalSeconds)],
+    ['Streak', `${row.currentStreak}d`],
+  ].forEach(([lbl, val]) => {
+    const cell = document.createElement('div');
+    const v = document.createElement('div');
+    v.className = 'text-[12px] font-bold font-mono text-white';
+    v.textContent = val;
+    const l = document.createElement('div');
+    l.className = 'text-[10px] text-[#9e9eb8]';
+    l.textContent = lbl;
+    cell.append(v, l);
+    statsGrid.appendChild(cell);
+  });
+  body.appendChild(statsGrid);
+
+  // Actions (respecting privacy)
+  const actions = document.createElement('div');
+  actions.className = 'flex items-center gap-1.5 pt-0.5';
+
+  if (row.isSelf) {
+    const selfBtn = el('button', 'vp-btn sm flex-1', 'View My Profile');
+    selfBtn.type = 'button';
+    selfBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      removeHoverCard();
+      ctx.state.inspectedData = null;
+      ctx.state.activeTab = 'profile';
+      ctx.render();
+    });
+    actions.appendChild(selfBtn);
+  } else {
+    const isFriend = Boolean(row.isFriend || ctx.state.socialSnap.friends?.[row.uid]);
+    if (isFriend) {
+      const friendTag = document.createElement('span');
+      friendTag.className = 'flex-1 text-center text-[11px] font-semibold text-emerald-300 py-1 px-2 rounded-lg bg-emerald-500/15 border border-solid border-emerald-400/30';
+      friendTag.textContent = 'Friends ✓';
+      actions.appendChild(friendTag);
+    } else {
+      const addBtn = el('button', 'vp-btn primary sm flex-1', 'Add Friend');
+      addBtn.type = 'button';
+      addBtn.addEventListener('click', async (e) => {
+        e.stopPropagation();
+        clickSfx();
+        addBtn.disabled = true;
+        addBtn.textContent = 'Sending...';
+        try {
+          const res = await socialService.sendFriendRequestByUsername(row.username);
+          addBtn.textContent = res.status === 'accepted' ? 'Friends ✓' : 'Request Sent';
+          notificationManager.notify({
+            title: 'Friend Request',
+            message: res.status === 'accepted'
+              ? `You and @${row.username} are now friends!`
+              : `Sent friend request to @${row.username}.`,
+            type: 'success',
+          });
+        } catch (err) {
+          addBtn.disabled = false;
+          addBtn.textContent = 'Add Friend';
+          notificationManager.notify({ title: 'Could not add friend', message: err?.message || 'Try again.', type: 'warning' });
+        }
+      });
+      actions.appendChild(addBtn);
+    }
+
+    const canInspect = isFriend || row.profileVisibility === 'public' || ctx.state.socialSnap.myIsAdmin;
+    if (canInspect) {
+      const viewBtn = el('button', 'vp-btn sm', 'Profile');
+      viewBtn.type = 'button';
+      viewBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        removeHoverCard();
+        ctx.inspectUserByUid(row.uid, row.username);
+      });
+      actions.appendChild(viewBtn);
+    }
+  }
+
+  body.appendChild(actions);
+  card.appendChild(body);
+  document.body.appendChild(card);
+  _hoverCardEl = card;
+
+  // Position cleanly near anchor without clipping off viewport
+  const rect = anchorEl.getBoundingClientRect();
+  const cardRect = card.getBoundingClientRect();
+  let left = rect.left + 12;
+  let top = rect.bottom + 8;
+  if (left + cardRect.width > window.innerWidth - 12) {
+    left = Math.max(12, window.innerWidth - cardRect.width - 12);
+  }
+  if (top + cardRect.height > window.innerHeight - 12) {
+    top = Math.max(12, rect.top - cardRect.height - 8);
+  }
+  card.style.left = `${Math.round(left)}px`;
+  card.style.top = `${Math.round(top)}px`;
+}
+
+function attachHoverPreview(targetEl, row, ctx) {
+  let enterTimer = 0;
+  targetEl.addEventListener('pointerenter', () => {
+    window.clearTimeout(enterTimer);
+    enterTimer = window.setTimeout(() => showMiniProfileCard(targetEl, row, ctx), 140);
+  });
+  targetEl.addEventListener('pointerleave', () => {
+    window.clearTimeout(enterTimer);
+    scheduleHideHoverCard();
+  });
+}
 
 export function renderLeaderboardView(ctx) {
   const { state, stack, openSignIn, inspectUserByUid, render } = ctx;
-      if (!state.socialSnap.isLoggedIn) {
-        const sec = el('section', 'vp-section');
-        const empty = el('div', 'vp-empty-center');
-        empty.appendChild(el('div', 'vp-section-title', 'Weekly Friends Leaderboard'));
-        empty.appendChild(el('p', '', 'Sign in and add friends to compare active weekly hours and daily streaks.'));
-        const btn = el('button', 'vp-btn primary', 'Sign In');
-        btn.type = 'button';
-        btn.addEventListener('click', openSignIn);
-        empty.appendChild(btn);
-        sec.appendChild(empty);
-        stack.appendChild(sec);
-        return;
-      }
+  removeHoverCard();
 
-      const lb = socialService.getWeeklyLeaderboard();
-      const myRow = lb.rows.find(r => r.isSelf);
-      const topSec = Math.max(1, lb.rows[0]?.weeklySeconds || 1);
+  if (!state.socialSnap.isLoggedIn) {
+    const sec = el('section', 'vp-section');
+    const empty = el('div', 'vp-empty-center');
+    empty.appendChild(el('div', 'vp-section-title', 'Weekly Global Leaderboard'));
+    empty.appendChild(el('p', '', 'Sign in to compete in the site-wide weekly Top 10, earn evolving Top 5 & Champion cosmetics, and level up to Lv. 50 Rebirth.'));
+    const btn = el('button', 'vp-btn primary', 'Sign In');
+    btn.type = 'button';
+    btn.addEventListener('click', openSignIn);
+    empty.appendChild(btn);
+    sec.appendChild(empty);
+    stack.appendChild(sec);
+    return;
+  }
 
-      // Week Summary Strip
-      const summary = el('div', 'vp-lb-summary');
-      const sLeft = el('div');
-      sLeft.append(
-        el('div', 'vp-section-title', `Week of ${lb.weekRangeLabel}`),
-        el('div', 'vp-section-sub', 'Active focused time across mutual friends · Resets Mondays')
-      );
-      summary.appendChild(sLeft);
-      if (myRow) {
-        summary.appendChild(el('div', 'vp-section-title vp-num', `Your Rank #${myRow.rank} · ${formatDuration(myRow.weeklySeconds)}`));
-      }
-      stack.appendChild(summary);
+  if (!state.lbScope) state.lbScope = 'global'; // 'global' | 'friends'
 
-      // Top 3 Podium Cards (ordered 2nd - 1st - 3rd when 3+ players exist)
-      const topThree = lb.rows.slice(0, 3);
-      if (topThree.length > 0) {
-        const podium = el('div', 'vp-podium-grid');
-        const ordered = topThree.length === 3 ? [topThree[1], topThree[0], topThree[2]] : topThree;
+  // Trigger fresh global leaderboard fetch when switching to global or if stale (>25s)
+  if (
+    state.lbScope === 'global' &&
+    !state.globalLbLoading &&
+    (!state.globalLbData || Date.now() - (state.globalLbFetchedAt || 0) > 25_000)
+  ) {
+    state.globalLbLoading = true;
+    socialService.fetchGlobalWeeklyLeaderboard().then((data) => {
+      state.globalLbData = data;
+      state.globalLbFetchedAt = Date.now();
+      state.globalLbLoading = false;
+      if (state.activeTab === 'leaderboard') render();
+    }).catch(() => {
+      state.globalLbLoading = false;
+    });
+  }
 
-        for (const row of ordered) {
-          const card = el('div', `vp-podium-card rank-${row.rank}`);
-          card.addEventListener('click', () => {
-            clickSfx();
-            if (row.isSelf) {
-              state.inspectedData = null;
-              state.activeTab = 'profile';
-              render();
-            } else {
-              inspectUserByUid(row.uid, row.username);
-            }
-          });
+  const isGlobal = state.lbScope === 'global';
+  const friendsLb = socialService.getWeeklyLeaderboard();
+  const globalLb = state.globalLbData;
+  const optedIn = state.socialSnap.myProfile?.privacy?.showOnLeaderboard !== false;
 
-          const rankLabels = { 1: '1st Place', 2: '2nd Place', 3: '3rd Place' };
-          card.appendChild(el('div', `vp-podium-rank vp-num r${row.rank}`, rankLabels[row.rank] || `#${row.rank}`));
+  // Top Bar: Scope Toggle + Week Summary
+  const summary = el('div', 'vp-lb-summary');
+  const sLeft = el('div', 'flex flex-col gap-1');
+  sLeft.append(
+    el('div', 'vp-section-title', `Week of ${friendsLb.weekRangeLabel}`),
+    el('div', 'vp-section-sub', isGlobal
+      ? 'Site-wide Top 10 active seconds · Auto-claims Top 5 & Top 10 rewards every Monday'
+      : 'Active focused time across mutual friends · Resets Mondays')
+  );
 
-          const status = row.online ? (row.presence?.state === 'playing' ? 'playing' : 'online') : null;
-          card.appendChild(createAvatarEl(row.avatar || 'av_cipher', {
-            size: row.rank === 1 ? 58 : 48,
-            frame: row.avatarFrame || 'none',
-            status
-          }));
+  const sRight = el('div', 'flex items-center gap-2 flex-wrap');
+  const seg = el('div', 'vp-seg-bar');
+  [
+    { id: 'global', label: 'Global Top 10' },
+    { id: 'friends', label: 'Friends' },
+  ].forEach((tab) => {
+    const b = el('button', `vp-seg-btn${state.lbScope === tab.id ? ' active' : ''}`, tab.label);
+    b.type = 'button';
+    b.addEventListener('click', () => {
+      clickSfx();
+      state.lbScope = tab.id;
+      render();
+    });
+    seg.appendChild(b);
+  });
+  sRight.appendChild(seg);
 
-          const pName = el('div', 'vp-podium-name');
-          pName.appendChild(el('span', '', row.isSelf ? `${row.displayName} (You)` : row.displayName));
-          if (row.isVaultPlus) pName.appendChild(createVaultPlusCrown());
-          card.appendChild(pName);
+  if (isGlobal) {
+    const refreshBtn = el('button', 'vp-btn sm', state.globalLbLoading ? 'Loading...' : 'Refresh');
+    refreshBtn.type = 'button';
+    refreshBtn.disabled = Boolean(state.globalLbLoading);
+    refreshBtn.addEventListener('click', () => {
+      clickSfx();
+      state.globalLbFetchedAt = 0;
+      render();
+    });
+    sRight.appendChild(refreshBtn);
+  }
+  summary.append(sLeft, sRight);
+  stack.appendChild(summary);
 
-          card.appendChild(el('div', 'vp-podium-sub', `@${row.username} · ${row.currentStreak}d streak`));
-          card.appendChild(el('div', 'vp-podium-hours vp-num', formatDuration(row.weeklySeconds)));
-          card.appendChild(el('div', 'vp-podium-sub', row.topItem || 'No tracked activity yet'));
-          podium.appendChild(card);
-        }
-        stack.appendChild(podium);
-      }
-
-      // Full High-Density Ranked Table
-      const sec = el('section', 'vp-section');
-      const head = el('div', 'vp-section-head');
-      head.append(
-        el('span', 'vp-section-title', 'Full Standings'),
-        el('span', 'vp-section-sub vp-num', `${lb.rows.length} ${lb.rows.length === 1 ? 'member' : 'members'}`)
-      );
-      sec.appendChild(head);
-
-      const table = el('table', 'vp-table');
-      const thead = el('thead');
-      const hr = el('tr');
-      ['Rank', 'Member', 'Top App / Site', 'Activity', 'Streak', 'This Week'].forEach((label, i) => {
-        const th = el('th', '', label);
-        if (i >= 4) th.style.textAlign = 'right';
-        hr.appendChild(th);
+  // Opt-out banner if user chose to hide themselves from the global board
+  if (isGlobal && !optedIn) {
+    const notice = el('div', 'vp-banner-notice');
+    const nText = el('div');
+    nText.append(
+      el('div', 'vp-section-title', 'You are hidden from the Global Leaderboard'),
+      el('div', 'vp-section-sub', 'Opt back in to appear in the Top 10 and earn weekly Champion, Top 5, and Top 10 cosmetics.')
+    );
+    const optInBtn = el('button', 'vp-btn primary sm', 'Opt In');
+    optInBtn.type = 'button';
+    optInBtn.addEventListener('click', async () => {
+      clickSfx();
+      optInBtn.disabled = true;
+      await socialService.updateMyProfile({
+        privacy: { ...(state.socialSnap.myProfile?.privacy || {}), showOnLeaderboard: true }
       });
-      thead.appendChild(hr);
-      table.appendChild(thead);
+      state.globalLbFetchedAt = 0;
+      render();
+    });
+    notice.append(nText, optInBtn);
+    stack.appendChild(notice);
+  }
 
-      const tbody = el('tbody');
-      for (const row of lb.rows) {
-        const tr = el('tr', row.isSelf ? 'is-self' : '');
-        tr.addEventListener('click', () => {
-          clickSfx();
-          if (row.isSelf) {
-            state.inspectedData = null;
-            state.activeTab = 'profile';
-            render();
-          } else {
-            inspectUserByUid(row.uid, row.username);
-          }
-        });
+  // Reward Tiers info strip
+  if (isGlobal) {
+    const strip = document.createElement('div');
+    strip.className = 'flex items-center gap-2 flex-wrap px-3.5 py-2 rounded-[10px] border border-solid border-white/[0.08] bg-white/[0.02] text-[11px] text-[#a6a6bd]';
+    strip.innerHTML = `
+      <span class="font-semibold text-white/90">Weekly Rewards:</span>
+      <span class="px-2 py-0.5 rounded bg-yellow-500/15 text-yellow-200 border border-solid border-yellow-400/35">🥇 #1 Reigning Crown + 500 XP</span>
+      <span class="px-2 py-0.5 rounded bg-slate-400/15 text-slate-200 border border-solid border-slate-400/30">🥈 #2 +350 XP</span>
+      <span class="px-2 py-0.5 rounded bg-amber-600/15 text-amber-200 border border-solid border-amber-500/35">🥉 #3 +250 XP</span>
+      <span class="px-2 py-0.5 rounded bg-violet-500/15 text-violet-200 border border-solid border-violet-400/30">★ #4–#5 Evolving Top 5</span>
+      <span class="px-2 py-0.5 rounded bg-cyan-500/15 text-cyan-200 border border-solid border-cyan-400/30">✦ #6–#10 Top 10 Badge</span>
+    `;
+    stack.appendChild(strip);
+  }
 
-        const tdRank = el('td');
-        const rClass = row.rank === 1 ? 'r1' : (row.rank === 2 ? 'r2' : (row.rank === 3 ? 'r3' : ''));
-        tdRank.appendChild(el('span', `vp-rank-medal vp-num ${rClass}`, `#${row.rank}`));
+  const displayRows = isGlobal ? (globalLb?.top10 || []) : friendsLb.rows.slice(0, 10);
+  const selfRow = isGlobal ? globalLb?.selfRow : friendsLb.rows.find((r) => r.isSelf);
+  const showEleventhRow = Boolean(selfRow && selfRow.rank > 10);
+  const topSec = Math.max(1, displayRows[0]?.weeklySeconds || 1);
 
-        const tdPlayer = el('td');
-        const pWrap = el('div', 'vp-friend-left');
-        const lbAv = el('div', 'vp-avatar-sm');
-        const lbStatus = row.online ? (row.presence?.state === 'playing' ? 'playing' : 'online') : null;
-        lbAv.appendChild(createAvatarEl(row.avatar || 'av_cipher', {
-          size: 34,
-          frame: row.avatarFrame || 'none',
-          status: lbStatus
-        }));
-        pWrap.appendChild(lbAv);
+  if (isGlobal && state.globalLbLoading && displayRows.length === 0) {
+    const sec = el('section', 'vp-section');
+    sec.appendChild(el('div', 'vp-empty-center', 'Loading Global Top 10...'));
+    stack.appendChild(sec);
+    return;
+  }
 
-        const pInfo = el('div', 'vp-friend-info');
-        const pName = el('div', 'vp-friend-name');
-        pName.appendChild(el('span', '', row.isSelf ? `${row.displayName} (You)` : row.displayName));
-        pName.appendChild(el('span', 'vp-handle-text', `@${row.username}`));
-        if (row.isVaultPlus) pName.appendChild(createVaultPlusCrown());
-        pInfo.appendChild(pName);
+  // Top 3 Podium Cards
+  const topThree = displayRows.slice(0, 3);
+  if (topThree.length > 0) {
+    const podium = el('div', 'vp-podium-grid');
+    const ordered = topThree.length === 3 ? [topThree[1], topThree[0], topThree[2]] : topThree;
 
-        const pSub = el('div', 'vp-friend-act');
-        if (row.online && row.presence?.state === 'playing') {
-          pSub.append(el('span', 'vp-dot playing'), el('span', '', `Using ${row.presence.title}`));
-        } else if (row.online && row.presence?.state === 'browsing') {
-          pSub.append(el('span', 'vp-dot online'), el('span', '', `Browsing ${row.presence.title}`));
-        } else {
-          pSub.appendChild(el('span', '', `All-time ${formatDuration(row.totalSeconds)}`));
+    for (const row of ordered) {
+      const fxCls = resolveCardEffectClass(row.cardEffect, row.rewards);
+      const card = el('div', `vp-podium-card rank-${row.rank}`);
+      if (fxCls) card.classList.add(fxCls);
+      attachHoverPreview(card, row, ctx);
+      card.addEventListener('click', () => {
+        clickSfx();
+        removeHoverCard();
+        if (row.isSelf) {
+          state.inspectedData = null;
+          state.activeTab = 'profile';
+          render();
+        } else if (row.isFriend || row.profileVisibility === 'public' || state.socialSnap.myIsAdmin) {
+          inspectUserByUid(row.uid, row.username);
         }
-        pInfo.appendChild(pSub);
-        pWrap.appendChild(pInfo);
-        tdPlayer.appendChild(pWrap);
+      });
 
-        const tdTop = el('td', '', row.topItem || '—');
+      const rankLabels = { 1: '1st Place', 2: '2nd Place', 3: '3rd Place' };
+      card.appendChild(el('div', `vp-podium-rank vp-num r${row.rank}`, rankLabels[row.rank] || `#${row.rank}`));
 
-        const tdBar = el('td');
-        tdBar.style.width = '110px';
-        const track = el('div', 'vp-bar-track');
-        const fill = el('div', 'vp-bar-fill');
-        const pct = row.weeklySeconds > 0 ? Math.max(6, Math.round((row.weeklySeconds / topSec) * 100)) : 0;
-        fill.style.width = `${pct}%`;
-        track.appendChild(fill);
-        tdBar.appendChild(track);
+      const status = row.online ? (row.presence?.state === 'playing' ? 'playing' : 'online') : null;
+      card.appendChild(createAvatarEl(row.avatar || 'av_cipher', {
+        size: row.rank === 1 ? 58 : 48,
+        frame: row.avatarFrame || 'none',
+        status
+      }));
 
-        const tdStreak = el('td', 'vp-num', `${row.currentStreak}d`);
-        tdStreak.style.textAlign = 'right';
+      const pName = el('div', 'vp-podium-name');
+      const nameSpan = document.createElement('span');
+      const nameCls = resolveNameStyleClass(row.nameColor, row.rewards);
+      if (nameCls) nameSpan.className = nameCls;
+      nameSpan.textContent = row.isSelf ? `${row.displayName} (You)` : row.displayName;
+      pName.appendChild(nameSpan);
+      if (row.isVaultPlus) pName.appendChild(createVaultPlusCrown());
+      card.appendChild(pName);
 
-        const tdWeek = el('td', 'vp-num', formatDuration(row.weeklySeconds));
-        tdWeek.style.textAlign = 'right';
-        tdWeek.style.fontWeight = '700';
+      if (row.isReigningChamp) card.appendChild(createReigningChampBadge());
+      const tagPills = createTagPillsEl(row.tags, row.crewTag);
+      if (tagPills.childNodes.length) card.appendChild(tagPills);
 
-        tr.append(tdRank, tdPlayer, tdTop, tdBar, tdStreak, tdWeek);
-        tbody.appendChild(tr);
+      card.appendChild(el('div', 'vp-podium-sub', `@${row.username} · ${row.currentStreak}d streak`));
+      card.appendChild(el('div', 'vp-podium-hours vp-num', formatDuration(row.weeklySeconds)));
+      card.appendChild(el('div', 'vp-podium-sub', row.topItem || 'No tracked activity yet'));
+      podium.appendChild(card);
+    }
+    stack.appendChild(podium);
+  }
+
+  // Ranked Standings Table (Top 10 + 11th Self Row if outside Top 10)
+  const sec = el('section', 'vp-section');
+  const head = el('div', 'vp-section-head');
+  const totalCount = isGlobal ? (globalLb?.totalPlayers || displayRows.length) : friendsLb.rows.length;
+  head.append(
+    el('span', 'vp-section-title', isGlobal ? 'Global Top 10 Standings' : 'Friends Standings'),
+    el('span', 'vp-section-sub vp-num', `${totalCount} ${totalCount === 1 ? 'player' : 'players'} · Hover any name to preview`)
+  );
+  sec.appendChild(head);
+
+  if (displayRows.length === 0) {
+    sec.appendChild(el('div', 'vp-empty-center', 'No opted-in players on this week\'s board yet. Spend a few seconds active to claim #1!'));
+    stack.appendChild(sec);
+    return;
+  }
+
+  const table = el('table', 'vp-table');
+  const thead = el('thead');
+  const hr = el('tr');
+  ['Rank', 'Player', 'Top App / Site', 'Activity', 'Streak', 'This Week'].forEach((label, i) => {
+    const th = el('th', '', label);
+    if (i >= 4) th.style.textAlign = 'right';
+    hr.appendChild(th);
+  });
+  thead.appendChild(hr);
+  table.appendChild(thead);
+
+  const tbody = el('tbody');
+
+  const appendRow = (row, isPinnedEleventh = false) => {
+    const tr = el('tr', row.isSelf ? 'is-self' : '');
+    if (isPinnedEleventh) {
+      tr.style.borderTop = '2px dashed rgba(139, 92, 246, 0.45)';
+    }
+    tr.addEventListener('click', () => {
+      clickSfx();
+      removeHoverCard();
+      if (row.isSelf) {
+        state.inspectedData = null;
+        state.activeTab = 'profile';
+        render();
+      } else if (row.isFriend || row.profileVisibility === 'public' || state.socialSnap.myIsAdmin) {
+        inspectUserByUid(row.uid, row.username);
       }
-      table.appendChild(tbody);
-      sec.appendChild(table);
-      stack.appendChild(sec);
-    };
+    });
 
+    const tdRank = el('td');
+    const rClass = row.rank === 1 ? 'r1' : (row.rank === 2 ? 'r2' : (row.rank === 3 ? 'r3' : ''));
+    tdRank.appendChild(el('span', `vp-rank-medal vp-num ${rClass}`, `#${row.rank}`));
+
+    const tdPlayer = el('td');
+    const pWrap = el('div', 'vp-friend-left');
+    attachHoverPreview(pWrap, row, ctx);
+
+    const lbAv = el('div', 'vp-avatar-sm');
+    const status = row.online ? (row.presence?.state === 'playing' ? 'playing' : 'online') : null;
+    lbAv.appendChild(createAvatarEl(row.avatar || 'av_cipher', {
+      size: 32,
+      frame: row.avatarFrame || 'none',
+      status
+    }));
+    pWrap.appendChild(lbAv);
+
+    const pInfo = el('div', 'vp-friend-info');
+    const pName = el('div', 'vp-friend-name');
+    const nameSpan = document.createElement('span');
+    const nameCls = resolveNameStyleClass(row.nameColor, row.rewards);
+    if (nameCls) nameSpan.className = nameCls;
+    nameSpan.textContent = row.isSelf ? `${row.displayName} (You)` : row.displayName;
+    pName.appendChild(nameSpan);
+    pName.appendChild(createLevelBadgeEl(row.xp || 0, row.rebirths || 0));
+    if (row.isReigningChamp) pName.appendChild(createReigningChampBadge());
+    if (row.isVaultPlus) pName.appendChild(createVaultPlusCrown());
+    const tagPills = createTagPillsEl(row.tags, row.crewTag);
+    if (tagPills.childNodes.length) pName.appendChild(tagPills);
+
+    const pSub = el('div', 'vp-friend-act');
+    const titleLabel = resolveTitleLabel(row.title);
+    pSub.appendChild(el('span', '', titleLabel ? `@${row.username} · ${titleLabel}` : `@${row.username}`));
+    pSub.appendChild(el('span', '', `All-time ${formatDuration(row.totalSeconds)}`));
+    pInfo.append(pName, pSub);
+    pWrap.appendChild(pInfo);
+    tdPlayer.appendChild(pWrap);
+
+    const tdTop = el('td', '', row.topItem || '—');
+
+    const tdBar = el('td');
+    const barWrap = el('div', 'vp-lb-bar');
+    const track = el('div', 'vp-bar-track');
+    const fill = el('div', 'vp-bar-fill');
+    const pct = row.weeklySeconds > 0 ? Math.max(6, Math.round((row.weeklySeconds / topSec) * 100)) : 0;
+    fill.style.width = `${pct}%`;
+    track.appendChild(fill);
+    barWrap.appendChild(track);
+    tdBar.appendChild(barWrap);
+
+    const tdStreak = el('td', 'vp-num', `${row.currentStreak}d`);
+    tdStreak.style.textAlign = 'right';
+
+    const tdWeek = el('td', 'vp-num', formatDuration(row.weeklySeconds));
+    tdWeek.style.textAlign = 'right';
+    tdWeek.style.fontWeight = '700';
+
+    tr.append(tdRank, tdPlayer, tdTop, tdBar, tdStreak, tdWeek);
+    tbody.appendChild(tr);
+  };
+
+  for (const row of displayRows) {
+    appendRow(row, false);
+  }
+  if (showEleventhRow) {
+    appendRow(selfRow, true);
+  }
+
+  table.appendChild(tbody);
+  sec.appendChild(table);
+  stack.appendChild(sec);
+}

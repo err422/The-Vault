@@ -494,19 +494,30 @@ class ActivityTracker {
               totalSeconds: Math.max(0, Number(current.totalSeconds) || 0),
               weeklySeconds: Math.max(0, Number(current.weeklySeconds) || 0),
               weekKey: typeof current.weekKey === 'string' ? current.weekKey : getCurrentWeekKey(),
+              xp: Math.max(0, Math.floor(Number(current.xp) || 0)),
+              rebirths: Math.max(0, Math.floor(Number(current.rebirths) || 0)),
               currentStreak: Math.max(0, Number(current.currentStreak) || 0),
               longestStreak: Math.max(0, Number(current.longestStreak) || 0),
               lastActiveDate: typeof current.lastActiveDate === 'string' ? current.lastActiveDate : '',
               games: current.games && typeof current.games === 'object' ? { ...current.games } : {},
               sites: current.sites && typeof current.sites === 'object' ? { ...current.sites } : {}
             }
-          : createEmptyStats();
+          : { ...createEmptyStats(), xp: 0, rebirths: 0 };
 
+        let batchSeconds = 0;
         for (const delta of batch) {
+          batchSeconds += Math.max(0, Math.round(delta.seconds || 0));
           this._applyDeltaToStatsObject(next, delta, false);
+        }
+        // Award XP: 1 XP per 15s active * streak bonus (+10%/day up to +50%), capped per flush
+        if (batchSeconds > 0) {
+          const streakMult = 1 + Math.min(0.5, Math.max(0, (next.currentStreak || 0) - 1) * 0.1);
+          const xpGain = Math.min(120, Math.max(1, Math.round((batchSeconds / 15) * streakMult)));
+          next.xp = (Number(next.xp) || 0) + xpGain;
         }
         return next;
       });
+      socialService.syncMyLeaderboardEntry?.().catch(() => {});
     } catch (err) {
       // Restore deltas on transient failure so seconds aren't lost
       for (const delta of batch) {

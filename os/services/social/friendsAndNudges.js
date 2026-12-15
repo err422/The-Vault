@@ -1,4 +1,5 @@
 import store from '../../core/Store.js';
+import notificationManager from '../../core/NotificationManager.js';
 import { normalizeAvatarId, normalizeAvatarFrame } from '../../ui/IconRegistry.js';
 import {
   DEFAULT_PRIVACY,
@@ -12,6 +13,16 @@ import {
   isPresenceOnline
 } from './profilePresets.js';
 import { normalizeProfile } from './profileNormalization.js';
+import {
+  LEVEL_50_TOTAL_XP,
+  WEEKLY_RANK_REWARDS,
+  getPreviousWeekKey,
+  NAME_STYLES,
+  PROFILE_TITLES,
+  PROFILE_TAGS,
+  CARD_EFFECTS,
+  isCosmeticUnlocked,
+} from './progressionAndCosmetics.js';
 
 class _Mixin {
   async updateMyProfile(patch) {
@@ -37,6 +48,36 @@ class _Mixin {
     if (typeof patch.accentColor === 'string' && VALID_ACCENTS.has(patch.accentColor.toLowerCase())) {
       updates.accentColor = patch.accentColor.toLowerCase();
     }
+    const isAdmin = Boolean(this.state.myIsAdmin);
+    if (typeof patch.nameColor === 'string') {
+      const styleObj = NAME_STYLES.find((s) => s.id === patch.nameColor);
+      if (styleObj && isCosmeticUnlocked(styleObj, current, isAdmin)) {
+        updates.nameColor = styleObj.id;
+      }
+    }
+    if (typeof patch.title === 'string') {
+      const titleObj = PROFILE_TITLES.find((t) => t.id === patch.title);
+      if (titleObj && isCosmeticUnlocked(titleObj, current, isAdmin)) {
+        updates.title = titleObj.id;
+      }
+    }
+    if (Array.isArray(patch.tags)) {
+      const cleanTags = patch.tags
+        .map((id) => PROFILE_TAGS.find((t) => t.id === id))
+        .filter((t) => t && isCosmeticUnlocked(t, current, isAdmin))
+        .map((t) => t.id)
+        .slice(0, 3);
+      updates.tags = cleanTags.length > 0 ? cleanTags : null;
+    }
+    if (typeof patch.crewTag === 'string') {
+      updates.crewTag = patch.crewTag.replace(/[^A-Za-z0-9]/g, '').toUpperCase().slice(0, 4);
+    }
+    if (typeof patch.cardEffect === 'string') {
+      const fxObj = CARD_EFFECTS.find((c) => c.id === patch.cardEffect);
+      if (fxObj && isCosmeticUnlocked(fxObj, current, isAdmin)) {
+        updates.cardEffect = fxObj.id;
+      }
+    }
     if (typeof patch.bio === 'string') {
       updates.bio = patch.bio.trim().slice(0, 160);
     }
@@ -50,7 +91,10 @@ class _Mixin {
           ? patch.privacy.showNowPlaying
           : current.privacy.showNowPlaying,
         allowJoin: typeof patch.privacy.allowJoin === 'boolean' ? patch.privacy.allowJoin : current.privacy.allowJoin,
-        showSites: typeof patch.privacy.showSites === 'boolean' ? patch.privacy.showSites : current.privacy.showSites
+        showSites: typeof patch.privacy.showSites === 'boolean' ? patch.privacy.showSites : current.privacy.showSites,
+        showOnLeaderboard: typeof patch.privacy.showOnLeaderboard === 'boolean'
+          ? patch.privacy.showOnLeaderboard
+          : (current.privacy.showOnLeaderboard !== false)
       };
     }
     if (Array.isArray(patch.pinnedItems)) {
@@ -115,6 +159,7 @@ class _Mixin {
       };
       this._syncRememberedAvatar(this.state.myProfile);
       this._notify();
+      this.syncMyLeaderboardEntry(this.state.myProfile).catch(() => {});
     }
 
     store.emit('social:privacy-updated', updates.privacy || current.privacy);
@@ -380,8 +425,19 @@ class _Mixin {
         displayName: profile.displayName,
         avatar: profile.avatar,
         avatarFrame: profile.avatarFrame || 'none',
+        banner: profile.banner || 'nebula',
         accentColor: profile.accentColor,
+        nameColor: profile.nameColor || 'default',
+        title: profile.title || 'none',
+        tags: Array.isArray(profile.tags) ? profile.tags : [],
+        crewTag: profile.crewTag || '',
+        cardEffect: profile.cardEffect || 'none',
+        xp: Math.max(0, Number(stats.xp) || 0),
+        rebirths: Math.max(0, Number(stats.rebirths) || 0),
+        rewards: profile.rewards || { champWins: 0, top5Finishes: 0, top10Finishes: 0, lastReigningWeek: '' },
+        profileVisibility: profile.privacy?.profileVisibility || 'friends',
         isVaultPlus: !!isVaultPlus,
+        isAdmin: isSelf ? Boolean(this.state.myIsAdmin) : false,
         isSelf,
         weeklySeconds,
         totalSeconds: Math.max(0, Number(stats.totalSeconds) || 0),
@@ -411,6 +467,334 @@ class _Mixin {
       weekRangeLabel: getCurrentWeekRangeLabel(),
       rows: rows.map((row, idx) => ({ ...row, rank: idx + 1 }))
     };
+  }
+
+  /**
+   * Syncs (or removes) the signed-in user's slim public entry on /leaderboard/weekly/$weekKey/$uid.
+   */
+  async syncMyLeaderboardEntry(profileOverride = null) {
+    if (!this._uid || !window.database) return;
+    const p = profileOverride || this.state.myProfile;
+    if (!p) return;
+    const weekKey = getCurrentWeekKey();
+    const ref = window.database.ref(`leaderboard/weekly/${weekKey}/${this._uid}`);
+
+    if (p.privacy?.showOnLeaderboard === false) {
+      await ref.remove().catch(() => {});
+      return;
+    }
+
+    const stats = p.stats || {};
+    const weeklySeconds = stats.weekKey === weekKey ? Math.min(604800, Math.max(0, Number(stats.weeklySeconds) || 0)) : 0;
+    const gamesArr = Object.values(stats.games || {}).sort((a, b) => (b.seconds || 0) - (a.seconds || 0));
+    const sitesArr = Object.values(stats.sites || {}).sort((a, b) => (b.seconds || 0) - (a.seconds || 0));
+    const topItem = (gamesArr[0]?.title || sitesArr[0]?.title || '—').slice(0, 60);
+    const rewards = p.rewards || {};
+
+    await ref.set({
+      uid: this._uid,
+      username: p.username || 'user',
+      displayName: p.displayName || p.username || 'Vault User',
+      avatar: p.avatar || 'av_cipher',
+      avatarFrame: p.avatarFrame || 'none',
+      banner: p.banner || 'nebula',
+      accentColor: p.accentColor || '#8b5cf6',
+      nameColor: p.nameColor || 'default',
+      title: p.title || 'none',
+      tags: Array.isArray(p.tags) ? p.tags.slice(0, 3) : [],
+      crewTag: p.crewTag || '',
+      cardEffect: p.cardEffect || 'none',
+      weeklySeconds,
+      totalSeconds: Math.max(0, Number(stats.totalSeconds) || 0),
+      currentStreak: Math.max(0, Number(stats.currentStreak) || 0),
+      xp: Math.max(0, Math.floor(Number(stats.xp) || 0)),
+      rebirths: Math.max(0, Math.floor(Number(stats.rebirths) || 0)),
+      champWins: Math.max(0, Math.floor(Number(rewards.champWins) || 0)),
+      top5Finishes: Math.max(0, Math.floor(Number(rewards.top5Finishes) || 0)),
+      top10Finishes: Math.max(0, Math.floor(Number(rewards.top10Finishes) || 0)),
+      lastReigningWeek: rewards.lastReigningWeek || '',
+      isVaultPlus: Boolean(this.state.myVaultPlus),
+      isAdmin: Boolean(this.state.myIsAdmin),
+      profileVisibility: p.privacy?.profileVisibility || 'friends',
+      topItem,
+      updatedAt: Date.now()
+    }).catch(() => {});
+  }
+
+  /**
+   * Fetches the site-wide weekly leaderboard: Top 10 + 11th row for self if outside Top 10,
+   * plus previous week's Reigning Champion UID.
+   */
+  async fetchGlobalWeeklyLeaderboard() {
+    const currentWeek = getCurrentWeekKey();
+    const prevWeek = getPreviousWeekKey();
+    const fallback = {
+      weekKey: currentWeek,
+      prevWeekKey: prevWeek,
+      weekRangeLabel: getCurrentWeekRangeLabel(),
+      top10: [],
+      selfRow: null,
+      reigningChampUid: null,
+      totalPlayers: 0,
+      optedIn: this.state.myProfile?.privacy?.showOnLeaderboard !== false,
+    };
+    if (!window.database || !this._uid) return fallback;
+
+    try {
+      const [curSnap, prevSnap] = await Promise.all([
+        window.database.ref(`leaderboard/weekly/${currentWeek}`).orderByChild('weeklySeconds').once('value'),
+        window.database.ref(`leaderboard/weekly/${prevWeek}`).orderByChild('weeklySeconds').limitToLast(1).once('value').catch(() => null),
+      ]);
+
+      let reigningChampUid = null;
+      if (prevSnap && prevSnap.exists()) {
+        const prevVal = prevSnap.val() || {};
+        const topPrev = Object.values(prevVal).sort((a, b) => (b.weeklySeconds || 0) - (a.weeklySeconds || 0))[0];
+        if (topPrev && (topPrev.weeklySeconds || 0) > 0) reigningChampUid = topPrev.uid;
+      }
+
+      const rawMap = curSnap.val() || {};
+      const all = Object.values(rawMap)
+        .filter((e) => e && typeof e === 'object' && e.uid)
+        .map((e) => {
+          const isSelf = e.uid === this._uid;
+          const friendEntry = this.state.friends?.[e.uid];
+          const presence = friendEntry?.presence;
+          return {
+            uid: e.uid,
+            username: String(e.username || 'user'),
+            displayName: String(e.displayName || e.username || 'Vault User'),
+            avatar: e.avatar || 'av_cipher',
+            avatarFrame: e.avatarFrame || 'none',
+            banner: e.banner || 'nebula',
+            accentColor: e.accentColor || '#8b5cf6',
+            nameColor: e.nameColor || 'default',
+            title: e.title || 'none',
+            tags: Array.isArray(e.tags) ? e.tags : (e.tags && typeof e.tags === 'object' ? Object.values(e.tags) : []),
+            crewTag: String(e.crewTag || ''),
+            cardEffect: e.cardEffect || 'none',
+            weeklySeconds: Math.max(0, Number(e.weeklySeconds) || 0),
+            totalSeconds: Math.max(0, Number(e.totalSeconds) || 0),
+            currentStreak: Math.max(0, Number(e.currentStreak) || 0),
+            xp: Math.max(0, Number(e.xp) || 0),
+            rebirths: Math.max(0, Number(e.rebirths) || 0),
+            rewards: {
+              champWins: Math.max(0, Number(e.champWins) || 0),
+              top5Finishes: Math.max(0, Number(e.top5Finishes) || 0),
+              top10Finishes: Math.max(0, Number(e.top10Finishes) || 0),
+              lastReigningWeek: e.lastReigningWeek || '',
+            },
+            isVaultPlus: Boolean(e.isVaultPlus),
+            isAdmin: Boolean(e.isAdmin),
+            isReigningChamp: Boolean(reigningChampUid && e.uid === reigningChampUid),
+            profileVisibility: e.profileVisibility || 'friends',
+            topItem: e.topItem || '—',
+            isSelf,
+            isFriend: Boolean(friendEntry),
+            online: isSelf ? true : isPresenceOnline(presence),
+            presence: isPresenceOnline(presence) ? presence : null,
+          };
+        });
+
+      all.sort((a, b) => {
+        if (b.weeklySeconds !== a.weeklySeconds) return b.weeklySeconds - a.weeklySeconds;
+        if (b.totalSeconds !== a.totalSeconds) return b.totalSeconds - a.totalSeconds;
+        return a.username.localeCompare(b.username);
+      });
+
+      const ranked = all.map((row, idx) => ({ ...row, rank: idx + 1 }));
+      this._cachedGlobalBoard = ranked;
+
+      const top10 = ranked.slice(0, 10);
+      const selfRow = ranked.find((r) => r.isSelf) || null;
+
+      return {
+        ...fallback,
+        top10,
+        selfRow,
+        reigningChampUid,
+        totalPlayers: ranked.length,
+      };
+    } catch (err) {
+      console.warn('[SocialService] Global leaderboard fetch failed:', err?.message || err);
+      return fallback;
+    }
+  }
+
+  /**
+   * Auto-claims previous week's Top 5 / Top 10 rewards on Monday rollover.
+   */
+  async checkAndClaimWeeklyRewards() {
+    if (!this._uid || !window.database || !this.state.myProfile) return null;
+    const prevWeek = getPreviousWeekKey();
+    const curRewards = this.state.myProfile.rewards || {};
+    if (curRewards.claimedWeeks && curRewards.claimedWeeks[prevWeek]) return null;
+
+    try {
+      const snap = await window.database.ref(`leaderboard/weekly/${prevWeek}`).orderByChild('weeklySeconds').once('value');
+      const rawMap = snap.val();
+      if (!rawMap) return null;
+
+      const sorted = Object.values(rawMap)
+        .filter((e) => e && e.uid && (Number(e.weeklySeconds) || 0) > 0)
+        .sort((a, b) => (b.weeklySeconds || 0) - (a.weeklySeconds || 0));
+
+      const myIndex = sorted.findIndex((e) => e.uid === this._uid);
+      if (myIndex < 0 || myIndex >= 10) return null;
+
+      const rank = myIndex + 1;
+      const rewardDef = WEEKLY_RANK_REWARDS[rank];
+      if (!rewardDef) return null;
+
+      const nextRewards = {
+        champWins: (curRewards.champWins || 0) + (rank === 1 ? 1 : 0),
+        top5Finishes: (curRewards.top5Finishes || 0) + (rank <= 5 ? 1 : 0),
+        top10Finishes: (curRewards.top10Finishes || 0) + 1,
+        lastReigningWeek: rank === 1 ? getCurrentWeekKey() : (curRewards.lastReigningWeek || ''),
+      };
+
+      await window.database.ref(`profiles/${this._uid}/rewards`).update({
+        ...nextRewards,
+        [`claimedWeeks/${prevWeek}`]: rank,
+      });
+
+      // Award tiered Bonus XP cleanly via transaction
+      await window.database.ref(`profiles/${this._uid}/stats/xp`).transaction((cur) => {
+        return Math.max(0, Math.floor(Number(cur) || 0)) + rewardDef.bonusXp;
+      });
+
+      notificationManager.notify({
+        title: `Weekly Reward Claimed (#${rank})`,
+        message: `${rewardDef.label}! Earned +${rewardDef.bonusXp} XP and upgraded permanent cosmetics.`,
+        type: 'success',
+        duration: 6500,
+      });
+
+      return { rank, ...rewardDef };
+    } catch (err) {
+      console.warn('[SocialService] Weekly reward claim skipped:', err?.message || err);
+      return null;
+    }
+  }
+
+  /**
+   * Performs a Level 50 Rebirth: resets XP to 0, increments rebirths by +1,
+   * unlocking Rebirth-tier cosmetics. Enforced by Firebase RTDB rules.
+   */
+  async performRebirth() {
+    if (!this._uid || !window.database || !this.state.myProfile) {
+      throw new Error('Sign in to Rebirth.');
+    }
+    const stats = this.state.myProfile.stats || {};
+    if ((Number(stats.xp) || 0) < LEVEL_50_TOTAL_XP) {
+      throw new Error('Reach Level 50 first to Rebirth.');
+    }
+
+    let newRebirths = 0;
+    await window.database.ref(`profiles/${this._uid}/stats`).transaction((current) => {
+      if (!current || typeof current !== 'object') return current;
+      const curXp = Math.max(0, Math.floor(Number(current.xp) || 0));
+      if (curXp < LEVEL_50_TOTAL_XP) return; // abort
+      newRebirths = Math.min(99, Math.max(0, Math.floor(Number(current.rebirths) || 0)) + 1);
+      return {
+        ...current,
+        xp: 0,
+        rebirths: newRebirths,
+      };
+    });
+
+    if (newRebirths > 0) {
+      await this.syncMyLeaderboardEntry().catch(() => {});
+      notificationManager.notify({
+        title: `Rebirth ★${newRebirths} Unlocked!`,
+        message: 'Your level reset to Lv. 1 and new Rebirth cosmetics are now unlocked in Customize.',
+        type: 'success',
+        duration: 6500,
+      });
+    }
+    return newRebirths;
+  }
+
+  /**
+   * Live prefix search for @usernames across /usernames + cached friends & global leaderboard.
+   */
+  async searchUsersByPrefix(rawQuery) {
+    const q = String(rawQuery || '').replace(/^@+/, '').trim().toLowerCase();
+    if (!q) return [];
+
+    const byUid = new Map();
+    const addCandidate = (item) => {
+      if (!item || !item.uid) return;
+      const existing = byUid.get(item.uid);
+      byUid.set(item.uid, existing ? { ...existing, ...item } : item);
+    };
+
+    // 1. Instant local matches from friends + cached global leaderboard
+    for (const f of Object.values(this.state.friends || {})) {
+      const u = (f.profile?.username || '').toLowerCase();
+      const d = (f.profile?.displayName || '').toLowerCase();
+      if (u.includes(q) || d.includes(q)) {
+        addCandidate({
+          uid: f.uid,
+          username: f.profile.username,
+          displayName: f.profile.displayName,
+          avatar: f.profile.avatar,
+          nameColor: f.profile.nameColor,
+          tags: f.profile.tags,
+          isFriend: true,
+        });
+      }
+    }
+    for (const row of (this._cachedGlobalBoard || [])) {
+      const u = (row.username || '').toLowerCase();
+      const d = (row.displayName || '').toLowerCase();
+      if (u.includes(q) || d.includes(q)) {
+        addCandidate({
+          uid: row.uid,
+          username: row.username,
+          displayName: row.displayName,
+          avatar: row.avatar,
+          nameColor: row.nameColor,
+          tags: row.tags,
+          isAdmin: row.isAdmin,
+          isFriend: Boolean(this.state.friends?.[row.uid]),
+        });
+      }
+    }
+
+    // 2. Live Firebase RTDB prefix search on /usernames
+    if (window.database && this._uid) {
+      try {
+        const snap = await window.database
+          .ref('usernames')
+          .orderByKey()
+          .startAt(q)
+          .endAt(`${q}\uf8ff`)
+          .limitToFirst(8)
+          .once('value');
+        const map = snap.val() || {};
+        for (const [uname, uid] of Object.entries(map)) {
+          if (typeof uid === 'string') {
+            addCandidate({
+              uid,
+              username: uname,
+              displayName: byUid.get(uid)?.displayName || uname,
+              avatar: byUid.get(uid)?.avatar || 'av_cipher',
+              isFriend: Boolean(this.state.friends?.[uid]),
+            });
+          }
+        }
+      } catch {}
+    }
+
+    return [...byUid.values()]
+      .sort((a, b) => {
+        const aStarts = a.username.toLowerCase().startsWith(q) ? 0 : 1;
+        const bStarts = b.username.toLowerCase().startsWith(q) ? 0 : 1;
+        if (aStarts !== bStarts) return aStarts - bStarts;
+        return a.username.localeCompare(b.username);
+      })
+      .slice(0, 8);
   }
 
   /**

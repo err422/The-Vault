@@ -8,6 +8,11 @@ import socialService, {
   formatElapsed,
   formatRelativeTime,
   computeBadges,
+  computeLevelInfo,
+  resolveNameStyleClass,
+  resolveCardEffectClass,
+  resolveTitleLabel,
+  getCurrentWeekKey,
 } from '../../services/SocialService.js';
 import {
   createAvatarEl,
@@ -16,7 +21,14 @@ import {
   normalizeAvatarId,
   normalizeAvatarFrame,
 } from '../../ui/IconRegistry.js';
-import { clickSfx, el, createVaultPlusCrown } from './helpers.js';
+import {
+  clickSfx,
+  el,
+  createVaultPlusCrown,
+  createTagPillsEl,
+  createLevelBadgeEl,
+  createReigningChampBadge,
+} from './helpers.js';
 
 export function renderProfileView(ctx) {
   const { state, stack, openSignIn, goCustomize, inspectUserByUid, render } = ctx;
@@ -133,6 +145,8 @@ export function renderProfileView(ctx) {
 
       // ── Overlapping Hero Showcase ─────────────────────────────
       const hero = el('section', 'vp-hero');
+      const cardFxCls = resolveCardEffectClass(profile.cardEffect, profile.rewards);
+      if (cardFxCls) hero.classList.add(cardFxCls);
 
       const banner = el('div', 'vp-hero-banner');
       applyBannerToElement(banner, profile.banner);
@@ -240,10 +254,32 @@ export function renderProfileView(ctx) {
 
       const ident = el('div', 'vp-hero-identity');
       const nameRow = el('div', 'vp-name-row');
-      nameRow.appendChild(el('span', 'vp-display-name', profile.displayName || profile.username));
+      const nameEl = el('span', 'vp-display-name', profile.displayName || profile.username);
+      const nameStyleCls = resolveNameStyleClass(profile.nameColor, profile.rewards);
+      if (nameStyleCls) nameEl.classList.add(nameStyleCls);
+      nameRow.appendChild(nameEl);
       nameRow.appendChild(el('span', 'vp-handle-text', `@${profile.username}`));
+      nameRow.appendChild(createLevelBadgeEl(profile.stats?.xp || 0, profile.stats?.rebirths || 0));
+      if (profile.rewards?.lastReigningWeek === getCurrentWeekKey()) {
+        nameRow.appendChild(createReigningChampBadge());
+      }
       if (isVaultPlus) nameRow.appendChild(createVaultPlusCrown());
       ident.appendChild(nameRow);
+
+      const titleLabel = resolveTitleLabel(profile.title);
+      const tagPills = createTagPillsEl(profile.tags, profile.crewTag);
+      if (titleLabel || tagPills.childNodes.length) {
+        const flairRow = document.createElement('div');
+        flairRow.className = 'flex items-center gap-2 flex-wrap pt-0.5';
+        if (titleLabel) {
+          const tSpan = document.createElement('span');
+          tSpan.className = 'text-[11.5px] font-semibold text-[var(--vp-accent,#a78bfa)]';
+          tSpan.textContent = titleLabel;
+          flairRow.appendChild(tSpan);
+        }
+        if (tagPills.childNodes.length) flairRow.appendChild(tagPills);
+        ident.appendChild(flairRow);
+      }
 
       const statusLine = el('div', 'vp-status-line');
       if (isInspecting) {
@@ -292,6 +328,57 @@ export function renderProfileView(ctx) {
       }
       hero.appendChild(strip);
       stack.appendChild(hero);
+
+      // XP & Level 50 Rebirth Progress Bar
+      if (state.socialSnap.isLoggedIn || isInspecting) {
+        const lv = computeLevelInfo(stats.xp || 0, stats.rebirths || 0);
+        const xpSec = el('section', 'vp-section');
+        const xpRow = document.createElement('div');
+        xpRow.className = 'p-3.5 px-4 flex flex-col gap-2';
+        const xpTop = document.createElement('div');
+        xpTop.className = 'flex items-center justify-between gap-2 flex-wrap';
+        const xpLeft = document.createElement('div');
+        xpLeft.className = 'flex items-center gap-2 flex-wrap';
+        const lvTitle = el('span', 'vp-section-title vp-num', lv.rebirths > 0
+          ? `Rebirth ★${lv.rebirths} · Level ${lv.level} / 50`
+          : `Level ${lv.level} / 50`);
+        const xpSub = el('span', 'vp-section-sub vp-num', lv.canRebirth
+          ? `${lv.xp.toLocaleString()} XP · MAX LEVEL READY FOR REBIRTH`
+          : `${lv.currentLevelXp.toLocaleString()} / ${lv.nextLevelXp.toLocaleString()} XP to Lv.${lv.level + 1}`);
+        xpLeft.append(lvTitle, xpSub);
+        xpTop.appendChild(xpLeft);
+
+        if (!isInspecting && lv.canRebirth) {
+          const rbBtn = el('button', 'vp-btn primary sm', `Rebirth ★${lv.rebirths + 1}`);
+          rbBtn.type = 'button';
+          rbBtn.addEventListener('click', async () => {
+            clickSfx();
+            rbBtn.disabled = true;
+            rbBtn.textContent = 'Rebirthing...';
+            try {
+              await socialService.performRebirth();
+              render();
+            } catch (err) {
+              notificationManager.notify({ title: 'Rebirth', message: err?.message || 'Could not Rebirth yet.', type: 'warning' });
+              rbBtn.disabled = false;
+              rbBtn.textContent = `Rebirth ★${lv.rebirths + 1}`;
+            }
+          });
+          xpTop.appendChild(rbBtn);
+        } else if (profile.rewards?.top5Finishes > 0 || profile.rewards?.champWins > 0) {
+          const rewSub = el('span', 'vp-section-sub vp-num', `🏆 ${profile.rewards.champWins || 0}× Champ · ★ ${profile.rewards.top5Finishes || 0}× Top 5 · ✦ ${profile.rewards.top10Finishes || 0}× Top 10`);
+          xpTop.appendChild(rewSub);
+        }
+
+        const xpTrack = el('div', 'vp-bar-track');
+        xpTrack.style.height = '7px';
+        const xpFill = el('div', 'vp-bar-fill');
+        xpFill.style.width = `${lv.progressPct}%`;
+        xpTrack.appendChild(xpFill);
+        xpRow.append(xpTop, xpTrack);
+        xpSec.appendChild(xpRow);
+        stack.appendChild(xpSec);
+      }
 
       // ── Pinned Favorites Showcase ─────────────────────────────
       const pins = profile.pinnedItems || [];

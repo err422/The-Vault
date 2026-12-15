@@ -63,7 +63,8 @@ export const DEFAULT_PRIVACY = Object.freeze({
   profileVisibility: 'friends', // 'friends' | 'public'
   showNowPlaying: 'friends',    // 'friends' | 'everyone' | 'hidden'
   allowJoin: true,
-  showSites: true
+  showSites: true,
+  showOnLeaderboard: true
 });
 
 export const PRESENCE_STALE_MS = 120_000;

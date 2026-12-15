@@ -7,6 +7,12 @@ import socialService, {
   parseBanner,
   applyBannerToElement,
   isSafeHttpUrl,
+  NAME_STYLES,
+  PROFILE_TITLES,
+  PROFILE_TAGS,
+  CARD_EFFECTS,
+  isCosmeticUnlocked,
+  getEvolvingTier,
 } from '../../services/SocialService.js';
 import activityTracker from '../../services/ActivityTracker.js';
 import { clickSfx, el } from './helpers.js';
@@ -150,6 +156,191 @@ export function renderBannerAndPrivacySubTabs(ctx) {
       }
 
       // ── Sub-Tab 4: Privacy & Account Tools ────────────────────
+      if (state.customizeSubTab === 'flair') {
+        const me = state.socialSnap.myProfile;
+        const isAdmin = Boolean(state.socialSnap.myIsAdmin);
+        const top5Tier = getEvolvingTier(me?.rewards?.top5Finishes || 0);
+
+        if (isAdmin) {
+          const adminBanner = document.createElement('div');
+          adminBanner.className = 'px-4 py-2.5 rounded-[10px] border border-solid border-emerald-400/40 bg-emerald-500/12 text-[12px] text-emerald-200 flex items-center justify-between gap-2';
+          adminBanner.innerHTML = '<span><strong>Admin &amp; Playtester Perks Active</strong> — Exclusive OWNER, DEV, PLAYTESTER tags, titles, Dev Matrix &amp; Admin Prismatic styles unlocked.</span>';
+          stack.appendChild(adminBanner);
+        }
+
+        // 1. Name Colors & Animated Styles
+        const nameSec = el('section', 'vp-section');
+        const nHead = el('div', 'vp-section-head');
+        nHead.append(
+          el('span', 'vp-section-title', 'Name Colors & Styles'),
+          el('span', 'vp-section-sub', top5Tier > 0 ? `Top 5 Evolving Tier ${top5Tier}/4` : 'Solid, gradient & unlockable styles')
+        );
+        nameSec.appendChild(nHead);
+        const nPad = el('div', 'vp-form-pad');
+        const nGrid = document.createElement('div');
+        nGrid.className = 'grid grid-cols-2 sm:grid-cols-3 gap-2';
+        for (const st of NAME_STYLES) {
+          const unlocked = isCosmeticUnlocked(st, me, isAdmin);
+          const selected = (state.customizeDraft.nameColor || 'default') === st.id;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.disabled = !unlocked;
+          btn.className = `appearance-none flex items-center gap-2.5 p-2.5 rounded-[9px] border border-solid text-left transition cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed ${
+            selected
+              ? 'border-[var(--vp-accent,#8b5cf6)] bg-[var(--vp-accent,#8b5cf6)]/20 text-white'
+              : 'border-white/10 bg-white/[0.03] text-[#d4d4e0] hover:bg-white/[0.08]'
+          }`;
+          const sw = document.createElement('span');
+          sw.className = 'w-5 h-5 rounded-full shrink-0 border border-solid border-white/25';
+          sw.style.background = st.swatch;
+          const meta = document.createElement('div');
+          meta.className = 'min-w-0 flex-1';
+          const lbl = document.createElement('div');
+          lbl.className = 'text-[12px] font-semibold truncate';
+          lbl.textContent = st.name;
+          const sub = document.createElement('div');
+          sub.className = 'text-[10px] text-[#9e9eb8] truncate';
+          sub.textContent = unlocked ? (selected ? 'Equipped' : 'Unlocked') : `🔒 ${st.unlock.label}`;
+          meta.append(lbl, sub);
+          btn.append(sw, meta);
+          btn.addEventListener('click', () => {
+            clickSfx();
+            state.customizeDraft.nameColor = st.id;
+            refreshCustomizePreview();
+            render();
+          });
+          nGrid.appendChild(btn);
+        }
+        nPad.appendChild(nGrid);
+        nameSec.appendChild(nPad);
+        stack.appendChild(nameSec);
+
+        // 2. Profile Titles
+        const titleSec = el('section', 'vp-section');
+        const tHead = el('div', 'vp-section-head');
+        tHead.append(el('span', 'vp-section-title', 'Profile Titles'), el('span', 'vp-section-sub', 'Shown below your display name'));
+        titleSec.appendChild(tHead);
+        const tPad = el('div', 'vp-form-pad');
+        const tGrid = document.createElement('div');
+        tGrid.className = 'flex flex-wrap gap-2';
+        for (const t of PROFILE_TITLES) {
+          const unlocked = isCosmeticUnlocked(t, me, isAdmin);
+          const selected = (state.customizeDraft.title || 'none') === t.id;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.disabled = !unlocked;
+          btn.title = unlocked ? t.label : `Unlock: ${t.unlock.label}`;
+          btn.className = `appearance-none px-3 py-1.5 rounded-[8px] border border-solid text-[12px] font-semibold transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
+            selected
+              ? 'border-[var(--vp-accent,#8b5cf6)] bg-[var(--vp-accent,#8b5cf6)]/22 text-white'
+              : 'border-white/10 bg-white/[0.04] text-[#d4d4e0] hover:bg-white/[0.09]'
+          }`;
+          btn.textContent = unlocked ? t.label : `🔒 ${t.label}`;
+          btn.addEventListener('click', () => {
+            clickSfx();
+            state.customizeDraft.title = t.id;
+            refreshCustomizePreview();
+            render();
+          });
+          tGrid.appendChild(btn);
+        }
+        tPad.appendChild(tGrid);
+        titleSec.appendChild(tPad);
+        stack.appendChild(titleSec);
+
+        // 3. Profile Tags (up to 3) + Custom Crew Tag
+        const tagSec = el('section', 'vp-section');
+        const tgHead = el('div', 'vp-section-head');
+        const curTags = Array.isArray(state.customizeDraft.tags) ? state.customizeDraft.tags : [];
+        tgHead.append(el('span', 'vp-section-title', 'Profile Tags & Crew Tag'), el('span', 'vp-section-sub vp-num', `${curTags.length} / 3 tags selected`));
+        tagSec.appendChild(tgHead);
+        const tgPad = el('div', 'vp-form-pad');
+
+        const crewRow = document.createElement('div');
+        crewRow.className = 'flex items-center gap-2.5 flex-wrap';
+        const crewLbl = el('span', 'vp-section-sub', 'Custom Crew Tag (2–4 chars, e.g. VLT):');
+        const crewInput = el('input', 'vp-input');
+        crewInput.type = 'text';
+        crewInput.maxLength = 4;
+        crewInput.placeholder = 'VLT';
+        crewInput.value = state.customizeDraft.crewTag || '';
+        crewInput.style.width = '90px';
+        crewInput.style.textTransform = 'uppercase';
+        crewInput.addEventListener('input', () => {
+          state.customizeDraft.crewTag = crewInput.value.replace(/[^A-Za-z0-9]/g, '').toUpperCase().slice(0, 4);
+          crewInput.value = state.customizeDraft.crewTag;
+          updateSaveBar();
+        });
+        crewRow.append(crewLbl, crewInput);
+        tgPad.appendChild(crewRow);
+
+        const tgGrid = document.createElement('div');
+        tgGrid.className = 'flex flex-wrap gap-2';
+        for (const tag of PROFILE_TAGS) {
+          const unlocked = isCosmeticUnlocked(tag, me, isAdmin);
+          const selected = curTags.includes(tag.id);
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.disabled = !unlocked || (!selected && curTags.length >= 3);
+          btn.title = unlocked ? tag.label : `Unlock: ${tag.unlock.label}`;
+          btn.className = `appearance-none px-2.5 py-1 rounded-[7px] border border-solid text-[11px] font-bold tracking-[0.04em] transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
+            selected
+              ? 'border-[var(--vp-accent,#8b5cf6)] bg-[var(--vp-accent,#8b5cf6)]/25 text-white'
+              : 'border-white/12 bg-white/[0.04] text-[#c8c8dc] hover:bg-white/[0.09]'
+          }`;
+          btn.textContent = unlocked ? tag.label : `🔒 ${tag.label}`;
+          btn.addEventListener('click', () => {
+            clickSfx();
+            const next = selected ? curTags.filter((id) => id !== tag.id) : [...curTags, tag.id].slice(0, 3);
+            state.customizeDraft.tags = next;
+            updateSaveBar();
+            render();
+          });
+          tgGrid.appendChild(btn);
+        }
+        tgPad.appendChild(tgGrid);
+        tagSec.appendChild(tgPad);
+        stack.appendChild(tagSec);
+
+        // 4. Card Effects & Borders
+        const fxSec = el('section', 'vp-section');
+        const fxHead = el('div', 'vp-section-head');
+        fxHead.append(el('span', 'vp-section-title', 'Card Effects & Borders'), el('span', 'vp-section-sub', 'Applied to your Profile & Hover Preview Card'));
+        fxSec.appendChild(fxHead);
+        const fxPad = el('div', 'vp-form-pad');
+        const fxGrid = document.createElement('div');
+        fxGrid.className = 'grid grid-cols-2 sm:grid-cols-3 gap-2';
+        for (const fx of CARD_EFFECTS) {
+          const unlocked = isCosmeticUnlocked(fx, me, isAdmin);
+          const selected = (state.customizeDraft.cardEffect || 'none') === fx.id;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.disabled = !unlocked;
+          btn.className = `appearance-none p-2.5 rounded-[9px] border border-solid text-left transition cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed ${
+            selected
+              ? 'border-[var(--vp-accent,#8b5cf6)] bg-[var(--vp-accent,#8b5cf6)]/20 text-white'
+              : 'border-white/10 bg-white/[0.03] text-[#d4d4e0] hover:bg-white/[0.08]'
+          }`;
+          const lbl = document.createElement('div');
+          lbl.className = 'text-[12px] font-semibold truncate';
+          lbl.textContent = fx.name;
+          const sub = document.createElement('div');
+          sub.className = 'text-[10px] text-[#9e9eb8] truncate mt-0.5';
+          sub.textContent = unlocked ? (selected ? 'Equipped' : 'Unlocked') : `🔒 ${fx.unlock.label}`;
+          btn.append(lbl, sub);
+          btn.addEventListener('click', () => {
+            clickSfx();
+            state.customizeDraft.cardEffect = fx.id;
+            refreshCustomizePreview();
+            render();
+          });
+          fxGrid.appendChild(btn);
+        }
+        fxPad.appendChild(fxGrid);
+        fxSec.appendChild(fxPad);
+        stack.appendChild(fxSec);
+      }
+
       if (state.customizeSubTab === 'privacy') {
         const privSec = el('section', 'vp-section');
         const privHead = el('div', 'vp-section-head');
@@ -215,6 +406,13 @@ export function renderBannerAndPrivacySubTabs(ctx) {
             { value: 'hidden', label: 'Appear Offline (Hidden)' }
           ],
           (v) => { state.customizeDraft.privacy.showNowPlaying = v; }
+        );
+
+        addSwitchRow(
+          'Show Me on Global Leaderboard',
+          'Opt in to appear in the site-wide Weekly Top 10 and automatically earn weekly Top 5, Top 10, and Champion rewards.',
+          state.customizeDraft.privacy.showOnLeaderboard !== false,
+          (v) => { state.customizeDraft.privacy.showOnLeaderboard = v; }
         );
 
         addSwitchRow(

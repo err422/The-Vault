@@ -6696,3 +6696,72 @@ html.vault-safe-mode *::after {
   font: 600 13px monospace;
   cursor: pointer;
 }
+
+/* ── Profile Cosmetics: Name Colors, Evolving Tiers, Tags & Card Effects ── */
+@keyframes vpGradShift {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+.vp-name-violet { color: #a78bfa !important; }
+.vp-name-cyan { color: #22d3ee !important; }
+.vp-name-emerald { color: #34d399 !important; }
+.vp-name-rose { color: #fb7185 !important; }
+.vp-name-amber { color: #fbbf24 !important; }
+
+.vp-name-cyber-grad,
+.vp-name-sunset-grad,
+.vp-name-top5-t1,
+.vp-name-top5-t2,
+.vp-name-top5-t3,
+.vp-name-top5-t4,
+.vp-name-champ-gold,
+.vp-name-void-prism,
+.vp-name-holo,
+.vp-name-dev-matrix,
+.vp-name-admin-glitch {
+  background-clip: text !important;
+  -webkit-background-clip: text !important;
+  color: transparent !important;
+  background-size: 220% 220% !important;
+  animation: vpGradShift 5s ease infinite;
+}
+
+.vp-name-cyber-grad { background-image: linear-gradient(90deg, #22d3ee, #a855f7, #38bdf8); }
+.vp-name-sunset-grad { background-image: linear-gradient(90deg, #fb7185, #f59e0b, #ec4899); }
+.vp-name-top5-t1 { background-image: linear-gradient(90deg, #fbbf24, #f97316, #fde047); }
+.vp-name-top5-t2 { background-image: linear-gradient(90deg, #38bdf8, #c084fc, #f472b6); }
+.vp-name-top5-t3 { background-image: linear-gradient(90deg, #fde047, #f43f5e, #fb923c); filter: drop-shadow(0 0 6px rgba(244,63,94,0.35)); }
+.vp-name-top5-t4 { background-image: linear-gradient(90deg, #38bdf8, #a855f7, #f43f5e, #fde047); filter: drop-shadow(0 0 8px rgba(168,85,247,0.45)); }
+.vp-name-champ-gold { background-image: linear-gradient(90deg, #fef08a, #f59e0b, #ffffff, #eab308); filter: drop-shadow(0 0 7px rgba(245,158,11,0.42)); }
+.vp-name-void-prism { background-image: linear-gradient(90deg, #818cf8, #c084fc, #38bdf8, #818cf8); }
+.vp-name-holo { background-image: linear-gradient(90deg, #f43f5e, #f59e0b, #10b981, #38bdf8, #a855f7, #f43f5e); filter: drop-shadow(0 0 8px rgba(56,189,248,0.35)); }
+.vp-name-dev-matrix { background-image: linear-gradient(90deg, #10b981, #34d399, #22d3ee, #10b981); filter: drop-shadow(0 0 7px rgba(16,185,129,0.45)); }
+.vp-name-admin-glitch { background-image: linear-gradient(90deg, #ff2a85, #00f0ff, #facc15, #a855f7); filter: drop-shadow(0 0 9px rgba(0,240,255,0.42)); }
+
+.vp-card-accent-glow { box-shadow: 0 0 0 1px var(--vp-accent, #8b5cf6), 0 10px 32px rgba(139, 92, 246, 0.22) !important; }
+.vp-card-pulse { border-color: rgba(56, 189, 248, 0.55) !important; box-shadow: 0 0 22px rgba(56, 189, 248, 0.22) !important; }
+.vp-card-top5-t1 { border-color: rgba(245, 158, 11, 0.55) !important; box-shadow: 0 0 20px rgba(245, 158, 11, 0.18) !important; }
+.vp-card-top5-t2 { border-color: rgba(192, 132, 252, 0.6) !important; box-shadow: 0 0 24px rgba(192, 132, 252, 0.25) !important; }
+.vp-card-top5-t3 { border-color: rgba(244, 63, 94, 0.65) !important; box-shadow: 0 0 28px rgba(244, 63, 94, 0.28) !important; }
+.vp-card-top5-t4 { border-color: rgba(56, 189, 248, 0.72) !important; box-shadow: 0 0 32px rgba(168, 85, 247, 0.34), inset 0 0 24px rgba(56, 189, 248, 0.08) !important; }
+.vp-card-champ-gold { border-color: rgba(250, 204, 21, 0.72) !important; box-shadow: 0 0 28px rgba(245, 158, 11, 0.28), inset 0 1px 0 rgba(254, 240, 138, 0.35) !important; }
+.vp-card-obsidian-halo { border-color: rgba(129, 140, 248, 0.62) !important; box-shadow: 0 0 30px rgba(99, 102, 241, 0.28) !important; }
+.vp-card-mythic-holo { border-color: rgba(244, 114, 182, 0.65) !important; box-shadow: 0 0 34px rgba(168, 85, 247, 0.32), 0 0 14px rgba(34, 211, 238, 0.22) !important; }
+.vp-card-admin-matrix { border-color: rgba(16, 185, 129, 0.72) !important; box-shadow: 0 0 28px rgba(16, 185, 129, 0.3), inset 0 0 18px rgba(16, 185, 129, 0.08) !important; }
+.vp-card-admin-prism { border-color: rgba(0, 240, 255, 0.7) !important; box-shadow: 0 0 32px rgba(255, 42, 133, 0.26), 0 0 16px rgba(0, 240, 255, 0.26) !important; }
+
+[data-reduced-motion="true"] .vp-name-cyber-grad,
+[data-reduced-motion="true"] .vp-name-sunset-grad,
+[data-reduced-motion="true"] .vp-name-top5-t1,
+[data-reduced-motion="true"] .vp-name-top5-t2,
+[data-reduced-motion="true"] .vp-name-top5-t3,
+[data-reduced-motion="true"] .vp-name-top5-t4,
+[data-reduced-motion="true"] .vp-name-champ-gold,
+[data-reduced-motion="true"] .vp-name-void-prism,
+[data-reduced-motion="true"] .vp-name-holo,
+[data-reduced-motion="true"] .vp-name-dev-matrix,
+[data-reduced-motion="true"] .vp-name-admin-glitch {
+  animation: none !important;
+}

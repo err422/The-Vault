@@ -5,6 +5,9 @@ import socialService, {
   normalizeBannerValue,
   applyBannerToElement,
   isSafeHttpUrl,
+  resolveNameStyleClass,
+  resolveCardEffectClass,
+  resolveTitleLabel,
 } from '../../services/SocialService.js';
 import activityTracker from '../../services/ActivityTracker.js';
 import {
@@ -85,15 +88,79 @@ export const AppManifest = {
 
     const header = el('header', 'vp-header');
     const headerLeft = el('div', 'vp-header-left');
+    const lookupWrap = document.createElement('div');
+    lookupWrap.className = 'relative max-w-[320px] w-full';
     const lookupForm = el('form', 'vp-lookup-form');
     const lookupInput = el('input', 'vp-input');
     lookupInput.type = 'text';
-    lookupInput.placeholder = 'Look up @username...';
-    lookupInput.setAttribute('aria-label', 'Look up user by username');
-    const lookupBtn = el('button', 'vp-btn', 'Look Up');
+    lookupInput.placeholder = 'Search players @username...';
+    lookupInput.setAttribute('aria-label', 'Search players by username');
+    lookupInput.autocomplete = 'off';
+    const lookupBtn = el('button', 'vp-btn', 'Search');
     lookupBtn.type = 'submit';
     lookupForm.append(lookupInput, lookupBtn);
-    header.append(headerLeft, lookupForm);
+
+    const searchDropdown = document.createElement('div');
+    searchDropdown.className = 'hidden absolute left-0 right-0 top-[38px] z-[60] rounded-[10px] border border-solid border-white/15 bg-[#12131e]/98 shadow-[0_18px_40px_rgba(0,0,0,0.68)] overflow-hidden py-1';
+    lookupWrap.append(lookupForm, searchDropdown);
+    header.append(headerLeft, lookupWrap);
+
+    let searchTimer = 0;
+    let searchSeq = 0;
+    const hideSearchDropdown = () => {
+      searchDropdown.classList.add('hidden');
+      searchDropdown.replaceChildren();
+    };
+    lookupInput.addEventListener('input', () => {
+      window.clearTimeout(searchTimer);
+      const q = lookupInput.value.trim();
+      if (!q) {
+        hideSearchDropdown();
+        return;
+      }
+      const seq = ++searchSeq;
+      searchTimer = window.setTimeout(async () => {
+        const matches = await socialService.searchUsersByPrefix(q);
+        if (seq !== searchSeq) return;
+        searchDropdown.replaceChildren();
+        if (!matches.length) {
+          const emptyRow = document.createElement('div');
+          emptyRow.className = 'px-3 py-2 text-[11.5px] text-[#9e9eb8]';
+          emptyRow.textContent = `No players matching "${q}" — press Enter for exact lookup`;
+          searchDropdown.appendChild(emptyRow);
+        } else {
+          for (const m of matches) {
+            const item = document.createElement('button');
+            item.type = 'button';
+            item.className = 'w-full flex items-center gap-2.5 px-3 py-2 text-left bg-transparent border-0 text-[#f4f4f7] hover:bg-white/[0.08] cursor-pointer transition';
+            item.appendChild(createAvatarEl(m.avatar || 'av_cipher', { size: 26 }));
+            const meta = document.createElement('div');
+            meta.className = 'min-w-0 flex-1';
+            const n = document.createElement('div');
+            n.className = `text-[12.5px] font-semibold truncate ${resolveNameStyleClass(m.nameColor)}`;
+            n.textContent = m.displayName || m.username;
+            const u = document.createElement('div');
+            u.className = 'text-[10.5px] text-[#9e9eb8] truncate';
+            u.textContent = `@${m.username}${m.isFriend ? ' · Friend' : ''}`;
+            meta.append(n, u);
+            item.appendChild(meta);
+            item.addEventListener('mousedown', (ev) => {
+              ev.preventDefault();
+              clickSfx();
+              hideSearchDropdown();
+              lookupInput.value = '';
+              inspectUserByUid(m.uid, m.username);
+            });
+            searchDropdown.appendChild(item);
+          }
+        }
+        searchDropdown.classList.remove('hidden');
+      }, 150);
+    });
+    lookupInput.addEventListener('blur', () => window.setTimeout(hideSearchDropdown, 140));
+    lookupInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') hideSearchDropdown();
+    });
 
     const body = el('div', 'vp-body');
     const stack = el('div', 'vp-stack');
@@ -133,10 +200,15 @@ export const AppManifest = {
           avatarFrame: normalizeAvatarFrame(p.avatarFrame),
           banner: normalizeBannerValue(p.banner),
           accentColor: p.accentColor || '#8b5cf6',
+          nameColor: p.nameColor || 'default',
+          title: p.title || 'none',
+          tags: Array.isArray(p.tags) ? [...p.tags] : [],
+          crewTag: p.crewTag || '',
+          cardEffect: p.cardEffect || 'none',
           bio: p.bio || '',
           customStatus: p.customStatus || '',
           pinnedItems: (p.pinnedItems || []).map(item => ({ ...item })),
-          privacy: { ...(p.privacy || DEFAULT_PRIVACY) }
+          privacy: { ...DEFAULT_PRIVACY, ...(p.privacy || {}) }
         };
       }
     };
@@ -402,6 +474,19 @@ export const AppManifest = {
         status: 'online'
       }));
       state.previewRefs.displayName.textContent = state.customizeDraft.displayName.trim() || me?.username || 'User';
+      if (state.previewRefs.nameBaseClass) {
+        const nCls = resolveNameStyleClass(state.customizeDraft.nameColor, me?.rewards);
+        state.previewRefs.displayName.className = nCls ? `${state.previewRefs.nameBaseClass} ${nCls}` : state.previewRefs.nameBaseClass;
+      }
+      if (state.previewRefs.hero && state.previewRefs.heroBaseClass) {
+        const fxCls = resolveCardEffectClass(state.customizeDraft.cardEffect, me?.rewards);
+        state.previewRefs.hero.className = fxCls ? `${state.previewRefs.heroBaseClass} ${fxCls}` : state.previewRefs.heroBaseClass;
+      }
+      if (state.previewRefs.titleEl) {
+        const tLbl = resolveTitleLabel(state.customizeDraft.title);
+        state.previewRefs.titleEl.textContent = tLbl;
+        state.previewRefs.titleEl.style.display = tLbl ? '' : 'none';
+      }
       state.previewRefs.statusText.textContent = state.customizeDraft.customStatus.trim()
         ? `Online · "${state.customizeDraft.customStatus.trim()}"`
         : 'Online';

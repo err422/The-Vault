@@ -1,6 +1,9 @@
 import socialService, {
   applyBannerToElement,
   isSafeHttpUrl,
+  resolveNameStyleClass,
+  resolveCardEffectClass,
+  resolveTitleLabel,
 } from '../../services/SocialService.js';
 import {
   createAvatarEl,
@@ -9,7 +12,7 @@ import {
   normalizeAvatarFrame,
 } from '../../ui/IconRegistry.js';
 import { mountAvatarStudio } from '../../ui/avatar-studio/index.js';
-import { clickSfx, el, createVaultPlusCrown } from './helpers.js';
+import { clickSfx, el, createVaultPlusCrown, createTagPillsEl } from './helpers.js';
 import { renderBannerAndPrivacySubTabs } from './customizeSubTabs.js';
 
 export function renderCustomizeView(ctx) {
@@ -39,6 +42,9 @@ export function renderCustomizeView(ctx) {
 
       // Compact Live Profile Preview Card
       const previewHero = el('section', 'vp-hero');
+      const heroBaseClass = previewHero.className;
+      const previewFxCls = resolveCardEffectClass(state.customizeDraft.cardEffect, me.rewards);
+      if (previewFxCls) previewHero.classList.add(previewFxCls);
       const pBanner = el('div', 'vp-hero-banner compact');
       const isFailedBanner = state.failedBannerUrl && state.customizeDraft.banner === state.failedBannerUrl;
       applyBannerToElement(pBanner, isFailedBanner ? 'slate' : state.customizeDraft.banner, {
@@ -69,9 +75,24 @@ export function renderCustomizeView(ctx) {
       const pIdent = el('div', 'vp-hero-identity');
       const pNameRow = el('div', 'vp-name-row');
       const pDisplayName = el('span', 'vp-display-name compact', state.customizeDraft.displayName || me.username);
+      const nameBaseClass = pDisplayName.className;
+      const previewNameCls = resolveNameStyleClass(state.customizeDraft.nameColor, me.rewards);
+      if (previewNameCls) pDisplayName.classList.add(previewNameCls);
       pNameRow.append(pDisplayName, el('span', 'vp-handle-text', `@${me.username}`));
       if (state.socialSnap.myVaultPlus) pNameRow.appendChild(createVaultPlusCrown());
       pIdent.appendChild(pNameRow);
+
+      const pFlairRow = document.createElement('div');
+      pFlairRow.className = 'flex items-center gap-2 flex-wrap';
+      const pTitleEl = document.createElement('span');
+      pTitleEl.className = 'text-[11px] font-semibold text-[var(--vp-accent,#a78bfa)]';
+      const tLbl = resolveTitleLabel(state.customizeDraft.title);
+      pTitleEl.textContent = tLbl;
+      if (!tLbl) pTitleEl.style.display = 'none';
+      pFlairRow.appendChild(pTitleEl);
+      const pTagPills = createTagPillsEl(state.customizeDraft.tags, state.customizeDraft.crewTag);
+      if (pTagPills.childNodes.length) pFlairRow.appendChild(pTagPills);
+      pIdent.appendChild(pFlairRow);
 
       const pStatusLine = el('div', 'vp-status-line');
       pStatusLine.appendChild(el('span', 'vp-dot online'));
@@ -88,9 +109,13 @@ export function renderCustomizeView(ctx) {
       stack.appendChild(previewHero);
 
       state.previewRefs = {
+        hero: previewHero,
+        heroBaseClass,
         banner: pBanner,
         avatarAnchor: pAvAnchor,
         displayName: pDisplayName,
+        nameBaseClass,
+        titleEl: pTitleEl,
         statusText: pStatusText,
         bio: pBio
       };
@@ -101,6 +126,7 @@ export function renderCustomizeView(ctx) {
         { id: 'identity', label: 'Identity & Pins' },
         { id: 'avatar', label: 'Avatar & Emblem' },
         { id: 'banner', label: 'Banner & Style' },
+        { id: 'flair', label: 'Flair & Rewards' },
         { id: 'privacy', label: 'Privacy & Account' }
       ];
       for (const st of subTabs) {

@@ -1,5 +1,10 @@
 import soundEngine from '../../core/SoundEngine.js';
-import { DEFAULT_PRIVACY, normalizeBannerValue } from '../../services/SocialService.js';
+import {
+  DEFAULT_PRIVACY,
+  normalizeBannerValue,
+  computeLevelInfo,
+  resolveTagObjects,
+} from '../../services/SocialService.js';
 import { createCrownEl, normalizeAvatarId, normalizeAvatarFrame } from '../../ui/IconRegistry.js';
 
 const VP_CLASS_MAP = {
@@ -174,6 +179,55 @@ export function createVaultPlusCrown() {
   return crown;
 }
 
+const TAG_TONE_CLASSES = {
+  violet:  'bg-violet-500/20 text-violet-200 border-violet-400/35',
+  cyan:    'bg-cyan-500/20 text-cyan-200 border-cyan-400/35',
+  emerald: 'bg-emerald-500/20 text-emerald-200 border-emerald-400/35',
+  slate:   'bg-slate-500/20 text-slate-200 border-slate-400/35',
+  indigo:  'bg-indigo-500/20 text-indigo-200 border-indigo-400/35',
+  amber:   'bg-amber-500/20 text-amber-200 border-amber-400/35',
+  gold:    'bg-yellow-500/25 text-yellow-200 border-yellow-400/50',
+  holo:    'bg-fuchsia-500/25 text-fuchsia-100 border-cyan-400/45',
+  crimson: 'bg-rose-500/25 text-rose-100 border-rose-400/55',
+  matrix:  'bg-emerald-500/25 text-emerald-200 border-emerald-400/60',
+  prism:   'bg-sky-500/25 text-cyan-100 border-fuchsia-400/55',
+};
+
+export function createTagPillsEl(tagIds = [], crewTag = '') {
+  const wrap = document.createElement('span');
+  wrap.className = 'inline-flex items-center gap-1 flex-wrap';
+  if (crewTag) {
+    const crew = document.createElement('span');
+    crew.className = 'inline-flex items-center px-1.5 py-[1px] rounded text-[10px] font-bold tracking-[0.04em] border border-solid border-white/20 bg-white/10 text-white/90 font-mono';
+    crew.textContent = `[${crewTag}]`;
+    wrap.appendChild(crew);
+  }
+  for (const tag of resolveTagObjects(tagIds)) {
+    const pill = document.createElement('span');
+    pill.className = `inline-flex items-center px-1.5 py-[1px] rounded text-[9.5px] font-bold tracking-[0.05em] border border-solid ${TAG_TONE_CLASSES[tag.tone] || TAG_TONE_CLASSES.slate}`;
+    pill.textContent = tag.label;
+    wrap.appendChild(pill);
+  }
+  return wrap;
+}
+
+export function createLevelBadgeEl(xp = 0, rebirths = 0) {
+  const info = computeLevelInfo(xp, rebirths);
+  const badge = document.createElement('span');
+  badge.className = 'inline-flex items-center gap-1 px-1.5 py-[1px] rounded text-[10px] font-bold font-mono border border-solid border-white/15 bg-white/[0.06] text-[#d8d8ec]';
+  badge.textContent = info.rebirths > 0 ? `★${info.rebirths} Lv.${info.level}` : `Lv.${info.level}`;
+  badge.title = info.rebirths > 0 ? `Rebirth ${info.rebirths} · Level ${info.level} (${info.xp} XP)` : `Level ${info.level} (${info.xp} XP)`;
+  return badge;
+}
+
+export function createReigningChampBadge() {
+  const badge = document.createElement('span');
+  badge.className = 'inline-flex items-center gap-1 px-1.5 py-[1px] rounded text-[9.5px] font-bold tracking-[0.04em] border border-solid border-yellow-400/55 bg-yellow-500/20 text-yellow-200';
+  badge.textContent = '👑 REIGNING CHAMP';
+  badge.title = 'Last week\'s #1 Global Weekly Champion';
+  return badge;
+}
+
 export function isDraftDirty(draft, savedProfile) {
   if (!draft || !savedProfile) return false;
   if ((draft.displayName || '').trim() !== (savedProfile.displayName || savedProfile.username || '').trim()) return true;
@@ -183,6 +237,11 @@ export function isDraftDirty(draft, savedProfile) {
   if (normalizeAvatarFrame(draft.avatarFrame) !== normalizeAvatarFrame(savedProfile.avatarFrame)) return true;
   if (normalizeBannerValue(draft.banner) !== normalizeBannerValue(savedProfile.banner)) return true;
   if ((draft.accentColor || '#8b5cf6').toLowerCase() !== (savedProfile.accentColor || '#8b5cf6').toLowerCase()) return true;
+  if ((draft.nameColor || 'default') !== (savedProfile.nameColor || 'default')) return true;
+  if ((draft.title || 'none') !== (savedProfile.title || 'none')) return true;
+  if ((draft.cardEffect || 'none') !== (savedProfile.cardEffect || 'none')) return true;
+  if ((draft.crewTag || '') !== (savedProfile.crewTag || '')) return true;
+  if ((draft.tags || []).join(',') !== (savedProfile.tags || []).join(',')) return true;
 
   const dp = draft.privacy || DEFAULT_PRIVACY;
   const sp = savedProfile.privacy || DEFAULT_PRIVACY;
@@ -190,6 +249,7 @@ export function isDraftDirty(draft, savedProfile) {
   if (dp.showNowPlaying !== sp.showNowPlaying) return true;
   if (Boolean(dp.allowJoin) !== Boolean(sp.allowJoin)) return true;
   if (Boolean(dp.showSites) !== Boolean(sp.showSites)) return true;
+  if (Boolean(dp.showOnLeaderboard !== false) !== Boolean(sp.showOnLeaderboard !== false)) return true;
 
   const dPins = (draft.pinnedItems || []).map(p => p.url).join('|');
   const sPins = (savedProfile.pinnedItems || []).map(p => p.url).join('|');

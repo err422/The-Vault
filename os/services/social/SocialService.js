@@ -29,6 +29,7 @@ import {
 } from './profilePresets.js';
 import { normalizeProfile, computeBadges } from './profileNormalization.js';
 import { attachFriendsAndNudges } from './friendsAndNudges.js';
+export * from './progressionAndCosmetics.js';
 
 export {
   AVATARS,
@@ -76,6 +77,7 @@ class SocialService {
       uid: null,
       myProfile: null,
       myVaultPlus: false,
+      myIsAdmin: false,
       friends: {},         // { [uid]: { uid, profile, presence, isVaultPlus } }
       incomingRequests: [], // [{ fromUid, fromUsername, fromAvatar, createdAt }]
       sentRequests: [],     // [{ toUid, toUsername, createdAt }]
@@ -148,6 +150,7 @@ class SocialService {
       uid: this.state.uid,
       myProfile: this.state.myProfile,
       myVaultPlus: this.state.myVaultPlus,
+      myIsAdmin: Boolean(this.state.myIsAdmin),
       friends: this.state.friends,
       friendsList,
       onlineFriends,
@@ -274,6 +277,7 @@ class SocialService {
       uid: nextUid,
       myProfile: normalizeProfile(null, nextUid, nextUsername || 'user'),
       myVaultPlus: false,
+      myIsAdmin: false,
       friends: {},
       incomingRequests: [],
       sentRequests: [],
@@ -396,11 +400,23 @@ class SocialService {
       }
     });
 
-    // 2. Own verified Vault+ Crown leaf
+    // 2. Own verified Vault+ Crown leaf & Admin leaf
     this._addRootSub(db.ref(`users/${uid}/membership/active`), 'value', (snap) => {
       this.state.myVaultPlus = snap.val() === true;
       this._notify();
     });
+    this._addRootSub(db.ref(`users/${uid}/admin`), 'value', (snap) => {
+      this.state.myIsAdmin = snap.val() === true;
+      this._notify();
+      this.syncMyLeaderboardEntry?.().catch(() => {});
+    });
+
+    // Sync public weekly leaderboard entry & check previous week's auto-claim rewards
+    window.setTimeout(() => {
+      if (this._uid !== uid) return;
+      this.syncMyLeaderboardEntry?.().catch(() => {});
+      this.checkAndClaimWeeklyRewards?.().catch(() => {});
+    }, 1500);
 
     // 3. Mutual friends list
     this._addRootSub(db.ref(`friends/${uid}`), 'value', (snap) => {
