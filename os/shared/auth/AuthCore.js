@@ -1,7 +1,7 @@
 /**
- * @fileoverview Authentication State & Logic (Email/Password + Google + Unique Usernames).
- * Modern ES module replacement for JS/Shared/AuthCore.js with full window.AuthCore compatibility.
- * @module os/shared/auth/AuthCore
+ * AuthCore.js - Email/password, Google sign-in, and unique username reservation over Firebase.
+ * Keeps `window.AuthCore` alive for legacy scripts that still expect a global.
+ * If Google popup auth gets blocked on school Wi-Fi, check popup blockers before blaming this file.
  */
 
 import {

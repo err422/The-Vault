@@ -1,16 +1,8 @@
 /**
- * @fileoverview Centralized Cross-Iframe Keyboard Shortcut Manager & Keybinder for VaultOS.
- *
- * Features:
- * - Unified shortcut registry with customizable overrides persisted in SettingsManager
- * - Works globally on the OS window, inside same-origin iframes (auto-attached),
- *   AND inside proxied Vault Browser / WebAppHost pages via `bridge:keyrelay`
- * - Supports Hold-Esc fullscreen exit relay, Quick Switch panic hotkey relay,
- *   Desktop Virtual Screen switching, Browser tab/DevTools shortcuts, and the
- *   hidden Konami Code + Ctrl+Alt+Shift+D trigger for the Debug Console
- * - Exports `mountFocusEscapeStrip()` for third-party external iframes
- *
- * @module os/core/ShortcutManager
+ * ShortcutManager.js - Global keyboard shortcut & keybind router across the OS,
+ * same-origin iframes, and proxied Vault Browser pages (via `bridge:keyrelay`).
+ * Also owns Hold-Esc fullscreen escape, Quick Switch panic combos, and the hidden
+ * Konami / Ctrl+Alt+Shift+D Debug Console trigger.
  */
 
 import store from './Store.js';

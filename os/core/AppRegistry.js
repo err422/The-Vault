@@ -1,10 +1,8 @@
 /**
- * @fileoverview Application Registry for The Web Vault WebOS.
- *
- * Stores app manifests, enforces singleton constraints, and provides
- * the primary `launch()` API that bridges manifests with the WindowManager.
- *
- * @module os/core/AppRegistry
+ * AppRegistry.js - Tracks every installed app manifest, enforces singletons,
+ * and wires `launch()` into WindowManager (plus clean unmount on window close).
+ * If an app crashes mid-mount, this catches it and hands off to VaultPanicScreen
+ * instead of taking the entire OS down with it.
  */
 
 import store from './Store.js';

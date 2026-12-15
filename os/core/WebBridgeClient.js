@@ -1,19 +1,8 @@
 /**
- * ============================================================================
- *  WebBridgeClient.js — Challenge-Response HMAC-SHA256 Iframe Bridge Client
- * ============================================================================
- *  Shared by Vault Browser and WebAppHost to authenticate embedded web frames
- *  without requiring static server-side parent origin allowlists.
- *
- *  Protocol (over window.postMessage on neutral channel `cp-reader`):
- *    1. Client -> Frame: { channel, step: 'hello', clientNonce }
- *    2. Frame  -> Client: { channel, step: 'challenge', clientNonce, serverNonce, ts }
- *    3. Client -> Frame: { channel, step: 'proof', clientNonce, hmac }
- *    4. Frame  -> Client: { channel, step: 'ready' }
- *    5. Client -> Frame: { channel, step: 'go', url }
- *    6. Frame  -> Client: { channel, step: 'urlchange', url, title? }
- *                        | { channel, step: 'error', message }
- * ============================================================================
+ * WebBridgeClient.js - HMAC-SHA256 challenge-response bridge over postMessage (`cp-reader`).
+ * Shared by Vault Browser and WebAppHost so embedded frames can verify the parent
+ * without maintaining a brittle hardcoded origin allowlist.
+ * Handshake: hello -> challenge -> proof -> ready -> go / urlchange.
  */
 
 import {
@@ -26,9 +15,9 @@ import store from './Store.js';
 
 const encoder = new TextEncoder();
 
-// ---- Compact Pure-JS SHA-256 & HMAC-SHA256 Fallback ------------------------
-// Used automatically when `crypto.subtle` is unavailable (e.g. non-HTTPS
-// http://localhost, file://, or sandboxed about:blank contexts).
+// Pure-JS SHA-256 fallback because `crypto.subtle` straight up refuses to exist
+// on non-HTTPS localhost, file://, or sandboxed about:blank frames.
+// Do not touch the bit-twiddling below unless you enjoy debugging crypto at 1:37 AM.
 
 const SHA256_K = new Uint32Array([
   0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,

@@ -1,13 +1,7 @@
 /**
- * @fileoverview Terminal Shell Application for The Web Vault WebOS.
- *
- * Implements a full UNIX-style virtual command line interface:
- * - Tab autocomplete for VFS paths and commands
- * - History stack with Up/Down arrows
- * - Built-in commands:
- *   - help, ls, cd, pwd, cat, mkdir, touch, rm, mv, echo, open <appId>, whoami, neofetch, clear
- *
- * @module os/apps/TerminalApp
+ * TerminalApp.js - UNIX-style virtual CLI hooked into VirtualFS (`ls`, `cd`, `cat`, `mkdir`,
+ * `rm`, `open <appId>`, `neofetch`, `holiday`, `chaos`, etc.) with Tab autocomplete and history.
+ * Mostly here because every fake OS legally requires a working `neofetch`.
  */
 
 import virtualFS from '../core/VirtualFS.js';

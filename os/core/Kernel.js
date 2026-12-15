@@ -1,13 +1,7 @@
 /**
- * @fileoverview Boot Kernel for The Web Vault WebOS.
- *
- * Orchestrates the late-90s dial-up era Linux startup sequence:
- * 1. CRT power-on flash & Award/Vault Modular BIOS v4.51PG POST (RAM counter, Energy Star, DEL CMOS Setup)
- * 2. Classic LILO 21.4 text boot menu (4s auto-boot, Normal, Safe Mode, CMOS Setup)
- * 3. Linux 2.2.19 kernel & SysVinit daemon console wired 1-to-1 to real WebOS initialization
- * 4. Brief TTY1 automatic login & XFree86 CRT screen-sync flicker into the desktop
- *
- * @module os/core/Kernel
+ * Kernel.js - Main boot orchestrator for VaultOS.
+ * Runs BIOS POST -> LILO -> real BootRunner diagnostics -> Lock Screen / Desktop.
+ * If boot breaks, everything breaks, so please don't casually reorder the init steps at 2am.
  */
 
 import store from './Store.js';
@@ -85,10 +79,9 @@ export async function boot() {
       });
   };
 
-  // --- CHECK SKIP BOOT ANIMATION PREFERENCE ---
-  // Plain-English recap: we peek directly at localStorage BEFORE SettingsManager boots
-  // so users who flipped "Skip Boot Animation" on don't sit through the 1999 BIOS again.
-  // Passing ?boot=1 in the URL lets you force the retro CRT boot back whenever you miss it.
+  // Peek straight at localStorage before SettingsManager even wakes up, otherwise
+  // people who turned on "Skip Boot Animation" still get flashbanged by the 1999 BIOS.
+  // Append ?boot=1 to the URL if you actually want to watch it again.
   let skipBootPref = false;
   try {
     const forceBoot = new URLSearchParams(window.location.search).get('boot') === '1';

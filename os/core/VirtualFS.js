@@ -1,17 +1,7 @@
 /**
- * @fileoverview Virtual Hierarchical Filesystem (VirtualFS) for The Web Vault WebOS.
- *
- * Implements an asynchronous virtual filesystem backed by IndexedDB with localStorage fallback.
- * Emits 'vfs:change' events via Store.js so File Explorer, Terminal, Notes, and Desktop stay in sync.
- *
- * Default directory tree seeded on first boot:
- * /Desktop
- * /Documents/Notes
- * /Downloads
- * /Pictures/Wallpapers
- * /Vault
- *
- * @module os/core/VirtualFS
+ * VirtualFS.js - Async virtual filesystem backed by IndexedDB (with a localStorage fallback
+ * for weird locked-down school Chromebooks where IndexedDB throws a fit).
+ * Emits 'vfs:change' on the Store so File Explorer, Terminal, and Notes stay in sync.
  */
 
 import store from './Store.js';

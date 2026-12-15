@@ -1,18 +1,7 @@
 /**
- * ============================================================================
- *  GamesApp.js — VaultOS Activity Hub (Sandboxed Interactive Web Catalog)
- * ============================================================================
- *
- *  Features:
- *   1. Live search filters the interactive catalog inside the sandboxed frame.
- *   2. Typing `/` anywhere (even inside the iframe) jumps straight to search.
- *   3. Favorites + Recently Opened shelf pinned cleanly at the top.
- *   4. Random picker + live item counter in the header.
- *
- *  SECURITY INVARIANT:
- *  Keep `sandbox="allow-scripts"` WITHOUT `allow-same-origin` so the remote
- *  catalog runs in an opaque origin isolated from VaultOS state.
- * ============================================================================
+ * games/index.js - VaultOS Activity Hub (sandboxed interactive catalog + search, favorites, recents).
+ * SECURITY: Keep `sandbox="allow-scripts"` WITHOUT `allow-same-origin` so third-party catalog code
+ * stays trapped in an opaque origin and can't touch VaultOS localStorage or Firebase tokens.
  */
 
 import AppRegistry from '../../core/AppRegistry.js';

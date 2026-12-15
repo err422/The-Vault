@@ -1,7 +1,7 @@
 /**
- * @fileoverview Renders the active authentication stage (Locked, Remembered,
- * Guest, Create Account, or Email Sign-In) inside the VaultOS lock screen.
- * @module os/shared/auth/lockScreenStage
+ * lockScreenStage.js - Renders whichever auth stage is active on the lock screen
+ * (Locked, Remembered User, Guest, Create Account, or Email Sign-In).
+ * Mostly DOM plumbing so lockScreenShell.js doesn't turn into a 1,500-line monster.
  */
 
 import { evaluatePasswordStrength } from './authValidation.js';

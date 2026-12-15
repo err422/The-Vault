@@ -1,7 +1,7 @@
 /**
- * @fileoverview Builds the full-bleed Desktop & Touch Lock Screen shell,
+ * lockScreenShell.js - Builds the full-bleed Desktop & Touch Lock Screen shell,
  * top status strip, live clock, user switcher, and power menu.
- * @module os/shared/auth/lockScreenShell
+ * Cleans up every runtime listener on unlock so the lock screen doesn't leak timers behind the desktop.
  */
 
 import { VAULTOS_VERSION_LABEL } from '../../core/Version.js';

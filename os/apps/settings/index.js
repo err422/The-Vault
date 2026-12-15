@@ -1,3 +1,8 @@
+/**
+ * settings/index.js - VaultOS Settings app shell (Appearance, Desktop, Display, System,
+ * Workspaces, Shortcuts, and Account).
+ * Everything here writes straight to SettingsManager, which handles CompactCodec + Firebase sync.
+ */
 import settingsManager from '../../core/SettingsManager.js';
 import soundEngine from '../../core/SoundEngine.js';
 import store from '../../core/Store.js';

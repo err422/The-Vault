@@ -1,20 +1,7 @@
 /**
- * ============================================================================
- *  LiveWallpaperEngine.js — Unified WebGL Shader, Living Photo & Video Engine
- * ============================================================================
- *  Renders:
- *   1. All 11 Full-Scene WebGL GPU Live Wallpapers (zero 2D JS shapes)
- *   2. Living Photo Layer (compositor-only damped parallax + gentle breathing)
- *   3. Custom looping MP4/WebM video wallpapers
- *   4. Shared Single-Context Live Thumbnail Previewer for Settings Gallery
- *
- *  Features:
- *   - Adaptive 'auto' GPU scaling (+ manual 'eco', 'balanced', 'ultra')
- *   - Subtle pointer/touch light drift + click/tap ripple pulses
- *   - Smooth 220ms scene crossfade & WebGL context-loss recovery
- *   - Frame-retention Auto-Pause when a window is maximized, tab is hidden,
- *     or Reduced Motion / Potato Mode is active (0% idle CPU/GPU)
- * ============================================================================
+ * LiveWallpaperEngine.js - Unified WebGL shader, living-photo parallax, and looping video engine.
+ * Auto-pauses whenever a game is running (`os-game-active`), a window is maximized, the tab is
+ * hidden, or Potato Mode is on so your laptop fan stops sounding like a jet engine during class.
  */
 
 import Store from '../../../core/Store.js';

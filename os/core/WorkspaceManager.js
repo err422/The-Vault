@@ -1,13 +1,7 @@
 /**
- * @fileoverview Virtual Desktops & macOS-Style Fullscreen Spaces Manager for VaultOS.
- *
- * Manages:
- * - Up to 6 named Desktop workspaces (starts with 1: "Desktop 1")
- * - Dedicated swipeable Fullscreen Spaces promoted automatically when desktop
- *   windows enter fullscreen, allowing multiple simultaneous fullscreen windows
- * - Zero-reload workspace switching (windows stay mounted in the DOM)
- *
- * @module os/core/WorkspaceManager
+ * WorkspaceManager.js - Virtual Desktops (up to 6) and macOS-style Fullscreen Spaces.
+ * Windows stay mounted in the DOM when you switch spaces so your game or browser tab
+ * doesn't reload and lose progress.
  */
 
 import store from './Store.js';

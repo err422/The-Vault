@@ -1,3 +1,8 @@
+/**
+ * app-store/index.js - VaultOS App Store (browse catalog apps, install/uninstall built-ins,
+ * and wrap any URL into a custom web app shortcut).
+ * Delegates actual package registration to `AppPackageManager`.
+ */
 import store from '../../core/Store.js';
 import appRegistry from '../../core/AppRegistry.js';
 import windowManager from '../../core/WindowManager.js';

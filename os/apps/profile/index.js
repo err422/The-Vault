@@ -1,3 +1,8 @@
+/**
+ * profile/index.js - Profile, Friends, Weekly Leaderboard, and Cosmetics Customizer.
+ * Uses a dirty-draft guard so switching tabs doesn't quietly nuke your unsaved bio or tags.
+ * All Firebase reads/writes go through SocialService so we don't duplicate listeners.
+ */
 import store from '../../core/Store.js';
 import notificationManager from '../../core/NotificationManager.js';
 import socialService, {

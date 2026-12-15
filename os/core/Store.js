@@ -1,10 +1,7 @@
 /**
- * @fileoverview Reactive pub/sub state store for The Web Vault WebOS.
- *
- * Provides a centralized, observable state tree with deep path access,
- * batched subscriber notifications, and a general-purpose event emitter.
- *
- * @module os/core/Store
+ * Store.js - Central reactive state tree + pub/sub event bus for VaultOS.
+ * Batches state notifications into a microtask flush so rapid updates don't nuke the DOM.
+ * Basically budget Redux without needing 400KB of dependencies.
  */
 
 /**

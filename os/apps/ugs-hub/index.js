@@ -1,19 +1,7 @@
 /**
- * ============================================================================
- *  UgsHubApp.js — UGS Hub (Standalone HTML5 Archive Library for VaultOS)
- * ============================================================================
- *
- *  Dedicated VaultOS app giving credit to the UGS community & public
- *  single-file HTML5 archive on jsDelivr (~2,956 standalone web applets).
- *
- *  Features:
- *   - Live jsDelivr catalog sync with session cache (zero eval / safe JSON parse)
- *   - Smart title formatter (cleans concatenated lowercase IDs into Title Case)
- *   - Instant search (`/` shortcut), A–Z / # letter filter, Favorites & Recent
- *   - In-window sandboxed viewer (`iframe.srcdoc` without `allow-same-origin`,
- *     with safe in-memory Storage polyfill) + Fullscreen + Pop-Out to new tab
- *   - Dedicated Attribution modal linking to the UGS community resources
- * ============================================================================
+ * ugs-hub/index.js - UGS Hub standalone HTML5 archive (~2,956 single-file games via jsDelivr).
+ * Uses `iframe.srcdoc` without `allow-same-origin` + persistent Cache API (last 10 games),
+ * optional Perf Boost (1x DPR + high-performance WebGL), and pauses live wallpapers while playing.
  */
 
 import { getAppIconSvg } from '../../ui/IconRegistry.js';

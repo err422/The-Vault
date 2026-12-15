@@ -1,3 +1,8 @@
+/**
+ * friendsAndNudges.js - Mixin attached to SocialService for profile updates, friend requests,
+ * nudges/invites, public leaderboard sync, and weekly reward auto-claiming.
+ * Keep the Firebase permission fallbacks intact; RTDB rules have bitten us here more than once.
+ */
 import store from '../../core/Store.js';
 import notificationManager from '../../core/NotificationManager.js';
 import { normalizeAvatarId, normalizeAvatarFrame } from '../../ui/IconRegistry.js';

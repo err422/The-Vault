@@ -1,17 +1,7 @@
 /**
- * ============================================================================
- *  HolidayManager.js — VaultOS Cozy December Edition Controller
- * ============================================================================
- *  Central, strictly December-gated seasonal controller for VaultOS.
- *
- *  Trigger rules:
- *    - Activates ONLY when the local calendar month is December (month === 11).
- *    - Honors user toggles (`holidayModeEnabled`, `holidaySnowEnabled`,
- *      `holidayLightsEnabled`) as well as Safe Mode, Potato Mode, and
- *      Reduced Motion so school Chromebooks stay silky smooth.
- *    - Supports an explicit developer/testing override via URL query
- *      (`?holiday=1` / `?holiday=0`) or Debug Console / Terminal (`holiday force|off|auto`).
- * ============================================================================
+ * HolidayManager.js - Strictly December-gated Cozy Winter mode controller.
+ * Respects Safe Mode, Potato Mode, and Reduced Motion so school Chromebooks don't melt.
+ * Use `?holiday=1` / `?holiday=0` (or `holiday force|off|auto` in Terminal) to test out of season.
  */
 
 import store from './Store.js';

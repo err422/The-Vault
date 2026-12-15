@@ -1,3 +1,8 @@
+/**
+ * music/index.js - Vault Music studio UI (SoundCloud, Live Radio, local uploads, Focus Beats,
+ * 5-band EQ, real-FFT visualizer, and ambient mixer).
+ * Audio playback actually lives in `MusicEngine.js` so music keeps playing when you close this window.
+ */
 import store from '../../core/Store.js';
 import appRegistry from '../../core/AppRegistry.js';
 import settingsManager from '../../core/SettingsManager.js';

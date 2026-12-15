@@ -1,3 +1,8 @@
+/**
+ * debug/index.js - Hidden Vault Debug Console (Konami code or Ctrl+Alt+Shift+D).
+ * Shows live Store event bus, FPS/perf, network, localStorage, open windows, and admin tools.
+ * Built so I can debug broken Firebase state at school even when DevTools is locked down.
+ */
 import store from '../../core/Store.js';
 import deviceModeManager from '../../core/DeviceModeManager.js';
 import debugTelemetryHub from '../../core/DebugTelemetryHub.js';

@@ -1,11 +1,8 @@
 /**
- * @fileoverview Vault Chat Realtime Service (Firebase RTDB).
- * Supports Public Lounge (guests read-only, slur-only filter, mention-only notifications,
- * Admin delete/mute/pin) and user-created Private Group Chats & DMs (member-only,
- * notifications ON by default, free speech, iMessage-style Force Notify through DND),
- * plus Tapback emoji reactions, Reply quotes, Shareable Wallpaper/Game cards,
- * 2.5s rate limit, and 70-message auto-prune.
- * @module os/services/ChatService
+ * ChatService.js - Realtime Firebase RTDB chat engine for Vault Chat.
+ * Handles the Public Lounge (guests read-only, slur filter, mention-only pings) and
+ * private group chats / DMs (member-only, iMessage-style Force Notify through DND),
+ * plus Tapbacks, reply quotes, 2.5s rate limiting, and 70-message auto-pruning.
  */
 
 import store from '../core/Store.js';
@@ -22,8 +19,8 @@ export const TAPBACK_EMOJIS = ['❤️', '😂', '🔥', '👍', '💀', '👑']
 
 const MUTED_ROOMS_KEY = 'vault_chat_muted_rooms_v1';
 
-// Slur-only filter for Public Lounge (private chats are completely unfiltered).
-// Encoded as base64 tokens to keep source clean while reliably blocking hate slurs.
+// Slur-only filter for Public Lounge (private group chats are unfiltered).
+// Base64-encoded so the repo isn't full of raw slurs if someone peeks at GitHub.
 const SLUR_TOKENS_B64 = [
   'bmlnZ2Vy', 'bmlnZ2E=', 'ZmFnZ290', 'ZmFnZw==', 'cmV0YXJk', 'a2lrZQ==', 'Y2hpbms=', 'd2V0YmFjaw==', 'c3BpYw==', 'dHJhbm55'
 ];

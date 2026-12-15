@@ -1,20 +1,8 @@
 /**
- * ============================================================================
- *  DeviceModeManager.js — Tri-Form-Factor Shell Engine (Desktop / iPadOS / Phone)
- * ============================================================================
- *
- *  Detects whether VaultOS should present:
- *    - 'desktop' : Precision Obsidian macOS-style desktop (computers)
- *    - 'tablet'  : Authentic iPadOS workspace (iPads & touch tablets)
- *    - 'phone'   : Authentic iOS-inspired obsidian Phone OS (phones)
- *
- *  Supports automatic detection PLUS manual override (`shellMode` setting in
- *  SettingsManager: 'auto' | 'desktop' | 'tablet' | 'phone'), live resize &
- *  orientation changes, and `visualViewport` keyboard-aware height syncing.
- *
- *  Exposes `window.VaultDeviceMode` so classic scripts like `JS/Shared/AuthUI.js`
- *  can read the active form factor before or after ES module boot.
- * ============================================================================
+ * DeviceModeManager.js - Decides whether you get Desktop, iPadOS, or Phone UI.
+ * Handles auto hardware detection, manual overrides, and visualViewport height
+ * syncing when mobile keyboards pop up.
+ * Yes, this is where we fixed the infamous "rotate phone 5 times and invert all colors" bug.
  */
 
 import store from './Store.js';
@@ -85,6 +73,8 @@ class DeviceModeManager {
       }
     });
 
+    // Debounce resize/orientation flips by 60ms so spamming phone rotation doesn't
+    // thrash layout mid-animation. Playtesters will still find a way to break it, probably.
     const onViewportChange = () => {
       this._syncViewportVars();
       if (this._resizeTimer) clearTimeout(this._resizeTimer);

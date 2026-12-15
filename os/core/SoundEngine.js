@@ -1,12 +1,7 @@
 /**
- * ============================================================================
- *  SoundEngine.js — Zero-Asset Synthesized UI Audio & Focus Soundscapes
- * ============================================================================
- *
- *  Provides crisp Web Audio UI feedback tones (clicks, toggles, snaps, chimes)
- *  PLUS three zero-asset ambient Focus Audio soundscapes that power the
- *  Phone/iPadOS Now Playing widget, Dynamic Island, and Control Center.
- * ============================================================================
+ * SoundEngine.js - Zero-asset Web Audio synth for UI clicks, chimes, and ambient
+ * focus soundscapes (Midnight Obsidian, Rain, Starlight Drift).
+ * Built with pure oscillators so we don't have to host MP3s that school Wi-Fi blocks anyway.
  */
 
 export const AMBIENT_TRACKS = [

@@ -1,9 +1,7 @@
 /**
- * @fileoverview Customizable Bell Schedule service for Vault Browser extension.
- * Handles presets, local persistence, schedule validation, live countdown evaluation,
- * shareable import codes, and Firebase Realtime Database community directory sync.
- *
- * @module os/services/BellScheduleService
+ * BellScheduleService.js - Powers the bell countdown in Vault Browser and the Lock Screen card.
+ * Handles ETHS / custom presets, localStorage + Firebase sync, share codes, and live period math
+ * so you know exactly how many minutes until you're legally allowed to leave 6th period.
  */
 
 const STORAGE_SCHEDULE_KEY = 'vaultos_bell_schedule_v2';

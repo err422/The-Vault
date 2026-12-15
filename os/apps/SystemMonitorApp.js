@@ -1,15 +1,7 @@
 /**
- * @fileoverview System Monitor Application for The Web Vault WebOS.
- *
- * Displays authentic browser telemetry:
- * - Active WebOS windows & process list with "End Task" termination
- * - Live session uptime & refresh timer
- * - DOM node count across document
- * - JS heap memory allocation (Chrome performance.memory)
- * - IndexedDB / VirtualFS storage usage estimation
- * - Network connectivity state
- *
- * @module os/apps/SystemMonitorApp
+ * SystemMonitorApp.js - Real browser telemetry (open windows + End Task, DOM node count,
+ * Chrome JS heap usage, IndexedDB quota, and network status).
+ * Built after we caught an older build eating 60MB+ just sitting idle on the desktop.
  */
 
 import store from '../core/Store.js';

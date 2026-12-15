@@ -1,13 +1,7 @@
 /**
- * @fileoverview Active Playtime, Most-Visited Site & Real-Time Presence Tracker
- * for The Vault WebOS.
- *
- * Counts active focused time ONLY while the page is visible, the Browser window
- * is focused, and the user is active (pausing automatically after 90 seconds of
- * inactivity). Flushes batched increments to `/profiles/$uid/stats` every 30s
- * and manages `/presence/$uid` with automatic `onDisconnect().remove()`.
- *
- * @module os/services/ActivityTracker
+ * ActivityTracker.js - Tracks active playtime (Browser + UGS Hub), top sites, and live presence.
+ * Only counts focused, non-idle time (pauses after 90s AFK so leaving a tab open overnight
+ * doesn't cheese the weekly leaderboard). Flushes batched stats to Firebase every 30s.
  */
 
 import store from '../core/Store.js';

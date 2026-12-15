@@ -1,7 +1,7 @@
 /**
- * @fileoverview Lock Screen customization popover, compact Bell Schedule card
- * (powered by BellScheduleService), and Now Playing chip for VaultOS.
- * @module os/shared/auth/lockScreenWidgets
+ * lockScreenWidgets.js - Lock Screen Bell Schedule card, Now Playing chip, and Customize popover.
+ * Updates countdown text in-place on each tick instead of rebuilding the DOM, otherwise the
+ * day-override <select> slams shut in your face every second while you're trying to pick a day.
  */
 
 import {

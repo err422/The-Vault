@@ -1,17 +1,7 @@
 /**
- * @fileoverview File Explorer Application for The Web Vault WebOS.
- *
- * Provides:
- * - Sidebar quick-links (/Desktop, /Documents, /Downloads, /Pictures, /Vault)
- * - Breadcrumb path navigation & Up button
- * - Grid and List view toggle
- * - Live search filter
- * - Create New Folder & New Text File
- * - Rename and Delete operations
- * - File import from local computer via `<input type="file">`
- * - Double-click opening: text files open in Notes, .lnk shortcuts launch target apps
- *
- * @module os/apps/FileExplorerApp
+ * FileExplorerApp.js - Finder-style UI over VirtualFS (/Desktop, /Documents, /Downloads, /Pictures, /Vault).
+ * Supports grid/list view, local file imports, rename/delete, and double-clicking `.lnk` shortcuts
+ * or text files straight into Notes.
  */
 
 import virtualFS from '../core/VirtualFS.js';

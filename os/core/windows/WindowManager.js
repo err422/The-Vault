@@ -1,3 +1,8 @@
+/**
+ * WindowManager.js - Owns every open window frame, z-index stacking (100..899), snapping,
+ * virtual desktop placement, and Phone/iPadOS touch multitasking.
+ * Keep Z_CEILING below 900 so notifications, context menus, and the lock screen always sit on top.
+ */
 import store from '../Store.js';
 import windowSwitcher from '../../ui/WindowSwitcher.js';
 let _missionControl = null;

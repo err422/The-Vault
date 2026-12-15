@@ -1,3 +1,8 @@
+/**
+ * browser/index.js - Vault Browser main shell, tab strip, proxy origin switcher,
+ * built-in Bell Schedule extension, and mini DevTools panel.
+ * Exists mostly because school blockers nuked half the internet including GitHub for a solid month.
+ */
 import { showBrowserGuide } from '../../ui/BrowserGuide.js';
 import AppRegistry from '../../core/AppRegistry.js';
 import Store from '../../core/Store.js';

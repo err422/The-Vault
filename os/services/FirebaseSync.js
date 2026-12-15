@@ -1,21 +1,8 @@
 /**
- * ============================================================================
- *  FirebaseSync.js — Per-Device Cloud Preference & Onboarding Sync Bridge
- * ============================================================================
- *
- *  Wraps existing `window.auth` and `window.database` without ever calling
- *  `initializeApp()` twice. Uses existing `users/{uid}/webos` RTDB permissions
- *  (defined in `database.rules.json`) to store:
- *    - Account-wide preferences (installed apps, studyMode, music, privacy, etc.)
- *    - Isolated per-device profiles under `users/{uid}/webos/deviceProfiles/{desktop|mobile}`:
- *        1. Home icons, dock pins, and widget layout
- *        2. Performance mode and animations
- *        3. Startup apps and boot screen toggle
- *        4. Wallpaper and live shaders
- *        5. Theme and accent color
- *    - Per-device versioned onboarding & browser guide state under
- *      `users/{uid}/webos/onboarding/{desktop|mobile|browserGuide}`
- * ============================================================================
+ * FirebaseSync.js - Per-device cloud preference & onboarding sync over Firebase RTDB.
+ * Uses CompactCodec + a 7-day localStorage cache validated by a tiny `_rev` timestamp
+ * so we stop hammering Firebase (and dying on school Wi-Fi) every single reload.
+ * Never call `initializeApp()` here; reuse `window.auth` and `window.database` from bootShared.
  */
 
 import store from '../core/Store.js';

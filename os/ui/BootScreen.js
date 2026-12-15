@@ -1,22 +1,8 @@
 /**
- * @fileoverview Late-90s Dial-Up Era CRT Boot Screen for VaultOS.
- *
- * Implements an authentic 1998-2000 PC & Linux text-mode startup experience:
- *   1. CRT power-on flash & Award/Vault Modular BIOS v4.51PG POST
- *      - Custom SVG retro Energy Star badge in Vault purple & VGA white
- *      - Ticking Memory Test counter + real browser hardware detection
- *      - DEL key / button opens classic CMOS Setup Hardware Diagnostics
- *   2. Classic LILO 21.4-4 interactive text boot menu with 4s auto-boot
- *      - vault-linux (Normal), vault-safe (Safe Mode), cmos (Setup)
- *   3. Linux 2.2.19-vault kernel console & classic SysVinit daemon startup
- *      - Real [  OK  ] / [FAILED] right-aligned status lines wired to real Kernel init
- *      - Includes classic pppd 56,600 bps V.90 dial-up link & XFree86 3.3.6 lines
- *   4. Brief TTY1 automatic login & XFree86 CRT mode-switch flicker into desktop
- *
- * Completely silent (no audio). Pressing Space or Esc skips visual pacing
- * while guaranteeing all real kernel subsystem promises complete before reveal.
- *
- * @module os/ui/BootScreen
+ * BootScreen.js - 1999 CRT BIOS POST, LILO 21.4 boot menu, and real SysVinit diagnostic console.
+ * Stage 3 rows now map 1-to-1 to actual BootRunner promises with real ms timings and a Retry bar.
+ * Completely silent (no audio jumpscares in class). Space / Esc skips visual pacing without
+ * skipping actual kernel initialization.
  */
 
 import { getLoadingQuip } from './LoadingQuips.js';

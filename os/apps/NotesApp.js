@@ -1,16 +1,7 @@
 /**
- * @fileoverview Upgraded Vault Notes Application for The Web Vault WebOS.
- *
- * Features:
- * - Split-pane Markdown & LaTeX Math editor (Write / Split / Preview modes)
- * - 100% client-side LaTeX math rendering ($...$ and $$...$$)
- * - One-click Study Templates (Cornell Notes, Lab Report, Essay Outline, Formula Sheet)
- * - 24-hour Ephemeral Share Codes (StudyShareService)
- * - Copy Rich Text for Google Docs / Word + Print / Save PDF export
- * - Per-app Light Paper reading mode toggle + VaultOS theme inheritance
- * - 300ms debounced autosave to VirtualFS (`/Documents/Notes/`)
- *
- * @module os/apps/NotesApp
+ * NotesApp.js - Split-pane Markdown + client-side LaTeX Math notes app with study templates,
+ * 24-hour share codes, Rich Text copy, PDF print export, and 300ms debounced autosave to VirtualFS.
+ * Yes, this exists so VaultOS doubles as an actual class notes app when a teacher walks by.
  */
 
 import virtualFS from '../core/VirtualFS.js';

@@ -1,9 +1,7 @@
 /**
- * @fileoverview VaultOS Wallpaper Studio — Interactive 4-layer custom desktop
- * background creator (Fluid Sim, Mesh Gradients, Three.js 3D Worlds, Media+FX,
- * Particles, Click & Cursor FX, Post-FX, Audio Reactivity, Presets & Share Codes).
- * 100% lazy-loaded app + Tailwind UI.
- * @module os/apps/WallpaperStudioApp
+ * WallpaperStudioApp.js - Interactive 4-layer wallpaper builder (Fluid Sim, Mesh, Topo,
+ * Three.js 3D worlds, particles, click/cursor FX, audio reactivity, and shareable recipe codes).
+ * Lazy-loaded on demand so Three.js doesn't bloat initial OS boot for people who just want a static bg.
  */
 
 import settingsManager from '../core/SettingsManager.js';

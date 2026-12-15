@@ -1,3 +1,9 @@
+/**
+ * SocialService.js - Real-time Firebase state hub for profiles, mutual friends,
+ * incoming requests, live presence, and waves/invites.
+ * Hydrates your own profile from CacheManager first so the top bar doesn't flash default grey
+ * while Firebase takes its sweet time waking up.
+ */
 import store from '../../core/Store.js';
 import notificationManager from '../../core/NotificationManager.js';
 import AppRegistry from '../../core/AppRegistry.js';

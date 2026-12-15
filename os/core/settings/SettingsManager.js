@@ -1,3 +1,8 @@
+/**
+ * SettingsManager.js - Single source of truth for every user preference, theme token,
+ * wallpaper preset, and window session snapshot.
+ * Writes locally to `vault_os_settings_v1` and emits `settings:changed` so FirebaseSync can batch it.
+ */
 import store from '../Store.js';
 import soundEngine from '../SoundEngine.js';
 import { THEMES, WALLPAPER_CATEGORIES, WALLPAPERS, AMBIENT_WALLPAPERS } from './wallpapers.js';

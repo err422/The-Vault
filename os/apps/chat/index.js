@@ -1,10 +1,7 @@
 /**
- * @fileoverview Vault Chat — Apple iMessage–inspired Obsidian chat app for VaultOS.
- * Public Lounge (guests read-only, hover/tap mini-profile cards, slur filter, mention-only
- * notifications, Admin mod tools) + user-created Private Group Chats & DMs (free speech,
- * notifications on by default, iMessage Force Notify through DND), Tapback emoji reactions,
- * Reply quotes, Shareable Wallpaper/Game cards, and native iOS drill-down navigation on Phone.
- * @module os/apps/chat/index
+ * chat/index.js - Vault Chat UI (iMessage-style bubbles, Public Lounge + Private Group Chats,
+ * Tapbacks, reply quotes, rich Wallpaper/Game cards, and Force Notify through DND).
+ * Messages are sorted oldest-to-newest on ServerValue.TIMESTAMP; don't flip that back.
  */
 
 import settingsManager from '../../core/SettingsManager.js';
