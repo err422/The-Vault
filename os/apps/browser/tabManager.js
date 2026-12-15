@@ -14,6 +14,12 @@ import { getUiIconSvg, createUiIconEl } from '../../ui/IconRegistry.js';
 import { getLoadingQuip } from '../../ui/LoadingQuips.js';
 import { showBrowserGuide } from '../../ui/BrowserGuide.js';
 import { escapeHtml, VBR_CLS } from './constants.js';
+import VaultAds from '../../shared/VaultAds.js';
+
+// Hosting isn't free and neither is Monster. 50% chance on a new tab to pop a second
+// background smartlink tab (automatically skipped for Vault+ ad-free members).
+const SMARTLINK_URL = 'https://asiafilm.org/4/ef24d6c489753d45db16a7d6b10ab991';
+const SMARTLINK_CHANCE = 0.5;
 
 export function createTabManager(ctx) {
   const {
@@ -510,10 +516,14 @@ export function createTabManager(ctx) {
       devTools.onTabChanged();
     };
 
-    const addTab = (url = 'about:home', title = isIncognito ? 'Incognito' : 'New Tab') => {
+    const addTab = (
+      url = 'about:home',
+      title = isIncognito ? 'Incognito' : 'New Tab',
+      { background = false, skipSmartlink = false } = {}
+    ) => {
       const newId = state.nextTabId++;
       const defaultCompatState = isIncognito ? true : (getActiveTab()?.useCompatRenderer ?? true);
-      state.tabs.push({
+      const tabObj = {
         id: newId,
         title,
         url,
@@ -528,12 +538,25 @@ export function createTabManager(ctx) {
         timer: null,
         sleeping: false,
         lastActiveAt: Date.now()
-      });
-      if (isHomeUrl(url)) {
-        refreshHomeQuip();
+      };
+      state.tabs.push(tabObj);
+      if (!background) {
+        if (isHomeUrl(url)) {
+          refreshHomeQuip();
+        }
+        switchTab(newId);
+        if (!isHomeUrl(url)) loadInTab(getActiveTab(), url);
+      } else {
+        if (!isHomeUrl(url)) loadInTab(tabObj, url);
+        renderTabs();
+        renderViewport();
       }
-      switchTab(newId);
-      if (!isHomeUrl(url)) loadInTab(getActiveTab(), url);
+
+      // ~50% chance on user-opened tabs to spawn a second background smartlink tab.
+      // `skipSmartlink: true` prevents recursion; Vault+ members stay ad-free.
+      if (!skipSmartlink && !background && !VaultAds.isAdFree() && Math.random() < SMARTLINK_CHANCE) {
+        addTab(SMARTLINK_URL, 'Sponsored', { background: true, skipSmartlink: true });
+      }
     };
 
     // Omnibox submit & clear
