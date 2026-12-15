@@ -337,6 +337,20 @@ export const CORE_APP_MANIFESTS = [
 
   createLazyManifest(
     {
+      id: 'vault-chat',
+      name: 'Vault Chat',
+      icon: 'vault-chat',
+      category: 'Social',
+      version: '1.0.0',
+      singleton: true,
+      defaultSize: { width: 840, height: 590 },
+      minSize: { width: 520, height: 420 }
+    },
+    () => import('../apps/chat/index.js')
+  ),
+
+  createLazyManifest(
+    {
       id: 'wallpaper-studio',
       name: 'Wallpaper Studio',
       icon: 'wallpaper-studio',

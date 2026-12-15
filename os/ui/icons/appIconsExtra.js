@@ -435,6 +435,39 @@ export const APP_ICON_SPECS_EXTRA = {
       <circle cx="9" cy="9.2" r="1.3" fill="currentColor"/>
       <path d="M16 7.5l.6 1.4 1.4.6-1.4.6-.6 1.4-.6-1.4-1.4-.6 1.4-.6.6-1.4z" fill="currentColor"/>
     `
+  },
+
+  // 28. Vault Chat: iMessage-inspired dark-glass neon speech bubble
+  'vault-chat': {
+    accent: '#0a84ff',
+    glow: '#38bdf8',
+    tile: () => {
+      const gBubble = uid('vchb');
+      const gStroke = uid('vchs');
+      return `
+        <defs>
+          <linearGradient id="${gBubble}" x1="12" y1="12" x2="36" y2="36" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#38bdf8"/>
+            <stop offset="55%" stop-color="#0a84ff"/>
+            <stop offset="100%" stop-color="#6366f1"/>
+          </linearGradient>
+          <linearGradient id="${gStroke}" x1="10" y1="11" x2="38" y2="37" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#e0f2fe"/>
+            <stop offset="100%" stop-color="#818cf8"/>
+          </linearGradient>
+        </defs>
+        <path d="M24 12.2c-7.6 0-13.6 5.1-13.6 11.4 0 3.3 1.7 6.3 4.4 8.4l-1.4 4.4 5.2-2.2c1.7.5 3.5.8 5.4.8 7.6 0 13.6-5.1 13.6-11.4S31.6 12.2 24 12.2z" fill="url(#${gBubble})" fill-opacity="0.9" stroke="url(#${gStroke})" stroke-width="1.6" stroke-linejoin="round"/>
+        <circle cx="18.5" cy="23.6" r="1.8" fill="#ffffff"/>
+        <circle cx="24" cy="23.6" r="1.8" fill="#ffffff"/>
+        <circle cx="29.5" cy="23.6" r="1.8" fill="#ffffff"/>
+      `;
+    },
+    glyph: () => `
+      <path d="M12 4.5C7.3 4.5 3.5 7.7 3.5 11.6c0 2 1 3.9 2.7 5.2l-.9 2.7 3.2-1.4c1.1.3 2.3.5 3.5.5 4.7 0 8.5-3.2 8.5-7.1S16.7 4.5 12 4.5z" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"/>
+      <circle cx="8.8" cy="11.6" r="1" fill="currentColor"/>
+      <circle cx="12" cy="11.6" r="1" fill="currentColor"/>
+      <circle cx="15.2" cy="11.6" r="1" fill="currentColor"/>
+    `
   }
 };
 
