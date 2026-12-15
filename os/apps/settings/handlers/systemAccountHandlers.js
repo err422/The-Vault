@@ -5,6 +5,7 @@ import settingsManager, {
 } from '../../../core/SettingsManager.js';
 import store from '../../../core/Store.js';
 import windowManager from '../../../core/WindowManager.js';
+import cacheManager from '../../../core/CacheManager.js';
 import firebaseSync from '../../../services/FirebaseSync.js';
 import soundEngine from '../../../core/SoundEngine.js';
 import appRegistry from '../../../core/AppRegistry.js';
@@ -93,6 +94,46 @@ export function bindSystemAccountHandlers(ctx) {
           appRegistry.launch('browser');
           setTimeout(() => showBrowserGuide(true), 420);
         }
+      });
+
+      // Boot & Cache Diagnostics controls (lets you bypass _rev cache or wipe local snapshots)
+      mainEl.querySelector('#vset-force-cloud-pull')?.addEventListener('click', async (e) => {
+        const btn = e.currentTarget;
+        soundEngine.playClick();
+        const uid = store.getState('session.uid');
+        if (!uid) {
+          notificationManager.notify({
+            title: 'Guest Session',
+            message: 'Sign in first to pull cloud settings from Firebase.',
+            type: 'info'
+          });
+          return;
+        }
+        btn.disabled = true;
+        btn.textContent = 'Syncing...';
+        try {
+          await firebaseSync.forceCloudPull();
+          notificationManager.notify({
+            title: 'Cloud Refreshed',
+            message: 'Pulled fresh preferences directly from Firebase and updated local cache.',
+            type: 'success'
+          });
+        } finally {
+          render();
+        }
+      });
+
+      mainEl.querySelector('#vset-clear-local-cache')?.addEventListener('click', () => {
+        soundEngine.playClick();
+        const uid = store.getState('session.uid');
+        if (uid) cacheManager.clearUser(uid);
+        cacheManager.inspectHealth();
+        notificationManager.notify({
+          title: 'Local Cache Cleared',
+          message: 'Next boot will pull a fresh compact snapshot from Firebase.',
+          type: 'info'
+        });
+        render();
       });
 
       // Workspace & Focus bindings

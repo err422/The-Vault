@@ -19,6 +19,7 @@
  */
 
 import store from '../core/Store.js';
+import appRegistry from '../core/AppRegistry.js';
 import settingsManager, { THEMES, ACCENTS } from '../core/SettingsManager.js';
 import soundEngine from '../core/SoundEngine.js';
 import { isHolidaySeason, isHolidayEnabled } from '../core/HolidayManager.js';
@@ -293,7 +294,7 @@ class QuickSettings {
     // Open full Settings app
     _popover.querySelector('#qs-open-settings')?.addEventListener('click', () => {
       soundEngine.playClick();
-      import('../core/AppRegistry.js').then(m => (m.default || m).launch('settings'));
+      appRegistry.launch('settings');
       this.close();
     });
   }

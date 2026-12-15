@@ -20,6 +20,7 @@
  * ============================================================================
  */
 
+import appRegistry from '../core/AppRegistry.js';
 import { getUiIconSvg, createUiIconEl, getCategoryIconKey } from '../ui/IconRegistry.js';
 import { startQuipCycle } from '../ui/LoadingQuips.js';
 
@@ -265,12 +266,10 @@ export const AppManifest = {
             }
           } catch {}
           if (!safeUrl) return;
-          import('../core/AppRegistry.js').then(m => {
-            (m.default || m).launch('browser', {
-              url: safeUrl,
-              title: item.title || 'Website',
-              source: item.itemType === 'game' ? 'game' : 'site'
-            });
+          appRegistry.launch('browser', {
+            url: safeUrl,
+            title: item.title || 'Website',
+            source: item.itemType === 'game' ? 'game' : 'site'
           });
         });
 

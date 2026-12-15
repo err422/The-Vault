@@ -6,6 +6,7 @@
 
 import virtualFS from '../core/VirtualFS.js';
 import store from '../core/Store.js';
+import appRegistry from '../core/AppRegistry.js';
 import { showContextMenu } from '../ui/ContextMenu.js';
 import { getUiIconSvg, createUiIconEl } from '../ui/IconRegistry.js';
 
@@ -319,16 +320,14 @@ export const AppManifest = {
           const raw = await virtualFS.readFile(item.path);
           const data = JSON.parse(raw);
           if (data.target) {
-            import('../core/AppRegistry.js').then(m => (m.default || m).launch(data.target));
+            appRegistry.launch(data.target);
           }
         } catch (err) {
           console.error('[FileExplorerApp] Failed to parse shortcut:', err);
         }
       } else {
         // Open text files in NotesApp
-        import('../core/AppRegistry.js').then(m => {
-          (m.default || m).launch('notes', { filePath: item.path });
-        });
+        appRegistry.launch('notes', { filePath: item.path });
       }
     };
 

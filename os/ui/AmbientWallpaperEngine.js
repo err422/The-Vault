@@ -1,27 +1,13 @@
 /**
- * ============================================================================
- *  AmbientWallpaperEngine.js — GPU-Accelerated Desktop Ambient Overlays
- * ============================================================================
- *  Upgrades all 5 desktop ambient overlay scenes from 2D canvas shapes to
- *  transparent-alpha WebGL GLSL shaders layered cleanly over any photo or
- *  gradient wallpaper (z-index: 1, strictly in Desktop mode):
- *   - aurora         : Volumetric additive northern-lights ribbons
- *   - rain           : Subtle refractive rain streaks & glass trails
- *   - bokeh          : Creamy optical lens out-of-focus depth orbs
- *   - cyber-horizon  : Anti-aliased glowing perspective horizon grid
- *   - matrix         : Understated luminous obsidian glyph streams
- *
- *  Auto-pauses when:
- *   - scene === 'none'
- *   - reducedMotion === true (or Potato Mode)
- *   - document.hidden === true
- *   - shell mode is 'phone' or 'tablet'
- * ============================================================================
+ * AmbientWallpaperEngine.js - Transparent WebGL ambient overlay scenes (aurora, rain, bokeh,
+ * cyber-horizon, matrix) layered over static wallpapers in Desktop mode.
+ * Imports ONLY `ambientAndCompiler.js` directly so the 11 heavy live wallpaper shaders stay
+ * out of the initial Kernel bundle.
  */
 
 import Store from '../core/Store.js';
 import settingsManager from '../core/SettingsManager.js';
-import { AMBIENT_SHADERS, compileShaderProgram } from './WallpaperShaders.js';
+import { AMBIENT_SHADERS, compileShaderProgram } from './wallpapers/shaders/ambientAndCompiler.js';
 
 const VALID_SCENES = new Set(['none', 'aurora', 'rain', 'bokeh', 'cyber-horizon', 'matrix']);
 

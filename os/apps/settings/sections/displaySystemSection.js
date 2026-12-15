@@ -1,4 +1,11 @@
+/**
+ * displaySystemSection.js - Renders the Display & Audio and System Settings tabs,
+ * including live BootRunner diagnostics and CompactCodec / localStorage cache telemetry.
+ */
 import deviceModeManager from '../../../core/DeviceModeManager.js';
+import store from '../../../core/Store.js';
+import cacheManager from '../../../core/CacheManager.js';
+import firebaseSync from '../../../services/FirebaseSync.js';
 import { VAULTOS_VERSION_LABEL, VAULTOS_RELEASE_DATE } from '../../../core/Version.js';
 import { getUiIconSvg, getAppIconSvg } from '../../../ui/IconRegistry.js';
 import { STARTUP_APP_CHOICES, escapeHtml, renderSwitch, VSET_CLS } from '../constants.js';
@@ -240,5 +247,63 @@ export function buildSystemSection(s, state) {
               </div>
             </div>
           </div>
+
+          ${(() => {
+            // Pull live boot & cache telemetry so you can actually see if _rev cache hit or hit Firebase.
+            const report = store.getState('system.bootReport');
+            const tel = firebaseSync.getLastSyncTelemetry?.() || { source: 'idle', rev: 0, bytes: 0 };
+            const health = cacheManager.inspectHealth();
+            const sourceLabels = {
+              cache: 'Local Cache Hit (0 full cloud reads)',
+              'offline-cache': 'Offline Local Cache',
+              cloud: 'Synced from Firebase Cloud',
+              guest: 'Guest Session (local only)',
+              error: 'Cloud Unavailable (local fallback)',
+              idle: 'Not synced yet'
+            };
+            const sourceText = sourceLabels[tel.source] || tel.source;
+            const cacheKb = (health.totalBytes / 1024).toFixed(1);
+            const revText = tel.rev ? new Date(tel.rev).toLocaleString() : 'None';
+            const checks = Array.isArray(report?.tasks) ? report.tasks : [];
+            const statusClass = (st) =>
+              st === 'ok' ? 'text-emerald-400'
+              : st === 'warn' ? 'text-amber-400'
+              : st === 'fail' ? 'text-rose-400'
+              : 'text-vault-muted';
+            return `
+          <div class="${VSET_CLS.group}" data-search="boot diagnostics cache firebase sync rev telemetry clear refresh compact codec">
+            <div class="${VSET_CLS.groupLabel}">Boot &amp; Cache Diagnostics</div>
+            <div class="${VSET_CLS.panel}">
+              <div class="${VSET_CLS.row}">
+                <div class="${VSET_CLS.rowInfo}">
+                  <div class="${VSET_CLS.rowTitle}">Cloud Sync &amp; Local Cache</div>
+                  <div class="${VSET_CLS.rowDesc} tabular-nums">
+                    ${escapeHtml(sourceText)} · ${health.vaultCacheEntries} cached (${cacheKb} KB) · Rev: ${escapeHtml(revText)}
+                  </div>
+                </div>
+                <div class="flex items-center gap-2 flex-wrap justify-end">
+                  <button type="button" id="vset-force-cloud-pull" class="${VSET_CLS.btnPrimary}">Force Cloud Refresh</button>
+                  <button type="button" id="vset-clear-local-cache" class="${VSET_CLS.btnDanger}">Clear Cache</button>
+                </div>
+              </div>
+              <div class="${VSET_CLS.rowStack}">
+                <div class="${VSET_CLS.rowInfo}">
+                  <div class="${VSET_CLS.rowTitle}">Last Boot Sequence${report ? ` (${report.completed}/${report.total} checks in ${report.bootMs}ms)` : ''}</div>
+                  <div class="${VSET_CLS.rowDesc}">Real wall-clock timings from BootRunner on this session.</div>
+                </div>
+                ${checks.length ? `
+                  <div class="w-full rounded-lg border border-vault-border-subtle bg-black/20 px-3 py-2 font-mono text-[11px] flex flex-col gap-1">
+                    ${checks.map((c) => `
+                      <div class="flex items-center justify-between gap-2 min-w-0">
+                        <span class="truncate text-vault-text">${escapeHtml(c.label)}${c.detail ? ` <span class="text-vault-muted">· ${escapeHtml(c.detail)}</span>` : ''}</span>
+                        <span class="shrink-0 tabular-nums ${statusClass(c.status)}">${typeof c.durationMs === 'number' ? `${c.durationMs}ms ` : ''}[${String(c.status || 'ok').toUpperCase()}]</span>
+                      </div>
+                    `).join('')}
+                  </div>
+                ` : '<div class="text-xs text-vault-muted">No boot report recorded for this session.</div>'}
+              </div>
+            </div>
+          </div>`;
+          })()}
         `;
 }

@@ -3107,8 +3107,11 @@ body.vault-touch-app-active .vts-statusbar {
   min-height: 50px;
   margin: 0 -14px 14px;
   padding: 6px 12px;
-  background: var(--vault-bg-primary);
+  /* Needs an opaque surface fallback or scrolled Settings rows bleed straight through on phone */
+  background: var(--vault-bg-window-solid, var(--vault-surface-solid, #111118));
+  backdrop-filter: blur(18px);
   border-bottom: 1px solid var(--vault-border-subtle);
+  z-index: 20;
 }
 
 [data-shell-mode="phone"] .vset-mobile-topbar-title,

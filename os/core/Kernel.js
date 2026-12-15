@@ -23,13 +23,11 @@ import socialService from '../services/SocialService.js';
 import activityTracker from '../services/ActivityTracker.js';
 import { loadActiveSchedule } from '../services/BellScheduleService.js';
 
-import BootScreen from '../ui/BootScreen.js';
 import Desktop from '../ui/Desktop.js';
 import TopMenuBar from '../ui/TopMenuBar.js';
 import TaskbarDock from '../ui/TaskbarDock.js';
 import StartLauncher from '../ui/StartLauncher.js';
 import QuickSettings from '../ui/QuickSettings.js';
-import onboardingEngine from '../ui/OnboardingEngine.js';
 
 import { CORE_APP_MANIFESTS } from './appCatalog.js';
 import musicEngine from './MusicEngine.js';
@@ -93,18 +91,20 @@ export async function boot() {
   } catch { /* ignore malformed storage */ }
 
   // --- STAGE 1 & 2: BIOS POST + LILO BOOT LOADER (unless skipped) ---
-  const bootScreenUi = new BootScreen(bootScreen);
+  // Lazy-load BootScreen only when we actually show it so repeat users skipping boot
+  // don't even download the 35KB CRT BIOS chunk.
+  let bootScreenUi = null;
   let mode = 'normal';
   let hardware = null;
 
   if (skipBootPref) {
-    bootScreenUi.skipRequested = true;
-    bootScreenUi.postSkipped = true;
     hardware = {
       cpuCores: Number(navigator.hardwareConcurrency) || 4,
       online: navigator.onLine !== false
     };
   } else {
+    const { default: BootScreen } = await import('../ui/BootScreen.js');
+    bootScreenUi = new BootScreen(bootScreen);
     await bootScreenUi.runPost();
     const liloResult = await bootScreenUi.runLilo({
       onUserGesture: () => requestFullscreen()
@@ -314,7 +314,7 @@ export async function boot() {
 
   const runner = new BootRunner(bootTasks, {
     onUpdate: (snap, changed) => {
-      if (skipBootPref) return;
+      if (skipBootPref || !bootScreenUi) return;
       if (changed) {
         bootScreenUi.updateDiagRow(changed.id, {
           status: changed.status,
@@ -330,7 +330,7 @@ export async function boot() {
   let bootReport = await runner.run();
 
   // If a required check failed during visible boot, let the user retry instead of hanging or crashing blind.
-  while (!bootReport.ok && !skipBootPref) {
+  while (!bootReport.ok && !skipBootPref && bootScreenUi) {
     const choice = await bootScreenUi.awaitBootRecovery(bootReport.failedRequired);
     if (choice === 'retry') {
       bootReport = await runner.retryFailed();
@@ -342,7 +342,7 @@ export async function boot() {
   const bootMs = Math.round(performance.now() - t0);
   store.setState('system.bootReport', { ...bootReport, bootMs });
 
-  if (!skipBootPref) {
+  if (!skipBootPref && bootScreenUi) {
     bootScreenUi.logKernel(
       `INIT: Runlevel ${safeMode ? '1' : '5'} ready - ${bootReport.completed}/${bootReport.total} checks finished in ${bootMs}ms.`
     );
@@ -354,10 +354,12 @@ export async function boot() {
     window.AuthCore?.currentUsername ||
     store.getState('session.displayName') ||
     'guest';
-  await bootScreenUi.showXFree86Handoff(activeUser, { safeMode });
-
-  // --- REVEAL LOCK SCREEN (OR DESKTOP IF AUTH GATE UNAVAILABLE) ---
-  bootScreenUi.finish();
+  if (bootScreenUi) {
+    await bootScreenUi.showXFree86Handoff(activeUser, { safeMode });
+    bootScreenUi.finish();
+  } else {
+    bootScreen?.remove();
+  }
   store.emit('kernel:ready', { bootMs, safeMode });
   _shellBootComplete = true;
 
@@ -526,6 +528,8 @@ async function _checkFirstRunSetup(eventUser = null, { forceGuestCheck = false }
     if (user?.uid) {
       _setupCheckedUsers.add(user.uid);
     }
+    // Lazy-load OnboardingEngine + SpotlightTourEngine so returning users don't pay for it on boot.
+    const { default: onboardingEngine } = await import('../ui/OnboardingEngine.js');
     await onboardingEngine.checkAndRun({ user, forceGuestCheck });
   } catch (err) {
     console.warn('[Kernel] Onboarding check could not start:', err);

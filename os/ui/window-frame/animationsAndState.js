@@ -22,6 +22,7 @@ import snapLayoutPicker from '../SnapLayoutPicker.js';
 import settingsManager from '../../core/SettingsManager.js';
 import soundEngine from '../../core/SoundEngine.js';
 import store from '../../core/Store.js';
+import windowManager from '../../core/WindowManager.js';
 import { renderIconInto } from '../IconRegistry.js';
 
 const STYLE_ID = 'vault-window-frame-styles';
@@ -212,16 +213,13 @@ class _Mixin {
 
   _commitToStore() {
     try {
-      import('../../core/WindowManager.js').then((mod) => {
-        const WindowManager = mod.default || mod;
-        if (WindowManager && typeof WindowManager.updateWindow === 'function') {
-          WindowManager.updateWindow(this._instanceId, {
-            bounds: { ...this._bounds },
-            state: this._state,
-            snapZone: this._snapZone
-          });
-        }
-      }).catch(() => {});
+      if (windowManager && typeof windowManager.updateWindow === 'function') {
+        windowManager.updateWindow(this._instanceId, {
+          bounds: { ...this._bounds },
+          state: this._state,
+          snapZone: this._snapZone
+        });
+      }
     } catch {}
   }
 

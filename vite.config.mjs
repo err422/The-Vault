@@ -57,8 +57,31 @@ export default defineConfig({
     sourcemap: false,
     cssCodeSplit: true,
     chunkSizeWarningLimit: 700,
-    rollupOptions: {
-      input: path.join(ROOT_DIR, 'index.html')
+    rolldownOptions: {
+      input: path.join(ROOT_DIR, 'index.html'),
+      output: {
+        // Split heavy static subsystems out of Kernel so browsers download them in parallel
+        // and keep icons/social cached across deploys when only an app changes.
+        codeSplitting: {
+          groups: [
+            {
+              name: 'os-icons-avatars',
+              test: /os\/ui\/(icons\/|AvatarEngine\.js)/,
+              priority: 20
+            },
+            {
+              name: 'os-social',
+              test: /os\/services\/(social\/|SocialService\.js|ActivityTracker\.js)/,
+              priority: 15
+            },
+            {
+              name: 'os-desktop-ui',
+              test: /os\/ui\/(desktop\/|widgets\/|window-frame\/)/,
+              priority: 10
+            }
+          ]
+        }
+      }
     }
   }
 });
