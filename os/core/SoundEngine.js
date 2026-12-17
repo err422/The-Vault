@@ -176,6 +176,117 @@ class SoundEngine {
   }
 
   /* ---------------------------------------------------------------- */
+  /*  Obsidian Casino Procedural SFX (Zero external audio assets)     */
+  /* ---------------------------------------------------------------- */
+
+  _noiseBurst({ duration = 0.03, filterFreq = 2600, q = 2.2, gain = 0.09, delay = 0 } = {}) {
+    const ctx = this._getContext();
+    if (!ctx) return;
+    try {
+      const len = Math.max(64, Math.floor(ctx.sampleRate * duration));
+      const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+      const data = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) {
+        data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (len * 0.35));
+      }
+      const src = ctx.createBufferSource();
+      src.buffer = buf;
+      const filter = ctx.createBiquadFilter();
+      filter.type = 'bandpass';
+      filter.frequency.value = filterFreq;
+      filter.Q.value = q;
+      const amp = ctx.createGain();
+      const now = ctx.currentTime + delay;
+      amp.gain.setValueAtTime(Math.max(0.0001, gain * this._volume), now);
+      amp.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+      src.connect(filter);
+      filter.connect(amp);
+      amp.connect(ctx.destination);
+      src.start(now);
+      src.stop(now + duration + 0.01);
+    } catch {}
+  }
+
+  /** Ceramic casino chip clink */
+  playCasinoChip(step = 0) {
+    const base = 1850 + (Math.abs(step) % 5) * 140;
+    this._tone({ freq: base, endFreq: base * 0.92, duration: 0.032, type: 'sine', gain: 0.08 });
+    this._tone({ freq: base * 1.48, duration: 0.022, type: 'triangle', gain: 0.05, delay: 0.005 });
+    this._noiseBurst({ duration: 0.018, filterFreq: 3800, q: 4, gain: 0.05 });
+  }
+
+  /** Crisp playing card flick / deal */
+  playCasinoCard() {
+    this._noiseBurst({ duration: 0.042, filterFreq: 2100, q: 1.4, gain: 0.1 });
+    this._tone({ freq: 240, endFreq: 130, duration: 0.03, type: 'triangle', gain: 0.05 });
+  }
+
+  /** Slot reel / roulette wheel / prize wheel tick */
+  playCasinoTick(pitch = 0) {
+    const f = 920 + (Math.abs(pitch) % 8) * 55;
+    this._tone({ freq: f, endFreq: f * 0.72, duration: 0.018, type: 'triangle', gain: 0.06 });
+  }
+
+  /** Slot reel mechanical stop */
+  playCasinoReelStop(col = 0) {
+    const base = 240 + col * 38;
+    this._tone({ freq: base, endFreq: base * 0.65, duration: 0.055, type: 'triangle', gain: 0.11 });
+    this._noiseBurst({ duration: 0.024, filterFreq: 1400, q: 2, gain: 0.06 });
+  }
+
+  /** Plinko peg musical bounce */
+  playCasinoPeg(row = 0) {
+    const notes = [523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.66, 1318.51];
+    const f = notes[Math.abs(row) % notes.length];
+    this._tone({ freq: f, duration: 0.075, type: 'sine', gain: 0.065 });
+  }
+
+  /** Win / Big Win / Jackpot celebration arpeggio */
+  playCasinoWin(tier = 'small') {
+    if (tier === 'jackpot') {
+      const notes = [523.25, 659.25, 783.99, 1046.5, 1318.51, 1567.98, 2093.0];
+      notes.forEach((n, i) => {
+        this._tone({ freq: n, duration: 0.24, type: 'triangle', gain: 0.12, delay: i * 0.055 });
+        this._tone({ freq: n * 0.5, duration: 0.26, type: 'sine', gain: 0.08, delay: i * 0.055 });
+      });
+      return;
+    }
+    if (tier === 'big') {
+      const notes = [523.25, 659.25, 783.99, 1046.5, 1318.51];
+      notes.forEach((n, i) => {
+        this._tone({ freq: n, duration: 0.16, type: 'triangle', gain: 0.11, delay: i * 0.05 });
+      });
+      return;
+    }
+    this._tone({ freq: 523.25, duration: 0.08, type: 'sine', gain: 0.095 });
+    this._tone({ freq: 659.25, duration: 0.1, type: 'sine', gain: 0.095, delay: 0.055 });
+    this._tone({ freq: 783.99, duration: 0.14, type: 'triangle', gain: 0.09, delay: 0.11 });
+  }
+
+  /** Soft velvet loss thump */
+  playCasinoLose() {
+    this._tone({ freq: 210, endFreq: 115, duration: 0.13, type: 'triangle', gain: 0.1 });
+    this._tone({ freq: 155, endFreq: 92, duration: 0.15, type: 'sine', gain: 0.08, delay: 0.07 });
+  }
+
+  /** Crash burst / Mine hit explosion */
+  playCasinoBoom() {
+    this._tone({ freq: 150, endFreq: 42, duration: 0.26, type: 'sawtooth', gain: 0.11 });
+    this._noiseBurst({ duration: 0.2, filterFreq: 420, q: 0.9, gain: 0.14 });
+  }
+
+  /** Vault Exchange buy/sell confirmation chime */
+  playCasinoTrade(isBuy = true) {
+    if (isBuy) {
+      this._tone({ freq: 587.33, duration: 0.06, type: 'sine', gain: 0.085 });
+      this._tone({ freq: 880, duration: 0.1, type: 'sine', gain: 0.09, delay: 0.045 });
+    } else {
+      this._tone({ freq: 783.99, duration: 0.06, type: 'sine', gain: 0.085 });
+      this._tone({ freq: 1046.5, duration: 0.11, type: 'triangle', gain: 0.09, delay: 0.045 });
+    }
+  }
+
+  /* ---------------------------------------------------------------- */
   /*  Focus Audio Bridge -> Proxies to Global Vault Music Engine      */
   /* ---------------------------------------------------------------- */
 

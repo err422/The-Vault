@@ -6,6 +6,7 @@ export const DEFAULT_DOCK_PINNED_APPS = [
   'music',
   'games',
   'ugs-hub',
+  'obsidian-casino',
   'profile',
   'terminal',
   'notes',

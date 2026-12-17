@@ -314,7 +314,7 @@ class _Mixin {
     if (!this._dockEl) return;
     const mode = deviceModeManager.getMode();
     const studyMode = Boolean(settingsManager.get('studyMode'));
-    const hidden = studyMode ? new Set(['games', 'ugs-hub']) : null;
+    const hidden = studyMode ? new Set(['games', 'ugs-hub', 'obsidian-casino']) : null;
     const allApps = new Map(
       (appRegistry.getAllApps?.() || [])
         .filter((a) => !hidden || !hidden.has(a.id))
@@ -389,6 +389,35 @@ class _Mixin {
       });
       this._dockEl.appendChild(swBtn);
     }
+  }
+
+  _getAppBadgeCount(appId) {
+    if (appId === 'vault-chat') return chatService.getTotalUnread?.() || 0;
+    if (appId === 'profile') return socialService.getSnapshot()?.unreadCount || 0;
+    return 0;
+  }
+
+  _syncBadgeOnContainer(container, count) {
+    if (!container) return;
+    let badge = container.querySelector(':scope > .vts-app-badge');
+    if (!count || count <= 0) {
+      badge?.remove();
+      return;
+    }
+    if (!badge) {
+      badge = el('span', 'vts-app-badge');
+      container.appendChild(badge);
+    }
+    badge.textContent = count > 99 ? '99+' : String(count);
+  }
+
+  _updateAppBadges() {
+    if (!this._root) return;
+    this._root.querySelectorAll('.vts-app-tile[data-app-id], .vts-dock-btn[data-app-id]').forEach((btn) => {
+      const appId = btn.dataset.appId;
+      const box = btn.querySelector('.vts-app-icon, .vts-dock-icon-wrap');
+      this._syncBadgeOnContainer(box, this._getAppBadgeCount(appId));
+    });
   }
 
   _getAppBadgeCount(appId) {

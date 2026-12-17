@@ -99,9 +99,12 @@ export const NAME_STYLES = [
   { id: 'top5-evolve',   name: 'Top 5 Evolving',   cls: 'vp-name-top5',            swatch: 'linear-gradient(90deg,#f59e0b,#ec4899,#38bdf8)', unlock: { type: 'top5', min: 1, label: 'Place Top 5 once (upgrades at 3×, 5×, 10×)' } },
   { id: 'champ-gold',    name: 'Champion Gold',    cls: 'vp-name-champ-gold',      swatch: 'linear-gradient(90deg,#fde047,#f59e0b,#fffbeb)', unlock: { type: 'champ', min: 1, label: 'Win #1 Weekly Champion' } },
   { id: 'void-prism',    name: 'Void Prism',       cls: 'vp-name-void-prism',      swatch: 'linear-gradient(90deg,#818cf8,#c084fc,#38bdf8)', unlock: { type: 'rebirth', min: 1, label: 'Rebirth I (Lv. 50)' } },
-  { id: 'holo-rainbow',  name: 'Mythic Holo',      cls: 'vp-name-holo',            swatch: 'linear-gradient(90deg,#f43f5e,#f59e0b,#10b981,#38bdf8,#a855f7)', unlock: { type: 'rebirth', min: 3, label: 'Rebirth III' } },
-  { id: 'dev-matrix',    name: 'Dev Matrix',       cls: 'vp-name-dev-matrix',      swatch: 'linear-gradient(90deg,#10b981,#22d3ee)', unlock: { type: 'admin', label: 'Admin / Playtester Exclusive' } },
-  { id: 'admin-glitch',  name: 'Admin Prismatic',  cls: 'vp-name-admin-glitch',    swatch: 'linear-gradient(90deg,#ff2a85,#00f0ff,#facc15)', unlock: { type: 'admin', label: 'Admin / Playtester Exclusive' } },
+  { id: 'holo-rainbow',    name: 'Mythic Holo',      cls: 'vp-name-holo',            swatch: 'linear-gradient(90deg,#f43f5e,#f59e0b,#10b981,#38bdf8,#a855f7)', unlock: { type: 'rebirth', min: 3, label: 'Rebirth III' } },
+  { id: 'obsidian-gold',   name: 'Obsidian Gold',    cls: 'vp-name-obsidian-gold',   swatch: 'linear-gradient(90deg,#fef08a,#d4af37,#92400e)', unlock: { type: 'casino', key: 'nameColor:obsidian-gold', label: 'Obsidian Casino VIP / Shop' } },
+  { id: 'royal-crimson',   name: 'Royal Velvet',     cls: 'vp-name-royal-crimson',   swatch: 'linear-gradient(90deg,#f43f5e,#f5c84c,#be123c)', unlock: { type: 'casino', key: 'nameColor:royal-crimson', label: 'Obsidian Casino VIP Shop' } },
+  { id: 'bullion-shimmer', name: 'Bullion Pulse',    cls: 'vp-name-bullion-shimmer', swatch: 'linear-gradient(90deg,#fef9c3,#f5c84c,#d4af37,#fffbeb)', unlock: { type: 'casino', key: 'nameColor:bullion-shimmer', label: 'Obsidian Casino VIP Shop' } },
+  { id: 'dev-matrix',      name: 'Dev Matrix',       cls: 'vp-name-dev-matrix',      swatch: 'linear-gradient(90deg,#10b981,#22d3ee)', unlock: { type: 'admin', label: 'Admin / Playtester Exclusive' } },
+  { id: 'admin-glitch',    name: 'Admin Prismatic',  cls: 'vp-name-admin-glitch',    swatch: 'linear-gradient(90deg,#ff2a85,#00f0ff,#facc15)', unlock: { type: 'admin', label: 'Admin / Playtester Exclusive' } },
 ];
 
 /** Profile Titles */
@@ -120,6 +123,10 @@ export const PROFILE_TITLES = [
   { id: 'timeless',        label: 'Timeless ★★',       unlock: { type: 'rebirth', min: 2, label: 'Rebirth II' } },
   { id: 'vault-legend',    label: 'Vault Legend ★★★',  unlock: { type: 'rebirth', min: 3, label: 'Rebirth III' } },
   { id: 'immortal',        label: 'Immortal ✦',        unlock: { type: 'rebirth', min: 5, label: 'Rebirth V' } },
+  { id: 'card-shark',      label: 'Card Shark',        unlock: { type: 'casino', key: 'title:card-shark', label: 'Obsidian Casino VIP / Shop' } },
+  { id: 'market-whale',    label: 'Market Whale',      unlock: { type: 'casino', key: 'title:market-whale', label: 'Obsidian Casino VIP Shop' } },
+  { id: 'high-roller',     label: 'High Roller',       unlock: { type: 'casino', key: 'title:high-roller', label: 'Obsidian Casino VIP Shop' } },
+  { id: 'obsidian-vip',    label: 'Obsidian VIP ♛',    unlock: { type: 'casino', key: 'title:obsidian-vip', label: 'Reach Obsidian VIP Rank' } },
   { id: 'vault-architect', label: 'Vault Architect',   unlock: { type: 'admin', label: 'Admin Exclusive' } },
   { id: 'core-dev',        label: 'Core Developer',    unlock: { type: 'admin', label: 'Admin Exclusive' } },
   { id: 'lead-playtester', label: 'Lead Playtester',   unlock: { type: 'admin', label: 'Admin Exclusive' } },
@@ -137,6 +144,10 @@ export const PROFILE_TAGS = [
   { id: 'top5',       label: 'TOP 5',      tone: 'amber',   unlock: { type: 'top5', min: 1, label: 'Weekly Top 5' } },
   { id: 'champ',      label: 'CHAMP',      tone: 'gold',    unlock: { type: 'champ', min: 1, label: 'Win #1 Weekly' } },
   { id: 'rebirth',    label: 'REBORN',     tone: 'holo',    unlock: { type: 'rebirth', min: 1, label: 'Rebirth I' } },
+  { id: 'vip',        label: 'VIP',        tone: 'gold',    unlock: { type: 'casino', key: 'tag:vip', label: 'Obsidian Casino VIP / Shop' } },
+  { id: 'shark',      label: 'SHARK',      tone: 'emerald', unlock: { type: 'casino', key: 'tag:shark', label: 'Obsidian Casino VIP Shop' } },
+  { id: 'whale',      label: 'WHALE',      tone: 'gold',    unlock: { type: 'casino', key: 'tag:whale', label: 'Obsidian Casino VIP Shop' } },
+  { id: 'bull',       label: 'BULL',       tone: 'amber',   unlock: { type: 'casino', key: 'tag:bull', label: 'Obsidian Casino VIP Shop' } },
   { id: 'owner',      label: 'OWNER',      tone: 'crimson', unlock: { type: 'admin', label: 'Admin Exclusive' } },
   { id: 'dev',        label: 'DEV',        tone: 'matrix',  unlock: { type: 'admin', label: 'Admin Exclusive' } },
   { id: 'playtester', label: 'PLAYTESTER', tone: 'prism',   unlock: { type: 'admin', label: 'Admin Exclusive' } },
@@ -152,14 +163,27 @@ export const CARD_EFFECTS = [
   { id: 'champ-gold',    name: 'Champion Gold',    cls: 'vp-card-champ-gold',     unlock: { type: 'champ', min: 1, label: 'Win #1 Weekly' } },
   { id: 'obsidian-halo', name: 'Obsidian Halo',    cls: 'vp-card-obsidian-halo',  unlock: { type: 'rebirth', min: 1, label: 'Rebirth I' } },
   { id: 'mythic-holo',   name: 'Mythic Shimmer',   cls: 'vp-card-mythic-holo',    unlock: { type: 'rebirth', min: 3, label: 'Rebirth III' } },
+  { id: 'gold-vault',    name: 'Gold Vault Rim',   cls: 'vp-card-gold-vault',     unlock: { type: 'casino', key: 'cardEffect:gold-vault', label: 'Obsidian Casino VIP / Shop' } },
+  { id: 'velvet-aura',   name: 'Velvet Royale',    cls: 'vp-card-velvet-aura',    unlock: { type: 'casino', key: 'cardEffect:velvet-aura', label: 'Obsidian Casino VIP Shop' } },
   { id: 'admin-matrix',  name: 'Dev Matrix',       cls: 'vp-card-admin-matrix',   unlock: { type: 'admin', label: 'Admin Exclusive' } },
   { id: 'admin-prism',   name: 'Admin Prismatic',  cls: 'vp-card-admin-prism',    unlock: { type: 'admin', label: 'Admin Exclusive' } },
 ];
+
+function _readUnlockedCasinoCosmetics() {
+  try {
+    if (typeof localStorage === 'undefined') return new Set();
+    const raw = JSON.parse(localStorage.getItem('vaultos_casino_cosmetics_v1') || '[]');
+    return new Set(Array.isArray(raw) ? raw : []);
+  } catch {
+    return new Set();
+  }
+}
 
 export function isCosmeticUnlocked(item, profile, isAdmin = false) {
   if (!item?.unlock) return true;
   const u = item.unlock;
   if (u.type === 'admin') return Boolean(isAdmin);
+  if (u.type === 'casino') return _readUnlockedCasinoCosmetics().has(u.key);
   const stats = profile?.stats || {};
   const rewards = profile?.rewards || {};
   const lv = computeLevelInfo(stats.xp || 0, stats.rebirths || 0);

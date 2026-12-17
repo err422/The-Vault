@@ -27,7 +27,7 @@ import workspaceManager from '../core/WorkspaceManager.js';
 import { showContextMenu } from './ContextMenu.js';
 import { renderIconInto, createUiIconEl } from './IconRegistry.js';
 
-const PINNED_IDS = ['file-explorer', 'browser', 'games', 'ugs-hub', 'profile', 'terminal', 'notes', 'vault-math', 'settings', 'vault-hub'];
+const PINNED_IDS = ['file-explorer', 'browser', 'games', 'ugs-hub', 'obsidian-casino', 'profile', 'terminal', 'notes', 'vault-math', 'settings', 'vault-hub'];
 const REMOVED_APP_IDS = new Set(['bell', 'lounge']);
 const HOTZONE_EDGE_PX = 16;
 
@@ -268,7 +268,7 @@ export function isPinned(appId) {
   return _pinned.has(appId);
 }
 
-const STUDY_HIDDEN_APP_IDS = new Set(['games', 'ugs-hub']);
+const STUDY_HIDDEN_APP_IDS = new Set(['games', 'ugs-hub', 'obsidian-casino']);
 
 let _renderRaf = 0;
 

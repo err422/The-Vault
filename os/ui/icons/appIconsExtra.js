@@ -468,6 +468,47 @@ export const APP_ICON_SPECS_EXTRA = {
       <circle cx="12" cy="11.6" r="1" fill="currentColor"/>
       <circle cx="15.2" cy="11.6" r="1" fill="currentColor"/>
     `
+  },
+
+  // 29. Obsidian Casino: 24k brushed-gold luxury poker chip with obsidian diamond center
+  'obsidian-casino': {
+    accent: '#d4af37',
+    glow: '#f5c84c',
+    tile: () => {
+      const gRim = uid('ocr');
+      const gCore = uid('occ');
+      const gDia = uid('ocd');
+      return `
+        <defs>
+          <linearGradient id="${gRim}" x1="10" y1="10" x2="38" y2="38" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#fef08a"/>
+            <stop offset="45%" stop-color="#eab308"/>
+            <stop offset="100%" stop-color="#a16207"/>
+          </linearGradient>
+          <linearGradient id="${gCore}" x1="14" y1="14" x2="34" y2="34" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#1b1c26"/>
+            <stop offset="100%" stop-color="#0b0c12"/>
+          </linearGradient>
+          <linearGradient id="${gDia}" x1="19" y1="16" x2="29" y2="32" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#fef9c3"/>
+            <stop offset="55%" stop-color="#f5c84c"/>
+            <stop offset="100%" stop-color="#b45309"/>
+          </linearGradient>
+        </defs>
+        <circle cx="24" cy="24" r="13.2" fill="url(#${gCore})" stroke="url(#${gRim})" stroke-width="2.6"/>
+        <circle cx="24" cy="24" r="9.3" fill="none" stroke="#f5c84c" stroke-width="1.1" stroke-dasharray="3.2 2.6" opacity="0.88"/>
+        <line x1="24" y1="9.8" x2="24" y2="12.6" stroke="#fef08a" stroke-width="2.1" stroke-linecap="round"/>
+        <line x1="24" y1="35.4" x2="24" y2="38.2" stroke="#fef08a" stroke-width="2.1" stroke-linecap="round"/>
+        <line x1="9.8" y1="24" x2="12.6" y2="24" stroke="#fef08a" stroke-width="2.1" stroke-linecap="round"/>
+        <line x1="35.4" y1="24" x2="38.2" y2="24" stroke="#fef08a" stroke-width="2.1" stroke-linecap="round"/>
+        <path d="M24 17.6L28.8 24 24 30.4 19.2 24Z" fill="url(#${gDia})" stroke="#fef9c3" stroke-width="0.9" stroke-linejoin="round"/>
+      `;
+    },
+    glyph: () => `
+      <circle cx="12" cy="12" r="8.2" fill="none" stroke="currentColor" stroke-width="1.75"/>
+      <circle cx="12" cy="12" r="5.4" fill="none" stroke="currentColor" stroke-width="1.15" stroke-dasharray="2.2 2"/>
+      <path d="M12 8.2L14.8 12 12 15.8 9.2 12Z" fill="currentColor"/>
+    `
   }
 };
 

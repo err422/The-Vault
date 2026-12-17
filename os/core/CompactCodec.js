@@ -477,11 +477,255 @@ export function decodeProfileCache(raw) {
   };
 }
 
+// Obsidian Casino shorthand registries (game codes & VIP tier codes)
+export const CASINO_GAME_CODES = {
+  blackjack: 'bj',
+  roulette: 'rl',
+  slots: 'sl',
+  crash: 'cr',
+  mines: 'mn',
+  plinko: 'pl',
+  'video-poker': 'vp',
+  'high-low': 'hl',
+  dice: 'dc',
+  wheel: 'wh',
+  'coin-flip': 'cf',
+  market: 'mk',
+  duel: 'd1',
+  daily: 'dy',
+};
+
+const REVERSE_CASINO_GAME_CODES = Object.fromEntries(
+  Object.entries(CASINO_GAME_CODES).map(([full, short]) => [short, full])
+);
+
+export const CASINO_VIP_CODES = {
+  bronze: 'vp:0',
+  silver: 'vp:1',
+  gold: 'vp:2',
+  platinum: 'vp:3',
+  diamond: 'vp:4',
+  obsidian: 'vp:5',
+};
+
+const REVERSE_CASINO_VIP_CODES = Object.fromEntries(
+  Object.entries(CASINO_VIP_CODES).map(([full, short]) => [short, full])
+);
+
+function _round2(n) {
+  const num = Number(n);
+  return Number.isFinite(num) ? Math.round(num * 100) / 100 : 0;
+}
+
+/**
+ * Compact encoder for a user's Obsidian Casino save (`users/$uid/webos/cas`).
+ * Strips default zeros and encodes bet logs as ultra-short tuples `[gameCode, wager, net, mult, tsSec]`.
+ */
+export function encodeCasinoState(state = {}) {
+  const out = {
+    _v: CODEC_VERSION,
+    _rev: Number(state.rev) || Date.now(),
+    b: Math.max(0, Math.round(Number(state.balance) || 0)),
+  };
+  if (state.totalWagered) out.tw = Math.max(0, Math.round(Number(state.totalWagered) || 0));
+  if (state.totalWon) out.tn = Math.max(0, Math.round(Number(state.totalWon) || 0));
+  if (state.totalProfit) out.tp = Math.round(Number(state.totalProfit) || 0);
+  if (state.biggestWin) out.bw = Math.max(0, Math.round(Number(state.biggestWin) || 0));
+  if (state.winStreak) out.ws = Math.max(0, Math.floor(Number(state.winStreak) || 0));
+  if (state.bestStreak) out.bs = Math.max(0, Math.floor(Number(state.bestStreak) || 0));
+  if (state.gamesPlayed) out.gp = Math.max(0, Math.floor(Number(state.gamesPlayed) || 0));
+  if (state.winsCount) out.wc = Math.max(0, Math.floor(Number(state.winsCount) || 0));
+  if (state.dailyStreak) out.ds = Math.max(0, Math.floor(Number(state.dailyStreak) || 0));
+  if (state.lastDailyDate) out.ld = String(state.lastDailyDate).slice(0, 12);
+  if (state.lastFreeSpinAt) out.lf = Math.floor(Number(state.lastFreeSpinAt) / 1000);
+  if (state.lastRefillAt) out.lr = Math.floor(Number(state.lastRefillAt) / 1000);
+  if (state.lastBailoutAt) out.lb = Math.floor(Number(state.lastBailoutAt) / 1000);
+  if (state.duelWins) out.dw = Math.max(0, Math.floor(Number(state.duelWins) || 0));
+
+  if (state.portfolio && typeof state.portfolio === 'object') {
+    const pf = {};
+    for (const [sym, pos] of Object.entries(state.portfolio)) {
+      const shares = _round2(pos?.shares || 0);
+      if (shares > 0.001) {
+        pf[sym] = { s: shares, a: _round2(pos?.avgCost || 0) };
+      }
+    }
+    if (Object.keys(pf).length) out.pf = pf;
+  }
+
+  if (Array.isArray(state.ownedShopItems) && state.ownedShopItems.length) {
+    out.sh = [...new Set(state.ownedShopItems.map(String))].slice(0, 40);
+  }
+  if (Array.isArray(state.unlockedMilestones) && state.unlockedMilestones.length) {
+    out.ul = [...new Set(state.unlockedMilestones.map(String))].slice(0, 40);
+  }
+
+  if (state.gameBreakdown && typeof state.gameBreakdown === 'object') {
+    const gb = {};
+    for (const [g, rec] of Object.entries(state.gameBreakdown)) {
+      const code = CASINO_GAME_CODES[g] || g;
+      if (rec && (rec.played || rec.net)) {
+        gb[code] = [Math.floor(Number(rec.played) || 0), Math.round(Number(rec.net) || 0)];
+      }
+    }
+    if (Object.keys(gb).length) out.gb = gb;
+  }
+
+  if (Array.isArray(state.history) && state.history.length) {
+    out.hl = state.history.slice(0, 40).map((h) => [
+      CASINO_GAME_CODES[h.game] || String(h.game || 'bj').slice(0, 4),
+      Math.round(Number(h.wager) || 0),
+      Math.round(Number(h.net) || 0),
+      _round2(h.mult || 0),
+      Math.floor((Number(h.ts) || Date.now()) / 1000),
+    ]);
+  }
+
+  if (Array.isArray(state.pnlCurve) && state.pnlCurve.length) {
+    out.pl = state.pnlCurve.slice(-40).map((n) => Math.round(Number(n) || 0));
+  }
+
+  return out;
+}
+
+/**
+ * Decodes a compact (`_v: 1`) or legacy verbose Obsidian Casino save into full client state.
+ */
+export function decodeCasinoState(raw) {
+  if (!raw || typeof raw !== 'object') return null;
+  const isCompact = raw._v !== undefined || raw.b !== undefined;
+  if (!isCompact) return { ...raw };
+
+  const portfolio = {};
+  if (raw.pf && typeof raw.pf === 'object') {
+    for (const [sym, pos] of Object.entries(raw.pf)) {
+      const shares = _round2(pos?.s ?? pos?.shares ?? 0);
+      if (shares > 0.001) {
+        portfolio[sym] = {
+          shares,
+          avgCost: _round2(pos?.a ?? pos?.avgCost ?? 0),
+        };
+      }
+    }
+  }
+
+  const gameBreakdown = {};
+  if (raw.gb && typeof raw.gb === 'object') {
+    for (const [code, tuple] of Object.entries(raw.gb)) {
+      const fullGame = REVERSE_CASINO_GAME_CODES[code] || code;
+      if (Array.isArray(tuple)) {
+        gameBreakdown[fullGame] = {
+          played: Math.max(0, Math.floor(Number(tuple[0]) || 0)),
+          net: Math.round(Number(tuple[1]) || 0),
+        };
+      }
+    }
+  }
+
+  const history = Array.isArray(raw.hl)
+    ? raw.hl
+        .filter((t) => Array.isArray(t) && t.length >= 4)
+        .map((t) => ({
+          game: REVERSE_CASINO_GAME_CODES[t[0]] || String(t[0]),
+          wager: Math.round(Number(t[1]) || 0),
+          net: Math.round(Number(t[2]) || 0),
+          mult: _round2(t[3] || 0),
+          ts: (Number(t[4]) || 0) * 1000,
+        }))
+    : [];
+
+  return {
+    rev: Number(raw._rev) || 0,
+    balance: Math.max(0, Math.round(Number(raw.b ?? 1000))),
+    totalWagered: Math.max(0, Math.round(Number(raw.tw) || 0)),
+    totalWon: Math.max(0, Math.round(Number(raw.tn) || 0)),
+    totalProfit: Math.round(Number(raw.tp) || 0),
+    biggestWin: Math.max(0, Math.round(Number(raw.bw) || 0)),
+    winStreak: Math.max(0, Math.floor(Number(raw.ws) || 0)),
+    bestStreak: Math.max(0, Math.floor(Number(raw.bs) || 0)),
+    gamesPlayed: Math.max(0, Math.floor(Number(raw.gp) || 0)),
+    winsCount: Math.max(0, Math.floor(Number(raw.wc) || 0)),
+    dailyStreak: Math.max(0, Math.floor(Number(raw.ds) || 0)),
+    lastDailyDate: typeof raw.ld === 'string' ? raw.ld : '',
+    lastFreeSpinAt: (Number(raw.lf) || 0) * 1000,
+    lastRefillAt: (Number(raw.lr) || 0) * 1000,
+    lastBailoutAt: (Number(raw.lb) || 0) * 1000,
+    duelWins: Math.max(0, Math.floor(Number(raw.dw) || 0)),
+    portfolio,
+    ownedShopItems: Array.isArray(raw.sh) ? raw.sh.map(String) : [],
+    unlockedMilestones: Array.isArray(raw.ul) ? raw.ul.map(String) : [],
+    gameBreakdown,
+    history,
+    pnlCurve: Array.isArray(raw.pl) ? raw.pl.map((n) => Math.round(Number(n) || 0)) : [],
+  };
+}
+
+/**
+ * Compact Global Richest Leaderboard entry (`casino/lb/$uid`).
+ */
+export function encodeCasinoLeaderboardEntry(entry = {}) {
+  const out = {
+    _v: CODEC_VERSION,
+    u: String(entry.uid || ''),
+    un: String(entry.username || 'player').slice(0, 30),
+    dn: String(entry.displayName || entry.username || 'Player').slice(0, 40),
+    av: PROFILE_VALUE_MAPS.avatar[entry.avatar] || entry.avatar || 'av:01',
+    b: Math.max(0, Math.round(Number(entry.netWorth) || 0)),
+    vt: CASINO_VIP_CODES[entry.vipId] || 'vp:0',
+    bw: Math.max(0, Math.round(Number(entry.biggestWin) || 0)),
+    ts: Number(entry.updatedAt) || Date.now(),
+  };
+  if (entry.avatarFrame && entry.avatarFrame !== 'none') out.af = String(entry.avatarFrame).slice(0, 32);
+  if (entry.nameColor && entry.nameColor !== 'default') out.nc = String(entry.nameColor).slice(0, 32);
+  return out;
+}
+
+export function decodeCasinoLeaderboardEntry(raw) {
+  if (!raw || typeof raw !== 'object') return null;
+  return {
+    uid: raw.u || raw.uid || '',
+    username: raw.un || raw.username || 'player',
+    displayName: raw.dn || raw.displayName || raw.un || 'Player',
+    avatar: REVERSE_PROFILE_MAPS.avatar[raw.av] || raw.av || 'av_cipher',
+    avatarFrame: raw.af || raw.avatarFrame || 'none',
+    nameColor: raw.nc || raw.nameColor || 'default',
+    netWorth: Math.max(0, Math.round(Number(raw.b ?? raw.netWorth) || 0)),
+    vipId: REVERSE_CASINO_VIP_CODES[raw.vt] || raw.vipId || 'bronze',
+    biggestWin: Math.max(0, Math.round(Number(raw.bw ?? raw.biggestWin) || 0)),
+    updatedAt: Number(raw.ts ?? raw.updatedAt) || 0,
+  };
+}
+
+/**
+ * Compact Vault Exchange Stock Market ticker record (`casino/mkt/t/$sym`).
+ */
+export function encodeCasinoMarketTicker(ticker = {}) {
+  return {
+    _v: CODEC_VERSION,
+    p: _round2(ticker.impact || 0),
+    v: Math.max(0, Math.round(Number(ticker.volume) || 0)),
+    d: _round2(ticker.netFlow || 0),
+    ts: Number(ticker.updatedAt) || Date.now(),
+  };
+}
+
+export function decodeCasinoMarketTicker(raw) {
+  if (!raw || typeof raw !== 'object') return { impact: 0, volume: 0, netFlow: 0, updatedAt: 0 };
+  return {
+    impact: _round2(raw.p ?? raw.impact ?? 0),
+    volume: Math.max(0, Math.round(Number(raw.v ?? raw.volume) || 0)),
+    netFlow: _round2(raw.d ?? raw.netFlow ?? 0),
+    updatedAt: Number(raw.ts ?? raw.updatedAt) || 0,
+  };
+}
+
 export function getCodecStats() {
   return {
     version: CODEC_VERSION,
     mappedKeys: Object.keys(KEY_MAP).length,
     mappedValueDomains: Object.keys(VALUE_MAPS).length,
     mappedWallpapers: Object.keys(VALUE_MAPS.wallpaper).length,
+    mappedCasinoGames: Object.keys(CASINO_GAME_CODES).length,
   };
 }
+

@@ -1,7 +1,6 @@
 /**
  * @fileoverview Public Lounge hover/tap mini-profile preview card & Shareable Rich Cards
  * (Wallpaper Studio VWS1 recipes + Game Invites) for Vault Chat.
- * Uses VaultOS theme tokens for full Dark Obsidian & Light Alabaster parity.
  * @module os/apps/chat/hoverAndCards
  */
 
@@ -19,7 +18,6 @@ import socialService, {
 } from '../../services/SocialService.js';
 import chatService from '../../services/ChatService.js';
 import { createAvatarEl } from '../../ui/IconRegistry.js';
-import UI from '../../ui/uiPrimitives.js';
 import { createTagPillsEl, createLevelBadgeEl, createVaultPlusCrown } from '../profile/helpers.js';
 
 let _hoverEl = null;
@@ -75,7 +73,7 @@ function showHoverCard(anchorEl, msg, { pinned = false } = {}) {
 
   const card = document.createElement('div');
   const fxCls = resolveCardEffectClass(msg.cardEffect);
-  card.className = `fixed z-[9600] w-[min(296px,calc(100vw-24px))] rounded-[14px] overflow-hidden font-[var(--vault-font-sans,system-ui,sans-serif)] pointer-events-auto ${UI.popover} ${fxCls}`;
+  card.className = `fixed z-[9600] w-[min(296px,calc(100vw-24px))] rounded-[14px] overflow-hidden border border-solid border-white/15 bg-[#11121b]/96 shadow-[0_20px_50px_rgba(0,0,0,0.74)] text-[#f4f4f7] font-[var(--vault-font-sans,system-ui,sans-serif)] pointer-events-auto ${fxCls}`;
   card.style.setProperty('--vp-accent', msg.accentColor || '#8b5cf6');
   card.addEventListener('click', (e) => e.stopPropagation());
   if (!pinned) {
@@ -84,10 +82,10 @@ function showHoverCard(anchorEl, msg, { pinned = false } = {}) {
   }
 
   const banner = document.createElement('div');
-  banner.className = 'relative h-[60px] bg-cover bg-center border-0 border-b border-solid border-[var(--vault-border-subtle)]';
+  banner.className = 'relative h-[60px] bg-cover bg-center border-0 border-b border-solid border-white/10';
   applyBannerToElement(banner, msg.banner || 'nebula');
   const scrim = document.createElement('div');
-  scrim.className = 'absolute inset-0 [background:linear-gradient(to_top,rgba(12,13,20,0.72),rgba(12,13,20,0.08))]';
+  scrim.className = 'absolute inset-0 [background:linear-gradient(to_top,rgba(12,13,20,0.78),rgba(12,13,20,0.1))]';
   banner.appendChild(scrim);
 
   if (pinned) {
@@ -110,7 +108,7 @@ function showHoverCard(anchorEl, msg, { pinned = false } = {}) {
   const topRow = document.createElement('div');
   topRow.className = 'flex items-end justify-between gap-2';
   const avWrap = document.createElement('div');
-  avWrap.className = '-mt-6 relative z-[2] rounded-[13px] p-[3px] bg-[var(--vault-popover-bg)] shadow-[var(--vault-shadow-md,0_8px_20px_rgba(0,0,0,0.35))]';
+  avWrap.className = '-mt-6 relative z-[2] rounded-[13px] p-[3px] bg-[#11121b] shadow-lg';
   avWrap.appendChild(createAvatarEl(msg.avatar || 'av_cipher', {
     size: 44,
     frame: msg.avatarFrame || 'none',
@@ -123,7 +121,7 @@ function showHoverCard(anchorEl, msg, { pinned = false } = {}) {
   const nLine = document.createElement('div');
   nLine.className = 'flex items-center gap-1.5 flex-wrap';
   const nSpan = document.createElement('span');
-  nSpan.className = `text-[13.5px] font-bold truncate text-[var(--vault-text-primary)] ${resolveNameStyleClass(msg.nameColor)}`;
+  nSpan.className = `text-[13.5px] font-bold truncate ${resolveNameStyleClass(msg.nameColor)}`;
   nSpan.textContent = msg.displayName || msg.username;
   nLine.appendChild(nSpan);
   if (msg.isVaultPlus) nLine.appendChild(createVaultPlusCrown());
@@ -131,7 +129,7 @@ function showHoverCard(anchorEl, msg, { pinned = false } = {}) {
 
   const titleLbl = resolveTitleLabel(msg.title);
   const sub = document.createElement('div');
-  sub.className = 'text-[11px] text-[var(--vault-text-muted)] truncate';
+  sub.className = 'text-[11px] text-[#9e9eb8] truncate';
   sub.textContent = titleLbl ? `@${msg.username} · ${titleLbl}` : `@${msg.username}`;
   idBox.appendChild(sub);
 
@@ -143,7 +141,7 @@ function showHoverCard(anchorEl, msg, { pinned = false } = {}) {
   body.appendChild(idBox);
 
   const stats = document.createElement('div');
-  stats.className = 'grid grid-cols-3 gap-1 p-1.5 rounded-[8px] bg-[var(--vault-card-bg)] border border-solid border-[var(--vault-border-subtle)] text-center';
+  stats.className = 'grid grid-cols-3 gap-1 p-1.5 rounded-[9px] bg-white/[0.04] border border-solid border-white/[0.07] text-center';
   [
     ['Week', formatDuration(msg.weeklySeconds || 0)],
     ['All-Time', formatDuration(msg.totalSeconds || 0)],
@@ -151,10 +149,10 @@ function showHoverCard(anchorEl, msg, { pinned = false } = {}) {
   ].forEach(([l, v]) => {
     const c = document.createElement('div');
     const ve = document.createElement('div');
-    ve.className = 'text-[11.5px] font-bold font-mono text-[var(--vault-text-primary)]';
+    ve.className = 'text-[11.5px] font-bold font-mono text-white';
     ve.textContent = v;
     const le = document.createElement('div');
-    le.className = 'text-[10px] text-[var(--vault-text-muted)]';
+    le.className = 'text-[9.5px] text-[#9e9eb8]';
     le.textContent = l;
     c.append(ve, le);
     stats.appendChild(c);
@@ -167,13 +165,13 @@ function showHoverCard(anchorEl, msg, { pinned = false } = {}) {
 
     if (isFriend) {
       const tag = document.createElement('span');
-      tag.className = 'flex-1 text-center text-[11px] font-semibold text-emerald-400 in-data-[theme=light]:text-emerald-700 py-1.5 px-2 rounded-[8px] bg-emerald-500/15 border border-solid border-emerald-500/35';
-      tag.textContent = 'Friends';
+      tag.className = 'flex-1 text-center text-[11px] font-semibold text-emerald-300 py-1.5 px-2 rounded-lg bg-emerald-500/15 border border-solid border-emerald-400/30';
+      tag.textContent = 'Friends ✓';
       actions.appendChild(tag);
     } else {
       const addBtn = document.createElement('button');
       addBtn.type = 'button';
-      addBtn.className = `${UI.btnPrimary} min-h-[34px] text-[11.5px] flex-1`;
+      addBtn.className = 'appearance-none flex-1 min-h-[34px] py-1.5 px-2.5 rounded-lg text-[11.5px] font-semibold bg-[var(--vault-accent-primary,#8b5cf6)] text-white border-0 cursor-pointer hover:brightness-110';
       addBtn.textContent = 'Add Friend';
       addBtn.addEventListener('click', async (e) => {
         e.stopPropagation();
@@ -181,7 +179,7 @@ function showHoverCard(anchorEl, msg, { pinned = false } = {}) {
         addBtn.textContent = 'Sending...';
         try {
           const res = await socialService.sendFriendRequestByUsername(msg.username);
-          addBtn.textContent = res.status === 'accepted' ? 'Friends' : 'Request Sent';
+          addBtn.textContent = res.status === 'accepted' ? 'Friends ✓' : 'Sent ✓';
         } catch (err) {
           addBtn.disabled = false;
           addBtn.textContent = 'Add Friend';
@@ -194,7 +192,7 @@ function showHoverCard(anchorEl, msg, { pinned = false } = {}) {
     if (isAdminViewer && !msg.isAdmin) {
       const muteBtn = document.createElement('button');
       muteBtn.type = 'button';
-      muteBtn.className = `${UI.btnDanger} min-h-[34px] px-2.5 text-[11px]`;
+      muteBtn.className = 'appearance-none min-h-[34px] py-1.5 px-2.5 rounded-lg text-[11px] font-semibold bg-rose-500/20 text-rose-200 border border-solid border-rose-400/40 cursor-pointer hover:bg-rose-500/30';
       muteBtn.textContent = 'Mute 10m';
       muteBtn.addEventListener('click', async (e) => {
         e.stopPropagation();
@@ -260,7 +258,7 @@ export function renderRichCard(card) {
     const bg = card.bg || '#07070f';
     preview.style.background = `linear-gradient(135deg, ${bg} 0%, ${c1} 55%, ${c2} 100%)`;
     const badge = document.createElement('span');
-    badge.className = 'px-1.5 py-0.5 rounded-[6px] bg-black/60 text-[10px] font-bold uppercase tracking-wider text-white';
+    badge.className = 'px-1.5 py-0.5 rounded bg-black/55 text-[10px] font-bold uppercase tracking-wider text-white';
     badge.textContent = card.engine || 'Wallpaper';
     preview.appendChild(badge);
 
@@ -272,13 +270,13 @@ export function renderRichCard(card) {
     t.className = 'text-[12px] font-semibold text-white truncate';
     t.textContent = card.name || 'Custom Wallpaper';
     const sub = document.createElement('div');
-    sub.className = 'text-[10.5px] text-white/75';
+    sub.className = 'text-[10px] text-white/60';
     sub.textContent = 'Wallpaper Studio Recipe';
     meta.append(t, sub);
 
     const btn = document.createElement('button');
     btn.type = 'button';
-    btn.className = 'appearance-none shrink-0 min-h-[32px] px-3 py-1 rounded-[8px] text-[11.5px] font-semibold bg-white/15 hover:bg-white/25 text-white border border-solid border-white/25 cursor-pointer';
+    btn.className = 'appearance-none shrink-0 min-h-[32px] px-3 py-1 rounded-lg text-[11.5px] font-semibold bg-white/15 hover:bg-white/25 text-white border border-solid border-white/20 cursor-pointer';
     btn.textContent = 'Apply';
     btn.addEventListener('click', async (e) => {
       e.stopPropagation();
@@ -291,7 +289,7 @@ export function renderRichCard(card) {
         settingsManager.set('customWallpaperEnabled', true);
         notificationManager.notify({
           title: 'Wallpaper Applied',
-          message: `Loaded "${decoded.name}" from Vault Chat.`,
+          message: `Loaded "${decoded.name}" from Vault Chat!`,
           type: 'success',
         });
       } catch (err) {
@@ -306,7 +304,7 @@ export function renderRichCard(card) {
 
   if (card.kind === 'game' && isSafeHttpUrl(card.url)) {
     const wrap = document.createElement('div');
-    wrap.className = 'mt-1.5 w-[min(236px,100%)] max-w-full rounded-[12px] p-2.5 border border-solid border-emerald-400/35 bg-emerald-950/45 flex items-center justify-between gap-2';
+    wrap.className = 'mt-1.5 w-[min(236px,100%)] max-w-full rounded-[12px] p-2.5 border border-solid border-emerald-400/30 bg-emerald-950/35 flex items-center justify-between gap-2';
     const meta = document.createElement('div');
     meta.className = 'min-w-0';
     const lbl = document.createElement('div');
@@ -319,7 +317,7 @@ export function renderRichCard(card) {
 
     const btn = document.createElement('button');
     btn.type = 'button';
-    btn.className = 'appearance-none shrink-0 min-h-[32px] px-3 py-1 rounded-[8px] text-[11.5px] font-semibold bg-emerald-500 hover:bg-emerald-400 text-[#06110a] border-0 cursor-pointer';
+    btn.className = 'appearance-none shrink-0 min-h-[32px] px-3 py-1 rounded-lg text-[11.5px] font-semibold bg-emerald-500/85 hover:bg-emerald-400 text-black border-0 cursor-pointer';
     btn.textContent = 'Join';
     btn.addEventListener('click', (e) => {
       e.stopPropagation();
@@ -327,6 +325,91 @@ export function renderRichCard(card) {
       AppRegistry.launch('browser', { url: card.url, title: card.title || 'Game', source: 'game' });
     });
     wrap.append(meta, btn);
+    return wrap;
+  }
+
+  if (card.kind === 'casino-win') {
+    const wrap = document.createElement('div');
+    wrap.className = 'mt-1.5 w-[min(256px,100%)] max-w-full rounded-[12px] overflow-hidden border border-solid border-amber-400/40 bg-[#0d0e15] shadow-[0_10px_28px_rgba(0,0,0,0.45)]';
+    const top = document.createElement('div');
+    top.className = 'px-3 py-1.5 flex items-center justify-between gap-2 bg-[linear-gradient(90deg,rgba(212,175,55,0.22),rgba(212,175,55,0.04))] border-0 border-b border-solid border-amber-400/20';
+    const tag = document.createElement('span');
+    tag.className = 'text-[10px] font-bold uppercase tracking-[0.12em] text-amber-300';
+    tag.textContent = 'Obsidian Casino · Big Win';
+    const vip = document.createElement('span');
+    vip.className = 'text-[10px] font-semibold text-amber-200/80';
+    vip.textContent = `${card.vip || 'Bronze'} VIP`;
+    top.append(tag, vip);
+
+    const body = document.createElement('div');
+    body.className = 'p-2.5 flex items-center justify-between gap-2';
+    const meta = document.createElement('div');
+    meta.className = 'min-w-0';
+    const payout = Number(card.payout) || 0;
+    const mult = Number(card.mult) || 0;
+    const amt = document.createElement('div');
+    amt.className = 'text-[15px] font-extrabold font-mono tabular-nums text-amber-300 leading-tight';
+    amt.textContent = `+${payout.toLocaleString()} VC`;
+    const sub = document.createElement('div');
+    sub.className = 'text-[11px] text-white/75 truncate mt-0.5';
+    sub.textContent = `${card.game || 'Casino'}${mult > 0 ? ` · ${mult}x` : ''}`;
+    meta.append(amt, sub);
+
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'appearance-none shrink-0 min-h-[32px] px-3 py-1 rounded-lg text-[11.5px] font-bold bg-[linear-gradient(135deg,#f5c84c,#b48216)] hover:brightness-110 text-[#0b0c12] border-0 cursor-pointer';
+    btn.textContent = 'Play';
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      try { soundEngine.playClick(); } catch {}
+      AppRegistry.launch('obsidian-casino');
+    });
+
+    body.append(meta, btn);
+    wrap.append(top, body);
+    return wrap;
+  }
+
+  if (card.kind === 'casino-duel' && card.code) {
+    const wrap = document.createElement('div');
+    wrap.className = 'mt-1.5 w-[min(256px,100%)] max-w-full rounded-[12px] overflow-hidden border border-solid border-amber-400/45 bg-[#10111a] shadow-[0_10px_28px_rgba(0,0,0,0.45)]';
+    const top = document.createElement('div');
+    top.className = 'px-3 py-1.5 flex items-center justify-between gap-2 bg-[linear-gradient(90deg,rgba(245,200,76,0.22),rgba(139,92,246,0.14))] border-0 border-b border-solid border-amber-400/25';
+    const tag = document.createElement('span');
+    tag.className = 'text-[10px] font-bold uppercase tracking-[0.12em] text-amber-300';
+    tag.textContent = '1v1 WebRTC Duel';
+    const codeBadge = document.createElement('span');
+    codeBadge.className = 'text-[10.5px] font-mono font-bold tracking-wider text-white/90';
+    codeBadge.textContent = String(card.code).toUpperCase();
+    top.append(tag, codeBadge);
+
+    const body = document.createElement('div');
+    body.className = 'p-2.5 flex items-center justify-between gap-2';
+    const meta = document.createElement('div');
+    meta.className = 'min-w-0';
+    const title = document.createElement('div');
+    title.className = 'text-[12.5px] font-bold text-white truncate';
+    title.textContent = card.game || '1v1 Duel';
+    const wager = Number(card.wager) || 0;
+    const sub = document.createElement('div');
+    sub.className = 'text-[11px] font-mono tabular-nums text-amber-300/90 mt-0.5';
+    sub.textContent = `Stake: ${wager.toLocaleString()} VC`;
+    meta.append(title, sub);
+
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'appearance-none shrink-0 min-h-[32px] px-3 py-1 rounded-lg text-[11.5px] font-bold bg-[linear-gradient(135deg,#f5c84c,#b48216)] hover:brightness-110 text-[#0b0c12] border-0 cursor-pointer';
+    btn.textContent = 'Accept';
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      try { soundEngine.playClick(); } catch {}
+      const detail = { view: 'duel', duelCode: String(card.code).toUpperCase() };
+      AppRegistry.launch('obsidian-casino', detail);
+      window.dispatchEvent(new CustomEvent('vault:casino-navigate', { detail }));
+    });
+
+    body.append(meta, btn);
+    wrap.append(top, body);
     return wrap;
   }
 

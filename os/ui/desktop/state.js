@@ -11,8 +11,9 @@ export const DEFAULT_ICONS = [
   { appId: 'notes',         label: 'Notes',         icon: 'notes' },
   { appId: 'vault-math',    label: 'VaultMath',     icon: 'vault-math' },
   { appId: 'settings',      label: 'Settings',      icon: 'settings' },
-  { appId: 'vault-hub',     label: 'Vault Hub',     icon: 'vault-hub' },
-  { appId: 'profile',       label: 'Profile',       icon: 'profile' }
+  { appId: 'vault-hub',       label: 'Vault Hub',       icon: 'vault-hub' },
+  { appId: 'obsidian-casino', label: 'Obsidian Casino', icon: 'obsidian-casino' },
+  { appId: 'profile',         label: 'Profile',         icon: 'profile' }
 ];
 
 export function _getSizeSpec() {
@@ -43,7 +44,7 @@ export function _loadCustomShortcuts() {
 
 export const DEFAULT_ICONS_BY_ID = new Map(DEFAULT_ICONS.map((item) => [item.appId, item]));
 export const DEFAULT_DESKTOP_APP_IDS = DEFAULT_ICONS.map((item) => item.appId);
-export const STUDY_HIDDEN_APP_IDS = new Set(['games', 'ugs-hub']);
+export const STUDY_HIDDEN_APP_IDS = new Set(['games', 'ugs-hub', 'obsidian-casino']);
 
 export const dState = {
   customShortcuts: _loadCustomShortcuts(),

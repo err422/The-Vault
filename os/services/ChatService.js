@@ -387,7 +387,13 @@ class ChatService {
     if ((dnd || muted) && !isForce) return;
 
     const preview = msg.card
-      ? (msg.card.kind === 'wallpaper' ? `Shared wallpaper "${msg.card.name || 'Custom'}"` : `Invited you to ${msg.card.title || 'a game'}`)
+      ? (msg.card.kind === 'wallpaper'
+        ? `Shared wallpaper "${msg.card.name || 'Custom'}"`
+        : msg.card.kind === 'casino-win'
+          ? `Won ${Number(msg.card.payout || 0).toLocaleString()} VC on ${msg.card.game || 'Obsidian Casino'}`
+          : msg.card.kind === 'casino-duel'
+            ? `1v1 ${msg.card.game || 'Duel'} invite (${Number(msg.card.wager || 0).toLocaleString()} VC · ${msg.card.code || ''})`
+            : `Invited you to ${msg.card.title || 'a game'}`)
       : String(msg.text || '').slice(0, 90);
 
     if (isForce) {

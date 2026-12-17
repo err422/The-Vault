@@ -328,6 +328,32 @@
           }
         }
       }
+    },
+    "casino": {
+      "lb": {
+        ".read": "auth != null",
+        ".indexOn": ["b"],
+        "$uid": {
+          ".write": "auth != null && ($uid === auth.uid || root.child('users').child(auth.uid).child('admin').val() === true)",
+          ".validate": "!newData.exists() || (newData.hasChildren(['_v', 'u', 'un', 'dn', 'b', 'ts']) && newData.child('u').val() === $uid && newData.child('un').isString() && newData.child('un').val().length >= 1 && newData.child('un').val().length <= 30 && newData.child('dn').isString() && newData.child('dn').val().length >= 1 && newData.child('dn').val().length <= 40 && newData.child('b').isNumber() && newData.child('b').val() >= 0 && newData.child('b').val() <= 1000000000 && newData.child('ts').isNumber())"
+        }
+      },
+      "mkt": {
+        "t": {
+          ".read": true,
+          "$sym": {
+            ".write": "auth != null",
+            ".validate": "!newData.exists() || ($sym.matches(/^[A-Z]{2,6}$/) && newData.hasChildren(['_v', 'p', 'v', 'ts']) && newData.child('p').isNumber() && newData.child('p').val() >= -45 && newData.child('p').val() <= 85 && newData.child('v').isNumber() && newData.child('v').val() >= 0 && newData.child('ts').isNumber())"
+          }
+        }
+      },
+      "rtc": {
+        "$code": {
+          ".read": "auth != null",
+          ".write": "auth != null",
+          ".validate": "!newData.exists() || ($code.matches(/^[A-Z0-9]{4,8}$/) && newData.hasChildren(['h', 'ts']) && newData.child('ts').isNumber())"
+        }
+      }
     }
   }
 }

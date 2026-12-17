@@ -1,4 +1,4 @@
-# The Web Vault (VaultOS 4.2.0)
+# The Web Vault (VaultOS 4.4.0)
 
 > A modular browser-based desktop environment, offline-ready study suite, and web workspace built with Vite, ES modules, and Tailwind CSS.
 
@@ -21,7 +21,7 @@ Guest sessions stay 100% local in your browser (`localStorage` and `IndexedDB`),
 - **Vault Browser DevTools & Hidden Debug Console**: Chrome-style bottom/side DevTools drawer (Elements, Console, Network, Application, Sources) plus a hidden Obsidian Mission Control Debug Console with live-verified Admin tools.
 - **Window Manager & Multitasking**: Resizable windows, Snap Layouts, Mission Control overview, keyboard window switcher, and a responsive **Touch Shell** for mobile and tablets.
 - **Hold Esc to Exit Fullscreen**: Quick `Esc` taps stay inside apps and menus while holding `Esc` (~1.2s) exits fullscreen cleanly (toggleable in Settings).
-- **One-Click Study Mode**: Hide Activity Hub and UGS Hub across the desktop, dock, launcher, and touch shell in a single click without deleting your pins.
+- **One-Click Study Mode**: Hide Activity Hub, UGS Hub, and Obsidian Casino across the desktop, dock, launcher, and touch shell in a single click without deleting your pins.
 - **Desktop Widgets & Live Wallpapers**: Customizable widgets including **Exam & Assignment Countdown**, Pomodoro, clock, and notes, paired with real-time WebGL shader wallpapers.
 - **Retro Boot & Setup Wizard**: Late-90s CRT BIOS POST / LILO boot experience and a guided first-run Setup Wizard with **Balanced** or **Student Study** desktop layouts.
 
@@ -39,6 +39,7 @@ Installable from the **Vault App Store** (or pre-installed via the Student Setup
 - **Vault App Store 3.0**: Install Vault Originals (**Focus Pomodoro**, **Pixel Canvas**, **Synth & Soundboard**, **Quick Tasks**), Education Suite apps, curated standalone web apps, or build your own Custom Web Apps from any URL.
 - **Vault Browser**: Multi-tab browser with Speed Dial, Incognito mode, Compatibility View toggle, and the customizable **Bell Schedule** extension with community directory and share codes.
 - **Vault Music 3.0**: Unified player supporting YouTube, SoundCloud, 12 live HTTPS radio stations with failover, persistent local audio uploads, procedural lofi beats, 5-band EQ, 4-layer ambient soundscape mixer, Sleep Timer, and Zen Mode.
+- **Obsidian Casino & Vault Exchange** *(100% Virtual Play-Money)*: Luxury Obsidian & Gold lounge featuring 11 games (Blackjack, European Roulette, Obsidian Slots, Crash, Mines, Plinko, Video Poker, High-Low, Custom Dice, Prize Wheel, Coin Flip), a live player-influenced virtual Stock Market, WebRTC 1v1 Friend Duels, VIP ranks, VIP Cosmetics Shop, Vault Chat win flex cards, and Global Richest Leaderboard synced via `CompactCodec`.
 - **System & Social**: File Explorer (`VirtualFS`), interactive Terminal, System Monitor, Profiles & Friends (requests, presence, badges, privacy controls), Activity Hub, and **UGS Hub**.
 
 ---

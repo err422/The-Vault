@@ -365,6 +365,21 @@ export const CORE_APP_MANIFESTS = [
 
   createLazyManifest(
     {
+      id: 'obsidian-casino',
+      name: 'Obsidian Casino',
+      icon: 'obsidian-casino',
+      category: 'Entertainment',
+      version: '1.0.0',
+      description: 'Luxury virtual-currency (Vault Chips) casino lounge featuring 11 games, live Vault Exchange stock market, WebRTC 1v1 duels, VIP ranks, and global leaderboards.',
+      singleton: true,
+      defaultSize: { width: 1080, height: 700 },
+      minSize: { width: 340, height: 420 }
+    },
+    () => import('../apps/casino/index.js')
+  ),
+
+  createLazyManifest(
+    {
       id: 'vault-debug',
       name: 'Vault Debug Console',
       icon: 'vault-debug',

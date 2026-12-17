@@ -28,6 +28,12 @@ import {
   decodeSettings,
   encodeProfileCache,
   decodeProfileCache,
+  encodeCasinoState,
+  decodeCasinoState,
+  encodeCasinoLeaderboardEntry,
+  decodeCasinoLeaderboardEntry,
+  encodeCasinoMarketTicker,
+  decodeCasinoMarketTicker,
   getCodecStats
 } from '../os/core/CompactCodec.js';
 import cacheManager from '../os/core/CacheManager.js';
@@ -263,6 +269,57 @@ test('CompactCodec compresses settings, elides defaults, rounds sliders, and dec
   assert.equal(stats.version, CODEC_VERSION);
   assert.ok(stats.mappedKeys > 60);
   assert.ok(stats.mappedWallpapers >= 30);
+  assert.ok(stats.mappedCasinoGames >= 11);
+
+  // Obsidian Casino CompactCodec round-trips (state, leaderboard, market ticker)
+  const casinoSample = {
+    rev: 1770000123456,
+    balance: 14250,
+    totalWagered: 48500,
+    totalWon: 61750,
+    totalProfit: 13250,
+    biggestWin: 4500,
+    winStreak: 4,
+    bestStreak: 9,
+    gamesPlayed: 64,
+    winsCount: 35,
+    dailyStreak: 5,
+    lastDailyDate: '2026-12-17',
+    lastFreeSpinAt: 1770000000000,
+    lastRefillAt: 0,
+    lastBailoutAt: 0,
+    duelWins: 3,
+    ownedShopItems: ['cas-name-gold', 'cas-tag-vip'],
+    unlockedMilestones: ['ms-silver-tag'],
+    portfolio: { VLT: { shares: 12.5, avgCost: 118.4 }, GLD: { shares: 2, avgCost: 245 } },
+    history: [{ game: 'blackjack', wager: 250, net: 375, mult: 2.5, ts: 1770000100000 }],
+    pnlCurve: [0, 250, 900, 13250],
+    gameBreakdown: { blackjack: { played: 20, net: 2100 }, market: { played: 8, net: 4200 } }
+  };
+  const packedCasino = encodeCasinoState(casinoSample);
+  assert.equal(packedCasino._v, CODEC_VERSION);
+  assert.equal(packedCasino.b, 14250);
+  assert.ok(JSON.stringify(packedCasino).length < JSON.stringify(casinoSample).length);
+  const unpackedCasino = decodeCasinoState(packedCasino);
+  assert.equal(unpackedCasino.balance, 14250);
+  assert.equal(unpackedCasino.totalWagered, 48500);
+  assert.equal(unpackedCasino.portfolio.VLT.shares, 12.5);
+  assert.equal(unpackedCasino.history[0].game, 'blackjack');
+  assert.equal(unpackedCasino.gameBreakdown.market.net, 4200);
+
+  const lbPacked = encodeCasinoLeaderboardEntry({
+    uid: 'u1', username: 'whale', displayName: 'Whale', avatar: 'av_cipher',
+    netWorth: 250000, vipId: 'platinum', biggestWin: 50000, duelWins: 7, updatedAt: 1770000000000
+  });
+  const lbUnpacked = decodeCasinoLeaderboardEntry(lbPacked);
+  assert.equal(lbUnpacked.vipId, 'platinum');
+  assert.equal(lbUnpacked.netWorth, 250000);
+
+  const mkPacked = encodeCasinoMarketTicker({ impact: 12.345, volume: 980, netFlow: 42.1, updatedAt: 1770000000000 });
+  const mkUnpacked = decodeCasinoMarketTicker(mkPacked);
+  assert.equal(mkUnpacked.impact, 12.35);
+  assert.equal(mkUnpacked.volume, 980);
+  assert.equal(mkUnpacked.netFlow, 42.1);
 });
 
 test('CacheManager stores prefs/profile with 7-day TTL, detects expiry, and purges corrupt entries', () => {

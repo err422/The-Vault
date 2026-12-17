@@ -25,7 +25,7 @@ import AppRegistry from '../core/AppRegistry.js';
 import settingsManager from '../core/SettingsManager.js';
 import { renderIconInto, createUiIconEl, getUiIconSvg } from './IconRegistry.js';
 
-const STUDY_HIDDEN_APP_IDS = new Set(['games', 'ugs-hub']);
+const STUDY_HIDDEN_APP_IDS = new Set(['games', 'ugs-hub', 'obsidian-casino']);
 
 let _overlay = null;
 let _panel = null;
@@ -38,7 +38,7 @@ let _topMatchApp = null;
 let _launcherKeydownHandler = null;
 let _unsubs = [];
 
-const PINNED_IDS = ['file-explorer', 'browser', 'games', 'ugs-hub', 'profile', 'terminal', 'notes', 'settings', 'vault-hub'];
+const PINNED_IDS = ['file-explorer', 'browser', 'games', 'ugs-hub', 'obsidian-casino', 'profile', 'terminal', 'notes', 'settings', 'vault-hub'];
 
 // ── Styles ─────────────────────────────────────────────────────────
 function _injectStyles() {
