@@ -252,17 +252,17 @@ export const CATALOG_METADATA_PART1 = {
     name: 'Activity Hub',
     section: 'builtin',
     category: 'Web Apps',
-    tagline: 'Interactive browser catalog with instant sandboxed viewing.',
-    description: 'Browse curated interactive HTML5 web projects and canvas modules with instant search, favorites, and recent history.',
-    developer: 'VaultOS Core',
-    version: '2.5',
+    tagline: 'Unified UGS & Zen.ggs HTML5 catalog with A–Z search and source switching.',
+    description: 'Browse thousands of deduplicated HTML5 games and web applets from both UGS and Zen.ggs in one fast monogram A–Z library, with per-game provider switching, Perf Boost, favorites, and recent history.',
+    developer: 'VaultOS Core · UGS Community',
+    version: '4.5',
     size: '540 KB',
     rating: 4.9,
-    ratingCount: 16200,
+    ratingCount: 20320,
     accent: '#a855f7',
-    highlights: ['Curated interactive HTML5 web catalog', 'Instant live search & favorites shelf', 'Runs inside an isolated sandbox frame'],
+    highlights: ['Unified UGS + Zen.ggs catalog with automatic deduplication', 'Switch providers per game whenever a title exists in both sources', 'Fast A–Z monogram grid, Perf Boost, favorites & sandboxed player'],
     reviews: [
-      { author: 'canvas_builder', rating: 5, date: '1d ago', title: 'Fast and organized', body: 'Quick search and favorites make jumping back into projects effortless.' }
+      { author: 'canvas_builder', rating: 5, date: '1d ago', title: 'Fast and organized', body: 'Everything in one clean A–Z hub with zero duplicates and instant source switching.' }
     ]
   },
 };

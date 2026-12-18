@@ -38,7 +38,7 @@ let _topMatchApp = null;
 let _launcherKeydownHandler = null;
 let _unsubs = [];
 
-const PINNED_IDS = ['file-explorer', 'browser', 'games', 'ugs-hub', 'obsidian-casino', 'profile', 'terminal', 'notes', 'settings', 'vault-hub'];
+const PINNED_IDS = ['file-explorer', 'browser', 'games', 'obsidian-casino', 'profile', 'terminal', 'notes', 'settings', 'vault-hub'];
 
 // ── Styles ─────────────────────────────────────────────────────────
 function _injectStyles() {

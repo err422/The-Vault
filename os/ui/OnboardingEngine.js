@@ -95,13 +95,13 @@ function _buildDesktopTourSteps() {
     },
     {
       getTarget: () =>
-        document.querySelector('.vault-desktop-icon[data-app-id="ugs-hub"]') ||
+        document.querySelector('.vault-desktop-icon[data-app-id="games"]') ||
         document.querySelector('.vault-desktop-icon[data-app-id="vault-hub"]') ||
         document.querySelector('.vault-desktop-icon[data-app-id="settings"]') ||
         document.querySelector('.vault-dock__item[data-app-id="settings"]'),
       icon: 'sparkles',
-      title: 'UGS Hub, Vault Hub & Hold-Esc Fullscreen',
-      description: 'Explore Vault Hub and UGS Hub anytime, and remember: hold Esc for ~1.2s to leave fullscreen so quick Esc taps stay inside your apps.',
+      title: 'Activity Hub, Vault Hub & Hold-Esc Fullscreen',
+      description: 'Explore Vault Hub and the unified Activity Hub anytime, and remember: hold Esc for ~1.2s to leave fullscreen so quick Esc taps stay inside your apps.',
       quip: 'No more accidentally ditching fullscreen when you just wanted to pause.',
       padding: 8
     }

@@ -364,7 +364,7 @@ class SetupWizard {
                 <span class="${VSW_CLS.presetIco}">${getUiIconSvg('monitor', { size: 18 })}</span>
                 <div>
                   <div class="${VSW_CLS.presetTitle}">Balanced Desktop</div>
-                  <div class="${VSW_CLS.presetDesc}">Full VaultOS workspace with Browser, Music, Activity Hub, UGS Hub, and Notes.</div>
+                  <div class="${VSW_CLS.presetDesc}">Full VaultOS workspace with Browser, Music, Activity Hub, Obsidian Casino, and Notes.</div>
                 </div>
               </button>
               <button type="button" class="${VSW_CLS.presetCard}${state.workspaceLayout === 'student' ? ' active' : ''}" data-layout="student">

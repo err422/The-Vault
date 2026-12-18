@@ -260,7 +260,7 @@ export function showMobileSetupCards({
             <span class="${VMO_CLS.choiceIco}">${getUiIconSvg('grid', { size: 20 })}</span>
             <div>
               <div class="${VMO_CLS.choiceTitle}">Balanced Home</div>
-              <div class="${VMO_CLS.choiceDesc}">Browser, Music, Activity Hub, UGS Hub, Notes, and Widgets ready to tap.</div>
+              <div class="${VMO_CLS.choiceDesc}">Browser, Music, Activity Hub, Obsidian Casino, Notes, and Widgets ready to tap.</div>
             </div>
           </button>
           <button type="button" class="${VMO_CLS.choiceCard}${state.homePreset === 'student' ? ' active' : ''}" data-preset="student">

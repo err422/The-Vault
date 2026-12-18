@@ -39,26 +39,22 @@ class _Mixin {
     if (!Array.isArray(out.dockPinnedApps) || out.dockPinnedApps.length === 0) {
       out.dockPinnedApps = [...DEFAULT_DOCK_PINNED_APPS];
     } else {
+      const hadUgsPin = out.dockPinnedApps.includes('ugs-hub');
       out.dockPinnedApps = out.dockPinnedApps
-        .filter((id) => typeof id === 'string' && id.trim().length > 0 && id !== 'bell' && id !== 'lounge')
+        .filter((id) => typeof id === 'string' && id.trim().length > 0 && id !== 'bell' && id !== 'lounge' && id !== 'ugs-hub')
         .slice(0, 16);
+      if (hadUgsPin && !out.dockPinnedApps.includes('games')) {
+        out.dockPinnedApps.push('games');
+      }
       if (out.dockPinnedApps.length === 0) out.dockPinnedApps = [...DEFAULT_DOCK_PINNED_APPS];
     }
-    try {
-      if (localStorage.getItem('vault_ugs_hub_pinned_v1') !== '1') {
-        if (!out.dockPinnedApps.includes('ugs-hub')) {
-          const gIdx = out.dockPinnedApps.indexOf('games');
-          if (gIdx >= 0) out.dockPinnedApps.splice(gIdx + 1, 0, 'ugs-hub');
-          else out.dockPinnedApps.push('ugs-hub');
-        }
-        if (Array.isArray(out.desktopApps) && !out.desktopApps.includes('ugs-hub')) {
-          const dIdx = out.desktopApps.indexOf('games');
-          if (dIdx >= 0) out.desktopApps.splice(dIdx + 1, 0, 'ugs-hub');
-          else out.desktopApps.push('ugs-hub');
-        }
-        localStorage.setItem('vault_ugs_hub_pinned_v1', '1');
+    if (Array.isArray(out.desktopApps)) {
+      const hadUgsDesktop = out.desktopApps.includes('ugs-hub');
+      out.desktopApps = out.desktopApps.filter((id) => id !== 'ugs-hub');
+      if (hadUgsDesktop && !out.desktopApps.includes('games')) {
+        out.desktopApps.push('games');
       }
-    } catch {}
+    }
     if (!['full', 'floating', 'minimal'].includes(out.topBarStyle)) out.topBarStyle = 'full';
     if (!['compact', 'standard', 'comfortable'].includes(out.topBarDensity)) out.topBarDensity = 'standard';
 

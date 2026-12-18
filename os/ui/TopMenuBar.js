@@ -338,8 +338,8 @@ export function init() {
       studyLbl
     );
     studyBtn.title = active
-      ? 'Study Mode active: Activity Hub & UGS Hub hidden (click to exit)'
-      : 'Enable Study Mode: hide Activity Hub & UGS Hub';
+      ? 'Study Mode active: Activity Hub & Obsidian Casino hidden (click to exit)'
+      : 'Enable Study Mode: hide Activity Hub & Obsidian Casino';
     studyBtn.setAttribute('aria-label', active ? 'Disable Study Mode' : 'Enable Study Mode');
     studyBtn.setAttribute('aria-pressed', active ? 'true' : 'false');
   };

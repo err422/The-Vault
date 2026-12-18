@@ -1,11 +1,10 @@
 export const PHONE_DOCK_IDS = ['browser', 'music', 'games', 'settings'];
-export const IPAD_DOCK_PINNED_IDS = ['browser', 'music', 'games', 'ugs-hub', 'obsidian-casino', 'profile', 'vault-chat', 'notes', 'settings'];
+export const IPAD_DOCK_PINNED_IDS = ['browser', 'music', 'games', 'obsidian-casino', 'profile', 'vault-chat', 'notes', 'settings'];
 export const HOME_APP_ORDER = [
   'vault-hub',
   'browser',
   'music',
   'games',
-  'ugs-hub',
   'obsidian-casino',
   'profile',
   'vault-chat',

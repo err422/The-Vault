@@ -162,7 +162,7 @@ export const SHORTCUT_DEFINITIONS = [
     id: 'system.studyMode',
     category: 'Privacy & Focus',
     label: 'Toggle Study Mode',
-    description: 'Hide or restore Activity Hub and UGS Hub across the desktop.',
+    description: 'Hide or restore Activity Hub and Obsidian Casino across the desktop.',
     defaultCombo: 'Alt+Shift+S',
     worksInIframes: true
   }

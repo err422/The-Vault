@@ -27,8 +27,8 @@ import workspaceManager from '../core/WorkspaceManager.js';
 import { showContextMenu } from './ContextMenu.js';
 import { renderIconInto, createUiIconEl } from './IconRegistry.js';
 
-const PINNED_IDS = ['file-explorer', 'browser', 'games', 'ugs-hub', 'obsidian-casino', 'profile', 'terminal', 'notes', 'vault-math', 'settings', 'vault-hub'];
-const REMOVED_APP_IDS = new Set(['bell', 'lounge']);
+const PINNED_IDS = ['file-explorer', 'browser', 'games', 'obsidian-casino', 'profile', 'terminal', 'notes', 'vault-math', 'settings', 'vault-hub'];
+const REMOVED_APP_IDS = new Set(['bell', 'lounge', 'ugs-hub']);
 const HOTZONE_EDGE_PX = 16;
 
 let _dock = null;

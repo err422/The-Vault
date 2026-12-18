@@ -148,12 +148,12 @@ class QuickSettings {
         </button>
       </div>
 
-      <button type="button" class="vault-qs-study-bar group flex items-center justify-between gap-[10px] w-full py-[10px] px-3 rounded-[10px] bg-[var(--vault-surface-raised,rgba(255,255,255,0.04))] border border-solid border-vault-border-subtle text-vault-text cursor-pointer text-left transition-[background,border-color] duration-[140ms] hover:bg-vault-hover [&.active]:bg-emerald-500/16 [&.active]:border-emerald-500/48 ${isStudy ? 'active' : ''}" id="qs-study-btn" title="Hide Activity Hub & UGS Hub across Desktop, Dock & Launcher">
+      <button type="button" class="vault-qs-study-bar group flex items-center justify-between gap-[10px] w-full py-[10px] px-3 rounded-[10px] bg-[var(--vault-surface-raised,rgba(255,255,255,0.04))] border border-solid border-vault-border-subtle text-vault-text cursor-pointer text-left transition-[background,border-color] duration-[140ms] hover:bg-vault-hover [&.active]:bg-emerald-500/16 [&.active]:border-emerald-500/48 ${isStudy ? 'active' : ''}" id="qs-study-btn" title="Hide Activity Hub & Obsidian Casino across Desktop, Dock & Launcher">
         <span class="vault-qs-study-left flex items-center gap-[9px]">
           ${getUiIconSvg('graduation-cap', { size: 17 })}
           <span>
             <span class="vault-qs-study-title text-[12px] font-semibold block">Study Mode</span>
-            <span class="vault-qs-study-sub text-[10px] text-vault-text-muted block">${isStudy ? 'Activity Hub & UGS Hub hidden' : 'Hide Activity Hub & UGS Hub'}</span>
+            <span class="vault-qs-study-sub text-[10px] text-vault-text-muted block">${isStudy ? 'Activity Hub & Casino hidden' : 'Hide Activity Hub & Casino'}</span>
           </span>
         </span>
         <span class="vault-qs-study-state text-[10.5px] font-bold py-[3px] px-2 rounded-[6px] bg-white/[0.07] text-vault-text-secondary group-[.active]:bg-emerald-500/28 group-[.active]:text-emerald-200">${isStudy ? 'ON' : 'OFF'}</span>

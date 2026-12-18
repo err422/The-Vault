@@ -1,200 +1,283 @@
 /**
- * games/index.js - VaultOS Activity Hub (sandboxed interactive catalog + search, favorites, recents).
- * SECURITY: Keep `sandbox="allow-scripts"` WITHOUT `allow-same-origin` so third-party catalog code
- * stays trapped in an opaque origin and can't touch VaultOS localStorage or Firebase tokens.
+ * games/index.js - Unified VaultOS Activity Hub (UGS standalone HTML5 + Zen.ggs merged & deduplicated).
+ *
+ * SECURITY INVARIANTS:
+ * - Zen.ggs catalog bridge runs in `<iframe sandbox="allow-scripts">` (NO `allow-same-origin`).
+ * - UGS single-file player runs in `<iframe sandbox="allow-scripts allow-forms allow-pointer-lock allow-modals allow-popups">`
+ *   via `srcdoc` (NO `allow-same-origin`).
+ * - Zen.ggs live player ONLY ever loads verified cross-origin HTTP(S) URLs (`origin !== location.origin`).
  */
 
 import AppRegistry from '../../core/AppRegistry.js';
-import { getAppIconSvg, getUiIconSvg } from '../../ui/IconRegistry.js';
-import { startQuipCycle } from '../../ui/LoadingQuips.js';
+import { renderSkeletonCards } from '../../ui/uiPrimitives.js';
 import { mountFocusEscapeStrip } from '../../core/ShortcutManager.js';
+import Store from '../../core/Store.js';
+import activityTracker from '../../services/ActivityTracker.js';
+
+import {
+  BATCH_SIZE,
+  BLANK_TARGET,
+  htmlCache,
+  escapeHtml,
+  fetchUgsCatalog,
+  fetchGameHtml,
+  wrapHtmlForSandboxedFrame,
+  loadUgsPerfBoost,
+  saveUgsPerfBoost,
+} from '../ugs-hub/catalogService.js';
+import { isSafeHttpUrl } from './storage.js';
+import { buildSandboxDocument } from './sandboxDocument.js';
+import {
+  UNIFIED_FAVS_KEY,
+  UNIFIED_RECENT_KEY,
+  MAX_FAVORITE_ITEMS,
+  MAX_RECENT_ITEMS,
+  normalizeGameKey,
+  mergeUnifiedCatalog,
+  loadDefaultProvider,
+  saveDefaultProvider,
+  loadPerGameProviders,
+  savePerGameProviders,
+  resolveItemProvider,
+  loadMigratedFavorites,
+  loadMigratedRecents,
+  saveUnifiedList,
+} from './unifiedCatalog.js';
+import {
+  SVG_STAR,
+  SVG_POPOUT,
+  HUB_CLS,
+  buildActivityHubHtml,
+} from './templates.js';
 
 const mountedCleanup = new WeakMap();
-const VG_SHELF_TAB_CLASS =
-  'vg-shelf-tab inline-flex items-center gap-[5px] py-[4px] px-[10px] rounded-[6px] border-0 bg-transparent text-[#8f8fa3] text-[11.5px] font-semibold cursor-pointer [transition:background_150ms_cubic-bezier(0.16,1,0.3,1),color_150ms] [&.active]:bg-[rgba(139,92,246,0.22)] [&.active]:text-[#f4f4f7]';
-import {
-  STORAGE_FAVS_KEY,
-  STORAGE_RECENT_KEY,
-  MAX_FAVORITE_GAMES,
-  MAX_RECENT_GAMES,
-  isSafeHttpUrl,
-  readStoredList,
-  writeStoredList,
-  SVG_SHUFFLE,
-  SVG_STAR,
-  SVG_CLOCK,
-} from './storage.js';
-import { buildSandboxDocument } from './sandboxDocument.js';
+
+function isCrossOriginSafeHttpUrl(rawUrl) {
+  if (!isSafeHttpUrl(rawUrl)) return false;
+  try {
+    const parsed = new URL(rawUrl.trim());
+    return parsed.origin !== window.location.origin;
+  } catch {
+    return false;
+  }
+}
 
 export const AppManifest = {
   id: 'games',
   name: 'Activity Hub',
   icon: 'games',
   category: 'Web Apps',
-  version: '3.0.0',
+  version: '4.5.0',
   singleton: true,
-  defaultSize: { width: 1020, height: 660 },
-  minSize: { width: 540, height: 400 },
+  defaultSize: { width: 1060, height: 700 },
+  minSize: { width: 600, height: 420 },
 
-  mount(containerEl) {
+  mount(containerEl, context = {}) {
     mountedCleanup.get(containerEl)?.();
 
-    containerEl.replaceChildren();
-    containerEl.classList.add('vg-host', 'h-full', 'min-h-0', 'overflow-hidden', 'bg-[#0a0a10]', 'text-[#f4f4f7]');
+    const instanceId =
+      context?.instanceId ||
+      containerEl.closest('.vault-window')?.dataset?.instanceId ||
+      'games';
 
-    containerEl.innerHTML = `
-      <div class="vg-root flex flex-col h-full bg-[#0a0a10] text-[#f4f4f7] font-sans relative overflow-hidden">
-        <header class="vg-header flex items-center justify-between gap-[12px] py-[10px] px-[16px] bg-[rgba(16,16,24,0.94)] border-b border-solid border-[rgba(255,255,255,0.08)] shrink-0 flex-wrap">
-          <div class="vg-brand flex items-center gap-[10px] min-w-0">
-            <span class="vg-brand-icon inline-flex items-center justify-center w-[30px] h-[30px] rounded-[8px] bg-[rgba(139,92,246,0.14)] border border-solid border-[rgba(139,92,246,0.28)] text-[#c4b5fd]">${getAppIconSvg('games', { size: 17, variant: 'glyph' })}</span>
-            <div class="vg-title-group flex items-baseline gap-[8px]">
-              <span class="vg-title text-[14.5px] font-bold tracking-[-0.015em] text-[#f4f4f7]">Activity Hub</span>
-              <span id="vg-count-badge" class="vg-count font-mono text-[11px] text-[#8f8fa3] py-[2px] px-[7px] rounded-[6px] bg-[rgba(255,255,255,0.04)] border border-solid border-[rgba(255,255,255,0.07)] whitespace-nowrap [&.filtering]:text-[#c4b5fd] [&.filtering]:bg-[rgba(139,92,246,0.14)] [&.filtering]:border-[rgba(139,92,246,0.32)]">Loading...</span>
-            </div>
-          </div>
-
-          <div class="vg-controls flex items-center gap-[8px] flex-1 justify-end min-w-[240px]">
-            <div class="vg-search-wrap relative flex-1 max-w-[320px] min-w-[170px]">
-              <span class="vg-search-ico absolute left-[11px] top-1/2 [transform:translateY(-50%)] inline-flex text-[#78788a] pointer-events-none">${getUiIconSvg('search', { size: 14 })}</span>
-              <input
-                id="vg-search-input"
-                class="vg-search-input w-full h-[34px] pr-[54px] pl-[33px] rounded-[9px] border border-solid border-[rgba(255,255,255,0.10)] bg-[rgba(7,7,12,0.85)] text-[#f4f4f7] text-[12.5px] outline-none box-border placeholder:text-[#6c6c80] focus:border-[rgba(139,92,246,0.65)] focus:shadow-[0_0_0_3px_rgba(139,92,246,0.16)] focus:bg-[rgba(10,10,16,0.96)] [transition:border-color_150ms_cubic-bezier(0.16,1,0.3,1),box-shadow_150ms_cubic-bezier(0.16,1,0.3,1),background_150ms_cubic-bezier(0.16,1,0.3,1)]"
-                type="text"
-                autocomplete="off"
-                spellcheck="false"
-                placeholder="Search catalog..."
-                aria-label="Search catalog (press slash to focus)"
-              >
-              <span id="vg-search-kbd" class="vg-search-kbd absolute right-[9px] top-1/2 [transform:translateY(-50%)] font-mono text-[10.5px] py-[1px] px-[6px] rounded-[5px] border border-solid border-[rgba(255,255,255,0.10)] bg-[rgba(255,255,255,0.04)] text-[#78788a] pointer-events-none" title="Press / to search">/</span>
-              <button id="vg-search-clear" class="vg-search-clear absolute right-[8px] top-1/2 [transform:translateY(-50%)] hidden items-center justify-center w-[20px] h-[20px] rounded-[5px] border-0 bg-[rgba(255,255,255,0.08)] text-[#c8c8d8] cursor-pointer text-[14px] leading-none p-0 [transition:background_150ms_cubic-bezier(0.16,1,0.3,1),color_150ms] hover:bg-[rgba(255,255,255,0.16)] hover:text-white" type="button" title="Clear search (Esc)" aria-label="Clear search">&times;</button>
-            </div>
-            <button id="vg-random-btn" class="vg-random-btn inline-flex items-center gap-[6px] h-[34px] px-[12px] rounded-[9px] border border-solid border-[rgba(139,92,246,0.38)] bg-[rgba(139,92,246,0.16)] text-[#e9e4ff] text-[12px] font-semibold cursor-pointer whitespace-nowrap [transition:background_150ms_cubic-bezier(0.16,1,0.3,1),border-color_150ms_cubic-bezier(0.16,1,0.3,1),transform_150ms_cubic-bezier(0.16,1,0.3,1)] hover:bg-[rgba(139,92,246,0.28)] hover:border-[rgba(167,139,250,0.65)] hover:text-white active:[transform:scale(0.97)] disabled:opacity-[0.45] disabled:cursor-not-allowed" type="button" disabled title="Open a random item from the catalog">
-              ${SVG_SHUFFLE}
-              <span>Random</span>
-            </button>
-          </div>
-        </header>
-
-        <section class="vg-shelf flex flex-col gap-[8px] py-[10px] px-[16px] bg-[rgba(13,13,20,0.92)] border-b border-solid border-[rgba(255,255,255,0.07)] shrink-0" aria-label="Favorites and Recently Opened">
-          <div class="vg-shelf-top flex items-center justify-between gap-[10px]">
-            <div class="vg-shelf-tabs inline-flex gap-[4px] bg-[rgba(255,255,255,0.04)] p-[2px] rounded-[8px] border border-solid border-[rgba(255,255,255,0.07)]" role="tablist">
-              <button id="vg-tab-recent" class="${VG_SHELF_TAB_CLASS} active" type="button" role="tab" aria-selected="true">
-                ${SVG_CLOCK}
-                <span>Recently Opened</span>
-              </button>
-              <button id="vg-tab-favs" class="${VG_SHELF_TAB_CLASS}" type="button" role="tab" aria-selected="false">
-                ${SVG_STAR(false)}
-                <span>Favorites</span>
-              </button>
-            </div>
-            <span class="vg-shelf-note text-[11px] text-[#6c6c80]">Isolated sandbox &middot; press / to search</span>
-          </div>
-          <div id="vg-shelf-strip" class="vg-shelf-strip flex gap-[8px] overflow-x-auto pb-[2px] [scrollbar-width:thin]"></div>
-        </section>
-
-        <div id="vg-frame-host" class="vg-frame-host flex-1 min-h-0 relative flex bg-[#0a0a10]">
-          <div id="vg-loader" class="vg-loader absolute inset-0 z-[5] flex flex-col items-center justify-center gap-[14px] p-[24px] text-center bg-[rgba(10,10,16,0.94)] backdrop-blur-[10px] transition-opacity duration-[150ms] ease-[cubic-bezier(0.16,1,0.3,1)]">
-            <div class="vg-spinner w-[34px] h-[34px] rounded-full border-[2.5px] border-solid border-[rgba(255,255,255,0.08)] border-t-[#8b5cf6] [animation:spin_0.75s_linear_infinite]"></div>
-            <div class="vg-loader-title text-[14px] font-semibold text-[#f4f4f7]">Loading Activity Hub</div>
-            <div id="vg-loader-quip" class="vg-loader-quip text-[12.5px] text-[#a78bfa] max-w-[380px] min-h-[20px]"></div>
-          </div>
-        </div>
-      </div>
-    `;
-
-    const $ = selector => containerEl.querySelector(selector);
-    const searchInput = $('#vg-search-input');
-    const searchKbd = $('#vg-search-kbd');
-    const searchClear = $('#vg-search-clear');
-    const countBadge = $('#vg-count-badge');
-    const randomBtn = $('#vg-random-btn');
-    const tabRecent = $('#vg-tab-recent');
-    const tabFavs = $('#vg-tab-favs');
-    const shelfStrip = $('#vg-shelf-strip');
-    const frameHost = $('#vg-frame-host');
-    const loaderEl = $('#vg-loader');
-    const loaderQuip = $('#vg-loader-quip');
-
+    const cleanups = [];
     let disposed = false;
-    let catalogReady = false;
-    let shelfMode = 'recent'; // 'recent' | 'favorites'
-    let favorites = readStoredList(STORAGE_FAVS_KEY);
-    let recent = readStoredList(STORAGE_RECENT_KEY);
 
-    // Start class-clown loading quips while the remote game catalog hydrates
-    const stopQuips = startQuipCycle(loaderQuip, 'games', 2100);
-    const hideLoader = () => {
-      if (!loaderEl) return;
-      loaderEl.classList.add('hidden');
-      stopQuips();
-    };
-    // Safety auto-hide if third-party host is blocked/slow so user isn't trapped
-    const loaderSafetyTimer = window.setTimeout(hideLoader, 9000);
+    let ugsRawCatalog = [];
+    let zenRawCatalog = [];
+    let ugsReady = false;
+    let zenReady = false;
+    let ugsFailed = false;
+    let catalog = [];
+    let catalogByKey = new Map();
+    let filtered = [];
+    let renderedCount = 0;
 
-    // Sandboxed iframe with allow-scripts ONLY (no allow-same-origin) so the
-    // third-party catalog runs in an opaque origin isolated from WebOS state.
-    const sandboxFrame = document.createElement('iframe');
-    sandboxFrame.title = 'Activity Hub Catalog';
-    sandboxFrame.setAttribute('sandbox', 'allow-scripts');
-    sandboxFrame.referrerPolicy = 'no-referrer';
-    sandboxFrame.style.cssText = 'width:100%;height:100%;border:0;background:#0a0a10;display:block;flex:1';
-    sandboxFrame.srcdoc = buildSandboxDocument();
-    frameHost.appendChild(sandboxFrame);
-    const unmountEscapeStrip = mountFocusEscapeStrip(frameHost, { label: 'Activity Hub' });
+    let activeView = 'all'; // 'all' | 'favorites' | 'recent'
+    let activeLetter = 'ALL';
+    let searchQuery = '';
 
-    // Sanitize catalog entries before saving to localStorage or Firebase RTDB
-    // so they always pass database.rules.json validation cleanly.
-    const sanitizeGameItem = (game, includePlayedAt = false) => {
-      const clean = {
-        title: String(game.title || 'Item').trim().slice(0, 120)
-      };
-      if (isSafeHttpUrl(game.url)) clean.url = game.url.trim().slice(0, 500);
-      if (isSafeHttpUrl(game.image)) clean.image = game.image.trim().slice(0, 500);
-      if (includePlayedAt) {
-        clean.playedAt = typeof game.playedAt === 'number' && Number.isFinite(game.playedAt)
-          ? game.playedAt
-          : Date.now();
+    let defaultProvider = loadDefaultProvider(); // 'ugs' | 'zen'
+    const perGameProviders = loadPerGameProviders();
+
+    let favSet = new Set(loadMigratedFavorites());
+    let recentKeys = loadMigratedRecents();
+    const zenUrlCache = new Map(); // canonicalKey -> verified https URL
+
+    let activeGame = null;
+    let activeProvider = 'ugs'; // 'ugs' | 'zen'
+    let activeGameHtml = '';
+    let activeZenUrl = '';
+    let loadSeq = 0;
+    let zenReqCounter = 0;
+    const pendingZenRequests = new Map(); // reqId -> { resolve, reject, timer }
+
+    containerEl.replaceChildren();
+    containerEl.innerHTML = buildActivityHubHtml(defaultProvider);
+
+    const $ = (sel) => containerEl.querySelector(sel);
+    const rootEl = $('.vg-root');
+    const countEl = $('#vg-count');
+    const syncStatusEl = $('#vg-sync-status');
+    const searchInput = $('#vg-search');
+    const searchClear = $('#vg-search-clear');
+    const alphaBar = $('#vg-alpha-bar');
+    const libraryEl = $('#vg-library');
+    const gridEl = $('#vg-grid');
+    const stateEl = $('#vg-state');
+    const loadMoreWrap = $('#vg-load-more-wrap');
+    const loadMoreBtn = $('#vg-load-more-btn');
+    const randomBtn = $('#vg-random-btn');
+    const creditsBtn = $('#vg-credits-btn');
+    const creditsModal = $('#vg-credits-modal');
+    const creditsClose = $('#vg-credits-close');
+    const viewButtons = Array.from(containerEl.querySelectorAll('.vg-seg-btn[data-view]'));
+    const defaultProvButtons = Array.from(containerEl.querySelectorAll('.vg-default-prov-btn[data-default-provider]'));
+    const alphaButtons = Array.from(alphaBar.querySelectorAll('.vg-alpha-btn[data-letter]'));
+
+    const playerEl = $('#vg-player');
+    const playerTitleEl = $('#vg-player-title');
+    const playerSourceSlot = $('#vg-player-source-slot');
+    const playerStageEl = $('#vg-player-stage');
+    const playerUgsIframe = $('#vg-player-ugs-iframe');
+    const playerZenIframe = $('#vg-player-zen-iframe');
+    const playerOverlay = $('#vg-player-overlay');
+    const backBtn = $('#vg-back-btn');
+    const playerFavBtn = $('#vg-player-fav');
+    const playerBoostBtn = $('#vg-player-boost');
+    const playerReloadBtn = $('#vg-player-reload');
+    const playerFsBtn = $('#vg-player-fs');
+    const playerBrowserBtn = $('#vg-player-browser');
+    const playerPopoutBtn = $('#vg-player-popout');
+    const playerMoreBtn = $('#vg-player-more-btn');
+    const playerMoreMenu = $('#vg-player-more-menu');
+    const moreSwitchBtn = $('#vg-more-switch');
+    const moreSwitchLabel = $('#vg-more-switch-label');
+    const moreReloadBtn = $('#vg-more-reload');
+    const moreBrowserBtn = $('#vg-more-browser');
+    const morePopoutBtn = $('#vg-more-popout');
+
+    // ------------------------------------------------------------------
+    // Hidden headless Zen.ggs bridge iframe (strict sandbox="allow-scripts")
+    // ------------------------------------------------------------------
+    const zenBridgeFrame = document.createElement('iframe');
+    zenBridgeFrame.title = 'Zen.ggs Catalog Index Bridge';
+    zenBridgeFrame.setAttribute('sandbox', 'allow-scripts');
+    zenBridgeFrame.setAttribute('aria-hidden', 'true');
+    zenBridgeFrame.tabIndex = -1;
+    zenBridgeFrame.referrerPolicy = 'no-referrer';
+    zenBridgeFrame.style.cssText =
+      'position:absolute;left:-9999px;top:0;width:1px;height:1px;border:0;opacity:0;pointer-events:none;';
+    zenBridgeFrame.srcdoc = buildSandboxDocument();
+    rootEl.appendChild(zenBridgeFrame);
+    cleanups.push(() => {
+      for (const req of pendingZenRequests.values()) {
+        window.clearTimeout(req.timer);
       }
-      return clean;
-    };
+      pendingZenRequests.clear();
+      zenBridgeFrame.remove();
+    });
 
-    const mergeGameLists = (primary, secondary, limit, includePlayedAt = false) => {
-      const seen = new Set();
-      const merged = [];
-      for (const item of [...primary, ...secondary]) {
-        if (!item || typeof item.title !== 'string' || !item.title.trim()) continue;
-        const key = item.title.trim().toLowerCase();
-        if (seen.has(key)) continue;
-        seen.add(key);
-        merged.push(sanitizeGameItem(item, includePlayedAt));
-        if (merged.length >= limit) break;
+    function requestZenLaunchUrl(item) {
+      if (zenUrlCache.has(item.key)) {
+        return Promise.resolve(zenUrlCache.get(item.key));
       }
-      return merged;
+      return new Promise((resolve, reject) => {
+        if (!zenBridgeFrame.contentWindow) {
+          reject(new Error('Zen.ggs catalog bridge is not ready yet.'));
+          return;
+        }
+        const reqId = `zen_${++zenReqCounter}_${Date.now()}`;
+        const timer = window.setTimeout(() => {
+          pendingZenRequests.delete(reqId);
+          reject(new Error('Zen.ggs took too long to resolve this game URL.'));
+        }, 7000);
+
+        pendingZenRequests.set(reqId, {
+          resolve: (url) => {
+            window.clearTimeout(timer);
+            pendingZenRequests.delete(reqId);
+            zenUrlCache.set(item.key, url);
+            resolve(url);
+          },
+          reject: (err) => {
+            window.clearTimeout(timer);
+            pendingZenRequests.delete(reqId);
+            reject(err);
+          },
+          timer,
+        });
+
+        zenBridgeFrame.contentWindow.postMessage(
+          {
+            type: 'vault:launch-title',
+            title: item.zen?.title || item.title,
+            requestId: reqId,
+          },
+          '*'
+        );
+      });
+    }
+
+    const onBridgeMessage = (event) => {
+      if (disposed || !containerEl.isConnected) return;
+      if (event.source !== zenBridgeFrame.contentWindow) return;
+      const data = event.data;
+      if (!data || typeof data !== 'object') return;
+
+      if (data.type === 'vault:catalog-list' && Array.isArray(data.items)) {
+        zenRawCatalog = data.items;
+        zenReady = true;
+        rebuildUnifiedCatalog();
+      } else if (data.type === 'vault:game-select') {
+        const url = typeof data.url === 'string' ? data.url.trim() : '';
+        const reqId = data.requestId;
+        const pending = reqId ? pendingZenRequests.get(reqId) : null;
+        if (!isCrossOriginSafeHttpUrl(url)) {
+          if (pending) pending.reject(new Error('Blocked invalid or unsafe launch URL from Zen.ggs.'));
+          return;
+        }
+        if (pending) {
+          pending.resolve(url);
+        } else if (pendingZenRequests.size === 1) {
+          const only = pendingZenRequests.values().next().value;
+          only?.resolve(url);
+        }
+      } else if (data.type === 'vault:game-select-error') {
+        const reqId = data.requestId;
+        const pending = reqId ? pendingZenRequests.get(reqId) : null;
+        if (pending) {
+          pending.reject(new Error(data.message || 'Could not locate game in Zen.ggs.'));
+        }
+      }
     };
+    window.addEventListener('message', onBridgeMessage);
+    cleanups.push(() => window.removeEventListener('message', onBridgeMessage));
 
-    const pushFavoritesToSandbox = () => {
-      if (!sandboxFrame.contentWindow) return;
-      sandboxFrame.contentWindow.postMessage({
-        type: 'vault:sync-favorites',
-        titles: favorites.map(g => g.title)
-      }, '*');
-    };
+    // ------------------------------------------------------------------
+    // Firebase RTDB Cloud Sync for Favorites & Recents (backwards-compatible)
+    // ------------------------------------------------------------------
+    const getSignedInUid = () =>
+      window.AuthCore?.currentUser?.uid || window.auth?.currentUser?.uid || null;
 
-    // Cloud sync to Firebase Realtime Database (`users/{uid}/gameFavorites` &
-    // `users/{uid}/recentGames`) when signed in; guests stay local-only.
-    const getSignedInUid = () => window.AuthCore?.currentUser?.uid || window.auth?.currentUser?.uid || null;
-
-    const pushCloudList = (nodeName, list) => {
+    const pushCloudList = (nodeName, keyList, includePlayedAt = false) => {
       const uid = getSignedInUid();
       if (!uid || !window.database) return;
       try {
+        const payload = keyList
+          .slice(0, includePlayedAt ? 14 : 50)
+          .map((key) => {
+            const item = catalogByKey.get(key);
+            const title = (item?.title || key).slice(0, 120);
+            const out = { title };
+            if (includePlayedAt) out.playedAt = Date.now();
+            return out;
+          });
         window.database
           .ref(`users/${uid}/${nodeName}`)
-          .set(list.length ? list : null)
-          .catch((err) => console.warn(`[GamesApp] Firebase sync skipped for ${nodeName}:`, err));
-      } catch (err) {
-        console.warn(`[GamesApp] Firebase sync failed for ${nodeName}:`, err);
-      }
+          .set(payload.length ? payload : null)
+          .catch(() => {});
+      } catch {}
     };
 
     const pullCloudGamesData = async () => {
@@ -203,301 +286,995 @@ export const AppManifest = {
       try {
         const [favSnap, recentSnap] = await Promise.all([
           window.database.ref(`users/${uid}/gameFavorites`).once('value'),
-          window.database.ref(`users/${uid}/recentGames`).once('value')
+          window.database.ref(`users/${uid}/recentGames`).once('value'),
         ]);
         if (disposed || !containerEl.isConnected) return;
 
         const cloudFavs = Array.isArray(favSnap.val()) ? favSnap.val() : [];
         const cloudRecent = Array.isArray(recentSnap.val()) ? recentSnap.val() : [];
+        let changed = false;
 
-        if (cloudFavs.length) {
-          favorites = mergeGameLists(favorites, cloudFavs, MAX_FAVORITE_GAMES, false);
-          writeStoredList(STORAGE_FAVS_KEY, favorites);
+        for (const f of cloudFavs) {
+          const k = normalizeGameKey(f?.title);
+          if (k && !favSet.has(k) && favSet.size < MAX_FAVORITE_ITEMS) {
+            favSet.add(k);
+            changed = true;
+          }
         }
         if (cloudRecent.length) {
-          recent = mergeGameLists(recent, cloudRecent, MAX_RECENT_GAMES, true);
-          writeStoredList(STORAGE_RECENT_KEY, recent);
-        }
-
-        if (!recent.length && favorites.length) shelfMode = 'favorites';
-        renderShelf();
-        pushFavoritesToSandbox();
-      } catch (err) {
-        console.warn('[GamesApp] Could not pull Firebase favorites (using localStorage):', err);
-      }
-    };
-
-    const isFavorited = (title) => {
-      const key = title.trim().toLowerCase();
-      return favorites.some(g => g.title.trim().toLowerCase() === key);
-    };
-
-    const toggleFavorite = (game) => {
-      const key = game.title.trim().toLowerCase();
-      if (isFavorited(game.title)) {
-        favorites = favorites.filter(g => g.title.trim().toLowerCase() !== key);
-      } else {
-        const clean = sanitizeGameItem(game, false);
-        favorites = [clean, ...favorites].slice(0, MAX_FAVORITE_GAMES);
-      }
-      writeStoredList(STORAGE_FAVS_KEY, favorites);
-      pushCloudList('gameFavorites', favorites);
-      renderShelf();
-      pushFavoritesToSandbox();
-    };
-
-    const recordRecent = (game) => {
-      const key = game.title.trim().toLowerCase();
-      const clean = sanitizeGameItem({ ...game, playedAt: Date.now() }, true);
-      recent = [
-        clean,
-        ...recent.filter(g => g.title.trim().toLowerCase() !== key)
-      ].slice(0, MAX_RECENT_GAMES);
-      writeStoredList(STORAGE_RECENT_KEY, recent);
-      pushCloudList('recentGames', recent);
-
-      // If this game was already favorited straight from the grid without a URL yet,
-      // backfill its validated launch URL now so future launches are instant!
-      if (clean.url && isFavorited(clean.title)) {
-        let updatedFav = false;
-        favorites = favorites.map(f => {
-          if (f.title.trim().toLowerCase() === key && (!f.url || (!f.image && clean.image))) {
-            updatedFav = true;
-            return sanitizeGameItem({ ...f, url: clean.url, image: f.image || clean.image }, false);
+          const seen = new Set(recentKeys);
+          for (const r of cloudRecent) {
+            const k = normalizeGameKey(r?.title);
+            if (k && !seen.has(k) && recentKeys.length < MAX_RECENT_ITEMS) {
+              seen.add(k);
+              recentKeys.push(k);
+              changed = true;
+            }
           }
-          return f;
-        });
-        if (updatedFav) {
-          writeStoredList(STORAGE_FAVS_KEY, favorites);
-          pushCloudList('gameFavorites', favorites);
+        }
+
+        if (changed) {
+          saveUnifiedList(UNIFIED_FAVS_KEY, Array.from(favSet));
+          saveUnifiedList(UNIFIED_RECENT_KEY, recentKeys);
+          if (activeView === 'favorites' || activeView === 'recent') {
+            applyFilters();
+          }
+        }
+      } catch {}
+    };
+
+    const onAuthReady = () => pullCloudGamesData();
+    window.addEventListener('authProfileReady', onAuthReady);
+    cleanups.push(() => window.removeEventListener('authProfileReady', onAuthReady));
+
+    // ------------------------------------------------------------------
+    // Catalog Merge, Filtering & Rendering
+    // ------------------------------------------------------------------
+    function updateSyncBanner() {
+      if (!syncStatusEl) return;
+      const dualCount = catalog.reduce((acc, item) => acc + (item.providerCount === 2 ? 1 : 0), 0);
+      if (ugsReady && zenReady) {
+        syncStatusEl.innerHTML = `Unified catalog: <strong>${catalog.length.toLocaleString()}</strong> unique games (${dualCount.toLocaleString()} available on both <strong>UGS</strong> &amp; <strong>Zen.ggs</strong>).`;
+      } else if (ugsReady && !zenReady) {
+        syncStatusEl.innerHTML = `Loaded <strong>${catalog.length.toLocaleString()}</strong> UGS games · syncing <strong>Zen.ggs</strong> index in background...`;
+      } else if (zenReady && ugsFailed) {
+        syncStatusEl.innerHTML = `Showing <strong>${catalog.length.toLocaleString()}</strong> Zen.ggs games (UGS CDN currently unreachable).`;
+      }
+    }
+
+    function updateCountLabel() {
+      if (!catalog.length) return;
+      const total = catalog.length.toLocaleString();
+      if (
+        filtered.length === catalog.length &&
+        activeView === 'all' &&
+        activeLetter === 'ALL' &&
+        !searchQuery
+      ) {
+        countEl.textContent = `${total} unique games`;
+      } else {
+        countEl.textContent = `${filtered.length.toLocaleString()} of ${total} games`;
+      }
+    }
+
+    function updateAlphaAvailability() {
+      const counts = Object.create(null);
+      for (const item of catalog) {
+        counts[item.letter] = (counts[item.letter] || 0) + 1;
+      }
+      for (const btn of alphaButtons) {
+        const l = btn.dataset.letter;
+        btn.classList.toggle('active', l === activeLetter);
+        if (l !== 'ALL') {
+          btn.disabled = !counts[l];
+          btn.title = counts[l] ? `${l} (${counts[l]})` : `${l} (0)`;
         }
       }
-      renderShelf();
-    };
+    }
 
-    const launchSavedGame = (game) => {
-      if (isSafeHttpUrl(game.url)) {
-        recordRecent(game);
-        AppRegistry.launch('browser', { url: game.url, title: game.title, source: 'game' });
-      } else if (sandboxFrame.contentWindow) {
-        sandboxFrame.contentWindow.postMessage({ type: 'vault:launch-title', title: game.title }, '*');
+    function rebuildUnifiedCatalog() {
+      catalog = mergeUnifiedCatalog(ugsRawCatalog, zenRawCatalog);
+      catalogByKey = new Map(catalog.map((item) => [item.key, item]));
+
+      // If a game is currently open in the player, refresh its reference in case a 2nd source just merged in!
+      if (activeGame && catalogByKey.has(activeGame.key)) {
+        activeGame = catalogByKey.get(activeGame.key);
+        renderPlayerSourceControl();
       }
-    };
 
-    const renderShelf = () => {
-      if (!shelfStrip) return;
-      const list = shelfMode === 'favorites' ? favorites : recent;
-      tabRecent.classList.toggle('active', shelfMode === 'recent');
-      tabFavs.classList.toggle('active', shelfMode === 'favorites');
-      tabRecent.setAttribute('aria-selected', String(shelfMode === 'recent'));
-      tabFavs.setAttribute('aria-selected', String(shelfMode === 'favorites'));
+      updateAlphaAvailability();
+      updateSyncBanner();
+      if (catalog.length > 0) {
+        applyFilters({ preserveScroll: renderedCount > 0 });
+      }
+    }
 
-      tabRecent.querySelector('span').textContent = recent.length
-        ? `Recently Opened (${recent.length})`
-        : 'Recently Opened';
-      tabFavs.querySelector('span').textContent = favorites.length
-        ? `Favorites (${favorites.length})`
-        : 'Favorites';
+    function recordRecent(gameKey) {
+      recentKeys = [gameKey, ...recentKeys.filter((k) => k !== gameKey)].slice(0, MAX_RECENT_ITEMS);
+      saveUnifiedList(UNIFIED_RECENT_KEY, recentKeys);
+      pushCloudList('recentGames', recentKeys, true);
+    }
 
-      shelfStrip.replaceChildren();
+    function toggleFavorite(gameKey) {
+      if (favSet.has(gameKey)) {
+        favSet.delete(gameKey);
+      } else {
+        favSet.add(gameKey);
+      }
+      const list = Array.from(favSet).slice(0, MAX_FAVORITE_ITEMS);
+      favSet = new Set(list);
+      saveUnifiedList(UNIFIED_FAVS_KEY, list);
+      pushCloudList('gameFavorites', list, false);
+      syncPlayerFavButton();
 
-      if (!list.length) {
-        const empty = document.createElement('div');
-        empty.className = 'vg-shelf-empty text-[11.5px] text-[#78788a] py-[4px] px-[2px]';
-        empty.textContent = shelfMode === 'favorites'
-          ? 'No favorites pinned yet. Click the star on any item to keep it right here.'
-          : 'Open any item below and it will show up here for instant one-click access.';
-        shelfStrip.appendChild(empty);
+      const cardStar = gridEl.querySelector(`[data-fav-key="${CSS.escape(gameKey)}"]`);
+      if (cardStar) {
+        const isFav = favSet.has(gameKey);
+        cardStar.classList.toggle('is-fav', isFav);
+        cardStar.innerHTML = SVG_STAR(isFav);
+        cardStar.setAttribute('aria-pressed', String(isFav));
+        cardStar.title = isFav ? 'Remove from Favorites' : 'Add to Favorites';
+      }
+      if (activeView === 'favorites') {
+        applyFilters();
+      }
+    }
+
+    function setItemProviderPreference(item, provider) {
+      if (!item || item.providerCount < 2) return;
+      if (provider !== 'ugs' && provider !== 'zen') return;
+      perGameProviders[item.key] = provider;
+      savePerGameProviders(perGameProviders);
+      refreshCardProviderVisual(item.key, provider);
+    }
+
+    function refreshCardProviderVisual(gameKey, chosenProvider) {
+      const card = gridEl.querySelector(`[data-game-key="${CSS.escape(gameKey)}"]`);
+      if (!card) return;
+      const btns = card.querySelectorAll('.vg-card-switch-btn[data-provider]');
+      btns.forEach((b) => {
+        const p = b.dataset.provider;
+        const on = p === chosenProvider;
+        b.setAttribute('aria-pressed', String(on));
+        if (on) {
+          b.style.background = p === 'ugs' ? 'rgba(16, 185, 129, 0.24)' : 'rgba(139, 92, 246, 0.28)';
+          b.style.color = p === 'ugs' ? '#34d399' : '#c4b5fd';
+        } else {
+          b.style.background = 'transparent';
+          b.style.color = '';
+        }
+      });
+    }
+
+    function refreshAllRenderedCardProviders() {
+      const cards = gridEl.querySelectorAll('.vg-card[data-game-key]');
+      cards.forEach((card) => {
+        const key = card.dataset.gameKey;
+        const item = catalogByKey.get(key);
+        if (item && item.providerCount === 2) {
+          refreshCardProviderVisual(key, resolveItemProvider(item, defaultProvider, perGameProviders));
+        }
+      });
+    }
+
+    function createCardEl(item) {
+      const card = document.createElement('div');
+      card.className = HUB_CLS.card;
+      card.setAttribute('role', 'button');
+      card.setAttribute('tabindex', '0');
+      card.dataset.gameKey = item.key;
+
+      const badge = document.createElement('div');
+      badge.className = HUB_CLS.cardBadge;
+      badge.textContent = item.monogram;
+      badge.style.background = `hsla(${item.hue}, 58%, 42%, 0.22)`;
+      badge.style.color = `hsl(${item.hue}, 82%, 82%)`;
+
+      const info = document.createElement('div');
+      info.className = HUB_CLS.cardInfo;
+
+      const titleEl = document.createElement('div');
+      titleEl.className = HUB_CLS.cardTitle;
+      titleEl.textContent = item.title;
+      titleEl.title = item.title;
+
+      const metaRow = document.createElement('div');
+      metaRow.className = HUB_CLS.cardMetaRow;
+
+      if (item.providerCount === 2) {
+        const chosen = resolveItemProvider(item, defaultProvider, perGameProviders);
+        const switcher = document.createElement('div');
+        switcher.className = HUB_CLS.cardSwitchWrap;
+        switcher.title = 'Available in both UGS & Zen.ggs — choose which source to open';
+
+        ['ugs', 'zen'].forEach((prov) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = HUB_CLS.cardSwitchBtn;
+          btn.dataset.provider = prov;
+          btn.textContent = prov === 'ugs' ? 'UGS' : 'Zen';
+          const isOn = chosen === prov;
+          btn.setAttribute('aria-pressed', String(isOn));
+          if (isOn) {
+            btn.style.background = prov === 'ugs' ? 'rgba(16, 185, 129, 0.24)' : 'rgba(139, 92, 246, 0.28)';
+            btn.style.color = prov === 'ugs' ? '#34d399' : '#c4b5fd';
+          }
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            setItemProviderPreference(item, prov);
+          });
+          switcher.appendChild(btn);
+        });
+        metaRow.appendChild(switcher);
+      } else {
+        const tag = document.createElement('span');
+        tag.className = HUB_CLS.cardProviderTag;
+        if (item.ugs) {
+          tag.textContent = 'UGS';
+          tag.style.color = '#6ee7b7';
+        } else {
+          tag.textContent = 'Zen.ggs';
+          tag.style.color = '#c4b5fd';
+        }
+        metaRow.appendChild(tag);
+      }
+
+      info.append(titleEl, metaRow);
+
+      const actions = document.createElement('div');
+      actions.className = HUB_CLS.cardActions;
+
+      const isFav = favSet.has(item.key);
+      const favBtn = document.createElement('button');
+      favBtn.type = 'button';
+      favBtn.className = `${HUB_CLS.iconBtn}${isFav ? ' is-fav' : ''}`;
+      favBtn.dataset.favKey = item.key;
+      favBtn.title = isFav ? 'Remove from Favorites' : 'Add to Favorites';
+      favBtn.setAttribute('aria-label', favBtn.title);
+      favBtn.setAttribute('aria-pressed', String(isFav));
+      favBtn.innerHTML = SVG_STAR(isFav);
+      favBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        toggleFavorite(item.key);
+      });
+
+      const popBtn = document.createElement('button');
+      popBtn.type = 'button';
+      popBtn.className = HUB_CLS.iconBtn;
+      popBtn.title = 'Open in new tab';
+      popBtn.setAttribute('aria-label', `Open ${item.title} in new tab`);
+      popBtn.innerHTML = SVG_POPOUT;
+      popBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const provider = resolveItemProvider(item, defaultProvider, perGameProviders);
+        popOutGame(item, provider);
+      });
+
+      actions.append(favBtn, popBtn);
+      card.append(badge, info, actions);
+
+      card.addEventListener('click', () => {
+        const provider = resolveItemProvider(item, defaultProvider, perGameProviders);
+        openGameInWindow(item, provider);
+      });
+      card.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          const provider = resolveItemProvider(item, defaultProvider, perGameProviders);
+          openGameInWindow(item, provider);
+        }
+      });
+
+      return card;
+    }
+
+    function renderNextBatch() {
+      const slice = filtered.slice(renderedCount, renderedCount + BATCH_SIZE);
+      if (!slice.length) {
+        loadMoreWrap.hidden = true;
+        return;
+      }
+      const frag = document.createDocumentFragment();
+      for (const item of slice) {
+        frag.appendChild(createCardEl(item));
+      }
+      gridEl.appendChild(frag);
+      renderedCount += slice.length;
+      const remaining = filtered.length - renderedCount;
+      if (remaining > 0) {
+        loadMoreWrap.hidden = false;
+        loadMoreBtn.textContent = `Load More (${remaining.toLocaleString()} remaining)`;
+      } else {
+        loadMoreWrap.hidden = true;
+      }
+    }
+
+    function showEmptyState(title, message, actionLabel, onAction) {
+      gridEl.innerHTML = '';
+      loadMoreWrap.hidden = true;
+      stateEl.hidden = false;
+      stateEl.innerHTML = '';
+      const h = document.createElement('h3');
+      h.textContent = title;
+      const p = document.createElement('p');
+      p.textContent = message;
+      stateEl.append(h, p);
+      if (actionLabel && typeof onAction === 'function') {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = HUB_CLS.btn;
+        btn.textContent = actionLabel;
+        btn.addEventListener('click', onAction);
+        stateEl.appendChild(btn);
+      }
+    }
+
+    function applyFilters({ preserveScroll = false } = {}) {
+      const prevScroll = libraryEl.scrollTop;
+      const q = searchQuery.trim().toLowerCase();
+      let source = catalog;
+
+      if (activeView === 'favorites') {
+        source = catalog.filter((item) => favSet.has(item.key));
+      } else if (activeView === 'recent') {
+        source = recentKeys.map((k) => catalogByKey.get(k)).filter(Boolean);
+      }
+
+      if (activeLetter !== 'ALL') {
+        source = source.filter((item) => item.letter === activeLetter);
+      }
+
+      if (q) {
+        const terms = q.split(/\s+/).filter(Boolean);
+        source = source.filter((item) => terms.every((t) => item.searchKey.includes(t)));
+      }
+
+      filtered = source;
+      renderedCount = 0;
+      gridEl.innerHTML = '';
+      if (!preserveScroll) libraryEl.scrollTop = 0;
+      updateCountLabel();
+
+      if (!filtered.length) {
+        if (activeView === 'favorites' && !q) {
+          showEmptyState(
+            'No favorites pinned yet',
+            'Click the star on any game card to keep it right here.',
+            'Browse All Games',
+            () => setView('all')
+          );
+        } else if (activeView === 'recent' && !q) {
+          showEmptyState(
+            'Nothing opened yet',
+            'Games you open in Activity Hub will show up here for instant access.',
+            'Open a Random Game',
+            () => launchRandomGame()
+          );
+        } else {
+          showEmptyState(
+            'No matching games',
+            'Try a shorter search term or reset your active letter filter.',
+            'Clear Filters',
+            () => {
+              searchQuery = '';
+              searchInput.value = '';
+              searchClear.classList.remove('visible');
+              activeLetter = 'ALL';
+              updateAlphaAvailability();
+              applyFilters();
+            }
+          );
+        }
         return;
       }
 
-      list.forEach(game => {
-        const card = document.createElement('div');
-        card.className = 'vg-shelf-card inline-flex items-center gap-[8px] py-[5px] pr-[8px] pl-[6px] rounded-[9px] bg-[rgba(255,255,255,0.035)] border border-solid border-[rgba(255,255,255,0.08)] text-[#f4f4f7] cursor-pointer shrink-0 max-w-[210px] [transition:background_150ms_cubic-bezier(0.16,1,0.3,1),border-color_150ms_cubic-bezier(0.16,1,0.3,1),transform_150ms_cubic-bezier(0.16,1,0.3,1)] hover:bg-[rgba(255,255,255,0.07)] hover:border-[rgba(139,92,246,0.45)] hover:[transform:translateY(-1px)]';
-        card.title = `Open ${game.title}`;
+      stateEl.hidden = true;
+      renderNextBatch();
+      if (preserveScroll) {
+        libraryEl.scrollTop = prevScroll;
+      }
+    }
 
-        if (isSafeHttpUrl(game.image)) {
-          const thumb = document.createElement('img');
-          thumb.className = 'vg-shelf-thumb w-[26px] h-[26px] rounded-[6px] object-cover bg-[#181824] shrink-0';
-          thumb.src = game.image;
-          thumb.alt = '';
-          thumb.referrerPolicy = 'no-referrer';
-          card.appendChild(thumb);
+    function setView(view) {
+      activeView = view;
+      viewButtons.forEach((btn) => {
+        const on = btn.dataset.view === view;
+        btn.classList.toggle('active', on);
+        btn.setAttribute('aria-selected', String(on));
+      });
+      applyFilters();
+    }
+
+    // ------------------------------------------------------------------
+    // Player Controls, Source Switcher & Perf Boost
+    // ------------------------------------------------------------------
+    function syncPlayerFavButton() {
+      if (!activeGame) return;
+      const isFav = favSet.has(activeGame.key);
+      playerFavBtn.innerHTML = `${SVG_STAR(isFav)}<span>${isFav ? 'Favorited' : 'Favorite'}</span>`;
+      playerFavBtn.style.color = isFav ? '#fbbf24' : '';
+    }
+
+    function renderPlayerSourceControl() {
+      if (!playerSourceSlot || !activeGame) return;
+      playerSourceSlot.innerHTML = '';
+
+      if (activeGame.providerCount === 2) {
+        const seg = document.createElement('div');
+        seg.className =
+          'inline-flex items-center gap-[2px] p-[2px] rounded-[7px] bg-[rgba(8,8,14,0.85)] border border-solid border-white/[0.10]';
+        seg.title = 'Switch game provider';
+
+        ['ugs', 'zen'].forEach((prov) => {
+          const b = document.createElement('button');
+          b.type = 'button';
+          const isOn = activeProvider === prov;
+          b.className =
+            'appearance-none border-0 bg-transparent [font-family:inherit] text-[11px] font-semibold h-[24px] px-[8px] rounded-[5px] cursor-pointer whitespace-nowrap transition-[background-color,color] duration-140 ease-in-out';
+          b.textContent = prov === 'ugs' ? 'UGS' : 'Zen.ggs';
+          b.setAttribute('aria-pressed', String(isOn));
+          if (isOn) {
+            b.style.background = prov === 'ugs' ? 'rgba(16, 185, 129, 0.22)' : 'rgba(139, 92, 246, 0.28)';
+            b.style.color = prov === 'ugs' ? '#34d399' : '#c4b5fd';
+          } else {
+            b.style.color = '#9b9cb0';
+          }
+          b.addEventListener('click', () => {
+            if (activeProvider === prov || !activeGame) return;
+            setItemProviderPreference(activeGame, prov);
+            openGameInWindow(activeGame, prov);
+          });
+          seg.appendChild(b);
+        });
+        playerSourceSlot.appendChild(seg);
+
+        if (moreSwitchBtn && moreSwitchLabel) {
+          const alt = activeProvider === 'ugs' ? 'Zen.ggs' : 'UGS';
+          moreSwitchBtn.hidden = false;
+          moreSwitchLabel.textContent = `Switch to ${alt}`;
+        }
+      } else {
+        const badge = document.createElement('span');
+        badge.className =
+          'text-[11px] font-semibold font-[var(--vault-font-mono,monospace)] px-[7px] py-[2px] rounded-[5px] border border-solid whitespace-nowrap';
+        if (activeProvider === 'ugs') {
+          badge.textContent = 'UGS';
+          badge.style.background = 'rgba(16, 185, 129, 0.14)';
+          badge.style.borderColor = 'rgba(16, 185, 129, 0.30)';
+          badge.style.color = '#6ee7b7';
         } else {
-          const fallback = document.createElement('span');
-          fallback.className = 'vg-shelf-thumb-fallback w-[26px] h-[26px] rounded-[6px] bg-[rgba(139,92,246,0.16)] text-[#c4b5fd] inline-flex items-center justify-center shrink-0';
-          fallback.innerHTML = getAppIconSvg('games', { size: 14, variant: 'glyph' });
-          card.appendChild(fallback);
+          badge.textContent = 'Zen.ggs';
+          badge.style.background = 'rgba(139, 92, 246, 0.16)';
+          badge.style.borderColor = 'rgba(139, 92, 246, 0.32)';
+          badge.style.color = '#c4b5fd';
+        }
+        playerSourceSlot.appendChild(badge);
+        if (moreSwitchBtn) moreSwitchBtn.hidden = true;
+      }
+
+      // Show Perf Boost only for UGS srcdoc games; show Open in Browser for Zen.ggs games
+      if (playerBoostBtn) playerBoostBtn.hidden = activeProvider !== 'ugs';
+      if (playerBrowserBtn) playerBrowserBtn.hidden = activeProvider !== 'zen';
+      if (moreBrowserBtn) moreBrowserBtn.hidden = activeProvider !== 'zen';
+    }
+
+    function showPlayerOverlay(mode, message) {
+      playerOverlay.classList.add('visible');
+      playerOverlay.innerHTML = '';
+      if (mode === 'loading') {
+        const spin = document.createElement('div');
+        spin.className = HUB_CLS.spinner;
+        const label = document.createElement('div');
+        label.style.cssText = 'font-size:13.5px;color:#d4d5e2;';
+        label.textContent = message || 'Loading game...';
+        playerOverlay.append(spin, label);
+      } else {
+        const h = document.createElement('h3');
+        h.style.cssText = 'margin:0;font-size:15px;color:#fca5a5;';
+        h.textContent = 'Could not load this game';
+        const p = document.createElement('p');
+        p.style.cssText = 'margin:0;max-width:420px;font-size:12.5px;color:#a8a9bc;line-height:1.5;';
+        p.textContent = message || 'The game source could not be loaded right now.';
+        const row = document.createElement('div');
+        row.style.cssText = 'display:flex;gap:10px;margin-top:6px;flex-wrap:wrap;justify-content:center;';
+
+        const retry = document.createElement('button');
+        retry.type = 'button';
+        retry.className = HUB_CLS.btn;
+        retry.textContent = 'Retry';
+        retry.addEventListener('click', () => {
+          if (activeGame) openGameInWindow(activeGame, activeProvider, true);
+        });
+        row.appendChild(retry);
+
+        if (activeGame && activeGame.providerCount === 2) {
+          const altProv = activeProvider === 'ugs' ? 'zen' : 'ugs';
+          const altBtn = document.createElement('button');
+          altBtn.type = 'button';
+          altBtn.className = HUB_CLS.btnAccent;
+          altBtn.textContent = altProv === 'ugs' ? 'Try UGS Version' : 'Try Zen.ggs Version';
+          altBtn.addEventListener('click', () => {
+            if (!activeGame) return;
+            setItemProviderPreference(activeGame, altProv);
+            openGameInWindow(activeGame, altProv, true);
+          });
+          row.appendChild(altBtn);
         }
 
-        const name = document.createElement('span');
-        name.className = 'vg-shelf-name text-[12px] font-medium overflow-hidden text-ellipsis whitespace-nowrap';
-        name.textContent = game.title;
-        card.appendChild(name);
-
-        const starred = isFavorited(game.title);
-        const starBtn = document.createElement('button');
-        starBtn.type = 'button';
-        starBtn.className = 'vg-shelf-star inline-flex items-center justify-center w-[22px] h-[22px] rounded-[6px] border-0 bg-transparent text-[#6c6c80] cursor-pointer p-0 shrink-0 [transition:color_150ms,background_150ms] hover:bg-[rgba(255,255,255,0.08)] hover:text-[#fbbf24] [&.starred]:text-[#fbbf24]' + (starred ? ' starred' : '');
-        starBtn.title = starred ? 'Remove from Favorites' : 'Save to Favorites';
-        starBtn.setAttribute('aria-label', starBtn.title);
-        starBtn.innerHTML = SVG_STAR(starred);
-        starBtn.addEventListener('click', (e) => {
-          e.stopPropagation();
-          toggleFavorite(game);
+        const pop = document.createElement('button');
+        pop.type = 'button';
+        pop.className = HUB_CLS.btn;
+        pop.textContent = activeProvider === 'zen' ? 'Open in Vault Browser' : 'Try Pop Out';
+        pop.addEventListener('click', () => {
+          if (!activeGame) return;
+          if (activeProvider === 'zen') {
+            openActiveInVaultBrowser();
+          } else {
+            popOutGame(activeGame, activeProvider);
+          }
         });
-        card.appendChild(starBtn);
+        row.appendChild(pop);
 
-        card.addEventListener('click', () => launchSavedGame(game));
-        shelfStrip.appendChild(card);
-      });
-    };
-
-    const syncSearchChrome = () => {
-      const hasValue = Boolean(searchInput.value.trim());
-      searchClear.style.display = hasValue ? 'inline-flex' : 'none';
-      searchKbd.style.display = hasValue ? 'none' : 'inline-block';
-    };
-
-    const pushSearchQuery = () => {
-      syncSearchChrome();
-      const query = searchInput.value;
-      if (sandboxFrame.contentWindow) {
-        sandboxFrame.contentWindow.postMessage({ type: 'vault:search', query }, '*');
+        playerOverlay.append(h, p, row);
       }
-    };
+    }
 
-    const focusSearchBar = () => {
-      searchInput.focus();
-      searchInput.select();
-    };
+    function hidePlayerOverlay() {
+      playerOverlay.classList.remove('visible');
+    }
 
-    searchInput.addEventListener('input', pushSearchQuery);
-    searchInput.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') {
-        e.preventDefault();
-        searchInput.value = '';
-        pushSearchQuery();
-        searchInput.blur();
+    let perfBoost = loadUgsPerfBoost();
+
+    const syncBoostBtn = () => {
+      if (!playerBoostBtn) return;
+      const span = playerBoostBtn.querySelector('span');
+      if (span) span.textContent = perfBoost ? 'Boost: On' : 'Boost: Off';
+      playerBoostBtn.style.borderColor = perfBoost ? 'rgba(16, 185, 129, 0.5)' : '';
+      playerBoostBtn.style.color = perfBoost ? '#34d399' : '';
+      playerBoostBtn.setAttribute('aria-pressed', String(perfBoost));
+    };
+    syncBoostBtn();
+
+    playerBoostBtn?.addEventListener('click', () => {
+      perfBoost = !perfBoost;
+      saveUgsPerfBoost(perfBoost);
+      syncBoostBtn();
+      if (activeGame && activeProvider === 'ugs' && activeGameHtml) {
+        playerUgsIframe.srcdoc = wrapHtmlForSandboxedFrame(activeGameHtml, { perfBoost });
       }
+    });
+
+    const setGameGpuActive = (active) => {
+      document.body.classList.toggle('os-game-active', Boolean(active));
+      Store.emit('window:stateChanged', { source: 'activity-player', gameActive: Boolean(active) });
+    };
+
+    const postIframePause = (paused) => {
+      if (activeProvider !== 'ugs') return;
+      try {
+        playerUgsIframe.contentWindow?.postMessage(
+          { type: 'vault:ugs-pause', paused: Boolean(paused) },
+          '*'
+        );
+      } catch {}
+    };
+
+    const unsubMin = Store.on('window:minimized', (w) => {
+      if (w?.instanceId === instanceId && activeGame) {
+        setGameGpuActive(false);
+        postIframePause(true);
+      }
+    });
+    const unsubRest = Store.on('window:restored', (w) => {
+      if (w?.instanceId === instanceId && activeGame) {
+        setGameGpuActive(true);
+        postIframePause(false);
+      }
+    });
+    const onVisChange = () => {
+      if (activeGame) postIframePause(document.hidden);
+    };
+    document.addEventListener('visibilitychange', onVisChange);
+    cleanups.push(() => {
+      unsubMin?.();
+      unsubRest?.();
+      document.removeEventListener('visibilitychange', onVisChange);
+      setGameGpuActive(false);
+    });
+
+    function clearPlayerFrames() {
+      playerUgsIframe.hidden = true;
+      playerUgsIframe.removeAttribute('srcdoc');
+      playerZenIframe.hidden = true;
+      playerZenIframe.src = BLANK_TARGET;
+    }
+
+    async function openGameInWindow(item, requestedProvider, bypassCache = false) {
+      const seq = ++loadSeq;
+      const provider =
+        requestedProvider === 'zen' && item.zen
+          ? 'zen'
+          : requestedProvider === 'ugs' && item.ugs
+            ? 'ugs'
+            : resolveItemProvider(item, defaultProvider, perGameProviders);
+
+      activeGame = item;
+      activeProvider = provider;
+      activeGameHtml = '';
+      activeZenUrl = '';
+
+      recordRecent(item.key);
+      playerTitleEl.textContent = item.title;
+      syncPlayerFavButton();
+      renderPlayerSourceControl();
+      clearPlayerFrames();
+      playerEl.classList.add('active');
+      setGameGpuActive(true);
+
+      if (provider === 'ugs' && item.ugs) {
+        showPlayerOverlay('loading', `Loading ${item.title} via UGS...`);
+        try {
+          if (bypassCache) htmlCache.delete(item.ugs.id);
+          const html = await fetchGameHtml(item.ugs.id, { bypassCache });
+          if (seq !== loadSeq || !activeGame || activeGame.key !== item.key || activeProvider !== 'ugs') return;
+          activeGameHtml = html;
+          playerUgsIframe.hidden = false;
+          playerUgsIframe.srcdoc = wrapHtmlForSandboxedFrame(html, { perfBoost });
+          hidePlayerOverlay();
+          activityTracker.setWindowActivity(instanceId, {
+            url: `https://cdn.jsdelivr.net/gh/bubbls/ugs-singlefile@main/${encodeURIComponent(item.ugs.id)}`,
+            title: item.title,
+            source: 'game',
+          });
+        } catch (err) {
+          if (seq !== loadSeq) return;
+          setGameGpuActive(false);
+          showPlayerOverlay('error', err?.message || String(err));
+        }
+        return;
+      }
+
+      // Zen.ggs provider
+      showPlayerOverlay('loading', `Launching ${item.title} via Zen.ggs...`);
+      try {
+        if (bypassCache) zenUrlCache.delete(item.key);
+        const url = await requestZenLaunchUrl(item);
+        if (seq !== loadSeq || !activeGame || activeGame.key !== item.key || activeProvider !== 'zen') return;
+        activeZenUrl = url;
+        playerZenIframe.hidden = false;
+        playerZenIframe.src = url;
+        hidePlayerOverlay();
+        activityTracker.setWindowActivity(instanceId, {
+          url,
+          title: item.title,
+          source: 'game',
+        });
+      } catch (err) {
+        if (seq !== loadSeq) return;
+        setGameGpuActive(false);
+        showPlayerOverlay('error', err?.message || String(err));
+      }
+    }
+
+    function openActiveInVaultBrowser() {
+      if (!activeGame) return;
+      if (activeZenUrl && isSafeHttpUrl(activeZenUrl)) {
+        AppRegistry.launch('browser', { url: activeZenUrl, title: activeGame.title, source: 'catalog' });
+        return;
+      }
+      if (activeGame.zen) {
+        requestZenLaunchUrl(activeGame)
+          .then((url) => {
+            AppRegistry.launch('browser', { url, title: activeGame.title, source: 'catalog' });
+          })
+          .catch(() => {});
+      }
+    }
+
+    function closePlayer() {
+      loadSeq++;
+      activeGame = null;
+      activeGameHtml = '';
+      activeZenUrl = '';
+      playerEl.classList.remove('active');
+      clearPlayerFrames();
+      setGameGpuActive(false);
+      hidePlayerOverlay();
+      activityTracker.clearWindowActivity(instanceId);
+      if (activeView === 'recent') {
+        applyFilters();
+      }
+    }
+
+    function popOutGame(item, requestedProvider, preloadedHtml = '') {
+      const provider =
+        requestedProvider === 'zen' && item.zen
+          ? 'zen'
+          : requestedProvider === 'ugs' && item.ugs
+            ? 'ugs'
+            : resolveItemProvider(item, defaultProvider, perGameProviders);
+
+      recordRecent(item.key);
+
+      if (provider === 'zen' && item.zen) {
+        const cachedUrl = zenUrlCache.get(item.key);
+        if (cachedUrl) {
+          AppRegistry.launch('browser', { url: cachedUrl, title: item.title, source: 'catalog' });
+          return;
+        }
+        requestZenLaunchUrl(item)
+          .then((url) => {
+            AppRegistry.launch('browser', { url, title: item.title, source: 'catalog' });
+          })
+          .catch(() => {
+            openGameInWindow(item, 'zen');
+          });
+        return;
+      }
+
+      if (!item.ugs) return;
+      let win = null;
+      try {
+        win = window.open(BLANK_TARGET, '_blank');
+      } catch {
+        win = null;
+      }
+      if (!win || win.closed) {
+        openGameInWindow(item, 'ugs');
+        return;
+      }
+
+      const writeGame = (html) => {
+        try {
+          win.document.open();
+          win.document.write(html);
+          win.document.close();
+          if (item.title && (!win.document.title || win.document.title === BLANK_TARGET)) {
+            win.document.title = item.title;
+          }
+          win.focus();
+        } catch {}
+      };
+
+      const cached = preloadedHtml || htmlCache.get(item.ugs.id);
+      if (cached) {
+        writeGame(cached);
+        return;
+      }
+
+      try {
+        win.document.open();
+        win.document.write(
+          `<!DOCTYPE html><html><head><title>${escapeHtml(item.title)}</title><style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#09090f;color:#e4e4ee;font-family:system-ui,sans-serif;font-size:14px;}</style></head><body>Loading ${escapeHtml(item.title)}...</body></html>`
+        );
+        win.document.close();
+      } catch {}
+
+      fetchGameHtml(item.ugs.id)
+        .then((html) => {
+          if (!win.closed) writeGame(html);
+        })
+        .catch((err) => {
+          if (!win.closed) {
+            try {
+              win.document.body.textContent = `Could not load ${item.title}: ${err?.message || err}`;
+            } catch {}
+          }
+        });
+    }
+
+    function launchRandomGame() {
+      const pool = filtered.length ? filtered : catalog;
+      if (!pool.length) return;
+      const pick = pool[Math.floor(Math.random() * pool.length)];
+      const provider = resolveItemProvider(pick, defaultProvider, perGameProviders);
+      openGameInWindow(pick, provider);
+    }
+
+    // ------------------------------------------------------------------
+    // Event Listeners
+    // ------------------------------------------------------------------
+    searchInput.addEventListener('input', () => {
+      searchQuery = searchInput.value;
+      searchClear.classList.toggle('visible', searchQuery.length > 0);
+      applyFilters();
     });
 
     searchClear.addEventListener('click', () => {
+      searchQuery = '';
       searchInput.value = '';
-      pushSearchQuery();
+      searchClear.classList.remove('visible');
+      applyFilters();
       searchInput.focus();
     });
 
-    randomBtn.addEventListener('click', () => {
-      if (sandboxFrame.contentWindow) {
-        sandboxFrame.contentWindow.postMessage({ type: 'vault:random' }, '*');
+    viewButtons.forEach((btn) => {
+      btn.addEventListener('click', () => setView(btn.dataset.view));
+    });
+
+    defaultProvButtons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const next = btn.dataset.defaultProvider === 'zen' ? 'zen' : 'ugs';
+        if (next === defaultProvider) return;
+        defaultProvider = next;
+        saveDefaultProvider(next);
+        defaultProvButtons.forEach((b) => {
+          const on = b.dataset.defaultProvider === next;
+          b.classList.toggle('active', on);
+          b.setAttribute('aria-pressed', String(on));
+        });
+        refreshAllRenderedCardProviders();
+      });
+    });
+
+    alphaButtons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (btn.disabled) return;
+        activeLetter = btn.dataset.letter;
+        updateAlphaAvailability();
+        applyFilters();
+      });
+    });
+
+    loadMoreBtn.addEventListener('click', renderNextBatch);
+    randomBtn.addEventListener('click', launchRandomGame);
+
+    backBtn.addEventListener('click', closePlayer);
+    playerFavBtn.addEventListener('click', () => {
+      if (activeGame) toggleFavorite(activeGame.key);
+    });
+    playerReloadBtn.addEventListener('click', () => {
+      if (activeGame) openGameInWindow(activeGame, activeProvider, true);
+    });
+    playerFsBtn.addEventListener('click', () => {
+      if (!document.fullscreenElement) {
+        playerStageEl.requestFullscreen?.().catch(() => {});
+      } else {
+        document.exitFullscreen?.().catch(() => {});
       }
     });
-
-    tabRecent.addEventListener('click', () => {
-      shelfMode = 'recent';
-      renderShelf();
-    });
-    tabFavs.addEventListener('click', () => {
-      shelfMode = 'favorites';
-      renderShelf();
+    playerBrowserBtn?.addEventListener('click', () => openActiveInVaultBrowser());
+    playerPopoutBtn.addEventListener('click', () => {
+      if (activeGame) popOutGame(activeGame, activeProvider, activeGameHtml);
     });
 
-    // Global "/" shortcut when the Games window is focused
+    const closeMoreMenu = () => {
+      playerMoreMenu?.classList.remove('open');
+      playerMoreBtn?.setAttribute('aria-expanded', 'false');
+    };
+    playerMoreBtn?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const willOpen = !playerMoreMenu.classList.contains('open');
+      playerMoreMenu.classList.toggle('open', willOpen);
+      playerMoreBtn.setAttribute('aria-expanded', String(willOpen));
+    });
+    moreSwitchBtn?.addEventListener('click', () => {
+      closeMoreMenu();
+      if (activeGame && activeGame.providerCount === 2) {
+        const alt = activeProvider === 'ugs' ? 'zen' : 'ugs';
+        setItemProviderPreference(activeGame, alt);
+        openGameInWindow(activeGame, alt);
+      }
+    });
+    moreReloadBtn?.addEventListener('click', () => {
+      closeMoreMenu();
+      if (activeGame) openGameInWindow(activeGame, activeProvider, true);
+    });
+    moreBrowserBtn?.addEventListener('click', () => {
+      closeMoreMenu();
+      openActiveInVaultBrowser();
+    });
+    morePopoutBtn?.addEventListener('click', () => {
+      closeMoreMenu();
+      if (activeGame) popOutGame(activeGame, activeProvider, activeGameHtml);
+    });
+
+    const onDocClickForMenu = (e) => {
+      if (!playerMoreMenu?.classList.contains('open')) return;
+      if (!playerMoreMenu.contains(e.target) && e.target !== playerMoreBtn) {
+        closeMoreMenu();
+      }
+    };
+    document.addEventListener('click', onDocClickForMenu);
+    cleanups.push(() => document.removeEventListener('click', onDocClickForMenu));
+
+    const unmountEscapeStrip = mountFocusEscapeStrip(playerStageEl, { label: 'Activity Hub' });
+    cleanups.push(unmountEscapeStrip);
+
+    creditsBtn.addEventListener('click', () => creditsModal.classList.add('open'));
+    creditsClose.addEventListener('click', () => creditsModal.classList.remove('open'));
+    creditsModal.addEventListener('click', (e) => {
+      if (e.target === creditsModal) creditsModal.classList.remove('open');
+    });
+
+    const onScroll = () => {
+      if (loadMoreWrap.hidden) return;
+      const remainingPx = libraryEl.scrollHeight - libraryEl.scrollTop - libraryEl.clientHeight;
+      if (remainingPx < 320) {
+        renderNextBatch();
+      }
+    };
+    libraryEl.addEventListener('scroll', onScroll, { passive: true });
+    cleanups.push(() => libraryEl.removeEventListener('scroll', onScroll));
+
     const onKeydown = (e) => {
       if (disposed || !containerEl.isConnected) return;
-      if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey) return;
-      const hostWin = containerEl.closest('.vault-window');
-      if (hostWin && !hostWin.classList.contains('focused')) return;
-      const active = document.activeElement;
-      if (active && (active.tagName === 'INPUT' || active.tagName === 'TEXTAREA' || active.isContentEditable)) {
+      if (e.key === 'Escape') {
+        if (creditsModal.classList.contains('open')) {
+          creditsModal.classList.remove('open');
+        }
         return;
       }
-      e.preventDefault();
-      focusSearchBar();
-    };
-    document.addEventListener('keydown', onKeydown);
-
-    const onSandboxMessage = (event) => {
-      if (disposed || !containerEl.isConnected) return;
-      if (event.source !== sandboxFrame.contentWindow) return;
-      const data = event.data;
-      if (!data || typeof data !== 'object') return;
-
-      if (data.type === 'vault:game-select') {
-        const url = typeof data.url === 'string' ? data.url.trim() : '';
-        if (!isSafeHttpUrl(url)) {
-          console.warn('[GamesApp] Blocked invalid or non-HTTP(S) launch URL from games sandbox.');
-          return;
-        }
-        const title = (typeof data.title === 'string' && data.title.trim())
-          ? data.title.trim().slice(0, 120)
-          : 'Item';
-        const image = isSafeHttpUrl(data.image) ? data.image.trim() : '';
-        recordRecent({ title, url, image });
-        AppRegistry.launch('browser', { url, title, source: 'catalog' });
-      } else if (data.type === 'vault:toggle-favorite') {
-        const title = (typeof data.title === 'string' && data.title.trim())
-          ? data.title.trim().slice(0, 120)
-          : '';
-        if (!title) return;
-        const image = isSafeHttpUrl(data.image) ? data.image.trim() : '';
-        toggleFavorite({ title, image });
-      } else if (data.type === 'vault:catalog-stats') {
-        const total = Number(data.total) || 0;
-        const matched = Number(data.matched) || 0;
-        const query = typeof data.query === 'string' ? data.query.trim() : '';
-        if (data.ready && !catalogReady) {
-          catalogReady = true;
-          hideLoader();
-          randomBtn.disabled = false;
-          pushFavoritesToSandbox();
-        }
-        if (total > 0) {
-          if (query) {
-            countBadge.textContent = `${matched} of ${total}`;
-            countBadge.classList.add('filtering');
-          } else {
-            countBadge.textContent = `${total} Items`;
-            countBadge.classList.remove('filtering');
-          }
-        }
-      } else if (data.type === 'vault:focus-search') {
-        focusSearchBar();
-      } else if (data.type === 'vault:clear-search') {
-        searchInput.value = '';
-        syncSearchChrome();
+      if (e.key === '/' && !playerEl.classList.contains('active') && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        const hostWin = containerEl.closest('.vault-window');
+        if (hostWin && !hostWin.classList.contains('focused')) return;
+        const tag = document.activeElement?.tagName;
+        if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+        e.preventDefault();
+        searchInput.focus();
       }
     };
+    window.addEventListener('keydown', onKeydown);
+    cleanups.push(() => window.removeEventListener('keydown', onKeydown));
 
-    window.addEventListener('message', onSandboxMessage);
-    const onAuthReady = () => pullCloudGamesData();
-    window.addEventListener('authProfileReady', onAuthReady);
+    // ------------------------------------------------------------------
+    // Initial Catalog Load (UGS + background Zen.ggs bridge)
+    // ------------------------------------------------------------------
+    async function initCatalog(force = false) {
+      countEl.textContent = 'Loading catalog...';
+      if (!catalog.length) {
+        gridEl.innerHTML = `<div class="col-span-full p-2">${renderSkeletonCards(12)}</div>`;
+      }
+      loadMoreWrap.hidden = true;
+      try {
+        ugsRawCatalog = await fetchUgsCatalog(force);
+        if (disposed) return;
+        ugsReady = true;
+        ugsFailed = false;
+        rebuildUnifiedCatalog();
+      } catch (err) {
+        if (disposed) return;
+        ugsFailed = true;
+        if (zenReady && zenRawCatalog.length) {
+          rebuildUnifiedCatalog();
+        } else {
+          countEl.textContent = 'Syncing Zen.ggs...';
+          // Give Zen.ggs bridge a chance to hydrate; if still empty after 5s, show Retry
+          window.setTimeout(() => {
+            if (disposed || catalog.length > 0) return;
+            countEl.textContent = 'Offline';
+            showEmptyState(
+              'Could not load game catalog',
+              err?.message || 'Unable to reach UGS or Zen.ggs right now.',
+              'Retry',
+              () => initCatalog(true)
+            );
+          }, 5000);
+        }
+      }
+    }
 
-    // If favorites exist and recent is empty, open Favorites tab by default
-    if (!recent.length && favorites.length) shelfMode = 'favorites';
-    renderShelf();
+    initCatalog(false);
     pullCloudGamesData();
 
     mountedCleanup.set(containerEl, () => {
       disposed = true;
-      stopQuips();
-      window.clearTimeout(loaderSafetyTimer);
-      document.removeEventListener('keydown', onKeydown);
-      window.removeEventListener('message', onSandboxMessage);
-      window.removeEventListener('authProfileReady', onAuthReady);
-      unmountEscapeStrip();
-      sandboxFrame.remove();
+      loadSeq++;
+      clearPlayerFrames();
+      activityTracker.clearWindowActivity(instanceId);
+      for (const fn of cleanups) {
+        try {
+          fn();
+        } catch {}
+      }
       containerEl.replaceChildren();
-      containerEl.style.cssText = '';
     });
   },
 
   unmount(containerEl) {
     mountedCleanup.get(containerEl)?.();
     mountedCleanup.delete(containerEl);
-  }
+  },
 };
 
 export default AppManifest;
-

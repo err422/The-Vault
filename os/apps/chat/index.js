@@ -328,7 +328,7 @@ function mount(containerEl) {
       act ? `Playing: ${act.title}` : 'Open a game first to invite',
       async () => {
         if (!act || !act.url) {
-          notificationManager.notify({ title: 'No Active Game', message: 'Open a game in UGS Hub or Vault Browser first.', type: 'info' });
+          notificationManager.notify({ title: 'No Active Game', message: 'Open a game in Activity Hub or Vault Browser first.', type: 'info' });
           return;
         }
         try {

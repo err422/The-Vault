@@ -140,7 +140,8 @@ class AppRegistry {
    * @returns {AppManifest|undefined}
    */
   getApp(appId) {
-    return this._manifests.get(appId);
+    const resolved = appId === 'ugs-hub' ? 'games' : appId;
+    return this._manifests.get(resolved);
   }
 
   /**
@@ -181,6 +182,7 @@ class AppRegistry {
    * @returns {string|null} instanceId of the created (or focused) window.
    */
   launch(appId, options = {}) {
+    if (appId === 'ugs-hub') appId = 'games';
     const manifest = this._manifests.get(appId);
     if (!manifest) {
       console.error(`[AppRegistry] No manifest registered for "${appId}".`);

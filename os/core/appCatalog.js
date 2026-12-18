@@ -86,26 +86,12 @@ export const CORE_APP_MANIFESTS = [
       name: 'Activity Hub',
       icon: 'games',
       category: 'Web Apps',
-      version: '3.0.0',
+      version: '4.5.0',
       singleton: true,
-      defaultSize: { width: 1020, height: 660 },
-      minSize: { width: 540, height: 400 }
+      defaultSize: { width: 1060, height: 700 },
+      minSize: { width: 600, height: 420 }
     },
     () => import('../apps/games/index.js')
-  ),
-
-  createLazyManifest(
-    {
-      id: 'ugs-hub',
-      name: 'UGS Hub',
-      icon: 'ugs-hub',
-      category: 'Web Apps',
-      description: 'Browse and open nearly 3,000 standalone HTML5 web applets from the UGS community archive.',
-      defaultSize: { width: 1060, height: 700 },
-      minSize: { width: 640, height: 440 },
-      singleton: true
-    },
-    () => import('../apps/ugs-hub/index.js')
   ),
 
   createLazyManifest(

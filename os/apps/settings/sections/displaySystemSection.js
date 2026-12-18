@@ -163,7 +163,7 @@ export function buildSystemSection(s, state) {
               <div class="${VSET_CLS.row}">
                 <div class="${VSET_CLS.rowInfo}">
                   <div class="${VSET_CLS.rowTitle}">Study Mode</div>
-                  <div class="${VSET_CLS.rowDesc}">Hides Activity Hub and UGS Hub across your Desktop, Dock, and Launcher without deleting your pins. Handier than panic-closing tabs.</div>
+                  <div class="${VSET_CLS.rowDesc}">Hides Activity Hub and Obsidian Casino across your Desktop, Dock, and Launcher without deleting your pins. Handier than panic-closing tabs.</div>
                 </div>
                 ${renderSwitch('vset-study-mode', Boolean(s.studyMode), 'Study Mode')}
               </div>

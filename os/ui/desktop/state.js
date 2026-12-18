@@ -6,7 +6,6 @@ export const DEFAULT_ICONS = [
   { appId: 'browser',       label: 'Browser',       icon: 'browser' },
   { appId: 'music',         label: 'Vault Music',   icon: 'music' },
   { appId: 'games',         label: 'Activity Hub',  icon: 'games' },
-  { appId: 'ugs-hub',       label: 'UGS Hub',       icon: 'ugs-hub' },
   { appId: 'terminal',      label: 'Terminal',      icon: 'terminal' },
   { appId: 'notes',         label: 'Notes',         icon: 'notes' },
   { appId: 'vault-math',    label: 'VaultMath',     icon: 'vault-math' },

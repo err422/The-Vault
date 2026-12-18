@@ -1,22 +1,6 @@
 import { VAULTOS_VERSION, VAULTOS_VERSION_LABEL } from '../Version.js';
 
 export const CATALOG_METADATA_PART2 = {
-  'ugs-hub': {
-    id: 'ugs-hub',
-    name: 'UGS Hub',
-    section: 'builtin',
-    category: 'Web Apps',
-    tagline: 'Nearly 3,000 standalone HTML5 web applets from the UGS community archive.',
-    description: 'Browse and open the UGS community single-file HTML5 archive directly inside VaultOS or pop any item out into a clean browser tab, complete with A–Z jump filtering, favorites, and recent history.',
-    developer: 'UGS Community · VaultOS Integration',
-    version: '1.0',
-    size: '42 KB',
-    rating: 4.9,
-    ratingCount: 4120,
-    accent: '#10b981',
-    highlights: ['~2,956 standalone HTML5 applets streamed via jsDelivr', 'Readable cleaned titles, A–Z filter, search & favorites', 'Open inside VaultOS or pop out to a new tab in one click'],
-    reviews: []
-  },
   'file-explorer': {
     id: 'file-explorer',
     name: 'File Explorer',

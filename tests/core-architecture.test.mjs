@@ -12,6 +12,11 @@ import {
   sanitizeHandleBase,
 } from '../os/shared/auth/authValidation.js';
 import { formatUgsTitle } from '../os/apps/ugs-hub/titleFormatter.js';
+import {
+  normalizeGameKey,
+  mergeUnifiedCatalog,
+  resolveItemProvider
+} from '../os/apps/games/unifiedCatalog.js';
 import { solveExpression } from '../os/apps/math/MathCAS.js';
 import { solveTriangle, computeStatistics, convertUnit } from '../os/apps/math/MathUtilities.js';
 import {
@@ -61,6 +66,38 @@ test('formatUgsTitle formats concatenated UGS filenames into clean titles', () =
   assert.equal(formatUgsTitle('clsubwaysurfers.html'), 'Subway Surfers');
   assert.equal(formatUgsTitle('clgeometrydashlite.html'), 'Geometry Dash Lite');
   assert.equal(formatUgsTitle('clslope.html'), 'Slope');
+});
+
+test('unifiedCatalog deduplicates UGS & Zen.ggs entries and resolves per-game provider', () => {
+  assert.equal(normalizeGameKey('1v1.LOL'), normalizeGameKey('1v1 LOL'));
+  assert.equal(normalizeGameKey("Papa's Pizzeria"), normalizeGameKey('Papas Pizzeria'));
+  assert.notEqual(normalizeGameKey('Run 2'), normalizeGameKey('Run 3'));
+
+  const merged = mergeUnifiedCatalog(
+    [
+      { id: 'cl1v1lol', title: '1v1 LOL' },
+      { id: 'clslope', title: 'Slope' },
+      { id: 'clugsonly', title: 'UGS Exclusive' }
+    ],
+    [
+      { title: '1v1.LOL', lower: '1v1.lol' },
+      { title: 'Slope', lower: 'slope' },
+      { title: 'Zen Exclusive', lower: 'zen exclusive' }
+    ]
+  );
+
+  // 4 unique games total — duplicates collapsed into 1 entry each
+  assert.equal(merged.length, 4);
+  const lol = merged.find((g) => g.key === '1v1lol');
+  assert.equal(lol.providerCount, 2);
+  assert.equal(lol.title, '1v1.LOL');
+  assert.equal(resolveItemProvider(lol, 'ugs', {}), 'ugs');
+  assert.equal(resolveItemProvider(lol, 'zen', {}), 'zen');
+  assert.equal(resolveItemProvider(lol, 'ugs', { '1v1lol': 'zen' }), 'zen');
+
+  const zenOnly = merged.find((g) => g.key === 'zenexclusive');
+  assert.equal(zenOnly.providerCount, 1);
+  assert.equal(resolveItemProvider(zenOnly, 'ugs', {}), 'zen');
 });
 
 test('MathCAS & MathUtilities modular engines evaluate accurately', () => {
