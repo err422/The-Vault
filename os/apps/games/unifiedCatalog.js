@@ -101,20 +101,23 @@ export function mergeUnifiedCatalog(ugsItems = [], zenItems = []) {
     if (!rawTitle) continue;
     const key = normalizeGameKey(rawTitle);
     if (!key) continue;
+    const rawUrl = typeof z?.url === 'string' ? z.url.trim() : '';
     let entry = byKey.get(key);
     if (!entry) {
       entry = {
         key,
         title: rawTitle,
         ugs: null,
-        zen: { title: rawTitle, lower: rawTitle.toLocaleLowerCase() },
+        zen: { title: rawTitle, lower: rawTitle.toLocaleLowerCase(), url: rawUrl },
         searchTokens: new Set([rawTitle.toLowerCase(), key]),
       };
       byKey.set(key, entry);
     } else if (!entry.zen) {
-      entry.zen = { title: rawTitle, lower: rawTitle.toLocaleLowerCase() };
+      entry.zen = { title: rawTitle, lower: rawTitle.toLocaleLowerCase(), url: rawUrl };
       entry.title = pickBestTitle(entry.ugs?.title, rawTitle);
       entry.searchTokens.add(rawTitle.toLowerCase());
+    } else if (!entry.zen.url && rawUrl) {
+      entry.zen.url = rawUrl;
     }
   }
 

@@ -178,8 +178,12 @@ export const AppManifest = {
       zenBridgeFrame.remove();
     });
 
-    function requestZenLaunchUrl(item) {
-      if (zenUrlCache.has(item.key)) {
+    function requestZenLaunchUrl(item, bypassCache = false) {
+      if (!bypassCache && item?.zen?.url && isCrossOriginSafeHttpUrl(item.zen.url)) {
+        zenUrlCache.set(item.key, item.zen.url);
+        return Promise.resolve(item.zen.url);
+      }
+      if (!bypassCache && zenUrlCache.has(item.key)) {
         return Promise.resolve(zenUrlCache.get(item.key));
       }
       return new Promise((resolve, reject) => {
@@ -884,8 +888,10 @@ export const AppManifest = {
 
     function clearPlayerFrames() {
       playerUgsIframe.hidden = true;
+      playerUgsIframe.style.display = 'none';
       playerUgsIframe.removeAttribute('srcdoc');
       playerZenIframe.hidden = true;
+      playerZenIframe.style.display = 'none';
       playerZenIframe.src = BLANK_TARGET;
     }
 
@@ -918,7 +924,10 @@ export const AppManifest = {
           const html = await fetchGameHtml(item.ugs.id, { bypassCache });
           if (seq !== loadSeq || !activeGame || activeGame.key !== item.key || activeProvider !== 'ugs') return;
           activeGameHtml = html;
+          playerZenIframe.hidden = true;
+          playerZenIframe.style.display = 'none';
           playerUgsIframe.hidden = false;
+          playerUgsIframe.style.display = 'block';
           playerUgsIframe.srcdoc = wrapHtmlForSandboxedFrame(html, { perfBoost });
           hidePlayerOverlay();
           activityTracker.setWindowActivity(instanceId, {
@@ -938,12 +947,24 @@ export const AppManifest = {
       showPlayerOverlay('loading', `Launching ${item.title} via Zen.ggs...`);
       try {
         if (bypassCache) zenUrlCache.delete(item.key);
-        const url = await requestZenLaunchUrl(item);
+        const url = await requestZenLaunchUrl(item, bypassCache);
         if (seq !== loadSeq || !activeGame || activeGame.key !== item.key || activeProvider !== 'zen') return;
         activeZenUrl = url;
+        playerUgsIframe.hidden = true;
+        playerUgsIframe.style.display = 'none';
         playerZenIframe.hidden = false;
+        playerZenIframe.style.display = 'block';
+
+        let loadDone = false;
+        const finishZenLoad = () => {
+          if (loadDone || seq !== loadSeq) return;
+          loadDone = true;
+          hidePlayerOverlay();
+        };
+        playerZenIframe.addEventListener('load', finishZenLoad, { once: true });
+        window.setTimeout(finishZenLoad, 3500);
         playerZenIframe.src = url;
-        hidePlayerOverlay();
+
         activityTracker.setWindowActivity(instanceId, {
           url,
           title: item.title,

@@ -3,8 +3,8 @@ const ZEN_GS_PAYLOAD = `3a5de05d5072837d55bd1a48708b601bc6767f40d72300e3524126a2
 /**
  * Headless Zen.ggs bridge document.
  * SECURITY: Always mount inside `<iframe sandbox="allow-scripts">` WITHOUT `allow-same-origin`.
- * Cover photos are intentionally never displayed or eagerly loaded; only game titles and
- * on-demand launch URLs are bridged to the unified Activity Hub via postMessage.
+ * Reads `window.ZenGS.items` directly via `zengs:ready` (zero cover-photo downloads,
+ * instant title + play URL extraction, with DOM scraping fallback).
  */
 export function buildSandboxDocument() {
   return `<!DOCTYPE html>
@@ -20,107 +20,90 @@ export function buildSandboxDocument() {
   <div id="zg"></div>
   <script>
     (function() {
-      const wall = document.getElementById('zg');
       let discoverTimer = 0;
-      let indexedTiles = [];
-      const seenTileEls = new WeakSet();
+      let indexedItems = [];
       let lastSentCount = -1;
+      let sentFromApi = false;
       let pendingRequestId = null;
       let pendingTitle = '';
 
-      function extractTitle(tile, img) {
-        const attrRaw =
-          tile.getAttribute('data-title') ||
-          tile.getAttribute('aria-label') ||
-          tile.getAttribute('title') ||
-          (img && (img.alt || img.getAttribute('title'))) ||
-          '';
-        if (attrRaw && attrRaw.trim()) {
-          return attrRaw.trim().replace(/\\s+/g, ' ');
-        }
-        const titleNode = tile.querySelector('.zg-title, h1, h2, h3, h4, figcaption, [class*="title"], [class*="name"]');
-        const raw =
-          (titleNode && (titleNode.innerText || titleNode.textContent)) ||
-          tile.textContent ||
-          '';
-        return raw.trim().replace(/\\s+/g, ' ');
-      }
-
-      function stripCoverDownload(img) {
-        if (!img || img.dataset.vOpt === '1') return;
-        img.dataset.vOpt = '1';
-        img.loading = 'lazy';
-        img.decoding = 'async';
-        // Preserve alt/title metadata but prevent unnecessary remote cover downloads
-        if (img.hasAttribute('src')) {
-          img.removeAttribute('src');
-        }
-        if (img.hasAttribute('srcset')) {
-          img.removeAttribute('srcset');
-        }
-      }
-
-      function discoverTiles() {
-        const root = wall && wall.children.length ? wall : document.body;
-
-        function registerTile(tile, img) {
-          if (!tile || tile === wall || tile === document.body) return;
-          if (seenTileEls.has(tile)) return;
-          if (img) stripCoverDownload(img);
-          const title = extractTitle(tile, img);
-          if (!title || title.length > 160) return;
-          seenTileEls.add(tile);
-          indexedTiles.push({ el: tile, title: title, lower: title.toLocaleLowerCase() });
-        }
-
-        const explicitCards = root.querySelectorAll('.zg-card, [data-game], [data-game-id]');
-        for (let i = 0; i < explicitCards.length; i++) {
-          const card = explicitCards[i];
-          if (seenTileEls.has(card)) continue;
-          registerTile(card, card.querySelector('img'));
-        }
-
-        if (indexedTiles.length === 0) {
-          const imgs = root.querySelectorAll('img');
-          for (let i = 0; i < imgs.length; i++) {
-            const img = imgs[i];
-            let tile = img.closest('.zg-card, a, button, [role="button"], li, article');
-            if (!tile) {
-              let node = img.parentElement;
-              for (let depth = 0; node && node !== root && depth < 6; depth++, node = node.parentElement) {
-                const txt = (node.textContent || '').trim();
-                if (txt && txt.length <= 160 && node.querySelector('img')) {
-                  tile = node;
-                  break;
-                }
-              }
-            }
-            registerTile(tile || img.parentElement, img);
-          }
-        }
-
-        if (indexedTiles.length > 0 && !indexedTiles[0].el.isConnected) {
-          indexedTiles = indexedTiles.filter(function(item) { return item.el.isConnected; });
-        }
-
-        return indexedTiles;
-      }
-
-      function emitCatalogList(force) {
-        const tiles = discoverTiles();
-        if (!force && tiles.length === lastSentCount) return;
-        if (tiles.length === 0 && !force) return;
-        lastSentCount = tiles.length;
-        const items = [];
-        for (let i = 0; i < tiles.length; i++) {
-          items.push({ title: tiles[i].title, lower: tiles[i].lower });
-        }
+      function emitCatalog(items, force) {
+        if (!Array.isArray(items)) return;
+        if (!force && items.length === lastSentCount) return;
+        if (items.length === 0 && !force) return;
+        lastSentCount = items.length;
         window.parent.postMessage({
           type: 'vault:catalog-list',
           items: items,
-          ready: tiles.length > 0
+          ready: items.length > 0
         }, '*');
       }
+
+      function readFromZenApi() {
+        const api = window.ZenGS;
+        if (!api || !Array.isArray(api.items) || !api.items.length) return false;
+        const out = [];
+        const seen = new Set();
+        for (let i = 0; i < api.items.length; i++) {
+          const raw = api.items[i];
+          const titleRaw = typeof api.decodeTitle === 'function'
+            ? api.decodeTitle(raw)
+            : (raw && typeof raw.title === 'string' ? raw.title : '');
+          const title = String(titleRaw || '').trim().replace(/\\s+/g, ' ');
+          if (!title || title.length > 160) continue;
+          const lower = title.toLocaleLowerCase();
+          if (seen.has(lower)) continue;
+          seen.add(lower);
+          const url = typeof api.playUrl === 'function' ? String(api.playUrl(raw) || '') : '';
+          out.push({ title: title, lower: lower, url: url });
+        }
+        if (out.length) {
+          indexedItems = out;
+          sentFromApi = true;
+          emitCatalog(out, true);
+          return true;
+        }
+        return false;
+      }
+
+      function stripCoverImages() {
+        const imgs = document.querySelectorAll('img');
+        for (let i = 0; i < imgs.length; i++) {
+          const img = imgs[i];
+          if (img.hasAttribute('data-src')) img.removeAttribute('data-src');
+          if (img.hasAttribute('src')) img.removeAttribute('src');
+          if (img.hasAttribute('srcset')) img.removeAttribute('srcset');
+        }
+      }
+
+      function readFromDomFallback() {
+        if (sentFromApi) return;
+        stripCoverImages();
+        const buttons = document.querySelectorAll('button[data-id], .zg-card, [data-game], [data-game-id]');
+        if (!buttons.length) return;
+        const out = [];
+        const seen = new Set();
+        for (let i = 0; i < buttons.length; i++) {
+          const btn = buttons[i];
+          const span = btn.querySelector('span');
+          const raw = (span && span.textContent) || btn.getAttribute('data-title') || btn.textContent || '';
+          const title = String(raw).trim().replace(/\\s+/g, ' ');
+          if (!title || title.length > 160) continue;
+          const lower = title.toLocaleLowerCase();
+          if (seen.has(lower)) continue;
+          seen.add(lower);
+          out.push({ title: title, lower: lower, url: '' });
+        }
+        if (out.length) {
+          indexedItems = out;
+          emitCatalog(out, false);
+        }
+      }
+
+      window.addEventListener('zengs:ready', function() {
+        stripCoverImages();
+        readFromZenApi();
+      });
 
       window.addEventListener('message', function(event) {
         if (event.source !== window.parent) return;
@@ -128,43 +111,71 @@ export function buildSandboxDocument() {
         if (!data || typeof data !== 'object') return;
 
         if (data.type === 'vault:request-catalog') {
-          emitCatalogList(true);
+          if (!readFromZenApi()) {
+            readFromDomFallback();
+            emitCatalog(indexedItems, true);
+          }
         } else if (data.type === 'vault:launch-title' && typeof data.title === 'string') {
           const want = data.title.trim().toLocaleLowerCase();
-          const tiles = indexedTiles.length ? indexedTiles : discoverTiles();
-          const match = tiles.find(function(t) { return t.lower === want; })
-            || tiles.find(function(t) { return t.lower.indexOf(want) !== -1; });
-          if (match) {
-            pendingRequestId = data.requestId || null;
-            pendingTitle = match.title;
-            match.el.click();
-          } else {
+          if (!indexedItems.length) readFromZenApi();
+
+          const apiMatch = indexedItems.find(function(it) { return it.lower === want && it.url; })
+            || indexedItems.find(function(it) { return it.lower.indexOf(want) !== -1 && it.url; });
+          if (apiMatch && apiMatch.url) {
             window.parent.postMessage({
-              type: 'vault:game-select-error',
+              type: 'vault:game-select',
               requestId: data.requestId || null,
-              title: data.title,
-              message: 'Could not locate this title in the Zen.ggs index.'
+              url: apiMatch.url,
+              title: apiMatch.title.slice(0, 120)
             }, '*');
+            return;
           }
+
+          // Fallback: click rendered button so zengs:select fires
+          const buttons = document.querySelectorAll('button[data-id], .zg-card, [data-game]');
+          for (let i = 0; i < buttons.length; i++) {
+            const btn = buttons[i];
+            const txt = String((btn.querySelector('span')?.textContent || btn.textContent || '')).trim().toLocaleLowerCase();
+            if (txt === want || txt.indexOf(want) !== -1) {
+              pendingRequestId = data.requestId || null;
+              pendingTitle = data.title;
+              btn.click();
+              return;
+            }
+          }
+
+          window.parent.postMessage({
+            type: 'vault:game-select-error',
+            requestId: data.requestId || null,
+            title: data.title,
+            message: 'Could not locate this title in the Zen.ggs index.'
+          }, '*');
         }
       });
 
       const observer = new MutationObserver(function() {
+        if (sentFromApi) return;
         window.clearTimeout(discoverTimer);
-        discoverTimer = window.setTimeout(function() { emitCatalogList(false); }, 180);
+        discoverTimer = window.setTimeout(function() {
+          if (!readFromZenApi()) readFromDomFallback();
+        }, 160);
       });
-      observer.observe(wall || document.body, { childList: true, subtree: true });
+      observer.observe(document.body, { childList: true, subtree: true });
 
       let pollCount = 0;
       const pollId = window.setInterval(function() {
         pollCount++;
-        const prevCount = indexedTiles.length;
-        emitCatalogList(false);
-        if ((indexedTiles.length > 0 && indexedTiles.length === prevCount && pollCount >= 2) || pollCount >= 18) {
+        if (readFromZenApi()) {
+          stripCoverImages();
           window.clearInterval(pollId);
-          emitCatalogList(true);
+          return;
         }
-      }, 320);
+        readFromDomFallback();
+        if (pollCount >= 25) {
+          window.clearInterval(pollId);
+          emitCatalog(indexedItems, true);
+        }
+      }, 280);
 
       window.addEventListener('zengs:select', function(event) {
         const detail = event.detail || {};

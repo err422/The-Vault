@@ -108,7 +108,7 @@ export function buildActivityHubHtml(defaultProvider = 'ugs') {
           </div>
 
           <div class="vg-player-actions flex items-center gap-[6px] shrink-0">
-            <button type="button" class="${HUB_CLS.playerBtn} ${hideCompactSpan}" id="vg-player-boost" title="Perf Boost (UGS): caps Retina DPR to 1x and enables WebGL high-performance hints">
+            <button type="button" class="${HUB_CLS.playerBtn} ${hideCompactSpan} [&[hidden]]:hidden" id="vg-player-boost" title="Perf Boost (UGS): caps Retina DPR to 1x and enables WebGL high-performance hints">
               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
               <span>Boost: On</span>
             </button>
@@ -124,7 +124,7 @@ export function buildActivityHubHtml(defaultProvider = 'ugs') {
               ${SVG_FULLSCREEN}
               <span>Fullscreen</span>
             </button>
-            <button type="button" class="${HUB_CLS.playerBtn} ${hideCompactBtn}" id="vg-player-browser" title="Open in Vault Browser (uses WebBridge compat proxy)" hidden>
+            <button type="button" class="${HUB_CLS.playerBtn} ${hideCompactBtn} [&[hidden]]:hidden" id="vg-player-browser" title="Open in Vault Browser (uses WebBridge compat proxy)" hidden>
               ${SVG_GLOBE}
               <span>Browser</span>
             </button>
@@ -137,7 +137,7 @@ export function buildActivityHubHtml(defaultProvider = 'ugs') {
                 ${SVG_MORE}
               </button>
               <div class="vg-more-menu absolute top-[calc(100%+6px)] right-0 min-w-[184px] p-[6px] rounded-[12px] bg-[rgba(16,17,26,0.98)] border border-solid border-white/[0.12] shadow-[0_18px_42px_rgba(0,0,0,0.58)] hidden [&.open]:flex flex-col gap-[4px] z-40" id="vg-player-more-menu" role="menu">
-                <button type="button" class="vg-more-item flex items-center gap-[10px] w-full min-h-[40px] py-[8px] px-[10px] border-0 rounded-[8px] bg-transparent text-[#c4b5fd] [font-family:inherit] text-[13px] font-medium cursor-pointer text-left whitespace-nowrap hover:bg-white/[0.08] active:bg-white/[0.08]" id="vg-more-switch" role="menuitem" hidden>
+                <button type="button" class="vg-more-item flex items-center gap-[10px] w-full min-h-[40px] py-[8px] px-[10px] border-0 rounded-[8px] bg-transparent text-[#c4b5fd] [font-family:inherit] text-[13px] font-medium cursor-pointer text-left whitespace-nowrap hover:bg-white/[0.08] active:bg-white/[0.08] [&[hidden]]:hidden" id="vg-more-switch" role="menuitem" hidden>
                   ${SVG_SWAP}
                   <span id="vg-more-switch-label">Switch Source</span>
                 </button>
@@ -145,7 +145,7 @@ export function buildActivityHubHtml(defaultProvider = 'ugs') {
                   ${SVG_RELOAD}
                   <span>Reload</span>
                 </button>
-                <button type="button" class="vg-more-item flex items-center gap-[10px] w-full min-h-[40px] py-[8px] px-[10px] border-0 rounded-[8px] bg-transparent text-[#f4f4f7] [font-family:inherit] text-[13px] font-medium cursor-pointer text-left whitespace-nowrap hover:bg-white/[0.08] active:bg-white/[0.08]" id="vg-more-browser" role="menuitem" hidden>
+                <button type="button" class="vg-more-item flex items-center gap-[10px] w-full min-h-[40px] py-[8px] px-[10px] border-0 rounded-[8px] bg-transparent text-[#f4f4f7] [font-family:inherit] text-[13px] font-medium cursor-pointer text-left whitespace-nowrap hover:bg-white/[0.08] active:bg-white/[0.08] [&[hidden]]:hidden" id="vg-more-browser" role="menuitem" hidden>
                   ${SVG_GLOBE}
                   <span>Open in Vault Browser</span>
                 </button>
@@ -161,23 +161,23 @@ export function buildActivityHubHtml(defaultProvider = 'ugs') {
         <div class="vg-player-stage flex-1 relative bg-black overflow-hidden" id="vg-player-stage">
           <iframe
             id="vg-player-ugs-iframe"
-            class="vg-player-iframe w-full h-full border-0 block bg-black"
+            class="vg-player-iframe absolute inset-0 w-full h-full border-0 block bg-black [&[hidden]]:hidden"
             sandbox="allow-scripts allow-forms allow-pointer-lock allow-modals allow-popups"
-            allow="fullscreen; gamepad; autoplay"
+            allow="fullscreen; gamepad; autoplay; clipboard-write"
             referrerpolicy="no-referrer"
             title="Activity Viewer (UGS)"
             hidden
           ></iframe>
           <iframe
             id="vg-player-zen-iframe"
-            class="vg-player-iframe w-full h-full border-0 block bg-black"
-            sandbox="allow-scripts allow-same-origin allow-forms allow-pointer-lock allow-modals allow-popups"
-            allow="fullscreen; gamepad; autoplay"
+            class="vg-player-iframe absolute inset-0 w-full h-full border-0 block bg-black [&[hidden]]:hidden"
+            sandbox="allow-scripts allow-same-origin allow-forms allow-pointer-lock allow-modals allow-popups allow-popups-to-escape-sandbox allow-downloads"
+            allow="fullscreen; gamepad; autoplay; clipboard-write"
             referrerpolicy="no-referrer"
             title="Activity Viewer (Zen.ggs)"
             hidden
           ></iframe>
-          <div class="vg-player-overlay absolute inset-0 bg-[rgba(8,9,14,0.92)] hidden [&.visible]:flex flex-col items-center justify-center gap-[12px] p-[24px] text-center" id="vg-player-overlay"></div>
+          <div class="vg-player-overlay absolute inset-0 bg-[rgba(8,9,14,0.92)] hidden [&.visible]:flex flex-col items-center justify-center gap-[12px] p-[24px] text-center z-10" id="vg-player-overlay"></div>
         </div>
       </section>
 
