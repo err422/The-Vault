@@ -126,12 +126,31 @@ export function init(mountTarget) {
   registerDesktopGridSurface(dState._iconGrid);
   window.VaultStars?.mount?.(dState._root);
   ambientWallpaperEngine.mount(dState._root);
+  const importWithRetry = async (loader, retries = 2, delayMs = 600) => {
+    let lastErr;
+    for (let attempt = 0; attempt <= retries; attempt += 1) {
+      try {
+        return await loader();
+      } catch (err) {
+        lastErr = err;
+        if (attempt < retries) {
+          await new Promise((r) => window.setTimeout(r, delayMs * (attempt + 1)));
+        }
+      }
+    }
+    throw lastErr;
+  };
+
   // Defer WebGL live wallpaper chunk so the critical Kernel boot bundle stays lean.
   {
     const root = dState._root;
-    import('../LiveWallpaperEngine.js').then((m) => {
-      if (root?.isConnected) m.default.mount(root);
-    });
+    importWithRetry(() => import('../LiveWallpaperEngine.js'))
+      .then((m) => {
+        if (root?.isConnected) m.default.mount(root);
+      })
+      .catch((err) => {
+        console.warn('[Desktop] LiveWallpaperEngine unavailable; keeping static wallpaper:', err?.message || err);
+      });
   }
   // Lazy-load the background audio visualizer only when actually enabled.
   let _bgVisLoaded = false;
@@ -139,9 +158,14 @@ export function init(mountTarget) {
     if (_bgVisLoaded || !settingsManager.get('bgVisualizerEnabled')) return;
     _bgVisLoaded = true;
     const root = dState._root;
-    import('../BackgroundVisualizerEngine.js').then((m) => {
-      if (root?.isConnected) m.default.mount(root);
-    });
+    importWithRetry(() => import('../BackgroundVisualizerEngine.js'))
+      .then((m) => {
+        if (root?.isConnected) m.default.mount(root);
+      })
+      .catch((err) => {
+        _bgVisLoaded = false;
+        console.warn('[Desktop] BackgroundVisualizerEngine unavailable:', err?.message || err);
+      });
   };
   ensureBgVisualizer();
   Store.on('settings:changed', ({ key }) => {
@@ -153,9 +177,14 @@ export function init(mountTarget) {
     if (_customWpLoaded || !settingsManager.get('customWallpaperEnabled')) return;
     _customWpLoaded = true;
     const root = dState._root;
-    import('../wallpapers/studio/CustomWallpaperEngine.js').then((m) => {
-      if (root?.isConnected) m.default.mount(root);
-    });
+    importWithRetry(() => import('../wallpapers/studio/CustomWallpaperEngine.js'))
+      .then((m) => {
+        if (root?.isConnected) m.default.mount(root);
+      })
+      .catch((err) => {
+        _customWpLoaded = false;
+        console.warn('[Desktop] CustomWallpaperEngine unavailable:', err?.message || err);
+      });
   };
   ensureCustomWallpaper();
   Store.on('settings:changed', ({ key }) => {
@@ -164,7 +193,13 @@ export function init(mountTarget) {
   // Holiday atmosphere only exists in December — don't ship it the other 11 months.
   if (new Date().getMonth() === 11) {
     const root = dState._root;
-    import('../HolidayAtmosphere.js').then((m) => m.default.mountDesktop(root));
+    importWithRetry(() => import('../HolidayAtmosphere.js'))
+      .then((m) => {
+        if (root?.isConnected) m.default.mountDesktop(root);
+      })
+      .catch((err) => {
+        console.warn('[Desktop] HolidayAtmosphere unavailable:', err?.message || err);
+      });
   }
   dState._root.appendChild(_createGreetingHeader());
   desktopWidgets.init(dState._root);

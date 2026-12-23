@@ -159,6 +159,21 @@ export class BootScreen {
     this._diagRows = new Map();
     this.hardware = null;
 
+    // Read saved custom Boot Screen theme & greeting directly from localStorage before SettingsManager mounts
+    this.bootTheme = 'obsidian-violet';
+    this.bootGreeting = '';
+    try {
+      const raw = JSON.parse(localStorage.getItem('vault_os_settings_v1') || 'null');
+      if (raw && typeof raw === 'object') {
+        if (['obsidian-violet', 'retro-amber', 'crt-green', 'minimal-stealth'].includes(raw.bootTheme)) {
+          this.bootTheme = raw.bootTheme;
+        }
+        if (typeof raw.bootGreeting === 'string' && raw.bootGreeting.trim()) {
+          this.bootGreeting = raw.bootGreeting.trim().slice(0, 96);
+        }
+      }
+    } catch {}
+
     this._buildDom();
   }
 
@@ -166,6 +181,36 @@ export class BootScreen {
     if (!this.root) return;
     this.root.removeAttribute('style');
     this.root.classList.remove('vb-boot-fallback');
+    this.root.dataset.bootTheme = this.bootTheme;
+
+    if (this.bootTheme === 'retro-amber') {
+      this.root.style.filter = 'sepia(1) hue-rotate(-14deg) saturate(2.5) brightness(0.96)';
+    } else if (this.bootTheme === 'crt-green') {
+      this.root.style.filter = 'sepia(1) hue-rotate(74deg) saturate(2.6) brightness(0.95)';
+    } else if (this.bootTheme === 'minimal-stealth') {
+      this.root.innerHTML = `
+        <div class="fixed inset-0 flex flex-col items-center justify-center bg-[#0b0e14] text-slate-200 font-sans px-6">
+          <div class="w-full max-w-[340px] flex flex-col items-center gap-3 text-center">
+            <div class="text-[15px] font-semibold tracking-[-0.01em] text-slate-100">${escapeHtml(this.bootGreeting || 'Loading workspace...')}</div>
+            <div class="w-full h-[4px] rounded-full bg-white/[0.1] overflow-hidden">
+              <div id="vb-stealth-bar" class="h-full w-[12%] rounded-full bg-slate-400 transition-[width] duration-200"></div>
+            </div>
+            <div id="vb-stealth-status" class="text-[11.5px] font-mono text-slate-400">Initializing...</div>
+          </div>
+        </div>
+      `;
+      this.els = {
+        stages: {},
+        stealthBar: this.root.querySelector('#vb-stealth-bar'),
+        stealthStatus: this.root.querySelector('#vb-stealth-status')
+      };
+      return;
+    }
+
+    const biosSubtitle = this.bootGreeting
+      ? escapeHtml(this.bootGreeting)
+      : 'Copyright (C) 1984-1999, Vault Microsystems Inc.';
+
     this.root.innerHTML = `
       <div class="vb-crt-scanlines" aria-hidden="true"></div>
       <div class="vb-crt-vignette" aria-hidden="true"></div>
@@ -179,7 +224,7 @@ export class BootScreen {
               <div class="vb-post-top">
                 <div class="vb-post-bios-id">
                   <div class="vb-bios-title">Vault Modular BIOS v4.51PG, An Energy Star Ally</div>
-                  <div class="vb-bios-copy">Copyright (C) 1984-1999, Vault Microsystems Inc.</div>
+                  <div class="vb-bios-copy">${biosSubtitle}</div>
                   <div class="vb-bios-rev">VAULT-2500 ACPI BIOS Revision 1009-VLT</div>
                 </div>
                 ${isHolidayEnabled() ? ENERGY_STAR_WINTER_SVG : ENERGY_STAR_SVG}
@@ -361,6 +406,11 @@ export class BootScreen {
    * Supports DEL to inspect CMOS Setup and SPACE/ESC to skip directly to LILO.
    */
   async runPost() {
+    if (this.bootTheme === 'minimal-stealth') {
+      this.hardware = await probeHardware();
+      if (this.els.stealthStatus) this.els.stealthStatus.textContent = 'Preparing environment...';
+      return this.hardware;
+    }
     if (this.root && !this.reducedMotion) {
       this.root.classList.add('vb-powering-on');
       setTimeout(() => this.root?.classList.remove('vb-powering-on'), 450);
@@ -570,6 +620,10 @@ export class BootScreen {
    * Resolves with { mode: 'normal' | 'safe', userGesture: boolean, hardware }.
    */
   async runLilo({ onUserGesture } = {}) {
+    if (this.bootTheme === 'minimal-stealth') {
+      if (!this.hardware) this.hardware = await probeHardware();
+      return { mode: 'normal', userGesture: false, hardware: this.hardware };
+    }
     if (!this.hardware) {
       this.hardware = await probeHardware();
       this._renderCmosHardware(this.hardware);
@@ -773,7 +827,15 @@ export class BootScreen {
    * No fake percentages pulled out of thin air.
    */
   updateProgress(completed, total) {
-    if (!this.els.consoleProgress || !total) return;
+    if (!total) return;
+    if (this.els.stealthBar) {
+      const pct = Math.max(12, Math.min(100, Math.round((completed / total) * 100)));
+      this.els.stealthBar.style.width = `${pct}%`;
+    }
+    if (this.els.stealthStatus) {
+      this.els.stealthStatus.textContent = `Loading ${completed}/${total}...`;
+    }
+    if (!this.els.consoleProgress) return;
     const filled = Math.round((completed / total) * 12);
     const bar = '#'.repeat(Math.max(0, Math.min(12, filled))) + '-'.repeat(Math.max(0, 12 - filled));
     this.els.consoleProgress.textContent = `[${bar}] ${completed}/${total}`;
@@ -853,11 +915,11 @@ export class BootScreen {
    * Stage 4: Brief classic TTY1 login & startx, followed by XFree86 CRT sync flicker.
    */
   async showXFree86Handoff(username = 'guest', { safeMode = false } = {}) {
-    if (this.skipRequested) return;
+    if (this.skipRequested || this.bootTheme === 'minimal-stealth') return;
     this._setStage('handoff');
 
     const safeUser = escapeHtml(username || 'guest');
-    const bootMotd = escapeHtml(getLoadingQuip('boot'));
+    const bootMotd = escapeHtml(this.bootGreeting || getLoadingQuip('boot'));
     const lines = [
       `<div class="vb-white">VaultOS Linux release ${VAULTOS_VERSION} (Kernel 2.2.19-vault on an i686)</div>`,
       `<div>vaultos login: <span class="vb-purple-bright">${safeUser}</span> <span class="vb-dim">(automatic login on tty1)</span></div>`,

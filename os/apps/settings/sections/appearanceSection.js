@@ -58,16 +58,39 @@ export function buildAppearanceSection(s, state) {
             </div>
           </div>
 
-          <div class="${VSET_CLS.group}" data-search="wallpaper studio custom background creator 3d threejs fluid mesh particles click cursor effects share code">
-            <div class="${VSET_CLS.groupLabel}">Wallpaper Studio</div>
+          <div class="${VSET_CLS.group}" data-search="wallpaper studio vault locker boot screen cosmetics borders trails dynamic time of day auto light dark theme dawn dusk night">
+            <div class="${VSET_CLS.groupLabel}">Personalization &amp; Time-of-Day</div>
             <div class="${VSET_CLS.panel}">
+              <div class="${VSET_CLS.row}">
+                <div class="${VSET_CLS.rowInfo}">
+                  <div class="${VSET_CLS.rowTitle}">Vault Locker — Boot Themes, Borders &amp; Crates</div>
+                  <div class="${VSET_CLS.rowDesc}">Customize your BIOS boot screen style &amp; greeting, focused window borders, cursor trails, and Trade-Up Contracts in one dedicated app.</div>
+                </div>
+                <div class="${VSET_CLS.rowCtrl}">
+                  <button type="button" id="vset-open-vault-locker" class="${VSET_CLS.btnPrimary}">Open Locker</button>
+                </div>
+              </div>
+              <div class="${VSET_CLS.row}">
+                <div class="${VSET_CLS.rowInfo}">
+                  <div class="${VSET_CLS.rowTitle}">Dynamic Time-of-Day Wallpaper Lighting</div>
+                  <div class="${VSET_CLS.rowDesc}">Subtly shifts desktop atmosphere across Dawn, Day, Dusk, and Night based on your local clock.</div>
+                </div>
+                ${renderSwitch('vset-dynamic-tod', Boolean(s.dynamicTimeLighting), 'Dynamic Time-of-Day Wallpaper Lighting')}
+              </div>
+              <div class="${VSET_CLS.row}">
+                <div class="${VSET_CLS.rowInfo}">
+                  <div class="${VSET_CLS.rowTitle}">Auto Light / Dark Theme by Time of Day</div>
+                  <div class="${VSET_CLS.rowDesc}">Automatically uses Warm Paper Light Mode during daytime (7 AM – 7 PM) and Dark Obsidian at night.</div>
+                </div>
+                ${renderSwitch('vset-auto-daynight', Boolean(s.autoDayNightTheme), 'Auto Light / Dark Theme')}
+              </div>
               <div class="${VSET_CLS.row}">
                 <div class="${VSET_CLS.rowInfo}">
                   <div class="${VSET_CLS.rowTitle}">Custom Background Creator ${s.customWallpaperEnabled ? '<span class="ml-1.5 text-[10.5px] font-semibold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300">Active</span>' : ''}</div>
                   <div class="${VSET_CLS.rowDesc}">Build custom Fluid, Mesh, Topography, or Three.js 3D desktops with custom colors, particles, click FX, audio reactivity, and share codes.</div>
                 </div>
                 <div class="${VSET_CLS.rowCtrl}">
-                  <button type="button" id="vset-open-wallpaper-studio" class="${VSET_CLS.btnPrimary}">Open Studio</button>
+                  <button type="button" id="vset-open-wallpaper-studio" class="${VSET_CLS.btn}">Open Studio</button>
                 </div>
               </div>
             </div>

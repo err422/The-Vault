@@ -11,6 +11,12 @@ import {
   DEFAULT_SETTINGS
 } from './presetsAndDefaults.js';
 import { sanitizeWallpaperUrl, sanitizeHttpUrl, sanitizeHexColor } from './settingsUtils.js';
+import {
+  DEFAULT_GOOGLE_SITES_URL,
+  DEFAULT_REDIRECT_URL,
+  resolveCustomFaviconInput,
+  sanitizeExternalUrl
+} from '../cloakEngine.js';
 
 class _Mixin {
   _normalizeSettings(candidate) {
@@ -234,9 +240,14 @@ class _Mixin {
     out.holdEscToExitFullscreen = out.holdEscToExitFullscreen !== false;
     if (!FONT_PRESETS.some((f) => f.id === out.fontFamily)) out.fontFamily = 'obsidian';
     if (!Array.isArray(out.startupApps)) out.startupApps = [];
-    out.quickSwitchUrl = sanitizeHttpUrl(out.quickSwitchUrl, 'https://classroom.google.com');
-    if (out.tabAppearanceIcon && !out.tabAppearanceIcon.startsWith('data:image/')) {
-      out.tabAppearanceIcon = sanitizeWallpaperUrl(out.tabAppearanceIcon);
+    out.quickSwitchUrl = sanitizeExternalUrl(out.quickSwitchUrl, DEFAULT_REDIRECT_URL);
+    out.aboutBlankMode = ['normal', 'manual', 'auto'].includes(out.aboutBlankMode) ? out.aboutBlankMode : 'normal';
+    out.aboutBlankRedirectUrl = sanitizeExternalUrl(out.aboutBlankRedirectUrl, DEFAULT_REDIRECT_URL);
+    out.googleSitesUrl = sanitizeExternalUrl(out.googleSitesUrl, DEFAULT_GOOGLE_SITES_URL);
+    out.antiCloseEnabled = Boolean(out.antiCloseEnabled);
+    out.cloakSyncToAccount = Boolean(out.cloakSyncToAccount);
+    if (out.tabAppearanceIcon) {
+      out.tabAppearanceIcon = resolveCustomFaviconInput(out.tabAppearanceIcon);
     }
 
     // Normalize App Store & Package Manager state

@@ -31,6 +31,7 @@ import musicEngine from '../../core/MusicEngine.js';
 import virtualFS from '../../core/VirtualFS.js';
 import socialService from '../../services/SocialService.js';
 import chatService from '../../services/ChatService.js';
+import liveOnlineService, { formatOnlineNumber } from '../../services/LiveOnlineService.js';
 import { createAppIconEl, createUiIconEl, renderIconInto } from '../IconRegistry.js';
 import { TouchWidgetDeck } from '../TouchWidgets.js';
 import { isHolidayEnabled } from '../../core/HolidayManager.js';
@@ -195,6 +196,16 @@ class TouchShell {
       const dnd = el('span', 'vts-status-glyph');
       dnd.appendChild(createUiIconEl('moon', { size: 12 }));
       this._statusIconsEl.appendChild(dnd);
+    }
+
+    const liveCount = liveOnlineService.getSnapshot().count;
+    if (online && typeof liveCount === 'number' && liveCount > 0) {
+      const liveChip = el('span', 'vts-status-live inline-flex items-center gap-[3px] text-[11px] font-semibold tabular-nums mr-[2px]');
+      liveChip.setAttribute('aria-label', `${liveCount} online right now`);
+      const liveNum = el('span', 'text-[#34d399] font-bold', formatOnlineNumber(liveCount));
+      const liveLbl = el('span', 'opacity-85', 'online');
+      liveChip.append(liveNum, liveLbl);
+      this._statusIconsEl.appendChild(liveChip);
     }
 
     const net = el('span', `vts-status-net${online ? '' : ' offline'}`);

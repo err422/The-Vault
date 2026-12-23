@@ -366,6 +366,36 @@ export const CORE_APP_MANIFESTS = [
 
   createLazyManifest(
     {
+      id: 'vault-locker',
+      name: 'Vault Locker',
+      icon: 'vault-locker',
+      category: 'Personalization',
+      version: VAULTOS_VERSION,
+      description: 'Customize Boot Screen themes & BIOS greeting, Window Borders, Cursor Trails, and 5-to-1 Crate Trade-Up Contracts.',
+      singleton: true,
+      defaultSize: { width: 960, height: 660 },
+      minSize: { width: 520, height: 420 }
+    },
+    () => import('../apps/vault-locker/index.js')
+  ),
+
+  createLazyManifest(
+    {
+      id: 'vault-versus',
+      name: 'Vault Versus',
+      icon: 'vault-versus',
+      category: 'Entertainment',
+      version: VAULTOS_VERSION,
+      description: '1v1 WebRTC P2P & Local Pass-and-Play arena featuring Chess, Connect 4, Battleship, Ultimate Tic-Tac-Toe, Live Typing Race, and Reaction Duel.',
+      singleton: true,
+      defaultSize: { width: 980, height: 680 },
+      minSize: { width: 640, height: 480 }
+    },
+    () => import('../apps/vault-versus/index.js')
+  ),
+
+  createLazyManifest(
+    {
       id: 'vault-debug',
       name: 'Vault Debug Console',
       icon: 'vault-debug',

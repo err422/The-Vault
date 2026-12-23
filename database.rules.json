@@ -249,6 +249,13 @@
         ".read": true,
         ".write": true,
         ".validate": "newData.isNumber() && ((!data.exists() && newData.val() === 1) || (data.exists() && newData.val() === data.val() + 1))"
+      },
+      "online": {
+        ".read": true,
+        "$sessionId": {
+          ".write": "$sessionId.matches(/^[a-zA-Z0-9_-]{8,40}$/)",
+          ".validate": "!newData.exists() || (newData.isNumber() && newData.val() > 1700000000000)"
+        }
       }
     },
     "chatMutes": {

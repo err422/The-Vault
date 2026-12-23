@@ -49,6 +49,7 @@ import {
   HUB_CLS,
   buildActivityHubHtml,
 } from './templates.js';
+import dailyChallenges from './dailyChallenges.js';
 
 const mountedCleanup = new WeakMap();
 
@@ -123,6 +124,7 @@ export const AppManifest = {
     const searchClear = $('#vg-search-clear');
     const alphaBar = $('#vg-alpha-bar');
     const libraryEl = $('#vg-library');
+    const dailyBarEl = $('#vg-daily-bar');
     const gridEl = $('#vg-grid');
     const stateEl = $('#vg-state');
     const loadMoreWrap = $('#vg-load-more-wrap');
@@ -388,10 +390,182 @@ export const AppManifest = {
 
       updateAlphaAvailability();
       updateSyncBanner();
+      dailyChallenges.bindCatalog(catalog);
+      if (pendingSpotlightQuery) {
+        applySpotlightLaunch(pendingSpotlightQuery);
+      }
       if (catalog.length > 0) {
         applyFilters({ preserveScroll: renderedCount > 0 });
       }
     }
+
+    // ------------------------------------------------------------------
+    // Daily Challenges Strip + Active Play-Time Tracker
+    // ------------------------------------------------------------------
+    let dailyToastText = '';
+    let dailyToastTimer = null;
+
+    function formatProgress(ch) {
+      if (ch.unit === 'sec') {
+        const m = Math.floor(ch.progress / 60);
+        const s = ch.progress % 60;
+        return `${m}:${String(s).padStart(2, '0')} / 2:00`;
+      }
+      return `${ch.progress} / ${ch.target}`;
+    }
+
+    function renderDailyChallenges(snap) {
+      if (!dailyBarEl || disposed) return;
+      const multLabel = `${snap.multiplier.toFixed(snap.multiplier % 1 === 0 ? 1 : 2)}×`;
+      const headerRight = `
+        <div class="flex items-center gap-[8px] flex-wrap">
+          <span class="text-[11px] font-semibold font-[var(--vault-font-mono,monospace)] px-[7px] py-[2px] rounded-[5px] bg-[rgba(245,158,11,0.14)] border border-solid border-[rgba(245,158,11,0.32)] text-[#fbbf24]">
+            Streak ${snap.streak}d · ${multLabel} VC
+          </span>
+          ${
+            snap.claimableCount > 0
+              ? `<span class="text-[11px] font-semibold px-[7px] py-[2px] rounded-[5px] bg-[rgba(16,185,129,0.16)] border border-solid border-[rgba(16,185,129,0.34)] text-[#34d399]">${snap.claimableCount} Ready to Claim</span>`
+              : ''
+          }
+          <button type="button" class="vg-daily-toggle appearance-none border border-solid border-white/[0.1] bg-white/[0.04] text-[#c4c6d8] text-[11px] font-medium h-[24px] px-[8px] rounded-[6px] cursor-pointer hover:bg-white/[0.09] hover:text-white">
+            ${snap.collapsed ? 'Show Quests' : 'Hide'}
+          </button>
+        </div>
+      `;
+
+      const cardsHtml = snap.collapsed
+        ? ''
+        : `
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-[8px]">
+            ${snap.challenges
+              .map((ch) => {
+                const pct = Math.min(100, Math.round((ch.progress / Math.max(1, ch.target)) * 100));
+                const rewardParts = [`+${ch.chips.toLocaleString()} VC`];
+                if (ch.keys > 0) rewardParts.push(`+${ch.keys} Crate Key`);
+                let actionBtn = '';
+                if (ch.claimed) {
+                  actionBtn = `<span class="text-[11px] font-semibold text-[#34d399]">Claimed</span>`;
+                } else if (ch.done) {
+                  actionBtn = `<button type="button" data-daily-claim="${ch.id}" class="appearance-none border border-solid border-[rgba(52,211,153,0.45)] bg-[rgba(16,185,129,0.22)] text-[#6ee7b7] text-[11px] font-semibold h-[24px] px-[9px] rounded-[6px] cursor-pointer hover:bg-[rgba(16,185,129,0.34)]">Claim</button>`;
+                } else if (ch.id === 'featured' && ch.featuredKey) {
+                  actionBtn = `<button type="button" data-daily-play-featured="1" class="appearance-none border border-solid border-[rgba(167,139,250,0.4)] bg-[rgba(139,92,246,0.2)] text-[#ddd6fe] text-[11px] font-semibold h-[24px] px-[9px] rounded-[6px] cursor-pointer hover:bg-[rgba(139,92,246,0.34)]">Play</button>`;
+                } else {
+                  actionBtn = `<span class="text-[11px] font-[var(--vault-font-mono,monospace)] text-[#8f91a8]">${formatProgress(ch)}</span>`;
+                }
+
+                return `
+                  <div class="flex flex-col gap-[6px] p-[10px] rounded-[8px] bg-[rgba(10,11,18,0.72)] border border-solid ${ch.done && !ch.claimed ? 'border-[rgba(52,211,153,0.42)]' : 'border-white/[0.08]'}">
+                    <div class="flex items-start justify-between gap-[8px]">
+                      <div class="min-w-0">
+                        <div class="text-[12px] font-semibold text-[#f4f4f7] truncate">${escapeHtml(ch.title)}</div>
+                        <div class="text-[11px] text-[#9b9cb2] truncate" title="${escapeHtml(ch.desc)}">${escapeHtml(ch.desc)}</div>
+                      </div>
+                      <div class="shrink-0">${actionBtn}</div>
+                    </div>
+                    <div class="h-[4px] w-full rounded-[2px] bg-white/[0.07] overflow-hidden">
+                      <div class="h-full transition-[width] duration-200 ${ch.claimed || ch.done ? 'bg-[#34d399]' : 'bg-[#8b5cf6]'}" style="width:${pct}%"></div>
+                    </div>
+                    <div class="flex items-center justify-between text-[10.5px] font-[var(--vault-font-mono,monospace)] text-[#a5a7be]">
+                      <span>${rewardParts.join(' · ')}</span>
+                      <span>${formatProgress(ch)}</span>
+                    </div>
+                  </div>
+                `;
+              })
+              .join('')}
+          </div>
+        `;
+
+      dailyBarEl.innerHTML = `
+        <div class="flex flex-col gap-[8px] py-[10px] px-[12px] rounded-[10px] bg-[rgba(16,17,27,0.88)] border border-solid border-white/[0.09]">
+          <div class="flex items-center justify-between gap-[10px] flex-wrap">
+            <div class="flex items-center gap-[8px]">
+              <span class="text-[12.5px] font-bold tracking-[-0.01em] text-[#f4f4f7]">Daily Challenges</span>
+              <span class="text-[11px] text-[#8f91a8]">${snap.completedCount}/3 claimed · Complete all 3 to boost streak</span>
+              ${dailyToastText ? `<span class="text-[11px] font-semibold text-[#34d399]">${escapeHtml(dailyToastText)}</span>` : ''}
+            </div>
+            ${headerRight}
+          </div>
+          ${cardsHtml}
+        </div>
+      `;
+
+      dailyBarEl.querySelector('.vg-daily-toggle')?.addEventListener('click', () => {
+        dailyChallenges.toggleCollapsed();
+      });
+
+      dailyBarEl.querySelectorAll('[data-daily-claim]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const id = btn.getAttribute('data-daily-claim');
+          const res = dailyChallenges.claimChallenge(id);
+          if (res.ok) {
+            const parts = [`+${res.chips.toLocaleString()} VC`];
+            if (res.keys > 0) parts.push(`+${res.keys} Crate Key`);
+            if (res.streakIncremented) parts.push(`Streak ${res.streak}d!`);
+            dailyToastText = `Claimed ${parts.join(' · ')}`;
+            window.clearTimeout(dailyToastTimer);
+            dailyToastTimer = window.setTimeout(() => {
+              dailyToastText = '';
+              renderDailyChallenges(dailyChallenges.getSnapshot());
+            }, 3400);
+            renderDailyChallenges(dailyChallenges.getSnapshot());
+          }
+        });
+      });
+
+      dailyBarEl.querySelector('[data-daily-play-featured]')?.addEventListener('click', () => {
+        const feat = catalogByKey.get(snap.featuredKey);
+        if (feat) {
+          const prov = resolveItemProvider(feat, defaultProvider, perGameProviders);
+          openGameInWindow(feat, prov);
+        }
+      });
+    }
+
+    const unsubDaily = dailyChallenges.subscribe(renderDailyChallenges);
+    const playTimer = window.setInterval(() => {
+      if (disposed || document.hidden || !activeGame) return;
+      dailyChallenges.recordPlaySeconds(10);
+    }, 10000);
+    cleanups.push(() => {
+      unsubDaily?.();
+      window.clearInterval(playTimer);
+      window.clearTimeout(dailyToastTimer);
+    });
+
+    // Spotlight 2.0 handoff (direct search or exact-title launch)
+    let pendingSpotlightQuery = typeof context?.searchQuery === 'string' ? context.searchQuery.trim() : '';
+
+    function applySpotlightLaunch(rawQuery) {
+      const q = String(rawQuery || '').trim();
+      if (!q) return;
+      if (!catalog.length) {
+        pendingSpotlightQuery = q;
+        return;
+      }
+      pendingSpotlightQuery = '';
+      const exactKey = normalizeGameKey(q);
+      const exact = catalogByKey.get(exactKey) || catalog.find((it) => it.title.toLowerCase() === q.toLowerCase());
+      if (exact) {
+        const prov = resolveItemProvider(exact, defaultProvider, perGameProviders);
+        openGameInWindow(exact, prov);
+        return;
+      }
+      searchQuery = q;
+      searchInput.value = q;
+      searchClear.classList.add('visible');
+      activeView = 'all';
+      activeLetter = 'ALL';
+      updateAlphaAvailability();
+      applyFilters();
+    }
+
+    const unsubSpotlight = Store.on('games:spotlightLaunch', (payload) => {
+      if (disposed) return;
+      const q = typeof payload === 'string' ? payload : payload?.title || payload?.query || '';
+      if (q) applySpotlightLaunch(q);
+    });
+    cleanups.push(() => unsubSpotlight?.());
 
     function recordRecent(gameKey) {
       recentKeys = [gameKey, ...recentKeys.filter((k) => k !== gameKey)].slice(0, MAX_RECENT_ITEMS);
@@ -910,6 +1084,7 @@ export const AppManifest = {
       activeZenUrl = '';
 
       recordRecent(item.key);
+      dailyChallenges.recordGameLaunch(item.key);
       playerTitleEl.textContent = item.title;
       syncPlayerFavButton();
       renderPlayerSourceControl();

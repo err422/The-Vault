@@ -8,6 +8,7 @@
 import './shared/perfProbe.js';
 import './styles/index.css';
 import { bootSharedServices } from './shared/bootShared.js';
+import { runPrebootGateIfNeeded } from './ui/PrebootCloakGate.js';
 
 if (window.location.hostname === '127.0.0.1') {
   window.location.replace(window.location.href.replace('//127.0.0.1:', '//localhost:'));
@@ -57,6 +58,11 @@ function waitForFirebaseSdk(timeoutMs = 2000) {
 
 async function startVaultOS() {
   try {
+    const gateResult = await runPrebootGateIfNeeded();
+    if (gateResult && gateResult.boot === false) {
+      return;
+    }
+
     await waitForFirebaseSdk();
     bootSharedServices();
 

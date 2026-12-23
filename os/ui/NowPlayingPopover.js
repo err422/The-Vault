@@ -85,7 +85,7 @@ export function mountNowPlayingTrigger(rightTrayEl, insertBeforeEl = null) {
     const dot = el('span', `${VNP_CLS.dot} ${onCount > 0 ? 'on bg-[#16a34a]' : 'off bg-[#64748b]'}`);
     const label = !socialSnap.isLoggedIn
       ? 'Friends'
-      : (onCount > 0 ? `${onCount} online` : 'Friends');
+      : (onCount > 0 ? `${onCount} ${onCount === 1 ? 'friend' : 'friends'}` : 'Friends');
     trigger.append(dot, el('span', '', label));
     if (socialSnap.unreadCount > 0) {
       const alertDot = el('span', `${VNP_CLS.dot} alert bg-[#f59e0b]`);

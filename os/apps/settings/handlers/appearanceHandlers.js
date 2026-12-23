@@ -18,6 +18,22 @@ export function bindAppearanceHandlers(ctx) {
         appRegistry.launch('wallpaper-studio');
       });
 
+      mainEl.querySelector('#vset-open-vault-locker')?.addEventListener('click', () => {
+        soundEngine.playClick();
+        appRegistry.launch('vault-locker');
+      });
+
+      mainEl.querySelector('#vset-dynamic-tod')?.addEventListener('change', (e) => {
+        settingsManager.set('dynamicTimeLighting', e.target.checked);
+        soundEngine.playToggle(e.target.checked);
+      });
+
+      mainEl.querySelector('#vset-auto-daynight')?.addEventListener('change', (e) => {
+        settingsManager.set('autoDayNightTheme', e.target.checked);
+        soundEngine.playToggle(e.target.checked);
+        render();
+      });
+
       // Appearance bindings
       mainEl.querySelectorAll('[data-theme-val]').forEach(btn => {
         btn.addEventListener('click', () => {

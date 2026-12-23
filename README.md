@@ -1,4 +1,4 @@
-# The Web Vault (VaultOS 4.5.0)
+# The Web Vault (VaultOS 4.7.0)
 
 > A modular browser-based desktop environment, offline-ready study suite, and web workspace built with Vite, ES modules, and Tailwind CSS.
 
@@ -23,6 +23,7 @@ Guest sessions stay 100% local in your browser (`localStorage` and `IndexedDB`),
 - **Hold Esc to Exit Fullscreen**: Quick `Esc` taps stay inside apps and menus while holding `Esc` (~1.2s) exits fullscreen cleanly (toggleable in Settings).
 - **One-Click Study Mode**: Hide the unified Activity Hub (UGS + Zen.ggs) and Obsidian Casino across the desktop, dock, launcher, and touch shell in a single click without deleting your pins.
 - **Desktop Widgets & Live Wallpapers**: Customizable widgets including **Exam & Assignment Countdown**, Pomodoro, clock, and notes, paired with real-time WebGL shader wallpapers.
+- **Pre-Boot Tab Cloaking & Launch Gate**: Zero-flash `<head>` tab cloaking with 11 built-in school & Google disguises, custom domain auto-favicon resolver, `about:blank` / Blob URL / downloadable local `.html` / Google Sites mirror launchers, popup-blocker recovery, Anti-Close protection, Quick Switch panic key, and instant re-access in Settings, Control Center, Lock Screen, and `?setup=1`.
 - **Retro Boot & Setup Wizard**: Late-90s CRT BIOS POST / LILO boot experience and a guided first-run Setup Wizard with **Balanced** or **Student Study** desktop layouts.
 
 ### VaultOS Education Suite (100% Offline, Zero AI APIs)

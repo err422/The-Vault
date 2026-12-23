@@ -17,9 +17,10 @@ export const SHORTCUT_DEFINITIONS = [
   {
     id: 'launcher.toggle',
     category: 'System',
-    label: 'Start Launcher / Spotlight',
-    description: 'Open or close the VaultOS Start Launcher and search bar.',
+    label: 'Spotlight 2.0 / Command Palette',
+    description: 'Open or close VaultOS Spotlight 2.0 (apps, games, notes, math, cloaks & commands).',
     defaultCombo: 'Alt+Space',
+    altCombos: ['Ctrl+K'],
     worksInIframes: true
   },
   {
@@ -162,8 +163,16 @@ export const SHORTCUT_DEFINITIONS = [
     id: 'system.studyMode',
     category: 'Privacy & Focus',
     label: 'Toggle Study Mode',
-    description: 'Hide or restore Activity Hub and Obsidian Casino across the desktop.',
+    description: 'Hide or restore Activity Hub, Obsidian Casino, and Vault Versus across the desktop.',
     defaultCombo: 'Alt+Shift+S',
+    worksInIframes: true
+  },
+  {
+    id: 'system.decoy',
+    category: 'Privacy & Focus',
+    label: 'Boss Key Decoy Screen + Panic Mute',
+    description: 'Instantly switch to your Docs essay or Graphing Calculator decoy, mute audio, and freeze active windows. Press again to return.',
+    defaultCombo: 'Ctrl+Shift+D',
     worksInIframes: true
   }
 ];
@@ -595,6 +604,10 @@ class ShortcutManager {
         soundEngine.playToggle(next);
         break;
       }
+
+      case 'system.decoy':
+        store.emit('decoy:toggle');
+        break;
 
       case 'browser.newTab':
         store.emit('browser:new-tab', { instanceId: opts.instanceId || windowManager.getFocusedWindow()?.instanceId });

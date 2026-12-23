@@ -21,6 +21,7 @@ import { VAULTOS_VERSION, VAULTOS_VERSION_LABEL } from './Version.js';
 import firebaseSync from '../services/FirebaseSync.js';
 import socialService from '../services/SocialService.js';
 import activityTracker from '../services/ActivityTracker.js';
+import liveOnlineService from '../services/LiveOnlineService.js';
 import { loadActiveSchedule } from '../services/BellScheduleService.js';
 
 import Desktop from '../ui/Desktop.js';
@@ -28,6 +29,8 @@ import TopMenuBar from '../ui/TopMenuBar.js';
 import TaskbarDock from '../ui/TaskbarDock.js';
 import StartLauncher from '../ui/StartLauncher.js';
 import QuickSettings from '../ui/QuickSettings.js';
+import DecoyOverlay from '../ui/DecoyOverlay.js';
+import CursorTrails from '../ui/CursorTrails.js';
 
 import { CORE_APP_MANIFESTS } from './appCatalog.js';
 import musicEngine from './MusicEngine.js';
@@ -287,6 +290,7 @@ export async function boot() {
         QuickSettings.init();
         socialService.init();
         activityTracker.init();
+        liveOnlineService.init();
         _registerCoreApps();
         _mountShell();
         if (safeMode) {
@@ -573,7 +577,15 @@ function _installErrorBoundary() {
   };
 
   window.addEventListener('unhandledrejection', (event) => {
-    console.error('[Kernel] Unhandled rejection:', event.reason);
+    const reason = event?.reason;
+    const msg = String(reason?.message || reason || '');
+    const stack = String(reason?.stack || '');
+    // HMR is intentionally disabled; ignore benign dev-client WebSocket close rejections.
+    if (msg.includes('WebSocket closed without opened') || stack.includes('@vite/client')) {
+      event.preventDefault();
+      return;
+    }
+    console.error('[Kernel] Unhandled rejection:', reason);
   });
 }
 
@@ -608,9 +620,16 @@ function _mountShell() {
   TopMenuBar.init();
   TaskbarDock.init();
   StartLauncher.init();
+  DecoyOverlay.init();
+  CursorTrails.init();
 
   // Touch shell (phone/tablet UI) is only loaded when actually needed.
-  const loadTouchShell = () => import('../ui/TouchShell.js').then((m) => m.default.init());
+  const loadTouchShell = () =>
+    import('../ui/TouchShell.js')
+      .then((m) => m.default.init())
+      .catch((err) => {
+        console.warn('[Kernel] TouchShell lazy import failed:', err?.message || err);
+      });
   if (deviceModeManager.isTouchShell()) {
     loadTouchShell();
   } else {

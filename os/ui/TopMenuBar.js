@@ -22,12 +22,14 @@ import { showContextMenu } from './ContextMenu.js';
 import { mountNowPlayingTrigger } from './NowPlayingPopover.js';
 import { mountMusicTrigger } from './MusicMenuPopover.js';
 import { createAppIconEl, createUiIconEl } from './IconRegistry.js';
+import liveOnlineService, { formatOnlineNumber } from '../services/LiveOnlineService.js';
 
 let _bar = null;
 let _menuArea = null;
 let _clockEl = null;
 let _userEl = null;
 let _bellEl = null;
+let _onlineEl = null;
 let _clockInterval = null;
 let _unsubs = [];
 let _nowPlayingCleanup = null;
@@ -194,6 +196,15 @@ export function init() {
     Store.emit('quicksettings:toggle');
   });
 
+  const decoyBtn = document.createElement('span');
+  decoyBtn.className = `${TOPBAR_BELL_CLASS} vault-topbar__decoy-trigger`;
+  decoyBtn.appendChild(createUiIconEl('eye-off', { size: 13.5 }));
+  decoyBtn.title = 'Boss Key Decoy Screen + Mute (Ctrl+Shift+D)';
+  decoyBtn.setAttribute('aria-label', 'Toggle Boss Key Decoy Screen');
+  decoyBtn.addEventListener('click', () => {
+    Store.emit('decoy:toggle');
+  });
+
   const lockBtn = document.createElement('span');
   lockBtn.className = `${TOPBAR_BELL_CLASS} vault-topbar__lock-trigger`;
   lockBtn.appendChild(createUiIconEl('lock', { size: 13.5 }));
@@ -338,8 +349,8 @@ export function init() {
       studyLbl
     );
     studyBtn.title = active
-      ? 'Study Mode active: Activity Hub & Obsidian Casino hidden (click to exit)'
-      : 'Enable Study Mode: hide Activity Hub & Obsidian Casino';
+      ? 'Study Mode active: Activity Hub, Vault Versus & Obsidian Casino hidden (click to exit)'
+      : 'Enable Study Mode: hide Activity Hub, Vault Versus & Obsidian Casino';
     studyBtn.setAttribute('aria-label', active ? 'Disable Study Mode' : 'Enable Study Mode');
     studyBtn.setAttribute('aria-pressed', active ? 'true' : 'false');
   };
@@ -361,21 +372,59 @@ export function init() {
     right.appendChild(holidaySlot);
     let cancelled = false;
     _holidayTriggerCleanup = () => { cancelled = true; };
-    import('./HolidayAtmosphere.js').then(({ mountHolidayTrigger }) => {
-      if (cancelled || !holidaySlot.isConnected) return;
-      const cleanup = mountHolidayTrigger(holidaySlot);
-      _holidayTriggerCleanup = () => { cleanup?.(); holidaySlot.remove(); };
-    });
+    import('./HolidayAtmosphere.js')
+      .then(({ mountHolidayTrigger }) => {
+        if (cancelled || !holidaySlot.isConnected) return;
+        const cleanup = mountHolidayTrigger(holidaySlot);
+        _holidayTriggerCleanup = () => { cleanup?.(); holidaySlot.remove(); };
+      })
+      .catch((err) => {
+        console.warn('[TopMenuBar] HolidayAtmosphere trigger unavailable:', err?.message || err);
+      });
   }
   wsBtn.classList.add('max-[1020px]:hidden');
   _userEl.classList.add('max-[940px]:hidden');
+  _onlineEl = document.createElement('span');
+  _onlineEl.id = 'vault-live-online-pill';
+  _onlineEl.className = 'vault-topbar__online-pill hidden items-center gap-[4px] h-[22px] px-[8px] rounded-[5px] border border-solid border-[var(--vault-border-default,rgba(255,255,255,0.1))] bg-[var(--vault-surface-raised,rgba(255,255,255,0.05))] text-[var(--vault-text-primary,#f3f0fa)] text-[11.5px] font-semibold whitespace-nowrap tabular-nums select-none';
+  _onlineEl.setAttribute('role', 'status');
+  _onlineEl.setAttribute('aria-live', 'polite');
+  const onlineCountNum = document.createElement('span');
+  onlineCountNum.id = 'vault-live-online-num';
+  onlineCountNum.className = 'text-[#34d399] in-data-[theme=light]:text-[#15803d] font-bold tabular-nums';
+  const onlineCountLabel = document.createElement('span');
+  onlineCountLabel.id = 'vault-live-online-count';
+  onlineCountLabel.textContent = 'online';
+  _onlineEl.append(onlineCountNum, onlineCountLabel);
+
+  const syncOnlineChip = (snap) => {
+    if (!_onlineEl) return;
+    const count = snap && typeof snap.count === 'number' && snap.count > 0 ? snap.count : null;
+    if (count === null) {
+      _onlineEl.classList.add('hidden');
+      _onlineEl.classList.remove('inline-flex');
+      return;
+    }
+    onlineCountNum.textContent = formatOnlineNumber(count);
+    const noun = count === 1 ? 'person' : 'people';
+    _onlineEl.title = `${count.toLocaleString('en-US')} ${noun} online right now (anonymous count)`;
+    _onlineEl.setAttribute('aria-label', `${count} ${noun} online right now`);
+    _onlineEl.classList.remove('hidden');
+    _onlineEl.classList.add('inline-flex');
+  };
+
+  _unsubs.push(liveOnlineService.subscribe(syncOnlineChip));
+  _unsubs.push(Store.on('presence:onlineCount', syncOnlineChip));
+
   right.appendChild(wsBtn);
   right.appendChild(missionBtn);
   right.appendChild(_bellEl);
   right.appendChild(controlCenter);
+  right.appendChild(decoyBtn);
   right.appendChild(lockBtn);
   _musicMenuCleanup = mountMusicTrigger(right);
   _nowPlayingCleanup = mountNowPlayingTrigger(right);
+  right.appendChild(_onlineEl);
   right.appendChild(divider);
   right.appendChild(_userEl);
   right.appendChild(_clockEl);
@@ -484,6 +533,7 @@ export function destroy() {
   _unsubs = [];
   window.removeEventListener('authProfileReady', _updateUser);
   if (_bar) _bar.remove();
+  _onlineEl = null;
 }
 
 export function getElement() { return _bar; }

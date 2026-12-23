@@ -3,6 +3,12 @@ import soundEngine from '../SoundEngine.js';
 import { THEMES, WALLPAPERS, AMBIENT_WALLPAPERS } from './wallpapers.js';
 import { FONT_PRESETS, TAB_APPEARANCE_PRESETS, ACCENTS, DEFAULT_DOCK_PINNED_APPS } from './presetsAndDefaults.js';
 import { sanitizeWallpaperUrl, isVideoWallpaperUrl, sanitizeHttpUrl, sanitizeHexColor, hexToRgb, mixHex, eventToKeyCombo } from './settingsUtils.js';
+import {
+  applyTabCloakToDocument,
+  setAntiCloseProtection,
+  triggerPanicRedirect,
+  DEFAULT_REDIRECT_URL
+} from '../cloakEngine.js';
 
 class _Mixin {
   _ensureDisplayOverlay() {
@@ -43,6 +49,86 @@ class _Mixin {
     if (warm) {
       const warmOpacity = Math.max(0, Math.min(0.42, (nightLight / 80) * 0.42));
       warm.style.opacity = warmOpacity.toFixed(3);
+    }
+  }
+
+  _resolveTimeOfDayPhase(date = new Date()) {
+    const h = date.getHours() + date.getMinutes() / 60;
+    if (h >= 5 && h < 8.5) {
+      return {
+        phase: 'dawn',
+        isDay: true,
+        bg: 'radial-gradient(ellipse at 22% 85%, rgba(251, 146, 60, 0.24), transparent 62%), radial-gradient(ellipse at 82% 20%, rgba(167, 139, 250, 0.20), transparent 58%)',
+        blend: 'screen',
+      };
+    }
+    if (h >= 8.5 && h < 17) {
+      return {
+        phase: 'day',
+        isDay: true,
+        bg: 'radial-gradient(ellipse at 72% 14%, rgba(56, 189, 248, 0.16), transparent 60%), linear-gradient(180deg, rgba(254, 249, 195, 0.06), transparent 55%)',
+        blend: 'screen',
+      };
+    }
+    if (h >= 17 && h < 20.5) {
+      return {
+        phase: 'dusk',
+        isDay: false,
+        bg: 'radial-gradient(ellipse at 80% 82%, rgba(244, 63, 94, 0.24), transparent 62%), radial-gradient(ellipse at 20% 18%, rgba(99, 102, 241, 0.22), transparent 60%)',
+        blend: 'screen',
+      };
+    }
+    return {
+      phase: 'night',
+      isDay: false,
+      bg: 'radial-gradient(ellipse at 50% 10%, rgba(30, 27, 75, 0.34), transparent 65%), linear-gradient(180deg, rgba(2, 6, 23, 0.18), rgba(15, 23, 42, 0.28))',
+      blend: 'multiply',
+    };
+  }
+
+  _applyDynamicTimeOfDay() {
+    const enabled = Boolean(this._settings.dynamicTimeLighting);
+    const autoTheme = Boolean(this._settings.autoDayNightTheme);
+    const info = this._resolveTimeOfDayPhase(new Date());
+    document.documentElement.setAttribute('data-time-phase', enabled ? info.phase : 'off');
+
+    let layer = document.getElementById('vault-dynamic-tod-layer');
+    if (enabled) {
+      if (!layer) {
+        layer = document.createElement('div');
+        layer.id = 'vault-dynamic-tod-layer';
+        layer.setAttribute('aria-hidden', 'true');
+        layer.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:2;transition:background 900ms ease,opacity 700ms ease;';
+        const desktopEl = document.getElementById('vault-desktop');
+        if (desktopEl) desktopEl.appendChild(layer);
+        else document.body.appendChild(layer);
+      }
+      layer.style.background = info.bg;
+      layer.style.mixBlendMode = info.blend;
+      layer.style.opacity = '1';
+    } else if (layer) {
+      layer.style.opacity = '0';
+    }
+
+    if (autoTheme) {
+      const desired = info.isDay ? 'light' : 'dark';
+      if (this._settings.theme !== desired) {
+        this._settings.theme = desired;
+        document.documentElement.setAttribute('data-theme', desired);
+        store.setState('theme', desired);
+        store.emit('theme:changed', desired);
+      }
+    }
+
+    if ((enabled || autoTheme) && !this._todInterval) {
+      this._todInterval = window.setInterval(() => {
+        if (!this._settings.dynamicTimeLighting && !this._settings.autoDayNightTheme) {
+          window.clearInterval(this._todInterval);
+          this._todInterval = null;
+          return;
+        }
+        this._applyDynamicTimeOfDay();
+      }, 60000);
     }
   }
 
@@ -118,30 +204,15 @@ class _Mixin {
   }
 
   _applyTabAppearance() {
-    const presetId = this._settings.tabAppearancePreset || 'none';
-    const preset = TAB_APPEARANCE_PRESETS.find((p) => p.id === presetId) || TAB_APPEARANCE_PRESETS[0];
+    applyTabCloakToDocument({
+      presetId: this._settings.tabAppearancePreset || 'none',
+      customTitle: this._settings.tabAppearanceTitle || '',
+      customIcon: this._settings.tabAppearanceIcon || ''
+    });
+  }
 
-    let nextTitle = this._originalTitle || 'The Vault';
-    let nextIcon = this._originalFavicon;
-
-    if (presetId === 'custom') {
-      if (this._settings.tabAppearanceTitle?.trim()) nextTitle = this._settings.tabAppearanceTitle.trim().slice(0, 80);
-      if (this._settings.tabAppearanceIcon?.trim()) nextIcon = this._settings.tabAppearanceIcon.trim();
-    } else if (presetId !== 'none') {
-      nextTitle = preset.title;
-      nextIcon = preset.icon;
-    }
-
-    document.title = nextTitle;
-    let link = document.querySelector('link[rel="icon"]') || document.querySelector('link[rel*="icon"]');
-    if (!link) {
-      link = document.createElement('link');
-      link.rel = 'icon';
-      document.head.appendChild(link);
-    }
-    if (nextIcon) {
-      link.setAttribute('href', nextIcon);
-    }
+  _applyAntiClose() {
+    setAntiCloseProtection(Boolean(this._settings.antiCloseEnabled));
   }
 
   _installFullscreenEscLock() {
@@ -273,12 +344,8 @@ class _Mixin {
   }
 
   triggerQuickSwitch() {
-    const url = sanitizeHttpUrl(this._settings.quickSwitchUrl, 'https://classroom.google.com');
-    try {
-      window.location.replace(url);
-    } catch {
-      window.location.href = url;
-    }
+    const url = sanitizeHttpUrl(this._settings.quickSwitchUrl, DEFAULT_REDIRECT_URL);
+    triggerPanicRedirect(url);
   }
 
   applySetting(key, value) {
@@ -432,12 +499,21 @@ class _Mixin {
         this._applyTabAppearance();
         break;
 
+      case 'antiCloseEnabled':
+        this._applyAntiClose();
+        break;
+
       case 'holdEscToExitFullscreen':
         this._syncFullscreenKeyboardLock();
         break;
 
       case 'studyMode':
         doc.setAttribute('data-study-mode', value ? 'true' : 'false');
+        break;
+
+      case 'dynamicTimeLighting':
+      case 'autoDayNightTheme':
+        this._applyDynamicTimeOfDay();
         break;
 
       default:

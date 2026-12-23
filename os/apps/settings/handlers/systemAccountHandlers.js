@@ -13,6 +13,19 @@ import notificationManager from '../../../core/NotificationManager.js';
 import onboardingEngine from '../../../ui/OnboardingEngine.js';
 import { showBrowserGuide } from '../../../ui/BrowserGuide.js';
 import shortcutManager, { normalizeKeyEventToCombo } from '../../../core/ShortcutManager.js';
+import {
+  DEFAULT_GOOGLE_SITES_URL,
+  DEFAULT_REDIRECT_URL,
+  resolveCustomFaviconInput,
+  sanitizeExternalUrl,
+  launchAboutBlank,
+  launchBlobTab,
+  downloadLocalHtmlLauncher,
+  openGoogleSitesMirror,
+  openPrebootGateNow,
+  syncSettingsToPrebootStorage,
+  buildAboutBlankBookmarklet
+} from '../../../core/cloakEngine.js';
 
 export function bindSystemAccountHandlers(ctx) {
   const {
@@ -136,7 +149,7 @@ export function bindSystemAccountHandlers(ctx) {
         render();
       });
 
-      // Workspace & Focus bindings
+      // Privacy & Cloak bindings
       mainEl.querySelectorAll('[data-tab-preset-id]').forEach(btn => {
         btn.addEventListener('click', () => {
           settingsManager.set('tabAppearancePreset', btn.dataset.tabPresetId);
@@ -151,10 +164,10 @@ export function bindSystemAccountHandlers(ctx) {
         const msg = mainEl.querySelector('#vset-tab-msg');
         let safeIcon = '';
         if (iconRaw) {
-          safeIcon = sanitizeHttpUrl(iconRaw);
+          safeIcon = resolveCustomFaviconInput(iconRaw);
           if (!safeIcon) {
             if (msg) {
-              msg.textContent = 'Favicon URL must be a valid http:// or https:// URL.';
+              msg.textContent = 'Enter a valid website domain (e.g. desmos.com) or https:// image URL.';
               msg.classList.add('error');
             }
             return;
@@ -162,17 +175,154 @@ export function bindSystemAccountHandlers(ctx) {
         }
         settingsManager.setMany({
           tabAppearancePreset: 'custom',
-          tabAppearanceTitle: title || 'Documents',
+          tabAppearanceTitle: title || 'Home',
           tabAppearanceIcon: safeIcon
         });
         soundEngine.playClick();
         if (msg) {
           msg.classList.remove('error');
-          msg.textContent = 'Tab style applied.';
+          msg.textContent = safeIcon ? 'Custom title & favicon applied.' : 'Custom tab title applied.';
         }
       });
 
+      const getCurrentCloakConfig = () => syncSettingsToPrebootStorage(settingsManager.getAll());
+      const setLaunchMsg = (text, isErr = false) => {
+        const el = mainEl.querySelector('#vset-cloak-launch-msg');
+        if (!el) return;
+        el.textContent = text;
+        el.classList.toggle('error', isErr);
+      };
+
+      mainEl.querySelectorAll('[data-ab-mode]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          settingsManager.set('aboutBlankMode', btn.dataset.abMode);
+          soundEngine.playClick();
+          render();
+        });
+      });
+
+      mainEl.querySelector('#vset-launch-aboutblank')?.addEventListener('click', () => {
+        soundEngine.playClick();
+        const res = launchAboutBlank(getCurrentCloakConfig(), { redirectOriginal: true });
+        if (!res.ok) {
+          setLaunchMsg('Popup was blocked — allow popups in your address bar, or try Open Blob Tab / Download Local .html.', true);
+        }
+      });
+
+      mainEl.querySelector('#vset-launch-blob')?.addEventListener('click', () => {
+        soundEngine.playClick();
+        const res = launchBlobTab(getCurrentCloakConfig(), { redirectOriginal: true });
+        if (!res.ok) {
+          setLaunchMsg('Blob tab popup was blocked — allow popups or download the Local .html launcher.', true);
+        }
+      });
+
+      mainEl.querySelector('#vset-download-local-html')?.addEventListener('click', () => {
+        soundEngine.playClick();
+        const res = downloadLocalHtmlLauncher(getCurrentCloakConfig());
+        if (res.ok) {
+          setLaunchMsg(`Downloaded ${res.filename} — double-click it anytime to launch cloaked.`, false);
+        }
+      });
+
+      mainEl.querySelector('#vset-open-google-sites')?.addEventListener('click', () => {
+        soundEngine.playClick();
+        openGoogleSitesMirror(getCurrentCloakConfig(), { newTab: true });
+      });
+
+      mainEl.querySelectorAll('[data-ab-redirect-preset]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          settingsManager.set('aboutBlankRedirectUrl', btn.dataset.abRedirectPreset);
+          soundEngine.playClick();
+          render();
+        });
+      });
+
+      mainEl.querySelector('#vset-ab-redirect-save')?.addEventListener('click', () => {
+        const raw = (mainEl.querySelector('#vset-ab-redirect-url')?.value || '').trim();
+        const safe = sanitizeExternalUrl(raw, '');
+        if (!safe) {
+          setLaunchMsg('Redirect URL must be a valid website or https:// URL.', true);
+          return;
+        }
+        settingsManager.set('aboutBlankRedirectUrl', safe);
+        soundEngine.playClick();
+        setLaunchMsg('Original-tab redirect URL saved.', false);
+        render();
+      });
+
+      mainEl.querySelector('#vset-google-sites-save')?.addEventListener('click', () => {
+        const raw = (mainEl.querySelector('#vset-google-sites-url')?.value || '').trim();
+        const safe = sanitizeExternalUrl(raw, '');
+        if (!safe) {
+          setLaunchMsg('Google Sites URL must be a valid https:// URL.', true);
+          return;
+        }
+        settingsManager.set('googleSitesUrl', safe);
+        soundEngine.playClick();
+        setLaunchMsg('Google Sites mirror URL updated.', false);
+      });
+
+      mainEl.querySelector('#vset-google-sites-copy')?.addEventListener('click', async () => {
+        const url = sanitizeExternalUrl(settingsManager.get('googleSitesUrl'), DEFAULT_GOOGLE_SITES_URL);
+        soundEngine.playClick();
+        try {
+          await navigator.clipboard?.writeText(url);
+          setLaunchMsg('Copied Google Sites mirror URL to clipboard.', false);
+        } catch {
+          setLaunchMsg(url, false);
+        }
+      });
+
+      mainEl.querySelector('#vset-bookmarklet-drag')?.addEventListener('click', (e) => {
+        e.preventDefault();
+        setLaunchMsg('Drag the "Study Portal" button onto your bookmarks bar, or click Copy Code.', false);
+      });
+
+      mainEl.querySelector('#vset-bookmarklet-copy')?.addEventListener('click', async () => {
+        soundEngine.playClick();
+        const bm = buildAboutBlankBookmarklet(getCurrentCloakConfig());
+        try {
+          await navigator.clipboard?.writeText(bm);
+          setLaunchMsg('Copied about:blank bookmarklet code — paste it as a new bookmark URL.', false);
+        } catch {
+          setLaunchMsg('Drag the Study Portal button onto your bookmarks bar.', false);
+        }
+      });
+
+      mainEl.querySelectorAll('[data-decoy-mode]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          settingsManager.set('decoyMode', btn.dataset.decoyMode);
+          soundEngine.playClick();
+          render();
+        });
+      });
+
+      mainEl.querySelector('#vset-test-decoy-docs')?.addEventListener('click', () => {
+        store.emit('decoy:activate', { mode: 'docs' });
+      });
+
+      mainEl.querySelector('#vset-test-decoy-graph')?.addEventListener('click', () => {
+        store.emit('decoy:activate', { mode: 'graphing' });
+      });
+
+      bindToggle('vset-anticlose-enabled', 'antiCloseEnabled');
+      bindToggle('vset-cloak-sync-account', 'cloakSyncToAccount');
+
+      mainEl.querySelector('#vset-rerun-preboot-gate')?.addEventListener('click', () => {
+        soundEngine.playClick();
+        openPrebootGateNow();
+      });
+
       bindToggle('vset-quickswitch-enabled', 'quickSwitchEnabled');
+
+      mainEl.querySelectorAll('[data-panic-dest-preset]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          settingsManager.set('quickSwitchUrl', btn.dataset.panicDestPreset);
+          soundEngine.playClick();
+          render();
+        });
+      });
 
       mainEl.querySelector('#vset-quickswitch-record')?.addEventListener('click', () => {
         if (state.recordingQuickSwitch) {
@@ -201,7 +351,7 @@ export function bindSystemAccountHandlers(ctx) {
       mainEl.querySelector('#vset-quickswitch-save-url')?.addEventListener('click', () => {
         const raw = (mainEl.querySelector('#vset-quickswitch-url')?.value || '').trim();
         const msg = mainEl.querySelector('#vset-quickswitch-msg');
-        const safe = sanitizeHttpUrl(raw);
+        const safe = sanitizeExternalUrl(raw, '');
         if (!safe) {
           if (msg) {
             msg.textContent = 'Please enter a valid http:// or https:// URL.';
@@ -218,7 +368,7 @@ export function bindSystemAccountHandlers(ctx) {
       });
 
       mainEl.querySelector('#vset-quickswitch-test')?.addEventListener('click', () => {
-        const safe = sanitizeHttpUrl(settingsManager.get('quickSwitchUrl')) || 'https://classroom.google.com';
+        const safe = sanitizeHttpUrl(settingsManager.get('quickSwitchUrl')) || DEFAULT_REDIRECT_URL;
         showConfirmModal({
           title: 'Test Quick Switch?',
           body: `This will navigate the current browser tab to ${safe}. Continue?`,

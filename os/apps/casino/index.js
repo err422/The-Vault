@@ -28,9 +28,11 @@ import { mountPrizeWheel } from './games/prizeWheel.js';
 import { mountCoinFlip } from './games/coinFlip.js';
 import { mountStockMarket } from './games/stockMarket.js';
 import { mountDuelArena } from './games/duelArena.js';
+import { mountObsidianCrates } from './views/obsidianCrates.js';
 
 const VIEW_TITLES = {
   lobby: 'Lounge Lobby',
+  crates: 'Obsidian Crates & Trade-Ups',
   blackjack: 'Blackjack (21)',
   roulette: 'European Roulette',
   slots: 'Obsidian Slots',
@@ -54,6 +56,7 @@ const NAV_GROUPS = [
     label: 'Lounge',
     items: [
       { id: 'lobby', name: 'Lobby & Rewards', glyph: '◈' },
+      { id: 'crates', name: 'Obsidian Crates', glyph: '❖' },
       { id: 'market', name: 'Vault Exchange', glyph: '◬' },
       { id: 'duel', name: '1v1 WebRTC Duels', glyph: '⚔' },
     ],
@@ -283,6 +286,8 @@ const ObsidianCasinoApp = {
 
       if (viewId === 'lobby') {
         activeCleanup = mountLobby(stageHost, { onSelectView: navigate });
+      } else if (viewId === 'crates') {
+        activeCleanup = mountObsidianCrates(stageHost);
       } else if (viewId === 'blackjack') {
         activeCleanup = mountBlackjack(stageHost, { onShareWin });
       } else if (viewId === 'roulette') {

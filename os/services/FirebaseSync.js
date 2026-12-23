@@ -43,9 +43,14 @@ const ACCOUNT_WIDE_SETTING_KEYS = [
   'holdEscToExitFullscreen',
   'studyMode',
   'seriousMode',
+  'cloakSyncToAccount',
   'tabAppearancePreset',
   'tabAppearanceTitle',
   'tabAppearanceIcon',
+  'aboutBlankMode',
+  'aboutBlankRedirectUrl',
+  'googleSitesUrl',
+  'antiCloseEnabled',
   'quickSwitchEnabled',
   'quickSwitchCombo',
   'quickSwitchUrl',
@@ -73,6 +78,24 @@ const ACCOUNT_WIDE_SETTING_KEYS = [
   'lockBackdropBlur',
   'lockGreeting'
 ];
+
+/**
+ * Privacy / Cloak keys stay device-local by default and only sync with
+ * Firebase when the user opts into `cloakSyncToAccount`.
+ */
+const CLOAK_OPTIONAL_SYNC_KEYS = new Set([
+  'cloakSyncToAccount',
+  'tabAppearancePreset',
+  'tabAppearanceTitle',
+  'tabAppearanceIcon',
+  'aboutBlankMode',
+  'aboutBlankRedirectUrl',
+  'googleSitesUrl',
+  'antiCloseEnabled',
+  'quickSwitchEnabled',
+  'quickSwitchCombo',
+  'quickSwitchUrl'
+]);
 
 /**
  * Settings isolated per device bucket (`desktop` vs `mobile`) so PC choices
@@ -432,8 +455,10 @@ class FirebaseSync {
 
     this._activeBucket = this.getDeviceBucket();
     const activeProfile = this._deviceProfiles[this._activeBucket] || {};
+    const allowCloakSync = Boolean(settingsManager.get('cloakSyncToAccount'));
     const patch = {};
     for (const key of ACCOUNT_WIDE_SETTING_KEYS) {
+      if (CLOAK_OPTIONAL_SYNC_KEYS.has(key) && !allowCloakSync) continue;
       if (Object.prototype.hasOwnProperty.call(decodedAccount, key)) {
         patch[key] = decodedAccount[key];
       }
@@ -586,9 +611,11 @@ class FirebaseSync {
       // Apply account-wide keys + ONLY the active device bucket's isolated keys
       this._activeBucket = this.getDeviceBucket();
       const activeProfile = this._deviceProfiles[this._activeBucket] || {};
+      const allowCloakSync = Boolean(settingsManager.get('cloakSyncToAccount'));
       const patch = {};
 
       for (const key of ACCOUNT_WIDE_SETTING_KEYS) {
+        if (CLOAK_OPTIONAL_SYNC_KEYS.has(key) && !allowCloakSync) continue;
         if (Object.prototype.hasOwnProperty.call(decodedAccount, key)) {
           patch[key] = decodedAccount[key];
         }
@@ -827,7 +854,10 @@ class FirebaseSync {
       const rev = Date.now();
 
       // Pack both buckets through CompactCodec so we're not shipping 8KB of default bloat to Firebase.
-      const compactAccount = encodeSettings(settings, ACCOUNT_WIDE_SETTING_KEYS);
+      const accountKeysToPush = settings.cloakSyncToAccount
+        ? ACCOUNT_WIDE_SETTING_KEYS
+        : ACCOUNT_WIDE_SETTING_KEYS.filter((k) => !CLOAK_OPTIONAL_SYNC_KEYS.has(k));
+      const compactAccount = encodeSettings(settings, accountKeysToPush);
       const compactBucket = encodeSettings(settings, DEVICE_ISOLATED_SETTING_KEYS);
       let compactBytes = 0;
       let rawBytes = 0;

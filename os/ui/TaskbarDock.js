@@ -268,7 +268,7 @@ export function isPinned(appId) {
   return _pinned.has(appId);
 }
 
-const STUDY_HIDDEN_APP_IDS = new Set(['games', 'ugs-hub', 'obsidian-casino']);
+const STUDY_HIDDEN_APP_IDS = new Set(['games', 'ugs-hub', 'obsidian-casino', 'vault-versus']);
 
 let _renderRaf = 0;
 

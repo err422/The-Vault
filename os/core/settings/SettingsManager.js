@@ -30,6 +30,15 @@ import {
 import { attachSettingsNormalizer } from './normalizer.js';
 import { attachThemeApplier } from './themeApplier.js';
 import { attachPresetsAndSession } from './presetsAndSession.js';
+import {
+  DEFAULT_GOOGLE_SITES_URL,
+  DEFAULT_REDIRECT_URL,
+  readPrebootConfig,
+  prebootConfigToSettingsPatch,
+  syncSettingsToPrebootStorage,
+  resolveCustomFaviconInput,
+  sanitizeExternalUrl
+} from '../cloakEngine.js';
 
 export {
   THEMES,
@@ -86,6 +95,17 @@ class SettingsManager {
     } catch (err) {
       console.warn('[SettingsManager] Failed to read localStorage:', err);
     }
+
+    // Hydrate device-local pre-boot cloak & launch choices (device-local first)
+    try {
+      const preboot = readPrebootConfig();
+      if (preboot && preboot.completed) {
+        this._settings = this._normalizeSettings({
+          ...this._settings,
+          ...prebootConfigToSettingsPatch(preboot)
+        });
+      }
+    } catch {}
 
     this._initialized = true;
     this._installQuickSwitchListener();
@@ -154,7 +174,18 @@ class SettingsManager {
     else if (key === 'holidayLightsEnabled') nextValue = Boolean(value);
     else if (key === 'holdEscToExitFullscreen') nextValue = Boolean(value);
     else if (key === 'customAccentHex') nextValue = sanitizeHexColor(value, this._settings.customAccentHex);
-    else if (key === 'quickSwitchUrl') nextValue = sanitizeHttpUrl(value, 'https://classroom.google.com');
+    else if (key === 'quickSwitchUrl') nextValue = sanitizeExternalUrl(value, DEFAULT_REDIRECT_URL);
+    else if (key === 'aboutBlankMode') nextValue = ['normal', 'manual', 'auto'].includes(value) ? value : 'normal';
+    else if (key === 'aboutBlankRedirectUrl') nextValue = sanitizeExternalUrl(value, DEFAULT_REDIRECT_URL);
+    else if (key === 'googleSitesUrl') nextValue = sanitizeExternalUrl(value, DEFAULT_GOOGLE_SITES_URL);
+    else if (key === 'antiCloseEnabled') nextValue = Boolean(value);
+    else if (key === 'cloakSyncToAccount') nextValue = Boolean(value);
+    else if (key === 'decoyMode') nextValue = value === 'graphing' ? 'graphing' : 'docs';
+    else if (key === 'dynamicTimeLighting') nextValue = Boolean(value);
+    else if (key === 'autoDayNightTheme') nextValue = Boolean(value);
+    else if (key === 'bootTheme') nextValue = ['obsidian-violet', 'retro-amber', 'crt-green', 'minimal-stealth'].includes(value) ? value : 'obsidian-violet';
+    else if (key === 'bootGreeting') nextValue = String(value ?? '').slice(0, 96);
+    else if (key === 'tabAppearanceIcon') nextValue = resolveCustomFaviconInput(String(value ?? ''));
     else if (key === 'glassBlur') nextValue = Math.max(0, Math.min(28, Number(value) || 0));
     else if (key === 'uiScale') nextValue = Math.max(90, Math.min(115, Math.round(Number(value) || 100)));
     else if (key === 'brightness') nextValue = Math.max(35, Math.min(100, Math.round(Number(value) || 100)));
@@ -253,6 +284,7 @@ class SettingsManager {
   _save() {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(this._settings));
+      syncSettingsToPrebootStorage(this._settings);
     } catch (err) {
       console.error('[SettingsManager] Failed to save settings:', err);
     }

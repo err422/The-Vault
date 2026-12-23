@@ -146,7 +146,7 @@ class _Mixin {
   _getHomeApps() {
     const studyMode = Boolean(settingsManager.get('studyMode'));
     const showDebug = Boolean(settingsManager.get('showDebugAppOnDesktop'));
-    const hidden = studyMode ? new Set(['games', 'ugs-hub', 'obsidian-casino']) : null;
+    const hidden = studyMode ? new Set(['games', 'ugs-hub', 'obsidian-casino', 'vault-versus']) : null;
     const all = (appRegistry.getAllApps?.() || []).filter((a) => {
       if (a.id === 'vault-plus-admin') return false;
       if (a.hidden && !(a.id === 'vault-debug' && showDebug)) return false;

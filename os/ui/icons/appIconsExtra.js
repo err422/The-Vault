@@ -509,6 +509,68 @@ export const APP_ICON_SPECS_EXTRA = {
       <circle cx="12" cy="12" r="5.4" fill="none" stroke="currentColor" stroke-width="1.15" stroke-dasharray="2.2 2"/>
       <path d="M12 8.2L14.8 12 12 15.8 9.2 12Z" fill="currentColor"/>
     `
+  },
+
+  // 30. Vault Locker: Faceted obsidian cosmetic vault with glowing cyan-violet prism core
+  'vault-locker': {
+    accent: '#a855f7',
+    glow: '#38bdf8',
+    tile: () => {
+      const gEdge = uid('vlke');
+      const gCore = uid('vlkc');
+      return `
+        <defs>
+          <linearGradient id="${gEdge}" x1="10" y1="10" x2="38" y2="38" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#e0f2fe"/>
+            <stop offset="50%" stop-color="#a855f7"/>
+            <stop offset="100%" stop-color="#38bdf8"/>
+          </linearGradient>
+          <linearGradient id="${gCore}" x1="17" y1="15" x2="31" y2="33" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#f5f3ff"/>
+            <stop offset="55%" stop-color="#c084fc"/>
+            <stop offset="100%" stop-color="#22d3ee"/>
+          </linearGradient>
+        </defs>
+        <rect x="10.5" y="11" width="27" height="26" rx="5.5" fill="rgba(168,85,247,0.16)" stroke="url(#${gEdge})" stroke-width="1.85"/>
+        <path d="M10.5 19.5h27" stroke="rgba(255,255,255,0.22)" stroke-width="1.3"/>
+        <polygon points="24,14.5 29.8,24 24,33.5 18.2,24" fill="url(#${gCore})" stroke="#ffffff" stroke-width="1.1" stroke-linejoin="round"/>
+        <circle cx="24" cy="24" r="2.2" fill="#0b0c14"/>
+      `;
+    },
+    glyph: () => `
+      <rect x="4" y="4.5" width="16" height="15" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.75"/>
+      <polygon points="12,7.8 15.6,12 12,16.2 8.4,12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+    `
+  },
+
+  // 31. Vault Versus: Crossed glowing arena blades with violet & amber energy clash
+  'vault-versus': {
+    accent: '#8b5cf6',
+    glow: '#f59e0b',
+    tile: () => {
+      const gA = uid('vvsa');
+      const gB = uid('vvsb');
+      return `
+        <defs>
+          <linearGradient id="${gA}" x1="11" y1="11" x2="37" y2="37" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#e9d5ff"/>
+            <stop offset="100%" stop-color="#8b5cf6"/>
+          </linearGradient>
+          <linearGradient id="${gB}" x1="37" y1="11" x2="11" y2="37" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#fef3c7"/>
+            <stop offset="100%" stop-color="#f59e0b"/>
+          </linearGradient>
+        </defs>
+        <circle cx="24" cy="24" r="14" fill="rgba(139,92,246,0.12)" stroke="rgba(255,255,255,0.16)" stroke-width="1.4"/>
+        <path d="M13.5 13.5L32.5 32.5M29.5 35.5l6-6M13.5 13.5l5.5 1.2-4.3 4.3-1.2-5.5Z" fill="none" stroke="url(#${gA})" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M34.5 13.5L15.5 32.5M18.5 35.5l-6-6M34.5 13.5l-5.5 1.2 4.3 4.3 1.2-5.5Z" fill="none" stroke="url(#${gB})" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="24" cy="24" r="2.6" fill="#ffffff"/>
+      `;
+    },
+    glyph: () => `
+      <path d="M5 5l14 14M19 5L5 19" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round"/>
+      <path d="M15.5 19.5l4-4M8.5 19.5l-4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+    `
   }
 };
 

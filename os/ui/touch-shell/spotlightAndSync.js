@@ -259,6 +259,10 @@ class _Mixin {
       if (this._notifShadeOpen) this._renderNotificationShade();
     });
 
+    store.on('presence:onlineCount', () => {
+      this._updateStatusIcons();
+    });
+
     window.addEventListener('online', () => this._updateStatusIcons());
     window.addEventListener('offline', () => this._updateStatusIcons());
 

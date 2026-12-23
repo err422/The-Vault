@@ -23,7 +23,17 @@ import appRegistry from '../core/AppRegistry.js';
 import settingsManager, { THEMES, ACCENTS } from '../core/SettingsManager.js';
 import soundEngine from '../core/SoundEngine.js';
 import { isHolidaySeason, isHolidayEnabled } from '../core/HolidayManager.js';
+import notificationManager from '../core/NotificationManager.js';
 import { getUiIconSvg } from './IconRegistry.js';
+import {
+  CLOAK_PRESETS,
+  getPresetById,
+  syncSettingsToPrebootStorage,
+  launchAboutBlank,
+  launchBlobTab,
+  downloadLocalHtmlLauncher,
+  openGoogleSitesMirror
+} from '../core/cloakEngine.js';
 
 let _popover = null;
 let _open = false;
@@ -159,6 +169,33 @@ class QuickSettings {
         <span class="vault-qs-study-state text-[10.5px] font-bold py-[3px] px-2 rounded-[6px] bg-white/[0.07] text-vault-text-secondary group-[.active]:bg-emerald-500/28 group-[.active]:text-emerald-200">${isStudy ? 'ON' : 'OFF'}</span>
       </button>
 
+      ${(() => {
+        const activePreset = getPresetById(s.tabAppearancePreset || 'none');
+        const activeLabel = s.tabAppearancePreset === 'custom'
+          ? (s.tabAppearanceTitle || 'Custom')
+          : (activePreset.shortName || activePreset.name);
+        const miniAction = 'flex-1 py-[5px] px-[6px] rounded-[7px] border border-solid border-vault-border-subtle bg-transparent text-vault-text-secondary text-[10.5px] font-semibold cursor-pointer transition hover:bg-vault-hover hover:border-vault-border hover:text-vault-text text-center whitespace-nowrap';
+        return `
+      <div class="flex flex-col gap-[7px] py-[9px] px-3 rounded-[10px] bg-[var(--vault-surface-raised,rgba(255,255,255,0.04))] border border-solid border-vault-border-subtle">
+        <div class="flex items-center justify-between gap-2">
+          <button type="button" id="qs-cloak-cycle-btn" class="flex items-center gap-2 min-w-0 flex-1 p-0 border-0 bg-transparent text-left cursor-pointer text-vault-text" title="Click to cycle Tab Cloak preset">
+            ${getUiIconSvg('shield', { size: 15 })}
+            <span class="min-w-0">
+              <span class="text-[11.5px] font-semibold block leading-tight">Tab Cloak</span>
+              <span class="text-[10px] text-vault-text-muted block truncate">${activeLabel}</span>
+            </span>
+          </button>
+          <button type="button" id="qs-aboutblank-btn" class="py-[5px] px-[9px] rounded-[7px] border border-solid border-vault-accent-border bg-vault-accent-soft text-vault-text text-[11px] font-semibold cursor-pointer transition hover:brightness-110 shrink-0" title="Launch VaultOS in an about:blank tab">about:blank</button>
+        </div>
+        <div class="flex items-center gap-[5px]">
+          <button type="button" id="qs-blob-btn" class="${miniAction}" title="Open in a Blob URL cloaked tab">Blob Tab</button>
+          <button type="button" id="qs-html-btn" class="${miniAction}" title="Download standalone local .html launcher">Local .html</button>
+          <button type="button" id="qs-sites-btn" class="${miniAction}" title="Open Google Sites mirror">Google Sites</button>
+        </div>
+      </div>
+        `;
+      })()}
+
       ${isHolidayWin ? `
       <button type="button" class="vault-qs-holiday-bar group flex items-center justify-between gap-[10px] w-full py-[9px] px-3 rounded-[10px] bg-[var(--vault-surface-raised,rgba(255,255,255,0.04))] border border-solid border-vault-border-subtle text-vault-text cursor-pointer text-left transition-[background,border-color] duration-[140ms] hover:bg-vault-hover ${isHolidayOn ? 'active' : ''}" id="qs-holiday-btn" title="Toggle cozy December snowfall, fairy lights & seasonal touches">
         <span class="vault-qs-study-left flex items-center gap-[9px]">
@@ -258,6 +295,63 @@ class QuickSettings {
       const next = !isStudy;
       settingsManager.set('studyMode', next);
       soundEngine.playToggle(next);
+    });
+
+    // Quick Tab Cloak cycle & cloaked launchers
+    _popover.querySelector('#qs-cloak-cycle-btn')?.addEventListener('click', () => {
+      const cycleIds = CLOAK_PRESETS.filter((p) => p.id !== 'custom').map((p) => p.id);
+      const currIdx = cycleIds.indexOf(s.tabAppearancePreset || 'none');
+      const nextId = cycleIds[(currIdx + 1) % cycleIds.length];
+      settingsManager.set('tabAppearancePreset', nextId);
+      soundEngine.playClick();
+    });
+
+    _popover.querySelector('#qs-aboutblank-btn')?.addEventListener('click', () => {
+      soundEngine.playClick();
+      const res = launchAboutBlank(syncSettingsToPrebootStorage(settingsManager.getAll()), { redirectOriginal: true });
+      if (!res.ok) {
+        notificationManager.notify({
+          title: 'Popup Blocked',
+          message: 'Allow popups for this site, or try Blob Tab / Local .html.',
+          type: 'warning',
+          duration: 3600
+        });
+      }
+      this.close();
+    });
+
+    _popover.querySelector('#qs-blob-btn')?.addEventListener('click', () => {
+      soundEngine.playClick();
+      const res = launchBlobTab(syncSettingsToPrebootStorage(settingsManager.getAll()), { redirectOriginal: true });
+      if (!res.ok) {
+        notificationManager.notify({
+          title: 'Popup Blocked',
+          message: 'Allow popups for this site or download the Local .html launcher.',
+          type: 'warning',
+          duration: 3400
+        });
+      }
+      this.close();
+    });
+
+    _popover.querySelector('#qs-html-btn')?.addEventListener('click', () => {
+      soundEngine.playClick();
+      const res = downloadLocalHtmlLauncher(syncSettingsToPrebootStorage(settingsManager.getAll()));
+      if (res.ok) {
+        notificationManager.notify({
+          title: 'Local Launcher Saved',
+          message: `Downloaded ${res.filename}. Double-click it anytime to launch cloaked.`,
+          type: 'success',
+          duration: 3200
+        });
+      }
+      this.close();
+    });
+
+    _popover.querySelector('#qs-sites-btn')?.addEventListener('click', () => {
+      soundEngine.playClick();
+      openGoogleSitesMirror(syncSettingsToPrebootStorage(settingsManager.getAll()), { newTab: true });
+      this.close();
     });
 
     // December Holiday Mode

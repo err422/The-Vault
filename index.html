@@ -10,7 +10,49 @@
     <meta name="description" content="VaultOS: A modern browser-based desktop workspace with apps, notes, music, and productivity tools.">
     <meta property="og:title" content="The Vault: VaultOS Workspace">
     <meta property="og:description" content="A modern browser-based desktop workspace with apps, notes, music, and productivity tools.">
-    <title>The Vault</title>
+    <title>Home</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='3' y='3' width='26' height='26' rx='6' fill='%231e293b' stroke='%2364748b' stroke-width='1.6'/%3E%3Cpath d='M10 12h12M10 16h12M10 20h7' stroke='%23cbd5e1' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E">
+    <style>
+      html[data-preboot-gate="active"],
+      html[data-preboot-gate="active"] body {
+        background: #0b0e14 !important;
+        overflow: hidden;
+      }
+      html[data-preboot-gate="active"] #retro-boot-screen,
+      html[data-preboot-gate="active"] #vault-desktop,
+      html[data-preboot-gate="active"] #vault-windows-layer {
+        display: none !important;
+      }
+    </style>
+    <script>
+      (function () {
+        try {
+          var params = new URLSearchParams(window.location.search);
+          var forced = params.get('setup') === '1' || params.get('cloak') === '1';
+          var framed = false;
+          try { framed = window.self !== window.top; } catch (_) { framed = true; }
+          if (params.get('cloaked') === '1' || location.protocol === 'blob:') framed = true;
+
+          var raw = localStorage.getItem('vaultos_preboot_cloak_v1');
+          var cfg = raw ? JSON.parse(raw) : null;
+          var completed = Boolean(cfg && cfg.completed);
+
+          if (!forced && completed) {
+            if (cfg.resolvedTitle) document.title = cfg.resolvedTitle;
+            if (cfg.resolvedIcon) {
+              var iconEl = document.querySelector('link[rel*="icon"]');
+              if (iconEl) iconEl.setAttribute('href', cfg.resolvedIcon);
+            }
+            var touch = /iPhone|iPod|Android|Mobile|iPad/i.test(navigator.userAgent || '');
+            if (!framed && !touch && cfg.aboutBlankMode === 'auto') {
+              document.documentElement.setAttribute('data-preboot-gate', 'active');
+            }
+          } else if (forced || !framed) {
+            document.documentElement.setAttribute('data-preboot-gate', 'active');
+          }
+        } catch (_) {}
+      })();
+    </script>
     <script>
       if (location.hostname !== 'localhost' && location.hostname !== '127.0.0.1') {
         const cf = document.createElement('script');
@@ -20,7 +62,6 @@
         document.head.appendChild(cf);
       }
     </script>
-    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect x='1.5' y='1.5' width='45' height='45' rx='11.5' fill='%23130f22' stroke='%238b5cf6' stroke-width='2'/%3E%3Ccircle cx='24' cy='24' r='14' fill='none' stroke='%23c4b5fd' stroke-width='2.2'/%3E%3Ccircle cx='24' cy='24' r='9.5' fill='none' stroke='%23a78bfa' stroke-width='1.4' stroke-dasharray='2.4 2.9'/%3E%3Cpath d='M24 10v3M24 35v3M10 24h3M35 24h3M24 24l-5.2-5.2M24 24l6-3.2M24 24v7' stroke='%23f5f3ff' stroke-width='2.1' stroke-linecap='round'/%3E%3Ccircle cx='24' cy='24' r='3.2' fill='%238b5cf6' stroke='%23f5f3ff' stroke-width='1.5'/%3E%3C/svg%3E">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700;800&family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,600&display=swap" rel="stylesheet">

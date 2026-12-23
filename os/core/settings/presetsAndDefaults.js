@@ -1,4 +1,9 @@
 /** Default dock/widget layouts, workspace presets, accents, fonts, and DEFAULT_SETTINGS. */
+import {
+  CLOAK_PRESETS,
+  DEFAULT_GOOGLE_SITES_URL,
+  DEFAULT_REDIRECT_URL
+} from '../cloakEngine.js';
 
 export const DEFAULT_DOCK_PINNED_APPS = [
   'file-explorer',
@@ -222,38 +227,7 @@ export const FONT_PRESETS = [
   }
 ];
 
-function makeSvgFavicon(svgBody) {
-  return `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">${svgBody}</svg>`)}`;
-}
-
-export const TAB_APPEARANCE_PRESETS = [
-  { id: 'none', name: 'Default (The Vault)', title: '', icon: '' },
-  {
-    id: 'docs',
-    name: 'Google Docs',
-    title: 'Untitled document - Google Docs',
-    icon: makeSvgFavicon('<rect x="4" y="2" width="24" height="28" rx="3" fill="#4285f4"/><path d="M9 11h14M9 16h14M9 21h9" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/>')
-  },
-  {
-    id: 'classroom',
-    name: 'Google Classroom',
-    title: 'Home - Classroom',
-    icon: makeSvgFavicon('<rect x="2" y="4" width="28" height="24" rx="3" fill="#0f9d58"/><rect x="5" y="7" width="22" height="16" rx="1.5" fill="#137333"/><circle cx="16" cy="13" r="3" fill="#fbbc04"/><path d="M10.5 21c1-2.5 3-3.5 5.5-3.5s4.5 1 5.5 3.5" fill="#fff"/>')
-  },
-  {
-    id: 'canvas',
-    name: 'Canvas LMS',
-    title: 'Dashboard',
-    icon: makeSvgFavicon('<circle cx="16" cy="16" r="13" fill="#e13f2b"/><circle cx="16" cy="16" r="5" fill="#fff"/>')
-  },
-  {
-    id: 'wikipedia',
-    name: 'Wikipedia',
-    title: 'Wikipedia, the free encyclopedia',
-    icon: makeSvgFavicon('<rect x="2" y="2" width="28" height="28" rx="6" fill="#ffffff" stroke="#d1d5db" stroke-width="1.5"/><text x="16" y="22" text-anchor="middle" font-family="Georgia,serif" font-size="18" font-weight="700" fill="#111827">W</text>')
-  },
-  { id: 'custom', name: 'Custom Tab Style', title: '', icon: '' }
-];
+export const TAB_APPEARANCE_PRESETS = CLOAK_PRESETS;
 
 export const DEFAULT_SETTINGS = {
   // Appearance
@@ -344,13 +318,25 @@ export const DEFAULT_SETTINGS = {
   holidaySnowEnabled: true,
   holidayLightsEnabled: true,
 
-  // Workspace & Focus
+  // Workspace, Privacy & Cloaking
   tabAppearancePreset: 'none',
   tabAppearanceTitle: '',
   tabAppearanceIcon: '',
+  aboutBlankMode: 'normal', // normal, manual, auto
+  aboutBlankRedirectUrl: DEFAULT_REDIRECT_URL,
+  googleSitesUrl: DEFAULT_GOOGLE_SITES_URL,
+  antiCloseEnabled: false,
+  cloakSyncToAccount: false,
+  decoyMode: 'docs', // docs | graphing
   quickSwitchEnabled: false,
   quickSwitchCombo: 'Shift+Escape',
-  quickSwitchUrl: 'https://classroom.google.com',
+  quickSwitchUrl: DEFAULT_REDIRECT_URL,
+
+  // Dynamic Time-of-Day & Boot Screen Personalization
+  dynamicTimeLighting: false,
+  autoDayNightTheme: false,
+  bootTheme: 'obsidian-violet', // obsidian-violet | retro-amber | crt-green | minimal-stealth
+  bootGreeting: '',
 
   // App Store & Package Manager (cloud-synced)
   installedCatalogApps: [],

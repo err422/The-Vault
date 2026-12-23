@@ -6,6 +6,7 @@
 
 import { VAULTOS_VERSION_LABEL } from '../../core/Version.js';
 import ticker from '../../core/Ticker.js';
+import liveOnlineService, { formatOnlineNumber } from '../../services/LiveOnlineService.js';
 import {
   REMEMBERED_PROFILE_KEY,
   LOCK_SVGS as SVGS,
@@ -27,6 +28,17 @@ import {
   renderLockNowPlaying,
   mountLockCustomizePopover,
 } from './lockScreenWidgets.js';
+import {
+  CLOAK_PRESETS,
+  readPrebootConfig,
+  writePrebootConfig,
+  applyTabCloakToDocument,
+  launchAboutBlank,
+  launchBlobTab,
+  downloadLocalHtmlLauncher,
+  openGoogleSitesMirror,
+  openPrebootGateNow
+} from '../../core/cloakEngine.js';
 
 export function clearRuntimeListeners(state) {
   while (state.runtimeCleanups.length) {
@@ -178,8 +190,13 @@ export function createDesktopShell(initialMode, state) {
       <div class="vdesk-touch-status">
         <span class="vdesk-touch-brand">VaultOS</span>
         <span class="vdesk-touch-status-right">
-          <span class="${VDESK_CLS.netDot} ${navigator.onLine ? '' : 'offline'}" id="vdesk-net-dot"></span>
-          <span id="vdesk-net-text">${navigator.onLine ? 'Online' : 'Offline'}</span>
+          <span class="inline-flex items-center gap-[4px] tabular-nums" id="vdesk-net-badge">
+            <span id="vdesk-net-num" class="${navigator.onLine ? 'text-[#34d399] font-bold' : 'hidden'}">${navigator.onLine ? formatOnlineNumber(liveOnlineService.getSnapshot().count || 1) : ''}</span>
+            <span id="vdesk-net-text" class="${navigator.onLine ? '' : 'text-[#f87171]'}">${navigator.onLine ? 'online' : 'Offline'}</span>
+          </span>
+          <button type="button" class="${VDESK_CLS.iconBtn}" id="vdesk-cloak-btn" title="Tab Cloak &amp; Launch" aria-label="Tab Cloak &amp; Launch">
+            ${SVGS.shield}
+          </button>
           <button type="button" class="${VDESK_CLS.iconBtn}" id="vdesk-customize-btn" title="Customize Lock Screen" aria-label="Customize Lock Screen">
             ${SVGS.sliders}
           </button>
@@ -219,10 +236,14 @@ export function createDesktopShell(initialMode, state) {
         </div>
         <div class="${VDESK_CLS.topbarRight}">
           <span class="${VDESK_CLS.capsChip}" id="vdesk-caps-badge">CAPS LOCK</span>
-          <span class="${VDESK_CLS.statusChip}" id="vdesk-net-badge">
-            <span class="${VDESK_CLS.netDot} ${navigator.onLine ? '' : 'offline'}" id="vdesk-net-dot"></span>
-            <span id="vdesk-net-text">${navigator.onLine ? 'Online' : 'Offline'}</span>
+          <span class="${VDESK_CLS.statusChip} gap-[5px] tabular-nums" id="vdesk-net-badge">
+            <span id="vdesk-net-num" class="${navigator.onLine ? 'text-[#34d399] font-bold' : 'hidden'}">${navigator.onLine ? formatOnlineNumber(liveOnlineService.getSnapshot().count || 1) : ''}</span>
+            <span id="vdesk-net-text" class="${navigator.onLine ? '' : 'text-[#f87171]'}">${navigator.onLine ? 'online' : 'Offline'}</span>
           </span>
+          <button type="button" class="${VDESK_CLS.iconBtn}" id="vdesk-cloak-btn" title="Tab Cloak &amp; about:blank" aria-label="Tab Cloak &amp; about:blank">
+            ${SVGS.shield}
+            <span>Cloak</span>
+          </button>
           <button type="button" class="${VDESK_CLS.iconBtn}" id="vdesk-customize-btn" title="Customize Lock Screen" aria-label="Customize Lock Screen">
             ${SVGS.sliders}
             <span>Customize</span>
@@ -377,6 +398,111 @@ function bindShellInteractions(overlay, isTouchLock, initialSoundOn, state) {
   );
   state.runtimeCleanups.push(customizeCleanup);
 
+  const cloakBtn = overlay.querySelector('#vdesk-cloak-btn');
+  if (cloakBtn) {
+    let cloakPop = null;
+    const closeCloakPop = () => {
+      cloakPop?.remove();
+      cloakPop = null;
+    };
+    const renderCloakPop = () => {
+      if (!cloakPop) return;
+      const cfg = readPrebootConfig() || {};
+      const activeId = cfg.presetId || readSettings().tabAppearancePreset || 'none';
+      const quickPresets = CLOAK_PRESETS.filter((p) => p.id !== 'custom');
+      cloakPop.innerHTML = `
+        <div class="flex items-center justify-between mb-2">
+          <span class="text-[11px] font-bold uppercase tracking-[0.06em] text-white/70">Tab Cloak &amp; Launch</span>
+          <button type="button" id="vdesk-cloak-setup" class="border-0 bg-transparent text-[11px] font-medium text-indigo-300 hover:text-indigo-200 cursor-pointer p-0">Setup Gate</button>
+        </div>
+        <div class="grid grid-cols-3 gap-1.5 mb-2.5">
+          ${quickPresets.map((p) => `
+            <button type="button" data-lock-cloak="${escapeHtml(p.id)}" class="flex items-center gap-1.5 py-1.5 px-2 rounded-[7px] border border-solid text-left text-[11px] font-medium cursor-pointer font-[inherit] transition ${
+              activeId === p.id
+                ? 'bg-indigo-500/25 border-indigo-400/70 text-white'
+                : 'bg-white/[0.04] border-white/[0.1] text-white/80 hover:bg-white/[0.1]'
+            }">
+              <img src="${escapeHtml(p.icon)}" alt="" class="w-3.5 h-3.5 rounded-[2px] shrink-0 object-contain" />
+              <span class="truncate">${escapeHtml(p.shortName || p.name)}</span>
+            </button>
+          `).join('')}
+        </div>
+        <div class="grid grid-cols-2 gap-1.5 pt-2 border-t border-solid border-white/[0.1]">
+          <button type="button" id="vdesk-cloak-blank" class="py-1.5 px-2 rounded-[7px] border border-solid border-indigo-400/70 bg-indigo-500/30 text-white text-[11.5px] font-semibold cursor-pointer hover:brightness-110">about:blank</button>
+          <button type="button" id="vdesk-cloak-blob" class="py-1.5 px-2 rounded-[7px] border border-solid border-white/[0.14] bg-white/[0.06] text-white/90 text-[11.5px] font-medium cursor-pointer hover:bg-white/[0.12]">Blob Tab</button>
+          <button type="button" id="vdesk-cloak-html" class="py-1.5 px-2 rounded-[7px] border border-solid border-white/[0.14] bg-white/[0.06] text-white/90 text-[11.5px] font-medium cursor-pointer hover:bg-white/[0.12]">Local .html</button>
+          <button type="button" id="vdesk-cloak-sites" class="py-1.5 px-2 rounded-[7px] border border-solid border-white/[0.14] bg-white/[0.06] text-white/90 text-[11.5px] font-medium cursor-pointer hover:bg-white/[0.12]">Google Sites</button>
+        </div>
+        <div id="vdesk-cloak-msg" class="mt-2 text-[11px] text-amber-300 empty:hidden"></div>
+      `;
+
+      cloakPop.querySelectorAll('[data-lock-cloak]').forEach((b) => {
+        b.addEventListener('click', () => {
+          const nextId = b.dataset.lockCloak;
+          const saved = writePrebootConfig({ completed: true, presetId: nextId });
+          applyTabCloakToDocument(saved);
+          try {
+            const raw = localStorage.getItem('vault_os_settings_v1');
+            const parsed = raw ? JSON.parse(raw) : {};
+            localStorage.setItem('vault_os_settings_v1', JSON.stringify({ ...parsed, tabAppearancePreset: nextId }));
+          } catch {}
+          window.VaultSound?.playClick?.();
+          renderCloakPop();
+        });
+      });
+
+      const setPopMsg = (txt) => {
+        const m = cloakPop?.querySelector('#vdesk-cloak-msg');
+        if (m) m.textContent = txt;
+      };
+
+      cloakPop.querySelector('#vdesk-cloak-blank')?.addEventListener('click', () => {
+        const res = launchAboutBlank(readPrebootConfig() || {}, { redirectOriginal: true });
+        if (!res.ok) setPopMsg('Popup blocked — allow popups or try Blob Tab / Local .html.');
+      });
+      cloakPop.querySelector('#vdesk-cloak-blob')?.addEventListener('click', () => {
+        const res = launchBlobTab(readPrebootConfig() || {}, { redirectOriginal: true });
+        if (!res.ok) setPopMsg('Popup blocked — try Local .html or Google Sites.');
+      });
+      cloakPop.querySelector('#vdesk-cloak-html')?.addEventListener('click', () => {
+        const res = downloadLocalHtmlLauncher(readPrebootConfig() || {});
+        if (res.ok) setPopMsg(`Saved ${res.filename}.`);
+      });
+      cloakPop.querySelector('#vdesk-cloak-sites')?.addEventListener('click', () => {
+        openGoogleSitesMirror(readPrebootConfig() || {}, { newTab: true });
+      });
+      cloakPop.querySelector('#vdesk-cloak-setup')?.addEventListener('click', () => {
+        openPrebootGateNow();
+      });
+    };
+
+    const onCloakClick = (e) => {
+      e.stopPropagation();
+      window.VaultSound?.playClick?.();
+      if (cloakPop) {
+        closeCloakPop();
+        return;
+      }
+      cloakPop = document.createElement('div');
+      cloakPop.id = 'vdesk-cloak-popover';
+      cloakPop.className = 'fixed top-[52px] right-[20px] w-[308px] max-w-[calc(100vw-24px)] p-3.5 rounded-[13px] border border-solid border-white/[0.14] bg-[rgba(12,15,24,0.94)] [backdrop-filter:blur(22px)_saturate(1.4)] shadow-[0_20px_54px_rgba(0,0,0,0.72)] text-white z-[12]';
+      overlay.appendChild(cloakPop);
+      renderCloakPop();
+    };
+    const onCloakOutside = (e) => {
+      if (cloakPop && !cloakPop.contains(e.target) && !cloakBtn.contains(e.target)) {
+        closeCloakPop();
+      }
+    };
+    cloakBtn.addEventListener('click', onCloakClick);
+    document.addEventListener('click', onCloakOutside);
+    state.runtimeCleanups.push(() => {
+      closeCloakPop();
+      cloakBtn.removeEventListener('click', onCloakClick);
+      document.removeEventListener('click', onCloakOutside);
+    });
+  }
+
   const quipEl = document.getElementById('vdesk-quip');
   if (quipEl) {
     let quipFadeTimer = null;
@@ -408,15 +534,40 @@ function bindShellInteractions(overlay, isTouchLock, initialSoundOn, state) {
     });
   }
 
-  const onNetChange = () => {
-    const dot = document.getElementById('vdesk-net-dot');
+  liveOnlineService.init();
+  const syncNetAndOnline = (liveSnap = liveOnlineService.getSnapshot()) => {
+    const numEl = document.getElementById('vdesk-net-num');
     const text = document.getElementById('vdesk-net-text');
-    if (dot) dot.classList.toggle('offline', !navigator.onLine);
-    if (text) text.textContent = navigator.onLine ? 'Online' : 'Offline';
+    const badge = document.getElementById('vdesk-net-badge');
+    const isOnline = navigator.onLine !== false;
+    const liveCount = isOnline
+      ? (liveSnap && typeof liveSnap.count === 'number' && liveSnap.count > 0 ? liveSnap.count : 1)
+      : null;
+    if (numEl) {
+      if (isOnline && liveCount !== null) {
+        numEl.textContent = formatOnlineNumber(liveCount);
+        numEl.className = 'text-[#34d399] font-bold';
+      } else {
+        numEl.textContent = '';
+        numEl.className = 'hidden';
+      }
+    }
+    if (text) {
+      text.textContent = isOnline ? 'online' : 'Offline';
+      text.className = isOnline ? '' : 'text-[#f87171]';
+    }
+    if (badge) {
+      badge.title = liveCount !== null
+        ? `${liveCount.toLocaleString('en-US')} ${liveCount === 1 ? 'person' : 'people'} online right now (anonymous count)`
+        : 'Offline';
+    }
   };
+  const onNetChange = () => syncNetAndOnline();
+  const unsubLiveOnline = liveOnlineService.subscribe(syncNetAndOnline);
   window.addEventListener('online', onNetChange);
   window.addEventListener('offline', onNetChange);
   state.runtimeCleanups.push(() => {
+    unsubLiveOnline();
     window.removeEventListener('online', onNetChange);
     window.removeEventListener('offline', onNetChange);
   });

@@ -29,6 +29,51 @@ async function startServer() {
   const app = express();
   app.disable('x-powered-by');
 
+  // Strictly anonymous live online session tracker (ephemeral random token -> timestamp only; zero PII).
+  const LIVE_SESSION_REGEX = /^[a-zA-Z0-9_-]{8,40}$/;
+  const LIVE_SESSION_TTL_MS = 90_000;
+  const MAX_LIVE_SESSIONS = 50_000;
+  const liveSessions = new Map();
+
+  const pruneLiveSessions = (now = Date.now()) => {
+    for (const [sid, ts] of liveSessions.entries()) {
+      if (now - ts > LIVE_SESSION_TTL_MS) {
+        liveSessions.delete(sid);
+      }
+    }
+  };
+
+  app.get('/api/live-online', (req, res) => {
+    const now = Date.now();
+    pruneLiveSessions(now);
+    res.set('Cache-Control', 'no-store');
+    res.json({ count: liveSessions.size, ok: true });
+  });
+
+  app.post('/api/live-online', (req, res) => {
+    const now = Date.now();
+    pruneLiveSessions(now);
+    const sid = typeof req.query.sid === 'string' ? req.query.sid.trim() : '';
+    if (LIVE_SESSION_REGEX.test(sid)) {
+      if (!liveSessions.has(sid) && liveSessions.size >= MAX_LIVE_SESSIONS) {
+        const oldestKey = liveSessions.keys().next().value;
+        if (oldestKey) liveSessions.delete(oldestKey);
+      }
+      liveSessions.set(sid, now);
+    }
+    res.set('Cache-Control', 'no-store');
+    res.json({ count: liveSessions.size, ok: true });
+  });
+
+  app.post('/api/live-online/leave', (req, res) => {
+    const sid = typeof req.query.sid === 'string' ? req.query.sid.trim() : '';
+    if (LIVE_SESSION_REGEX.test(sid)) {
+      liveSessions.delete(sid);
+    }
+    res.set('Cache-Control', 'no-store');
+    res.status(204).end();
+  });
+
   // Block dotfiles, node_modules, and server/config files from static access.
   app.use((req, res, next) => {
     const reqPath = req.path || '/';

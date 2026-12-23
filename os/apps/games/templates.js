@@ -89,6 +89,8 @@ export function buildActivityHubHtml(defaultProvider = 'ugs') {
           </div>
         </div>
 
+        <div id="vg-daily-bar" class="flex flex-col gap-[8px]"></div>
+
         <div class="vg-grid grid grid-cols-[repeat(auto-fill,minmax(225px,1fr))] gap-[10px]" id="vg-grid"></div>
         <div class="vg-state flex-1 min-h-[240px] flex flex-col items-center justify-center text-center gap-[10px] py-[36px] px-[20px] text-[var(--vault-text-muted,#9696ac)] [&[hidden]]:hidden [&_h3]:m-0 [&_h3]:font-[var(--vault-font-display,'Plus_Jakarta_Sans',sans-serif)] [&_h3]:text-[16px] [&_h3]:font-semibold [&_h3]:text-[var(--vault-text-primary,#f4f4f7)] [&_p]:m-0 [&_p]:max-w-[420px] [&_p]:text-[13px] [&_p]:leading-[1.55]" id="vg-state" hidden></div>
         <div class="vg-load-more-wrap flex justify-center pt-[8px] pb-[18px] [&[hidden]]:hidden" id="vg-load-more-wrap" hidden>

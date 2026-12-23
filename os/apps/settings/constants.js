@@ -4,7 +4,7 @@ export const NAV_SECTIONS = [
   { id: 'display',    label: 'Display & Audio', icon: 'sliders' },
   { id: 'shortcuts',  label: 'Keyboard Shortcuts', icon: 'keyboard' },
   { id: 'system',     label: 'System & Startup', icon: 'bolt' },
-  { id: 'workspace',  label: 'Workspace & Focus', icon: 'shield' },
+  { id: 'workspace',  label: 'Privacy & Cloak', icon: 'shield' },
   { id: 'account',    label: 'Account & Backup', icon: 'user' }
 ];
 

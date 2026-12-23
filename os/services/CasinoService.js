@@ -751,6 +751,27 @@ class CasinoService {
     return { ok: true, item };
   }
 
+  grantBonusChips(amount, reason = 'Reward') {
+    this.init();
+    const delta = Math.max(0, Math.round(Number(amount) || 0));
+    if (!delta) return { ok: false, balance: this._state.balance };
+    this._state.balance += delta;
+    this._persist();
+    return { ok: true, amount: delta, reason, balance: this._state.balance };
+  }
+
+  spendChips(amount, reason = 'Purchase') {
+    this.init();
+    const cost = Math.max(0, Math.round(Number(amount) || 0));
+    if (!cost) return { ok: true, balance: this._state.balance };
+    if (this._state.balance < cost) {
+      return { ok: false, error: `Need ${formatChips(cost)} for ${reason}.`, balance: this._state.balance };
+    }
+    this._state.balance -= cost;
+    this._persist();
+    return { ok: true, cost, balance: this._state.balance };
+  }
+
   async equipCosmeticItem(item) {
     if (!item) return { ok: false, error: 'Missing item.' };
     const snap = socialService.getSnapshot();

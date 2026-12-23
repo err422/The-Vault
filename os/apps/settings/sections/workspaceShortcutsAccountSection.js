@@ -8,28 +8,47 @@ import { VAULTOS_VERSION, VAULTOS_RELEASE_DATE } from '../../../core/Version.js'
 import firebaseSync from '../../../services/FirebaseSync.js';
 import shortcutManager from '../../../core/ShortcutManager.js';
 import { getUiIconSvg, getAvatarSvg } from '../../../ui/IconRegistry.js';
+import {
+  DEFAULT_GOOGLE_SITES_URL,
+  DEFAULT_REDIRECT_URL,
+  PANIC_DESTINATION_PRESETS,
+  REDIRECT_DESTINATION_PRESETS,
+  isTouchPreferredDevice,
+  buildAboutBlankBookmarklet,
+  syncSettingsToPrebootStorage
+} from '../../../core/cloakEngine.js';
 import { escapeHtml, renderSwitch, VSET_CLS } from '../constants.js';
 
 export function buildWorkspaceSection(s, state) {
         const isCustomTab = s.tabAppearancePreset === 'custom';
+        const abMode = s.aboutBlankMode || 'normal';
+        const isTouch = isTouchPreferredDevice();
+        const redirectUrl = s.aboutBlankRedirectUrl || DEFAULT_REDIRECT_URL;
+        const sitesUrl = s.googleSitesUrl || DEFAULT_GOOGLE_SITES_URL;
+        const panicUrl = s.quickSwitchUrl || DEFAULT_REDIRECT_URL;
+        const decoyMode = s.decoyMode === 'graphing' ? 'graphing' : 'docs';
+        const decoyCombo = shortcutManager.getCombo('system.decoy') || 'Ctrl+Shift+D';
+        const bookmarkletHref = buildAboutBlankBookmarklet(syncSettingsToPrebootStorage(s));
+
         return `
           <div class="${VSET_CLS.header}">
-            <h2 class="${VSET_CLS.headerH2}">Workspace &amp; Focus</h2>
-            <p class="${VSET_CLS.headerP}">Customize how this browser tab appears in your tab bar, or set up a keyboard shortcut to jump to another workspace.</p>
+            <h2 class="${VSET_CLS.headerH2}">Privacy &amp; Cloak</h2>
+            <p class="${VSET_CLS.headerP}">Disguise this browser tab, launch in about:blank or standalone launchers, protect against accidental tab close, and configure your Quick Switch panic hotkey.</p>
           </div>
 
-          <div class="${VSET_CLS.group}" data-search="tab appearance label title favicon google docs classroom canvas wikipedia focus">
-            <div class="${VSET_CLS.groupLabel}">Tab Appearance</div>
+          <div class="${VSET_CLS.group}" data-search="tab cloak appearance disguise title favicon google docs classroom drive slides canvas schoology clever khan academy gmail calendar search custom">
+            <div class="${VSET_CLS.groupLabel}">Tab Cloak</div>
             <div class="${VSET_CLS.panel}">
               <div class="${VSET_CLS.rowStack}">
                 <div class="${VSET_CLS.rowInfo}">
-                  <div class="${VSET_CLS.rowTitle}">Browser Tab Label &amp; Icon</div>
-                  <div class="${VSET_CLS.rowDesc}">Choose a clean preset or custom title and favicon for this browser tab.</div>
+                  <div class="${VSET_CLS.rowTitle}">Browser Tab Disguise &amp; Favicon</div>
+                  <div class="${VSET_CLS.rowDesc}">Applies immediately and saves locally so returning visits cloak in &lt;head&gt; before first paint.</div>
                 </div>
                 <div class="${VSET_CLS.accentRow}">
                   ${TAB_APPEARANCE_PRESETS.map(p => `
                     <button type="button" class="${VSET_CLS.accentChip} ${s.tabAppearancePreset === p.id ? 'active' : ''}" data-tab-preset-id="${p.id}">
-                      <span>${p.name}</span>
+                      ${p.icon ? `<img src="${escapeHtml(p.icon)}" alt="" style="width:14px;height:14px;border-radius:3px;object-fit:contain;flex-shrink:0;">` : ''}
+                      <span>${escapeHtml(p.shortName || p.name)}</span>
                     </button>
                   `).join('')}
                 </div>
@@ -39,15 +58,15 @@ export function buildWorkspaceSection(s, state) {
                   <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
                     <div>
                       <label style="font-size:11px;font-weight:600;color:var(--vault-text-secondary);display:block;margin-bottom:4px;">Custom Tab Title</label>
-                      <input type="text" id="vset-tab-title" class="${VSET_CLS.input}" style="width:100%;box-sizing:border-box;" placeholder="e.g. Study Notes" value="${escapeHtml(s.tabAppearanceTitle || '')}">
+                      <input type="text" id="vset-tab-title" class="${VSET_CLS.input}" style="width:100%;box-sizing:border-box;" placeholder="e.g. Biology Notes - Docs" value="${escapeHtml(s.tabAppearanceTitle || '')}">
                     </div>
                     <div>
-                      <label style="font-size:11px;font-weight:600;color:var(--vault-text-secondary);display:block;margin-bottom:4px;">Custom Favicon URL (optional)</label>
-                      <input type="url" id="vset-tab-icon" class="${VSET_CLS.input}" style="width:100%;box-sizing:border-box;" placeholder="https://..." value="${escapeHtml(s.tabAppearanceIcon || '')}">
+                      <label style="font-size:11px;font-weight:600;color:var(--vault-text-secondary);display:block;margin-bottom:4px;">Website or Favicon URL (auto-fetches icon)</label>
+                      <input type="text" id="vset-tab-icon" class="${VSET_CLS.input}" style="width:100%;box-sizing:border-box;" placeholder="desmos.com or https://.../icon.png" value="${escapeHtml(s.tabAppearanceIcon || '')}">
                     </div>
                   </div>
                   <div style="display:flex;align-items:center;gap:10px;">
-                    <button type="button" id="vset-tab-save" class="${VSET_CLS.btnPrimary}">Apply Custom Style</button>
+                    <button type="button" id="vset-tab-save" class="${VSET_CLS.btnPrimary}">Apply Custom Cloak</button>
                     <span id="vset-tab-msg" class="${VSET_CLS.statusMsg}" style="margin:0;"></span>
                   </div>
                 </div>
@@ -55,23 +74,152 @@ export function buildWorkspaceSection(s, state) {
             </div>
           </div>
 
-          <div class="${VSET_CLS.group}" data-search="quick switch shortcut workspace redirect url focus hotkey">
-            <div class="${VSET_CLS.groupLabel}">Quick Workspace Switch</div>
+          <div class="${VSET_CLS.group}" data-search="about blank launcher blob url download local html google sites mirror redirect popup preboot gate">
+            <div class="${VSET_CLS.groupLabel}">about:blank &amp; Alternative Launchers</div>
             <div class="${VSET_CLS.panel}">
               <div class="${VSET_CLS.row}">
                 <div class="${VSET_CLS.rowInfo}">
-                  <div class="${VSET_CLS.rowTitle}">Enable Quick Switch Shortcut</div>
-                  <div class="${VSET_CLS.rowDesc}">Pressing your assigned key immediately opens your destination URL in this tab.</div>
+                  <div class="${VSET_CLS.rowTitle}">Default Launch Mode ${isTouch ? '<span style="font-size:10.5px;font-family:var(--vault-font-mono);color:#fbbf24;margin-left:6px;">Desktop-best</span>' : ''}</div>
+                  <div class="${VSET_CLS.rowDesc}">Normal stays in this tab, Manual keeps 1-click launchers handy, and Auto-Launch opens an about:blank tab on visit.</div>
+                </div>
+                <div class="${VSET_CLS.segmented}">
+                  <button type="button" class="${VSET_CLS.segBtn} ${abMode === 'normal' ? 'active' : ''}" data-ab-mode="normal">Normal</button>
+                  <button type="button" class="${VSET_CLS.segBtn} ${abMode === 'manual' ? 'active' : ''}" data-ab-mode="manual">Manual</button>
+                  <button type="button" class="${VSET_CLS.segBtn} ${abMode === 'auto' ? 'active' : ''}" data-ab-mode="auto">Auto</button>
+                </div>
+              </div>
+
+              <div class="${VSET_CLS.rowStack}">
+                <div class="${VSET_CLS.rowInfo}">
+                  <div class="${VSET_CLS.rowTitle}">Quick Launch &amp; Offline File</div>
+                  <div class="${VSET_CLS.rowDesc}">Pop VaultOS into a cloaked tab right now, download a standalone local .html launcher, or open the Google Sites mirror.</div>
+                </div>
+                <div style="display:flex;flex-wrap:wrap;gap:8px;">
+                  <button type="button" id="vset-launch-aboutblank" class="${VSET_CLS.btnPrimary}">Launch about:blank</button>
+                  <button type="button" id="vset-launch-blob" class="${VSET_CLS.btn}">Open Blob Tab</button>
+                  <button type="button" id="vset-download-local-html" class="${VSET_CLS.btn}">
+                    ${getUiIconSvg('download', { size: 13 })}
+                    <span>Download Local .html</span>
+                  </button>
+                  <button type="button" id="vset-open-google-sites" class="${VSET_CLS.btn}">
+                    ${getUiIconSvg('external', { size: 12 })}
+                    <span>Google Sites Mirror</span>
+                  </button>
+                </div>
+                <div id="vset-cloak-launch-msg" class="${VSET_CLS.statusMsg}" style="margin:0;"></div>
+              </div>
+
+              <div class="${VSET_CLS.rowStack}">
+                <div class="${VSET_CLS.rowInfo}">
+                  <div class="${VSET_CLS.rowTitle}">Redirect Original Tab After Launch</div>
+                  <div class="${VSET_CLS.rowDesc}">Where this tab navigates after opening an about:blank or Blob cloaked tab.</div>
+                </div>
+                <div style="display:flex;flex-wrap:wrap;gap:6px;">
+                  ${REDIRECT_DESTINATION_PRESETS.map(p => `
+                    <button type="button" class="${VSET_CLS.accentChip} ${redirectUrl === p.url ? 'active' : ''}" data-ab-redirect-preset="${escapeHtml(p.url)}">${escapeHtml(p.label)}</button>
+                  `).join('')}
+                </div>
+                <div style="display:flex;gap:8px;">
+                  <input type="url" id="vset-ab-redirect-url" class="${VSET_CLS.input}" style="flex:1;" value="${escapeHtml(redirectUrl)}">
+                  <button type="button" id="vset-ab-redirect-save" class="${VSET_CLS.btn}">Save Redirect</button>
+                </div>
+              </div>
+
+              <div class="${VSET_CLS.rowStack}">
+                <div class="${VSET_CLS.rowInfo}">
+                  <div class="${VSET_CLS.rowTitle}">Google Sites Mirror URL</div>
+                  <div class="${VSET_CLS.rowDesc}">Default mirror link used across the Pre-Boot Gate, Control Center, and Lock Screen.</div>
+                </div>
+                <div style="display:flex;gap:8px;">
+                  <input type="url" id="vset-google-sites-url" class="${VSET_CLS.input}" style="flex:1;" value="${escapeHtml(sitesUrl)}">
+                  <button type="button" id="vset-google-sites-save" class="${VSET_CLS.btn}">Save</button>
+                  <button type="button" id="vset-google-sites-copy" class="${VSET_CLS.btn}">Copy</button>
+                </div>
+              </div>
+
+              <div class="${VSET_CLS.row}">
+                <div class="${VSET_CLS.rowInfo}">
+                  <div class="${VSET_CLS.rowTitle}">One-Click about:blank Bookmarklet</div>
+                  <div class="${VSET_CLS.rowDesc}">Drag the button onto your browser bookmarks bar (or copy the code) to open VaultOS cloaked from any page.</div>
+                </div>
+                <div style="display:flex;align-items:center;gap:8px;flex-shrink:0;">
+                  <a id="vset-bookmarklet-drag" href="${escapeHtml(bookmarkletHref)}" draggable="true" class="${VSET_CLS.btnPrimary}" style="text-decoration:none;cursor:grab;" title="Drag this button onto your bookmarks bar">Study Portal</a>
+                  <button type="button" id="vset-bookmarklet-copy" class="${VSET_CLS.btn}">Copy Code</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="${VSET_CLS.group}" data-search="boss key decoy screen google docs essay graphing calculator panic mute freeze">
+            <div class="${VSET_CLS.groupLabel}">Boss Key Decoy Screen &amp; Panic Freeze</div>
+            <div class="${VSET_CLS.panel}">
+              <div class="${VSET_CLS.row}">
+                <div class="${VSET_CLS.rowInfo}">
+                  <div class="${VSET_CLS.rowTitle}">Active Decoy Overlay</div>
+                  <div class="${VSET_CLS.rowDesc}">Press <code style="font-family:var(--vault-font-mono);">${escapeHtml(formatComboLabel(decoyCombo))}</code> to instantly mute audio, freeze open windows, and show your disguise. Press again or click the top-right corner badge to return.</div>
+                </div>
+                <div class="${VSET_CLS.segmented}">
+                  <button type="button" class="${VSET_CLS.segBtn} ${decoyMode === 'docs' ? 'active' : ''}" data-decoy-mode="docs">Google Docs</button>
+                  <button type="button" class="${VSET_CLS.segBtn} ${decoyMode === 'graphing' ? 'active' : ''}" data-decoy-mode="graphing">Graphing Calc</button>
+                </div>
+              </div>
+              <div class="${VSET_CLS.row}">
+                <div class="${VSET_CLS.rowInfo}">
+                  <div class="${VSET_CLS.rowTitle}">Test Decoy Overlay Now</div>
+                  <div class="${VSET_CLS.rowDesc}">Previews your chosen overlay without losing any open games, notes, or tabs.</div>
+                </div>
+                <div style="display:flex;gap:8px;">
+                  <button type="button" id="vset-test-decoy-docs" class="${VSET_CLS.btn}">Preview Docs</button>
+                  <button type="button" id="vset-test-decoy-graph" class="${VSET_CLS.btn}">Preview Calc</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="${VSET_CLS.group}" data-search="anti close protection confirm before closing sync cloak firebase preboot setup gate rerun">
+            <div class="${VSET_CLS.groupLabel}">Tab Protection &amp; Pre-Boot Gate</div>
+            <div class="${VSET_CLS.panel}">
+              <div class="${VSET_CLS.row}">
+                <div class="${VSET_CLS.rowInfo}">
+                  <div class="${VSET_CLS.rowTitle}">Anti-Close Protection</div>
+                  <div class="${VSET_CLS.rowDesc}">Shows a browser confirmation dialog before closing this tab to prevent accidental exits.</div>
+                </div>
+                ${renderSwitch('vset-anticlose-enabled', Boolean(s.antiCloseEnabled), 'Anti-Close Protection')}
+              </div>
+              <div class="${VSET_CLS.row}">
+                <div class="${VSET_CLS.rowInfo}">
+                  <div class="${VSET_CLS.rowTitle}">Sync Cloak &amp; Launch Settings to Account</div>
+                  <div class="${VSET_CLS.rowDesc}">Device-local by default. Turn on to sync tab cloak, panic key, and launcher settings to your Firebase account.</div>
+                </div>
+                ${renderSwitch('vset-cloak-sync-account', Boolean(s.cloakSyncToAccount), 'Sync Cloak to Account')}
+              </div>
+              <div class="${VSET_CLS.row}">
+                <div class="${VSET_CLS.rowInfo}">
+                  <div class="${VSET_CLS.rowTitle}">Pre-Boot Setup Gate</div>
+                  <div class="${VSET_CLS.rowDesc}">Re-open the 3-step pre-boot setup screen (also accessible anytime via <code style="font-family:var(--vault-font-mono);">?setup=1</code>).</div>
+                </div>
+                <button type="button" id="vset-rerun-preboot-gate" class="${VSET_CLS.btn}">Re-run Setup Gate</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="${VSET_CLS.group}" data-search="quick switch panic key shortcut workspace redirect url focus hotkey classroom docs canvas drive">
+            <div class="${VSET_CLS.groupLabel}">Quick Switch Panic Key</div>
+            <div class="${VSET_CLS.panel}">
+              <div class="${VSET_CLS.row}">
+                <div class="${VSET_CLS.rowInfo}">
+                  <div class="${VSET_CLS.rowTitle}">Enable Panic Key Shortcut</div>
+                  <div class="${VSET_CLS.rowDesc}">Pressing your assigned key immediately replaces this tab with your destination URL.</div>
                 </div>
                 ${renderSwitch('vset-quickswitch-enabled', Boolean(s.quickSwitchEnabled), 'Enable Quick Switch Shortcut')}
               </div>
               <div class="${VSET_CLS.row}">
                 <div class="${VSET_CLS.rowInfo}">
                   <div class="${VSET_CLS.rowTitle}">Assigned Shortcut</div>
-                  <div class="${VSET_CLS.rowDesc}">Click Record Key and press any key or combo (e.g. Backquote, Escape, Shift+X).</div>
+                  <div class="${VSET_CLS.rowDesc}">Click Record Key and press any key or combo (e.g. Shift+Esc, Backquote, Shift+X).</div>
                 </div>
                 <div style="display:flex;align-items:center;gap:8px;">
-                  <span class="${VSET_CLS.monoVal}" id="vset-quickswitch-combo-label" style="padding:5px 10px;border-radius:6px;background:var(--vault-bg-secondary);border:1px solid var(--vault-border-default);">${escapeHtml(formatComboLabel(s.quickSwitchCombo || 'Backquote'))}</span>
+                  <span class="${VSET_CLS.monoVal}" id="vset-quickswitch-combo-label" style="padding:5px 10px;border-radius:6px;background:var(--vault-bg-secondary);border:1px solid var(--vault-border-default);">${escapeHtml(formatComboLabel(s.quickSwitchCombo || 'Shift+Escape'))}</span>
                   <button type="button" id="vset-quickswitch-record" class="${state.recordingQuickSwitch ? VSET_CLS.btnRecording : VSET_CLS.btn}">
                     ${getUiIconSvg('keyboard', { size: 14 })}
                     <span>${state.recordingQuickSwitch ? 'Press a key...' : 'Record Key'}</span>
@@ -80,11 +228,16 @@ export function buildWorkspaceSection(s, state) {
               </div>
               <div class="${VSET_CLS.rowStack}">
                 <div class="${VSET_CLS.rowInfo}">
-                  <div class="${VSET_CLS.rowTitle}">Destination URL</div>
-                  <div class="${VSET_CLS.rowDesc}">Must start with https:// or http:// (defaults to Google Classroom).</div>
+                  <div class="${VSET_CLS.rowTitle}">Panic Destination URL</div>
+                  <div class="${VSET_CLS.rowDesc}">Quick-pick a study site or enter any custom https:// URL.</div>
+                </div>
+                <div style="display:flex;flex-wrap:wrap;gap:6px;">
+                  ${PANIC_DESTINATION_PRESETS.map(p => `
+                    <button type="button" class="${VSET_CLS.accentChip} ${panicUrl === p.url ? 'active' : ''}" data-panic-dest-preset="${escapeHtml(p.url)}">${escapeHtml(p.label)}</button>
+                  `).join('')}
                 </div>
                 <div style="display:flex;gap:8px;">
-                  <input type="url" id="vset-quickswitch-url" class="${VSET_CLS.input}" style="flex:1;" value="${escapeHtml(s.quickSwitchUrl || 'https://classroom.google.com')}">
+                  <input type="url" id="vset-quickswitch-url" class="${VSET_CLS.input}" style="flex:1;" value="${escapeHtml(panicUrl)}">
                   <button type="button" id="vset-quickswitch-save-url" class="${VSET_CLS.btnPrimary}">Save URL</button>
                   <button type="button" id="vset-quickswitch-test" class="${VSET_CLS.btn}" title="Opens destination URL in this tab">Test Switch</button>
                 </div>

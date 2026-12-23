@@ -314,7 +314,7 @@ class _Mixin {
     if (!this._dockEl) return;
     const mode = deviceModeManager.getMode();
     const studyMode = Boolean(settingsManager.get('studyMode'));
-    const hidden = studyMode ? new Set(['games', 'ugs-hub', 'obsidian-casino']) : null;
+    const hidden = studyMode ? new Set(['games', 'ugs-hub', 'obsidian-casino', 'vault-versus']) : null;
     const allApps = new Map(
       (appRegistry.getAllApps?.() || [])
         .filter((a) => !hidden || !hidden.has(a.id))
