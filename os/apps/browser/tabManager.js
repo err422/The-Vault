@@ -2,13 +2,14 @@ import AppRegistry from '../../core/AppRegistry.js';
 import soundEngine from '../../core/SoundEngine.js';
 import shortcutManager from '../../core/ShortcutManager.js';
 import {
+  getAlternateWebOrigin,
   getBridgeEntryUrl,
   getWebOriginLabel,
   resolveWebOrigin,
   saveDefaultWebOrigin,
   toggleWebOrigin,
 } from '../../core/WebEndpoints.js';
-import { createBridgeSession } from '../../core/WebBridgeClient.js';
+import { createBridgeSession, getColdStartGoDelay } from '../../core/WebBridgeClient.js';
 import activityTracker from '../../services/ActivityTracker.js';
 import { getUiIconSvg, createUiIconEl } from '../../ui/IconRegistry.js';
 import { getLoadingQuip } from '../../ui/LoadingQuips.js';
@@ -76,17 +77,15 @@ export function createTabManager(ctx) {
       }
     };
 
+    const DIRECT_FRAME_SANDBOX =
+      'allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox allow-pointer-lock allow-modals allow-downloads';
+
     // ---- Iframe Management ---------------------------------------------------
     const ensureFrameElement = (tab) => {
       if (!tab.frameEl) {
         const el = document.createElement('iframe');
         el.allow = FRAME_ALLOW;
-        el.allowFullscreen = true;
         el.referrerPolicy = 'no-referrer';
-        el.setAttribute(
-          'sandbox',
-          'allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox allow-pointer-lock allow-modals allow-downloads'
-        );
         el.style.cssText =
           'position:absolute; inset:0; width:100%; height:100%; border:none; background:var(--vault-bg-primary, #07050c); display:none;';
 
@@ -108,23 +107,62 @@ export function createTabManager(ctx) {
         shortcutManager.attachSameOriginFrame(el);
         tab.frameEl = el;
       }
+      // Compatibility View embeds our own Scramjet bridge origin (which needs unrestricted
+      // Service Worker + IndexedDB + WASM access on mobile browsers). Keep sandbox strictly
+      // on untrusted Direct View frames.
+      if (tab.useCompatRenderer) {
+        if (tab.frameEl.hasAttribute('sandbox')) tab.frameEl.removeAttribute('sandbox');
+      } else {
+        tab.frameEl.setAttribute('sandbox', DIRECT_FRAME_SANDBOX);
+      }
     };
 
-    const destroyTabBridge = (tab) => {
-      if (tab?.readyTimer) {
+    const clearTabTimers = (tab) => {
+      if (!tab) return;
+      if (tab.timer) {
+        clearTimeout(tab.timer);
+        tab.timer = null;
+      }
+      if (tab.failoverTimer) {
+        clearTimeout(tab.failoverTimer);
+        tab.failoverTimer = null;
+      }
+      if (tab.readyTimer) {
         clearTimeout(tab.readyTimer);
         tab.readyTimer = null;
       }
+    };
+
+    const destroyTabBridge = (tab) => {
+      clearTabTimers(tab);
       if (tab?.bridge) {
         tab.bridge.destroy();
         tab.bridge = null;
       }
     };
 
+    const tryOriginFailover = (tab, targetUrl, reasonText) => {
+      if (!tab || !tab.useCompatRenderer || tab.failoverTried || lockedToSecondary) return false;
+      const altOrigin = getAlternateWebOrigin(tab.webOrigin);
+      if (!altOrigin || altOrigin === tab.webOrigin) return false;
+
+      tab.failoverTried = true;
+      tab.webOrigin = altOrigin;
+      state.defaultWebOrigin = saveDefaultWebOrigin(altOrigin);
+      tab.frameMode = null;
+      tab.ready = false;
+      tab.failed = false;
+      tab.loaderQuip = reasonText || `Switching to the ${getWebOriginLabel(altOrigin).toLowerCase()} web server...`;
+      loadInTab(tab, targetUrl, { preserveFailoverFlag: true });
+      if (tab.id === state.activeTabId) renderViewport();
+      return true;
+    };
+
     const ensureTabBridge = (tab) => {
       const origin = resolveWebOrigin(tab.webOrigin);
       if (tab.bridge && tab.bridge.origin === origin) return tab.bridge;
       destroyTabBridge(tab);
+      const isColdOrigin = getColdStartGoDelay(origin) > 0;
       tab.bridge = createBridgeSession({
         iframe: tab.frameEl,
         origin,
@@ -136,19 +174,27 @@ export function createTabManager(ctx) {
             clearTimeout(tab.timer);
             tab.timer = null;
           }
+          if (tab.failoverTimer) {
+            clearTimeout(tab.failoverTimer);
+            tab.failoverTimer = null;
+          }
           if (tab.readyTimer) clearTimeout(tab.readyTimer);
-          // Brief settle window so the target frame paints before fading out the loader.
+          // Give cold-booted proxy workers time to finish libcurl WASM warmup
+          // before hiding the loader; `onUrlChange` clears this timer immediately
+          // as soon as the destination page reports in.
+          const settleMs = isColdOrigin ? 1200 : 260;
           tab.readyTimer = setTimeout(() => {
             tab.readyTimer = null;
             if (!containerEl.isConnected) return;
             tab.ready = true;
+            tab.failed = false;
             statusBanner.style.display = 'none';
             finishLoading();
             if (tab.id === state.activeTabId) {
               renderViewport();
               devTools.onTabChanged();
             }
-          }, 260);
+          }, settleMs);
         },
         onUrlChange: ({ url: nextUrl, title: nextTitle }) => {
           if (!containerEl.isConnected || !nextUrl) return;
@@ -157,6 +203,7 @@ export function createTabManager(ctx) {
             tab.readyTimer = null;
           }
           tab.ready = true;
+          tab.failed = false;
           if (nextUrl !== tab.url) {
             tab.url = nextUrl;
             tab.history = tab.history.slice(0, tab.histIdx + 1);
@@ -181,11 +228,17 @@ export function createTabManager(ctx) {
         },
         onError: (message) => {
           if (!containerEl.isConnected) return;
+          clearTabTimers(tab);
+          if (tryOriginFailover(tab, tab.url, 'Web server error — switching to backup server...')) {
+            return;
+          }
+          tab.failed = true;
           finishLoading();
           if (tab === getActiveTab()) {
             statusBannerText.textContent = `Could not load page: ${message || 'Connection interrupted'}`;
             statusToggleBtn.textContent = 'Try Direct View';
             statusBanner.style.display = 'flex';
+            renderViewport();
           }
         }
       });
@@ -197,10 +250,7 @@ export function createTabManager(ctx) {
 
     const releaseTabFrame = (tab, { markSleeping = false } = {}) => {
       if (!tab) return;
-      if (tab.timer) {
-        clearTimeout(tab.timer);
-        tab.timer = null;
-      }
+      clearTabTimers(tab);
       destroyTabBridge(tab);
       if (tab.frameEl) {
         try { tab.frameEl.src = 'about:blank'; } catch {}
@@ -209,6 +259,8 @@ export function createTabManager(ctx) {
       }
       tab.frameMode = null;
       tab.ready = false;
+      tab.failed = false;
+      tab.failoverTried = false;
       tab.queued = null;
       tab.sleeping = Boolean(markSleeping && !isHomeUrl(tab.url));
     };
@@ -253,34 +305,23 @@ export function createTabManager(ctx) {
     /**
      * Load a target URL in a tab's iframe according to its rendering mode.
      */
-    const loadInTab = (tab, url) => {
+    const loadInTab = (tab, url, { preserveFailoverFlag = false } = {}) => {
       if (!isHttpUrl(url)) {
         showBrowserNotice('Only http:// and https:// addresses can be opened.');
         return;
       }
       tab.sleeping = false;
+      tab.failed = false;
+      if (!preserveFailoverFlag) tab.failoverTried = false;
       tab.lastActiveAt = Date.now();
       ensureFrameElement(tab);
       enforceTabMemoryBudget();
       startLoading();
-
-      if (tab.timer) {
-        clearTimeout(tab.timer);
-        tab.timer = null;
-      }
+      clearTabTimers(tab);
 
       if (tab.useCompatRenderer) {
         statusBanner.style.display = 'none';
         tab.webOrigin = resolveWebOrigin(tab.webOrigin);
-
-        tab.timer = setTimeout(() => {
-          if (!tab.ready && tab.useCompatRenderer && tab === getActiveTab()) {
-            statusBannerText.textContent = 'This page is taking longer than usual to respond.';
-            statusToggleBtn.textContent = 'Try Direct View';
-            statusBanner.style.display = 'flex';
-            finishLoading();
-          }
-        }, 8500);
 
         const needsFreshFrame =
           tab.frameMode !== 'compat' ||
@@ -291,10 +332,36 @@ export function createTabManager(ctx) {
           tab.frameMode = 'compat';
           tab.ready = false;
           tab.queued = url;
-          tab.loaderQuip = getLoadingQuip(isIncognito ? 'incognito' : 'browser');
+          if (!preserveFailoverFlag) {
+            tab.loaderQuip = getLoadingQuip(isIncognito ? 'incognito' : 'browser');
+          }
           const bridge = ensureTabBridge(tab);
           bridge.go(url);
           tab.frameEl.src = getBridgeEntryUrl(tab.webOrigin);
+
+          // If the chosen web server is unreachable (e.g. stale Secondary server saved in storage),
+          // automatically fail over to the alternate server before timing out.
+          if (!tab.failoverTried && !lockedToSecondary) {
+            tab.failoverTimer = setTimeout(() => {
+              tab.failoverTimer = null;
+              if (!containerEl.isConnected || tab.ready || !tab.useCompatRenderer) return;
+              if (tab.bridge?.hasChallenge?.()) return;
+              tryOriginFailover(tab, url, 'Web server unavailable — switching server...');
+            }, 4200);
+          }
+
+          tab.timer = setTimeout(() => {
+            tab.timer = null;
+            if (!containerEl.isConnected || tab.ready || !tab.useCompatRenderer) return;
+            tab.failed = true;
+            finishLoading();
+            if (tab === getActiveTab()) {
+              statusBannerText.textContent = 'This page is taking longer than usual to respond.';
+              statusToggleBtn.textContent = 'Try Direct View';
+              statusBanner.style.display = 'flex';
+              renderViewport();
+            }
+          }, 8500);
         } else {
           tab.bridge.go(url);
         }
@@ -303,6 +370,7 @@ export function createTabManager(ctx) {
         statusBanner.style.display = 'none';
         tab.frameMode = 'direct';
         tab.ready = false;
+        tab.failed = false;
         tab.queued = null;
         tab.frameEl.src = url;
       }
@@ -400,7 +468,7 @@ export function createTabManager(ctx) {
       }
 
       if (bridgeLoaderEl) {
-        const showBridgeLoader = !home && active.useCompatRenderer && !active.ready;
+        const showBridgeLoader = !home && active.useCompatRenderer && !active.ready && !active.failed;
         if (showBridgeLoader) {
           if (bridgeLoaderTitleEl) {
             bridgeLoaderTitleEl.textContent = `Loading ${hostOf(active.url)}...`;
@@ -559,10 +627,25 @@ export function createTabManager(ctx) {
       }
     };
 
-    // Omnibox submit & clear
-    urlInput.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') navigate(urlInput.value);
-    });
+    // Omnibox submit & clear (supports both desktop Enter and mobile Go/Search keyboards)
+    const urlForm = containerEl.querySelector('#browser-url-form');
+    const submitOmnibox = () => {
+      urlInput.blur();
+      navigate(urlInput.value);
+    };
+    if (urlForm) {
+      urlForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        submitOmnibox();
+      });
+    } else {
+      urlInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          submitOmnibox();
+        }
+      });
+    }
     urlInput.addEventListener('input', () => {
       urlClear.style.display = urlInput.value ? 'block' : 'none';
     });
@@ -781,6 +864,7 @@ export function createTabManager(ctx) {
     if (homeSearchForm && homeSearchInput) {
       homeSearchForm.addEventListener('submit', (e) => {
         e.preventDefault();
+        homeSearchInput.blur();
         navigate(homeSearchInput.value);
       });
     }

@@ -601,6 +601,7 @@
       const wispUrl = (location.protocol === 'https:' ? 'wss' : 'ws') + '://' + location.host + '/wisp/';
       if ((await connection.getTransport()) !== '/libcurl/index.mjs') {
         await connection.setTransport('/libcurl/index.mjs', [{ websocket: wispUrl }]);
+        await new Promise((r) => setTimeout(r, 350));
       }
 
       frame = scramjet.createFrame();

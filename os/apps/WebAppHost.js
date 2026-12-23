@@ -13,9 +13,11 @@ import appRegistry from '../core/AppRegistry.js';
 import soundEngine from '../core/SoundEngine.js';
 import {
   SECONDARY_WEB_ORIGIN,
+  getAlternateWebOrigin,
   getBridgeEntryUrl,
   getDefaultWebOrigin,
   isSecondaryOriginLocked,
+  saveDefaultWebOrigin,
   toggleWebOrigin
 } from '../core/WebEndpoints.js';
 import { createBridgeSession } from '../core/WebBridgeClient.js';
@@ -94,8 +96,10 @@ export function createStandaloneWebAppManifest(config) {
       let compatEnabled = Boolean(compatMode);
       let webOrigin = getDefaultWebOrigin();
       let readyReceived = false;
+      let failoverTried = false;
       let hideTimer = null;
       let slowTimer = null;
+      let failoverTimer = null;
 
       containerEl.innerHTML = '';
       const root = document.createElement('div');
@@ -223,6 +227,7 @@ export function createStandaloneWebAppManifest(config) {
       const hideLoader = () => {
         clearTimeout(hideTimer);
         clearTimeout(slowTimer);
+        clearTimeout(failoverTimer);
         loader.classList.add('is-hidden');
       };
 
@@ -235,14 +240,18 @@ export function createStandaloneWebAppManifest(config) {
         }
       };
 
-      const loadTarget = () => {
+      const loadTarget = ({ preserveFailoverFlag = false } = {}) => {
         clearTimeout(hideTimer);
         clearTimeout(slowTimer);
+        clearTimeout(failoverTimer);
         destroyBridge();
         readyReceived = false;
+        if (!preserveFailoverFlag) failoverTried = false;
         loader.classList.remove('is-hidden');
         fallbackWrap.classList.remove('is-visible');
-        loaderQuip.textContent = getLoadingQuip(isGame ? 'games' : 'browser');
+        if (!preserveFailoverFlag) {
+          loaderQuip.textContent = getLoadingQuip(isGame ? 'games' : 'browser');
+        }
         updateChromeButtons();
 
         if (compatEnabled) {
@@ -253,21 +262,47 @@ export function createStandaloneWebAppManifest(config) {
             instanceId: context?.instanceId || null,
             onReady: () => {
               readyReceived = true;
+              clearTimeout(failoverTimer);
               bridge?.syncShortcuts(shortcutManager.getActiveRelayCombos());
-              hideTimer = setTimeout(hideLoader, 750);
+              hideTimer = setTimeout(hideLoader, 1100);
+            },
+            onUrlChange: () => {
+              hideLoader();
             },
             onError: () => {
+              if (!failoverTried && !lockedToSecondary) {
+                const alt = getAlternateWebOrigin(webOrigin);
+                if (alt && alt !== webOrigin) {
+                  failoverTried = true;
+                  webOrigin = saveDefaultWebOrigin(alt);
+                  loaderQuip.textContent = 'Switching to backup web server...';
+                  loadTarget({ preserveFailoverFlag: true });
+                  return;
+                }
+              }
               fallbackWrap.classList.add('is-visible');
             }
           });
           bridge.go(targetUrl);
           iframe.src = getBridgeEntryUrl(webOrigin);
-          // Show fallback controls if frame bridge takes longer than 5.5s
+          if (!failoverTried && !lockedToSecondary) {
+            failoverTimer = setTimeout(() => {
+              if (readyReceived || bridge?.hasChallenge?.()) return;
+              const alt = getAlternateWebOrigin(webOrigin);
+              if (alt && alt !== webOrigin) {
+                failoverTried = true;
+                webOrigin = saveDefaultWebOrigin(alt);
+                loaderQuip.textContent = 'Web server unavailable — switching server...';
+                loadTarget({ preserveFailoverFlag: true });
+              }
+            }, 4200);
+          }
+          // Show fallback controls if frame bridge takes longer than 6s
           slowTimer = setTimeout(() => {
             if (!readyReceived) {
               fallbackWrap.classList.add('is-visible');
             }
-          }, 5500);
+          }, 6000);
         } else {
           iframe.src = targetUrl;
           // Direct iframes trigger onload; auto-hide safety after 2.4s
@@ -349,6 +384,7 @@ export function createStandaloneWebAppManifest(config) {
           destroyBridge();
           clearTimeout(hideTimer);
           clearTimeout(slowTimer);
+          clearTimeout(failoverTimer);
           iframe.src = 'about:blank';
           containerEl.innerHTML = '';
         }

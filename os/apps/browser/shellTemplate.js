@@ -28,11 +28,11 @@ export function buildBrowserShellHtml({ isIncognito, engine, BOOKMARKS, renderBm
           </div>
 
           <!-- URL / Search Omnibox -->
-          <div style="position:relative; flex:1 1 260px; min-width:0;">
-            <input type="text" id="browser-url-input" class="${VBR_CLS.omnibox}" placeholder="${isIncognito ? `Search privately with ${escapeHtml(engine.name)} or type a URL...` : `Search ${escapeHtml(engine.name)} or enter web address...`}">
-            <span id="browser-ssl-icon" style="position:absolute; left:10px; top:50%; transform:translateY(-50%); display:inline-flex; align-items:center; justify-content:center; color:var(--vault-text-muted, #94a3b8); opacity:0.88;" title="Connection info">${getUiIconSvg('lock', { size: 13 })}</span>
-            <button id="browser-url-clear" title="Clear address" style="display:none; position:absolute; right:8px; top:50%; transform:translateY(-50%); background:none; border:none; color:var(--vault-text-muted, #8f8fa3); cursor:pointer; font-size:14px; padding:0 4px;">×</button>
-          </div>
+          <form id="browser-url-form" action="#" style="position:relative; flex:1 1 260px; min-width:0; margin:0;">
+            <input type="text" id="browser-url-input" class="${VBR_CLS.omnibox}" enterkeyhint="go" inputmode="url" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="${isIncognito ? `Search privately with ${escapeHtml(engine.name)} or type a URL...` : `Search ${escapeHtml(engine.name)} or enter web address...`}">
+            <span id="browser-ssl-icon" style="position:absolute; left:10px; top:50%; transform:translateY(-50%); display:inline-flex; align-items:center; justify-content:center; color:var(--vault-text-muted, #94a3b8); opacity:0.88; pointer-events:none;" title="Connection info">${getUiIconSvg('lock', { size: 13 })}</span>
+            <button type="button" id="browser-url-clear" title="Clear address" style="display:none; position:absolute; right:8px; top:50%; transform:translateY(-50%); background:none; border:none; color:var(--vault-text-muted, #8f8fa3); cursor:pointer; font-size:14px; padding:0 4px;">×</button>
+          </form>
 
           <!-- Standard Browser Actions -->
           <button id="browser-pin-btn" class="${VBR_CLS.utilBtn}" title="Pin this website to your desktop">${getUiIconSvg('pin', { size: 13 })}<span>Pin</span></button>
@@ -89,23 +89,23 @@ export function buildBrowserShellHtml({ isIncognito, engine, BOOKMARKS, renderBm
           `).join('')}
         </div>
 
-        <!-- Progress Loading Indicator -->
-        <div id="browser-loading-bar" style="position:absolute; top:84px; left:0; width:0%; height:2px; background:linear-gradient(90deg, var(--vault-accent-primary, #8b5cf6), var(--vault-accent-light, #a78bfa)); z-index:15; transition:width 200ms ease, opacity 200ms ease; opacity:0; pointer-events:none;"></div>
-
         <!-- Connection Notice Banner -->
-        <div id="browser-status-banner" style="display:none; align-items:center; justify-content:space-between; gap:10px; padding:6px 14px; background:rgba(30, 41, 59, 0.94); color:#f8fafc; font-size:12px; z-index:14; position:relative; border-bottom:1px solid rgba(255,255,255,0.12);">
-          <span style="display:inline-flex;align-items:center;gap:6px;">${getUiIconSvg('alert-triangle', { size: 14 })}<span id="status-banner-text">This page is taking longer than usual to respond.</span></span>
-          <div style="display:flex; gap:6px;">
-            <button id="status-btn-toggle" style="padding:3px 8px; border-radius:5px; border:none; background:#fff; color:#0f172a; font-weight:700; cursor:pointer;">Try Direct View</button>
-            <button id="status-btn-popout" style="padding:3px 8px; border-radius:5px; border:1px solid rgba(255,255,255,0.35); background:transparent; color:#fff; cursor:pointer;">Open in New Tab</button>
-            <button id="status-btn-retry" style="padding:3px 8px; border-radius:5px; border:1px solid rgba(255,255,255,0.35); background:transparent; color:#fff; cursor:pointer;">Reload</button>
-            <button id="status-btn-dismiss" style="background:none; border:none; color:#fff; font-size:16px; cursor:pointer; padding:0 4px;">×</button>
+        <div id="browser-status-banner" style="display:none; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; padding:7px 12px; background:rgba(30, 41, 59, 0.96); color:#f8fafc; font-size:12px; z-index:14; position:relative; border-bottom:1px solid rgba(255,255,255,0.12);">
+          <span style="display:inline-flex;align-items:center;gap:6px;min-width:0;flex:1 1 180px;">${getUiIconSvg('alert-triangle', { size: 14 })}<span id="status-banner-text">This page is taking longer than usual to respond.</span></span>
+          <div style="display:flex; flex-wrap:wrap; align-items:center; gap:6px;">
+            <button type="button" id="status-btn-toggle" style="padding:4px 9px; border-radius:6px; border:none; background:#fff; color:#0f172a; font-weight:700; cursor:pointer;">Try Direct View</button>
+            <button type="button" id="status-btn-popout" style="padding:4px 9px; border-radius:6px; border:1px solid rgba(255,255,255,0.35); background:transparent; color:#fff; cursor:pointer;">Open in New Tab</button>
+            <button type="button" id="status-btn-retry" style="padding:4px 9px; border-radius:6px; border:1px solid rgba(255,255,255,0.35); background:transparent; color:#fff; cursor:pointer;">Reload</button>
+            <button type="button" id="status-btn-dismiss" style="background:none; border:none; color:#fff; font-size:16px; cursor:pointer; padding:0 4px;">×</button>
           </div>
         </div>
 
         <!-- Browser View Area: Minimalist New Tab + per-tab iframes + Dockable DevTools -->
         <div id="browser-workspace" class="vdt-workspace group/vdt flex-1 min-h-0 min-w-0 flex flex-col overflow-hidden relative [&.dock-right]:flex-row">
         <div id="browser-viewport" style="flex:1; min-width:0; min-height:0; position:relative; overflow:hidden; background:var(--vault-bg-primary, #09090f);">
+          <!-- Progress Loading Indicator (anchored to top of viewport across all screen widths) -->
+          <div id="browser-loading-bar" style="position:absolute; top:0; left:0; width:0%; height:2px; background:linear-gradient(90deg, var(--vault-accent-primary, #8b5cf6), var(--vault-accent-light, #a78bfa)); z-index:18; transition:width 200ms ease, opacity 200ms ease; opacity:0; pointer-events:none;"></div>
+
           <!-- Loading Quip Toast -->
           <div id="browser-quip-toast" class="${VBR_CLS.quipToast}" aria-live="polite">
             <span class="${VBR_CLS.quipDot}"></span>
@@ -135,7 +135,7 @@ export function buildBrowserShellHtml({ isIncognito, engine, BOOKMARKS, renderBm
                       <span id="vbr-engine-label">${escapeHtml(engine.short)}</span>
                       <span class="${VBR_CLS.engineCaret}" aria-hidden="true">▾</span>
                     </button>
-                    <input type="text" id="home-search-input" class="${VBR_CLS.searchInput}" autocomplete="off" placeholder="Search privately with ${escapeHtml(engine.name)} or type a URL...">
+                    <input type="text" id="home-search-input" class="${VBR_CLS.searchInput}" enterkeyhint="search" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Search privately with ${escapeHtml(engine.name)} or type a URL...">
                     <button type="submit" class="${VBR_CLS.searchSubmit}" aria-label="Search">
                       ${getUiIconSvg('search', { size: 14 })}
                     </button>
@@ -175,7 +175,7 @@ export function buildBrowserShellHtml({ isIncognito, engine, BOOKMARKS, renderBm
                       <span id="vbr-engine-label">${escapeHtml(engine.short)}</span>
                       <span class="${VBR_CLS.engineCaret}" aria-hidden="true">▾</span>
                     </button>
-                    <input type="text" id="home-search-input" class="${VBR_CLS.searchInput}" autocomplete="off" placeholder="Search ${escapeHtml(engine.name)} or type a URL...">
+                    <input type="text" id="home-search-input" class="${VBR_CLS.searchInput}" enterkeyhint="search" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Search ${escapeHtml(engine.name)} or type a URL...">
                     <button type="submit" class="${VBR_CLS.searchSubmit}" aria-label="Search">
                       ${getUiIconSvg('search', { size: 14 })}
                     </button>

@@ -91,6 +91,17 @@ export function toggleWebOrigin(currentOrigin) {
 }
 
 /**
+ * Return the alternate web origin for automatic failover when the active origin
+ * is unreachable, or null if the session is locked to a single origin.
+ */
+export function getAlternateWebOrigin(currentOrigin) {
+  if (isSecondaryOriginLocked()) return null;
+  const resolved = WEB_ORIGINS.includes(currentOrigin) ? currentOrigin : PRIMARY_WEB_ORIGIN;
+  const alt = resolved === PRIMARY_WEB_ORIGIN ? SECONDARY_WEB_ORIGIN : PRIMARY_WEB_ORIGIN;
+  return alt !== resolved ? alt : null;
+}
+
+/**
  * Human-readable label for a rendering origin.
  */
 export function getWebOriginLabel(origin) {

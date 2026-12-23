@@ -189,10 +189,25 @@ function normalizeHttpUrl(raw) {
   return null;
 }
 
+export const COLD_START_WARMUP_MS = 950;
+export const COLD_START_RETRY_MS = 2600;
+
+const warmedOrigins = new Set();
+
+/**
+ * Determine how long to wait before issuing the first navigation command after
+ * a compatibility bridge reports `ready`. Cold origins (e.g. fresh mobile SW)
+ * need a brief settle window so libcurl.wasm finishes loading inside the worker.
+ */
+export function getColdStartGoDelay(origin, warmedSet = warmedOrigins) {
+  return warmedSet.has(origin) ? 0 : COLD_START_WARMUP_MS;
+}
+
 /**
  * Create a self-contained authenticated bridge session for an iframe.
  * Automatically drives the HMAC-SHA256 challenge-response handshake, queues
- * navigation commands until ready, and cleans up all timers/listeners on destroy().
+ * navigation commands until ready, guards against cold-start WASM races, and
+ * cleans up all timers/listeners on destroy().
  */
 export function createBridgeSession({
   iframe,
@@ -208,10 +223,13 @@ export function createBridgeSession({
   let destroyed = false;
   let ready = false;
   let challengeReceived = false;
+  let urlChangeReceived = false;
   let queuedUrl = null;
   let queuedShortcuts = null;
   let clientNonce = randomNonceHex(16);
   let retryTimer = null;
+  let warmupGoTimer = null;
+  let coldRecoveryTimer = null;
   let retryCount = 0;
   const MAX_RETRIES = 20;
 
@@ -238,6 +256,41 @@ export function createBridgeSession({
     }
   };
 
+  const stopNavigationTimers = () => {
+    if (warmupGoTimer) {
+      clearTimeout(warmupGoTimer);
+      warmupGoTimer = null;
+    }
+    if (coldRecoveryTimer) {
+      clearTimeout(coldRecoveryTimer);
+      coldRecoveryTimer = null;
+    }
+  };
+
+  const dispatchGo = (nextUrl, { allowColdRetry = false } = {}) => {
+    if (destroyed || !ready || !nextUrl) return;
+    stopNavigationTimers();
+    postToFrame({
+      channel: BRIDGE_CHANNEL,
+      step: 'go',
+      url: nextUrl
+    });
+    if (allowColdRetry && !urlChangeReceived) {
+      // If the proxy worker threw a cold-start 500 (e.g. libcurl wasm still loading),
+      // Scramjet will not emit `urlchange`. One silent retry recovers automatically.
+      coldRecoveryTimer = setTimeout(() => {
+        coldRecoveryTimer = null;
+        if (destroyed || !ready || urlChangeReceived) return;
+        warmedOrigins.add(targetOrigin);
+        postToFrame({
+          channel: BRIDGE_CHANNEL,
+          step: 'go',
+          url: nextUrl
+        });
+      }, COLD_START_RETRY_MS);
+    }
+  };
+
   const sendHello = () => {
     if (destroyed || ready || challengeReceived) return;
     postToFrame({
@@ -251,9 +304,11 @@ export function createBridgeSession({
     if (destroyed) return;
     ready = false;
     challengeReceived = false;
+    urlChangeReceived = false;
     clientNonce = randomNonceHex(16);
     retryCount = 0;
     stopRetries();
+    stopNavigationTimers();
     sendHello();
     retryTimer = setInterval(() => {
       if (destroyed || ready || challengeReceived || retryCount >= MAX_RETRIES) {
@@ -323,11 +378,19 @@ export function createBridgeSession({
       if (queuedUrl) {
         const nextUrl = queuedUrl;
         queuedUrl = null;
-        postToFrame({
-          channel: BRIDGE_CHANNEL,
-          step: 'go',
-          url: nextUrl
-        });
+        const delayMs = getColdStartGoDelay(targetOrigin);
+        if (delayMs > 0) {
+          stopNavigationTimers();
+          warmupGoTimer = setTimeout(() => {
+            warmupGoTimer = null;
+            warmedOrigins.add(targetOrigin);
+            dispatchGo(nextUrl, { allowColdRetry: true });
+          }, delayMs);
+        } else {
+          dispatchGo(nextUrl, { allowColdRetry: false });
+        }
+      } else {
+        warmedOrigins.add(targetOrigin);
       }
       if (typeof onReady === 'function') {
         onReady();
@@ -336,6 +399,12 @@ export function createBridgeSession({
     }
 
     if (data.step === 'urlchange' && typeof data.url === 'string') {
+      urlChangeReceived = true;
+      warmedOrigins.add(targetOrigin);
+      if (coldRecoveryTimer) {
+        clearTimeout(coldRecoveryTimer);
+        coldRecoveryTimer = null;
+      }
       if (typeof onUrlChange === 'function') {
         onUrlChange({
           url: data.url,
@@ -362,6 +431,7 @@ export function createBridgeSession({
     }
 
     if (data.step === 'error') {
+      stopNavigationTimers();
       if (typeof onError === 'function') {
         onError(typeof data.message === 'string' ? data.message : 'Unable to load content.');
       }
@@ -388,15 +458,24 @@ export function createBridgeSession({
     isReady() {
       return ready;
     },
+    hasChallenge() {
+      return challengeReceived;
+    },
     go(url) {
       const safeUrl = normalizeHttpUrl(url);
       if (!safeUrl || destroyed) return false;
       if (ready) {
-        postToFrame({
-          channel: BRIDGE_CHANNEL,
-          step: 'go',
-          url: safeUrl
-        });
+        if (warmupGoTimer) {
+          clearTimeout(warmupGoTimer);
+          warmupGoTimer = null;
+          warmupGoTimer = setTimeout(() => {
+            warmupGoTimer = null;
+            warmedOrigins.add(targetOrigin);
+            dispatchGo(safeUrl, { allowColdRetry: true });
+          }, getColdStartGoDelay(targetOrigin));
+        } else {
+          dispatchGo(safeUrl, { allowColdRetry: !urlChangeReceived });
+        }
       } else {
         queuedUrl = safeUrl;
       }
@@ -429,6 +508,7 @@ export function createBridgeSession({
       if (destroyed) return;
       destroyed = true;
       stopRetries();
+      stopNavigationTimers();
       unsubShortcuts();
       iframe.removeEventListener('load', onIframeLoad);
       window.removeEventListener('message', onMessage);

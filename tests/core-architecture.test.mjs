@@ -79,6 +79,15 @@ import {
   resolveDisplayedOnlineCount,
   formatOnlineCount,
 } from '../os/services/LiveOnlineService.js';
+import {
+  PRIMARY_WEB_ORIGIN,
+  SECONDARY_WEB_ORIGIN,
+  getAlternateWebOrigin,
+} from '../os/core/WebEndpoints.js';
+import {
+  COLD_START_WARMUP_MS,
+  getColdStartGoDelay,
+} from '../os/core/WebBridgeClient.js';
 
 test('VaultOS version follows 3-digit semantic versioning and consistent label', () => {
   assert.match(VAULTOS_VERSION, /^\d+\.\d+\.\d+$/);
@@ -720,6 +729,22 @@ test('LiveOnlineService counts only fresh anonymous sessions, formats counts, an
   const onlineRule = rules?.rules?.siteStats?.online;
   assert.equal(onlineRule?.['.read'], true);
   assert.ok(onlineRule?.['$sessionId']?.['.validate']?.includes('newData.isNumber()'));
+});
+
+test('WebEndpoints failover and WebBridgeClient cold-start warmup guard Vault Browser reliability', () => {
+  assert.equal(getAlternateWebOrigin(PRIMARY_WEB_ORIGIN), SECONDARY_WEB_ORIGIN);
+  assert.equal(getAlternateWebOrigin(SECONDARY_WEB_ORIGIN), PRIMARY_WEB_ORIGIN);
+  assert.equal(getAlternateWebOrigin('https://invalid.example'), SECONDARY_WEB_ORIGIN);
+
+  const warmed = new Set();
+  assert.equal(getColdStartGoDelay(PRIMARY_WEB_ORIGIN, warmed), COLD_START_WARMUP_MS);
+  assert.ok(COLD_START_WARMUP_MS >= 500);
+  warmed.add(PRIMARY_WEB_ORIGIN);
+  assert.equal(getColdStartGoDelay(PRIMARY_WEB_ORIGIN, warmed), 0);
+
+  const shellTpl = fs.readFileSync(path.join(process.cwd(), 'os/apps/browser/shellTemplate.js'), 'utf8');
+  assert.ok(shellTpl.includes('id="browser-url-form"'), 'Omnibox should be wrapped in a form for mobile Go keyboards');
+  assert.ok(shellTpl.includes('enterkeyhint="go"'), 'Omnibox input should specify enterkeyhint="go"');
 });
 
 
